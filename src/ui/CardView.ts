@@ -69,13 +69,14 @@ export class CardView extends Container {
         fill: 0x2a1a0c,
         align: 'center',
         wordWrap: true,
-        wordWrapWidth: 330,
+        wordWrapWidth: 300,
         lineHeight: 44,
       },
       resolution: TEXT_RES,
     });
     body.anchor.set(0.5);
-    body.position.set(CARD_W / 2, 470);
+    // nudged left: in the hand, the next card overlaps this one's right edge
+    body.position.set(CARD_W / 2 - 14, 470);
     if (body.height > 180) body.scale.set(180 / body.height);
     this.addChild(body);
 

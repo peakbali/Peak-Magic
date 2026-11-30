@@ -7,9 +7,9 @@ For each enemy it:
   1. fits a smooth model of the grey background (it has a soft vignette),
   2. flood-fills the background from the image border, plus large enclosed
      background pockets (between legs, under arms),
-  3. feathers the edge and removes the grey fringe from semi-transparent pixels
-     (ghost glows stay see-through instead of turning grey),
-  4. trims to the figure, scales so the longest side is MAX_SIDE px and writes
+  3. peels off the light halo the generator paints outside the ink outline,
+  4. gives the edge a 1 px anti-aliased alpha in the outline's own colour,
+  5. trims to the figure, scales so the longest side is MAX_SIDE px and writes
      public/art/enemies/enemy_<id>.webp (with alpha).
 """
 
@@ -20,8 +20,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-MAX_SIDE = 768
-QUALITY = 86
+MAX_SIDE = 1024
+QUALITY = 92
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'enemies')
 
 # Source file (as uploaded, prefix Gemini_Generated_Image_) for each enemy id in data/enemies.json.
@@ -59,6 +59,12 @@ TUNE = {
 DEFAULT_TUNE = (12, 26)
 # How background-like an enclosed pocket must be to be cut out (fraction of the hard threshold).
 POCKET = {'grey_lady_of_the_stacks': 0.95}
+# Halo peeling: how many px (at 2048) to peel at most, and how much darker than the
+# background a pixel may be and still count as halo.
+PEEL_PX = 12
+# ghosts paint a wide soft glow outside the outline; peel further on those
+PEEL_PX_FOR = {'weeping_book_ghost': 44, 'rick': 34, 'prankster_poltergeist': 34}
+PEEL_DARKER = {}
 
 
 def fit_background(img: np.ndarray) -> np.ndarray:
@@ -110,19 +116,34 @@ def cutout(path: str, eid: str) -> Image.Image:
                 fg[lab3 == i] = 0
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
 
-    # 3. soft alpha: inside the figure fully opaque, in a band at the edge follow diff
-    inner = cv2.erode(fg, np.ones((5, 5), np.uint8), iterations=2).astype(bool)
-    soft = np.clip((diff - t0 * 0.5) / (t1 - t0 * 0.5), 0, 1)
-    alpha = np.where(inner, 1.0, soft * fg)
-    alpha = cv2.GaussianBlur(alpha.astype(np.float32), (0, 0), 0.8)
-    alpha[~fg.astype(bool)] *= 0.0
-    # un-mix the grey background from partly transparent pixels
-    a = np.clip(alpha, 1e-3, 1)[..., None]
-    rgb = np.clip((img - (1 - a) * bg) / a, 0, 255)
-    rgb = np.where(alpha[..., None] > 0.98, img, rgb)
-    rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
+    # 3. peel the light halo the generator paints just outside the ink outline:
+    #    repeatedly strip edge pixels that are as light as the background or lighter,
+    #    stopping where the dark outline begins.
+    lw = np.array([0.299, 0.587, 0.114], np.float32)
+    light = (img @ lw) > (bg @ lw) - PEEL_DARKER.get(eid, 18)
+    cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+    k = max(3, round(PEEL_PX_FOR.get(eid, PEEL_PX) * max(h, w) / 2048))
+    for _ in range(k):
+        edge_px = (cv2.dilate(1 - fg, cross) > 0) & (fg > 0)
+        rm = edge_px & light
+        if not rm.any():
+            break
+        fg[rm] = 0
 
-    # 4. trim with a small margin, scale down
+    # 4. crisp alpha with a 1 px anti-aliased edge; edge pixels take the colour of the
+    #    figure just inside them (the ink line), so no grey or white rim is left.
+    f = fg.astype(np.float32)
+    sig = 0.6 * max(1.0, max(h, w) / 1024)
+    alpha = np.clip(cv2.GaussianBlur(f, (0, 0), sig) * 2 - 0.5, 0, 1) * f + 0.0
+    alpha = np.maximum(alpha, np.clip(cv2.GaussianBlur(f, (0, 0), sig) * 2 - 1.0, 0, 1))
+    num = cv2.GaussianBlur(img * f[..., None], (0, 0), 1.5)
+    den = cv2.GaussianBlur(f, (0, 0), 1.5)[..., None]
+    inside = num / np.maximum(den, 1e-4)
+    border = cv2.erode(fg, cross, iterations=2) == 0
+    rgb = np.where((border & (fg > 0))[..., None], np.minimum(img, inside), img)
+    rgba = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+
+    # 5. trim with a small margin, scale down
     ys, xs = np.where(alpha > 0.04)
     pad = int(0.01 * max(h, w))
     y0, y1 = max(0, ys.min() - pad), min(h, ys.max() + pad + 1)

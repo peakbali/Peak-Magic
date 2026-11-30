@@ -4,7 +4,7 @@ Usage:  python3 tools/art/prepare_backgrounds.py "<folder with the uploaded back
 Needs:  pip install numpy pillow
 
 Takes every bg_*.png / bg_*.jpg / bg_*.png.jpg in the folder, and writes
-public/art/backgrounds/<name>.webp at 1200 px wide.
+public/art/backgrounds/<name>.webp at full source width (1536 px).
 
 Combat and boss backgrounds get the bottom of the picture faded to near-black,
 because (a) the cards and the HUD sit there and need a calm backdrop, and
@@ -19,8 +19,8 @@ import sys
 import numpy as np
 from PIL import Image
 
-WIDTH = 1200
-QUALITY = 80
+WIDTH = 1536  # source size; on a 1080p phone the background is drawn ~1350 px wide
+QUALITY = 82
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'backgrounds')
 
 # Fraction of the image height where the fade to dark starts and where it is complete.

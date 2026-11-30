@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { KEYWORDS, STATUSES } from '../game/data';
 import { combatBg, T } from './assets';
-import { CardView } from './CardView';
+import { CARD_W, CardView } from './CardView';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, glowTexture, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, StatusRow, Tooltip, TopBar, intentDescription, panel, turnBanner } from './hud';
@@ -174,7 +174,7 @@ export class CombatScene extends Container {
       this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
     });
     // just above the enemy's head, but never higher than the slot allows
-    this.intent.position.set(W / 2, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 52));
+    this.intent.position.set(W / 2, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 76));
     this.world.addChild(this.intent);
 
     // top bar
@@ -603,20 +603,24 @@ export class CombatScene extends Container {
   private layoutHand(animate = true): void {
     const n = this.cards.length;
     const { W } = this;
-    const spacing = n <= 1 ? 0 : Math.min(104, (W - 150) / (n - 1));
+    // Shrink the hand a little as it grows so each card stays mostly visible
+    // (its text is no longer cut off by the card on top of it).
+    const scale = Math.max(0.215, Math.min(HAND_SCALE, (W - 14) / (CARD_W * (1 + 0.8 * Math.max(0, n - 1)))));
+    const cw = CARD_W * scale;
+    const spacing = n <= 1 ? 0 : Math.min(104, (W - 14 - cw) / (n - 1));
     const mid = (n - 1) / 2;
     this.cards.forEach((cv, i) => {
       const k = i - mid;
-      cv.home = { x: W / 2 + k * spacing, y: this.handY + k * k * 5, rot: k * 0.07, scale: HAND_SCALE };
+      cv.home = { x: W / 2 + k * spacing, y: this.handY + k * k * 5, rot: k * 0.05, scale };
       this.handLayer.setChildIndex(cv, Math.min(i, this.handLayer.children.length - 1));
       if (this.drag?.card === cv) return;
       if (animate) {
         gsap.to(cv, { x: cv.home.x, y: cv.home.y, rotation: cv.home.rot, duration: 0.35, ease: 'power3.out' });
-        gsap.to(cv.scale, { x: HAND_SCALE, y: HAND_SCALE, duration: 0.35, ease: 'power3.out' });
+        gsap.to(cv.scale, { x: scale, y: scale, duration: 0.35, ease: 'power3.out' });
       } else {
         cv.position.set(cv.home.x, cv.home.y);
         cv.rotation = cv.home.rot;
-        cv.scale.set(HAND_SCALE);
+        cv.scale.set(scale);
       }
     });
   }
