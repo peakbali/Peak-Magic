@@ -14,61 +14,42 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  GODOT_VERSION: 4.4.1
-
 jobs:
-  test-and-export:
+  test-and-build:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.4.1
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up export templates
-        run: |
-          mkdir -v -p ~/.local/share/godot/export_templates/
-          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-      - name: Import project (first open)
-        run: godot --headless --import 2>&1 | tee import.log || true
+      - name: Install
+        run: npm ci
 
-      - name: Run tests
-        run: |
-          set -o pipefail
-          timeout 600 godot --headless res://tests/tests.tscn 2>&1 | tee test.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" test.log import.log; then
-            echo "::error::Godot reported script errors (see above)"
-            exit 1
-          fi
+      - name: Rules tests
+        run: npm test
 
-      - name: Export for the web
-        run: |
-          mkdir -p build/web
-          godot --headless --export-release "Web" build/web/index.html 2>&1 | tee export.log
-          test -f build/web/index.html
-          ls -la build/web
+      - name: Type-check and build
+        run: npm run build
 
       - name: Upload web build (download from the run page)
         uses: actions/upload-artifact@v4
         with:
           name: peak-magic-web
-          path: build/web
+          path: dist
 
       - name: Upload for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: dist
 
   deploy:
-    # Publishes main to GitHub Pages so it can be played in a browser (enable Pages first).
+    # Publishes main to https://peakbali.github.io/Peak-Magic/
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test-and-export
-    # Pages may not be enabled yet; a failed deploy should not fail the build.
+    needs: test-and-build
     continue-on-error: true
     runs-on: ubuntu-latest
     environment:

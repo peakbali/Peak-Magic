@@ -1,0 +1,465 @@
+// Combat rules for one fight, following workbook v5 section 1:
+// 2 mana on turn 1, then +1 each turn, unused mana carries over.
+// Draw: hand of 2+ draws 1, fewer than 2 draws up to 3, a full hand (6) skips.
+// Block is removed at the start of its owner's turn; armor stays.
+//
+// The engine is pure logic. Every change is pushed to `events`, and the UI
+// plays those events back as animations.
+
+import { CARD_BY_ID, CONFIG, ENEMIES, randomCommonPool } from './data';
+import type { CardDef, EnemyAction, EnemyDef, Op } from './types';
+
+export type Side = 'player' | 'enemy';
+
+export interface CardInst {
+  uid: number;
+  def: CardDef;
+}
+
+export interface Fighter {
+  hp: number;
+  maxHp: number;
+  block: number;
+  armor: number;
+  status: Record<string, number>;
+}
+
+export type FxEvent =
+  | { t: 'turn'; who: Side; n: number }
+  | { t: 'mana'; amount: number; total: number }
+  | { t: 'draw'; uid: number }
+  | { t: 'reshuffle'; count: number }
+  | { t: 'discard'; uid: number }
+  | { t: 'vanish'; uid: number }
+  | { t: 'play'; uid: number }
+  | { t: 'hit'; target: Side; dmg: number; blocked: number; armorHit: number; hpLoss: number; source: 'card' | 'attack' | 'status' | 'thorns'; status?: string; hp: number; block: number; armor: number }
+  | { t: 'block'; target: Side; amount: number; total: number }
+  | { t: 'armor'; target: Side; amount: number; total: number }
+  | { t: 'blockClear'; target: Side }
+  | { t: 'status'; target: Side; status: string; amount: number; all: Record<string, number> }
+  | { t: 'statusSync'; target: Side; all: Record<string, number> }
+  | { t: 'heal'; target: Side; amount: number; hp: number }
+  | { t: 'enemyAction'; action: EnemyAction }
+  | { t: 'intent' }
+  | { t: 'end'; win: boolean };
+
+export interface IntentPart {
+  kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'unknown';
+  value?: number;
+  times?: number;
+  status?: string;
+}
+
+/** Small seeded RNG (mulberry32) so fights can be replayed in tests. */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed']);
+
+export class Combat {
+  readonly player: Fighter;
+  readonly enemy: Fighter;
+  readonly enemyId: string;
+  readonly enemyDef: EnemyDef;
+  mana = 0;
+  turn = 0;
+  draw: CardInst[] = [];
+  hand: CardInst[] = [];
+  discard: CardInst[] = [];
+  vanished: CardInst[] = [];
+  events: FxEvent[] = [];
+  over = false;
+  won = false;
+  playedThisTurn = 0;
+  private enemyStep = 0;
+  private enemyTurns = 0;
+  private uidSeq = 1;
+  private powers: Op[] = [];
+  private mods: Record<string, number> = {};
+  private rand: () => number;
+
+  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number } = {}) {
+    this.rand = rng(opts.seed ?? Date.now());
+    this.enemyId = enemyId;
+    this.enemyDef = ENEMIES[enemyId];
+    if (!this.enemyDef) throw new Error(`Unknown enemy ${enemyId}`);
+    const maxHp = opts.playerMaxHp ?? CONFIG.start_hp;
+    this.player = { hp: opts.playerHp ?? maxHp, maxHp, block: 0, armor: 0, status: {} };
+    this.enemy = { hp: this.enemyDef.hp, maxHp: this.enemyDef.hp, block: 0, armor: 0, status: {} };
+    const deck = opts.deck ?? Combat.startingDeck(this.rand);
+    this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: CARD_BY_ID[id] }));
+    this.shuffle(this.draw);
+  }
+
+  /** 1 Zap, 1 Shield Charm, 1 Study and 2 random commons (workbook 6.4). */
+  static startingDeck(rand: () => number): string[] {
+    const pool = randomCommonPool();
+    const ids = [...CONFIG.starting_deck];
+    for (let i = 0; i < CONFIG.starting_random_commons; i++) ids.push(pool[Math.floor(rand() * pool.length)].id);
+    return ids;
+  }
+
+  // ------------------------------------------------------------ helpers
+  private shuffle<T>(a: T[]): void {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+  }
+  private emit(e: FxEvent): void {
+    this.events.push(e);
+  }
+  /** Takes the events produced since the last call. */
+  flush(): FxEvent[] {
+    const e = this.events;
+    this.events = [];
+    return e;
+  }
+  st(who: Fighter, s: string): number {
+    return who.status[s] ?? 0;
+  }
+  private side(who: Fighter): Side {
+    return who === this.player ? 'player' : 'enemy';
+  }
+  maxHand(): number {
+    return CONFIG.max_hand;
+  }
+
+  canPlay(c: CardInst): boolean {
+    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && c.def.cost <= this.mana;
+  }
+
+  // ------------------------------------------------------------ flow
+  start(): FxEvent[] {
+    this.playerTurnStart();
+    return this.flush();
+  }
+
+  private playerTurnStart(): void {
+    this.turn++;
+    this.playedThisTurn = 0;
+    this.emit({ t: 'turn', who: 'player', n: this.turn });
+    if (this.player.block > 0) {
+      this.player.block = 0;
+      this.emit({ t: 'blockClear', target: 'player' });
+    }
+    if (this.player.status.thorns) {
+      delete this.player.status.thorns;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    }
+    this.startOfTurnStatus(this.player);
+    if (this.over) return;
+    const gain = this.turn === 1 ? CONFIG.start_mana : CONFIG.mana_per_turn;
+    this.mana += gain;
+    this.emit({ t: 'mana', amount: gain, total: this.mana });
+    for (const p of this.powers) {
+      if (p.trigger !== 'turn_start') continue;
+      if (p.every && (this.turn - 1) % p.every !== 0) continue;
+      this.runOps(p.ops ?? [], this.player, null);
+    }
+    if (this.turn === 1) this.drawCards(CONFIG.start_hand);
+    else if (this.hand.length >= this.maxHand()) {
+      /* full hand skips the draw */
+    } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
+    else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
+    this.emit({ t: 'intent' });
+  }
+
+  endTurn(): FxEvent[] {
+    if (this.over) return this.flush();
+    // Fleeting cards vanish, jinxes are discarded; everything else stays in hand.
+    for (const c of [...this.hand]) {
+      if (c.def.keywords.includes('fleeting')) this.moveOut(c, 'vanish');
+      else if (c.def.keywords.includes('jinx')) this.moveOut(c, 'discard');
+    }
+    this.endOfTurnStatus(this.player);
+    if (!this.over) this.enemyTurn();
+    if (!this.over) this.playerTurnStart();
+    return this.flush();
+  }
+
+  private enemyTurn(): void {
+    this.enemyTurns++;
+    this.emit({ t: 'turn', who: 'enemy', n: this.enemyTurns });
+    if (this.enemy.block > 0) {
+      this.enemy.block = 0;
+      this.emit({ t: 'blockClear', target: 'enemy' });
+    }
+    this.startOfTurnStatus(this.enemy);
+    if (this.over) return;
+    for (const p of this.enemyDef.passives ?? []) {
+      if (p.trigger !== 'turn_start') continue;
+      if (p.every && this.enemyTurns % p.every !== 0) continue;
+      this.enemyOps(p.ops);
+    }
+    if (this.st(this.enemy, 'stun') > 0) {
+      delete this.enemy.status.stun;
+    } else {
+      const action = this.nextAction();
+      this.enemyStep++;
+      this.emit({ t: 'enemyAction', action });
+      this.enemyOps(action.ops);
+    }
+    if (this.over) return;
+    this.endOfTurnStatus(this.enemy);
+  }
+
+  nextAction(): EnemyAction {
+    const p = this.enemyDef.pattern;
+    return p[this.enemyStep % p.length];
+  }
+
+  private startOfTurnStatus(who: Fighter): void {
+    const poison = this.st(who, 'poison');
+    if (poison > 0) this.hit(who, poison, 'status', 'poison');
+    const mend = this.st(who, 'mend');
+    if (mend > 0) this.heal(who, mend);
+  }
+
+  private endOfTurnStatus(who: Fighter): void {
+    const burn = this.st(who, 'burn');
+    if (burn > 0) this.hit(who, burn, 'status', 'burn');
+    const bleed = this.st(who, 'bleed');
+    if (bleed > 0 && !this.over) this.hit(who, bleed * 2, 'status', 'bleed');
+    for (const s of Object.keys(who.status)) {
+      if (DECAYING.has(s)) {
+        who.status[s] -= 1;
+        if (who.status[s] <= 0) delete who.status[s];
+      }
+    }
+    this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
+  }
+
+  // ------------------------------------------------------------ cards
+  drawCards(n: number): void {
+    for (let i = 0; i < n; i++) {
+      if (this.hand.length >= this.maxHand()) return;
+      if (this.draw.length === 0) {
+        if (this.discard.length === 0) return;
+        this.draw = this.discard;
+        this.discard = [];
+        this.shuffle(this.draw);
+        this.emit({ t: 'reshuffle', count: this.draw.length });
+      }
+      const c = this.draw.pop()!;
+      this.hand.push(c);
+      this.emit({ t: 'draw', uid: c.uid });
+    }
+  }
+
+  private moveOut(c: CardInst, where: 'discard' | 'vanish'): void {
+    const i = this.hand.indexOf(c);
+    if (i >= 0) this.hand.splice(i, 1);
+    if (where === 'vanish') this.vanished.push(c);
+    else this.discard.push(c);
+    this.emit({ t: where, uid: c.uid });
+  }
+
+  play(uid: number): FxEvent[] {
+    const c = this.hand.find((h) => h.uid === uid);
+    if (!c || !this.canPlay(c)) return [];
+    const firstCast = this.playedThisTurn === 0;
+    this.mana -= c.def.cost;
+    this.hand.splice(this.hand.indexOf(c), 1);
+    this.emit({ t: 'play', uid });
+    if (c.def.cost) this.emit({ t: 'mana', amount: -c.def.cost, total: this.mana });
+    const times = c.def.keywords.includes('echo') ? 2 : 1;
+    for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, this.player, { card: c.def, firstCast });
+    this.playedThisTurn++;
+    if (c.def.keywords.includes('vanish')) {
+      this.vanished.push(c);
+      this.emit({ t: 'vanish', uid });
+    } else {
+      this.discard.push(c);
+      this.emit({ t: 'discard', uid });
+    }
+    return this.flush();
+  }
+
+  // ------------------------------------------------------------ ops
+  private num(v: number | string | undefined): number {
+    if (typeof v === 'number') return v;
+    if (v === undefined) return 0;
+    if (v === 'block') return this.player.block;
+    const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
+    if (m) return Number(m[1]) + Math.floor(this.rand() * (Number(m[2]) - Number(m[1]) + 1));
+    return Number(v) || 0;
+  }
+
+  private cond(c: string | undefined, ctx: { firstCast: boolean } | null): boolean {
+    if (!c || !ctx) return false;
+    if (c === 'first_cast') return ctx.firstCast;
+    if (c.startsWith('overflow:')) return this.mana >= Number(c.split(':')[1]);
+    return false;
+  }
+
+  private runOps(ops: Op[], self: Fighter, ctx: { card: CardDef; firstCast: boolean } | null): void {
+    const foe = self === this.player ? this.enemy : this.player;
+    for (const o of ops) {
+      if (this.over) return;
+      let amount = this.num(o.amount);
+      if (o.if && o.alt !== undefined && this.cond(o.if, ctx)) amount = o.alt;
+      switch (o.op) {
+        case 'damage':
+          for (let i = 0; i < (o.times ?? 1) && !this.over; i++) this.attack(self, foe, amount, 'card');
+          break;
+        case 'block':
+          this.gainBlock(self, amount, ctx?.card);
+          break;
+        case 'armor':
+          self.armor += amount;
+          this.emit({ t: 'armor', target: this.side(self), amount, total: self.armor });
+          break;
+        case 'draw':
+          this.drawCards(amount);
+          break;
+        case 'apply':
+          this.applyStatus(foe, o.status!, amount);
+          break;
+        case 'gain':
+          this.applyStatus(self, o.status!, amount);
+          break;
+        case 'mana':
+          this.mana = Math.max(0, this.mana + amount);
+          this.emit({ t: 'mana', amount, total: this.mana });
+          break;
+        case 'heal':
+          this.heal(self, amount);
+          break;
+        case 'power':
+          this.powers.push(o);
+          break;
+        case 'mod':
+          this.mods[o.key!] = (this.mods[o.key!] ?? 0) + (o.value ?? 0);
+          break;
+      }
+    }
+  }
+
+  private enemyOps(ops: Op[]): void {
+    for (const o of ops) {
+      if (this.over) return;
+      const amount = this.num(o.amount);
+      switch (o.op) {
+        case 'attack':
+          for (let i = 0; i < (o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, amount, 'attack');
+          break;
+        case 'block':
+          this.gainBlock(this.enemy, amount);
+          break;
+        case 'armor':
+          this.enemy.armor += amount;
+          this.emit({ t: 'armor', target: 'enemy', amount, total: this.enemy.armor });
+          break;
+        case 'apply':
+          this.applyStatus(this.player, o.status!, amount);
+          break;
+        case 'gain':
+          this.applyStatus(this.enemy, o.status!, amount);
+          break;
+        case 'heal':
+          this.heal(this.enemy, amount);
+          break;
+      }
+    }
+  }
+
+  /** Damage an attack from `from` would deal to `to` before Block (used for intents too). */
+  attackValue(from: Fighter, to: Fighter, base: number): number {
+    return Math.max(0, base + this.st(from, 'power') - this.st(from, 'weak') + this.st(to, 'exposed'));
+  }
+
+  private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack'): void {
+    this.hit(to, this.attackValue(from, to, base), source);
+    const thorns = this.st(to, 'thorns');
+    if (thorns > 0 && !this.over && to === this.player) {
+      delete to.status.thorns;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...to.status } });
+      this.hit(from, thorns, 'thorns');
+    }
+  }
+
+  private gainBlock(who: Fighter, n: number, card?: CardDef): void {
+    if (card) {
+      if (card.type === 'ward') n += this.st(who, 'focus');
+      n -= this.st(who, 'frail');
+    }
+    n = Math.max(0, n);
+    if (n <= 0) return;
+    who.block += n;
+    this.emit({ t: 'block', target: this.side(who), amount: n, total: who.block });
+  }
+
+  private applyStatus(who: Fighter, s: string, n: number): void {
+    if (n <= 0) return;
+    who.status[s] = (who.status[s] ?? 0) + n;
+    if (s === 'stun') who.status[s] = 1;
+    this.emit({ t: 'status', target: this.side(who), status: s, amount: n, all: { ...who.status } });
+  }
+
+  private heal(who: Fighter, n: number): void {
+    const before = who.hp;
+    who.hp = Math.min(who.maxHp, who.hp + n);
+    if (who.hp > before) this.emit({ t: 'heal', target: this.side(who), amount: who.hp - before, hp: who.hp });
+  }
+
+  private hit(who: Fighter, dmg: number, source: 'card' | 'attack' | 'status' | 'thorns', status?: string): void {
+    let left = dmg;
+    let blocked = 0;
+    let armorHit = 0;
+    if (source !== 'status') {
+      blocked = Math.min(who.block, left);
+      who.block -= blocked;
+      left -= blocked;
+      armorHit = Math.min(who.armor, left);
+      who.armor -= armorHit;
+      left -= armorHit;
+    }
+    who.hp = Math.max(0, who.hp - left);
+    this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
+    if (who.hp <= 0) {
+      this.over = true;
+      this.won = who === this.enemy;
+      this.emit({ t: 'end', win: this.won });
+    }
+  }
+
+  // ------------------------------------------------------------ intents
+  intentParts(action: EnemyAction = this.nextAction()): IntentPart[] {
+    const parts: IntentPart[] = [];
+    for (const o of action.ops) {
+      const v = this.num(o.amount);
+      switch (o.op) {
+        case 'attack':
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, v), times: o.times ?? 1 });
+          break;
+        case 'block':
+          parts.push({ kind: 'block', value: v });
+          break;
+        case 'armor':
+          parts.push({ kind: 'armor', value: v });
+          break;
+        case 'apply':
+          parts.push({ kind: 'debuff', value: v, status: o.status });
+          break;
+        case 'gain':
+          parts.push({ kind: 'buff', value: v, status: o.status });
+          break;
+        case 'heal':
+          parts.push({ kind: 'heal', value: v });
+          break;
+        default:
+          parts.push({ kind: 'unknown' });
+      }
+    }
+    return parts;
+  }
+}

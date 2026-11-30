@@ -1,8 +1,6 @@
-# Godot
-.godot/
-/build/
+node_modules/
+dist/
 *.tmp
-export_credentials.cfg
-# OS
 .DS_Store
 Thumbs.db
+__pycache__/

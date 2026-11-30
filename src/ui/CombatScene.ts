@@ -1,0 +1,935 @@
+import { Container, FederatedPointerEvent, Graphics, Sprite, Text } from 'pixi.js';
+import gsap from 'gsap';
+import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
+import { KEYWORDS, STATUSES } from '../game/data';
+import { T } from './assets';
+import { CardView } from './CardView';
+import { EnemyView } from './EnemyView';
+import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
+import { Button, IconChip, IntentView, StatusRow, Tooltip, TopBar, intentDescription, panel, turnBanner } from './hud';
+import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
+
+export interface FightSetup {
+  enemyId: string;
+  deck: string[];
+  hp: number;
+  maxHp: number;
+  index: number;
+  total: number;
+  seed?: number;
+}
+
+const HAND_SCALE = 0.27;
+const DRAG_SCALE = 0.36;
+const INSPECT_SCALE = 0.6;
+/** Stop every tween on a display object, then destroy it. */
+function kill(o: Container): void {
+  if (o.destroyed) return;
+  gsap.killTweensOf(o);
+  gsap.killTweensOf(o.scale);
+  o.destroy({ children: true });
+}
+
+const TYPE_COLOR: Record<string, number> = { spell: 0xffa040, ward: 0x6ab4ff, growth: 0x7ee07a, jinx: 0xc07aff };
+
+/** One fight, drawn and animated. Owns its own layers and input. */
+export class CombatScene extends Container {
+  readonly W: number;
+  readonly H: number;
+  private top: number;
+  private combat: Combat;
+  private setup: FightSetup;
+  private onDone: (win: boolean, hp: number) => void;
+
+  // layers
+  private bg = new Container();
+  private world = new Container();
+  private fxLayer = new Container();
+  private hud = new Container();
+  private handLayer = new Container();
+  private overlay = new Container();
+  private tipLayer = new Container();
+
+  private enemy!: EnemyView;
+  private topBar!: TopBar;
+  private intent!: IntentView;
+  private tooltip!: Tooltip;
+  private playerStatus!: StatusRow;
+  private hpText!: Text;
+  private hpBar = new Graphics();
+  private manaText!: Text;
+  private manaGem!: Container;
+  private deckChip!: IconChip;
+  private discardChip!: IconChip;
+  private endBtn!: Container;
+  private endGlow!: Graphics;
+  private portrait!: Container;
+  private pBlock!: IconChip;
+  private pArmor!: IconChip;
+  private castZone!: Graphics;
+
+  private cards: CardView[] = [];
+  private busy = true;
+  private drag: {
+    card: CardView;
+    start: { x: number; y: number };
+    off: { x: number; y: number };
+    moved: boolean;
+    hist: { y: number; t: number }[];
+  } | null = null;
+  private inspecting: { view: CardView; source: CardView; layer: Container } | null = null;
+  private shown = { pHp: 0, pMax: 0, mana: 0 };
+
+  /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
+  private ext: number;
+
+  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number) => void) {
+    super();
+    this.ext = Math.max(0, ext);
+    this.W = W;
+    this.H = H;
+    this.top = safeTop;
+    this.setup = setup;
+    this.onDone = onDone;
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed });
+    this.addChild(this.bg, this.world, this.hud, this.handLayer, this.overlay, this.tipLayer);
+    this.world.addChild(this.fxLayer);
+    this.build();
+    this.eventMode = 'static';
+    this.hitArea = { contains: () => true };
+    this.on('pointermove', (e) => this.onMove(e));
+    this.on('pointerup', (e) => this.onUp(e));
+    this.on('pointerupoutside', (e) => this.onUp(e));
+    this.on('pointertap', () => this.tooltip.hide());
+  }
+
+  /** Kill every running tween in the scene before tearing it down. */
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    const walk = (o: Container): void => {
+      gsap.killTweensOf(o);
+      gsap.killTweensOf(o.scale);
+      for (const ch of o.children) walk(ch as Container);
+    };
+    walk(this);
+    super.destroy(options);
+  }
+
+  // ================================================================ build
+  private get footY(): number {
+    return this.H - 300;
+  }
+  private get handY(): number {
+    return this.H - 186;
+  }
+  private get playY(): number {
+    return this.H - 300;
+  }
+  private get portraitPos(): { x: number; y: number } {
+    return { x: 52, y: this.H - 56 };
+  }
+
+  private build(): void {
+    const { W, H } = this;
+    // background, cover-fit and extended for wide screens
+    const bg = new Sprite(T('bg_act1'));
+    bg.anchor.set(0.5, 0.62);
+    const s = Math.max((W + this.ext * 2) / bg.texture.width, H / bg.texture.height) * 1.04;
+    bg.scale.set(s);
+    bg.position.set(W / 2, this.footY);
+    this.bg.addChild(bg);
+
+    // cast zone hint (shown while dragging)
+    this.castZone = new Graphics();
+    this.castZone.rect(-200, this.top, W + 400, this.playY - this.top).fill({ color: 0x8affff, alpha: 0.05 });
+    this.castZone.rect(-200, this.playY - 2, W + 400, 3).fill({ color: 0x8affff, alpha: 0.5 });
+    this.castZone.alpha = 0;
+    this.world.addChild(this.castZone);
+
+    // enemy
+    const def = this.combat.enemyDef;
+    const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
+    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size);
+    this.enemy.position.set(W / 2, this.footY);
+    this.enemy.eventMode = 'static';
+    this.enemy.cursor = 'pointer';
+    this.enemy.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.showEnemyInfo();
+    });
+    this.world.addChildAt(this.enemy, 0);
+
+    // intent over the enemy's head
+    this.intent = new IntentView(() => {
+      const a = this.combat.nextAction();
+      this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
+    });
+    this.intent.position.set(W / 2, this.footY - size * 0.8 - 84);
+    this.world.addChild(this.intent);
+
+    // top bar
+    this.topBar = new TopBar(W, def.name, this.tip, () => this.showEnemyInfo());
+    this.topBar.y = this.top + 8;
+    this.hud.addChild(this.topBar);
+
+    this.buildBottom();
+
+    this.tooltip = new Tooltip(W - 24);
+    this.tooltip.x = 12;
+    this.tooltip.baseY = this.top + 8;
+    this.tipLayer.addChild(this.tooltip);
+  }
+
+  private buildBottom(): void {
+    const { W, H } = this;
+    // bottom strip
+    const strip = new Graphics();
+    strip.rect(-this.ext - 10, H - 92, W + this.ext * 2 + 20, 140).fill({ color: 0x0a0605, alpha: 0.92 });
+    strip.rect(-this.ext - 10, H - 94, W + this.ext * 2 + 20, 2).fill({ color: C.gold, alpha: 0.65 });
+    strip.rect(-this.ext - 10, H - 91, W + this.ext * 2 + 20, 1).fill({ color: 0x000000 });
+    this.hud.addChild(strip);
+
+    // portrait (bottom left)
+    const pp = this.portraitPos;
+    this.portrait = new Container();
+    const por = new Sprite(T('portrait'));
+    por.anchor.set(0.5);
+    por.width = por.height = 92;
+    this.portrait.addChild(por);
+    this.portrait.position.set(pp.x, pp.y);
+    this.portrait.eventMode = 'static';
+    this.portrait.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.tip('You', `${this.combat.player.hp} of ${this.combat.player.maxHp} HP. Block is removed at the start of your turn; Armor stays.`, 'WIZARD', C.gold);
+    });
+
+    // HP readout: a red pill over the bottom of the portrait
+    this.hpBar.position.set(pp.x, pp.y + 40);
+    this.hpText = numText('', 22);
+    this.hpText.position.set(pp.x, pp.y + 40);
+
+    this.pBlock = new IconChip('block', 30, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
+    this.pBlock.position.set(pp.x + 40, pp.y - 40);
+    this.pBlock.visible = false;
+    this.pArmor = new IconChip('armor', 30, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
+    this.pArmor.position.set(pp.x + 4, pp.y - 52);
+    this.pArmor.visible = false;
+    // player statuses sit in the bottom strip, under the deck pile
+    this.playerStatus = new StatusRow(22, this.tip, 1);
+    this.playerStatus.position.set(114, H - 14);
+
+    // mana gem (bottom centre)
+    this.manaGem = new Container();
+    const gem = new Sprite(T('mana_gem'));
+    gem.anchor.set(0.5);
+    gem.width = gem.height = 66;
+    this.manaGem.addChild(gem);
+    this.manaText = numText('', 38);
+    this.manaText.y = 2;
+    this.manaGem.addChild(this.manaText);
+    this.manaGem.position.set(W / 2, H - 50);
+    this.manaGem.eventMode = 'static';
+    this.manaGem.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.tip('Mana', 'Spend mana to cast cards. You get 2 on turn 1, then 1 more each turn. Unspent mana carries over.', 'RESOURCE', C.mana);
+    });
+
+    // draw and discard piles
+    this.deckChip = new IconChip('deck', 34, C.goldDark, () =>
+      this.tip('Draw pile', this.pileText(this.combat.draw, 'Cards left to draw, in random order.'), 'DECK', C.gold),
+    );
+    this.deckChip.position.set(W / 2 - 68, H - 50);
+    this.discardChip = new IconChip('discard', 34, C.goldDark, () =>
+      this.tip('Discard pile', this.pileText(this.combat.discard, 'Shuffled back into your deck when the draw pile is empty.'), 'DECK', C.gold),
+    );
+    this.discardChip.position.set(W / 2 + 68, H - 50);
+
+    // end turn (bottom right)
+    this.endBtn = new Container();
+    this.endGlow = new Graphics().circle(0, 0, 50).stroke({ width: 8, color: 0x9affb0, alpha: 0.8 });
+    this.endGlow.alpha = 0;
+    const eb = new Sprite(T('btn_end_turn'));
+    eb.anchor.set(0.5);
+    eb.width = eb.height = 92;
+    this.endBtn.addChild(this.endGlow, eb);
+    const endLabel = new Text({ text: 'END TURN', style: { fontFamily: FONT_HEAD, fontSize: 14, fill: 0xf0d8a8, letterSpacing: 1.5, stroke: { color: 0, width: 3 } } });
+    endLabel.anchor.set(0.5);
+    endLabel.y = 52;
+    this.endBtn.addChild(endLabel);
+    this.endBtn.position.set(W - 52, H - 60);
+    this.endBtn.eventMode = 'static';
+    this.endBtn.cursor = 'pointer';
+    this.endBtn.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.endTurn();
+    });
+    this.hud.addChild(this.portrait, this.hpBar, this.hpText, this.pBlock, this.pArmor, this.playerStatus, this.manaGem, this.deckChip, this.discardChip, this.endBtn);
+  }
+
+  private pileText(pile: CardInst[], note: string): string {
+    if (!pile.length) return `Empty. ${note}`;
+    const names = [...pile].map((c) => c.def.name).sort();
+    return `${pile.length} card${pile.length > 1 ? 's' : ''}: ${names.join(', ')}. ${note}`;
+  }
+
+  private tip = (title: string, text: string, tag?: string, tagColor?: number): void => {
+    this.tooltip.show(title, text, tag, tagColor);
+  };
+
+  // ================================================================ start
+  async start(): Promise<void> {
+    const c = this.combat;
+    this.setPlayerHp(c.player.hp, c.player.maxHp, false);
+    this.topBar.setHp(c.enemy.hp, c.enemy.maxHp, false);
+    this.setMana(0, false);
+    this.updatePiles();
+    this.intent.alpha = 0;
+
+    // entrance: bars slide in, enemy drops in with a squash
+    gsap.from(this.topBar, { y: this.topBar.y - 120, duration: 0.5, ease: 'power3.out' });
+    gsap.from(this.hud.children.filter((ch) => ch !== this.topBar), { y: '+=140', duration: 0.5, ease: 'power3.out', stagger: 0.02 });
+    const e = this.enemy;
+    const fy = e.y;
+    e.alpha = 0;
+    e.y = fy - 260;
+    await wait(0.25);
+    await new Promise<void>((r) => {
+      gsap.timeline({ onComplete: r })
+        .to(e, { alpha: 1, duration: 0.15 })
+        .to(e, { y: fy, duration: 0.38, ease: 'power3.in' }, '<')
+        .call(() => {
+          shake(this.world, 9, 0.3);
+          burst(this.fxLayer, e.x, fy - 10, 0xffc080, 14, 140, 0.25);
+        })
+        .fromTo(e.body.scale, { x: 1.3, y: 0.7 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+    });
+    const label = this.setup.total > 1 ? `FOE ${this.setup.index + 1} OF ${this.setup.total}` : 'BATTLE';
+    await turnBanner(this.overlay, this.W, this.H * 0.42, label, 'gold');
+    await this.playEvents(c.start());
+    this.busy = false;
+    this.refreshPlayable();
+  }
+
+  // ================================================================ events
+  private async playEvents(events: FxEvent[], cast?: CardView): Promise<void> {
+    for (const e of events) await this.handle(e, cast);
+  }
+
+  private sidePos(side: Side): { x: number; y: number } {
+    return side === 'enemy' ? this.enemy.chest : { x: this.portraitPos.x, y: this.portraitPos.y - 10 };
+  }
+
+  private async handle(e: FxEvent, cast?: CardView): Promise<void> {
+    const c = this.combat;
+    switch (e.t) {
+      case 'turn':
+        if (e.who === 'player' && e.n > 1) {
+          this.setTurnUi(true);
+          await turnBanner(this.overlay, this.W, this.H * 0.42, 'YOUR TURN', 'gold');
+        } else if (e.who === 'enemy') {
+          this.setTurnUi(false);
+          await turnBanner(this.overlay, this.W, this.H * 0.42, 'ENEMY TURN', 'red');
+        }
+        break;
+      case 'mana':
+        this.setMana(e.total, true, e.amount);
+        if (e.amount > 0) await wait(0.12);
+        break;
+      case 'draw':
+        await this.animateDraw(e.uid);
+        break;
+      case 'reshuffle':
+        floatText(this.fxLayer, this.discardChip.x, this.H - 90, 'RESHUFFLE', C.gold, 20, 40);
+        this.updatePiles();
+        await wait(0.25);
+        break;
+      case 'discard':
+      case 'vanish':
+        await this.animateLeave(e.uid, e.t, cast);
+        break;
+      case 'play':
+        break;
+      case 'enemyAction': {
+        const hasAttack = e.action.ops.some((o) => o.op === 'attack');
+        floatText(this.overlay, this.W / 2, this.topBar.y + 120, e.action.name.toUpperCase(), 0xffd7a0, 30, 20);
+        gsap.to(this.intent, { alpha: 0, duration: 0.2 });
+        if (!hasAttack) {
+          this.enemy.pulse();
+          await wait(0.35);
+        }
+        break;
+      }
+      case 'hit':
+        await this.animateHit(e, cast);
+        break;
+      case 'block': {
+        const p = this.sidePos(e.target);
+        flashAt(this.fxLayer, p.x, p.y, C.block, 2.2);
+        burst(this.fxLayer, p.x, p.y, C.block, 10, 70, 0.18);
+        floatText(this.fxLayer, p.x, p.y - 20, `+${e.amount}`, 0x9ad0ff, 38);
+        if (e.target === 'enemy') {
+          this.enemy.pulse();
+          this.topBar.setBlock(e.total, c.enemy.armor);
+        } else this.setPlayerDefense(e.total, this.combat.player.armor);
+        await wait(0.3);
+        break;
+      }
+      case 'armor': {
+        const p = this.sidePos(e.target);
+        flashAt(this.fxLayer, p.x, p.y, C.armor, 2.2);
+        floatText(this.fxLayer, p.x, p.y - 20, `+${e.amount} ARMOR`, 0xd8e0ea, 30);
+        if (e.target === 'enemy') this.topBar.setBlock(c.enemy.block, e.total);
+        else this.setPlayerDefense(c.player.block, e.total);
+        await wait(0.3);
+        break;
+      }
+      case 'blockClear':
+        if (e.target === 'enemy') this.topBar.setBlock(0, c.enemy.armor);
+        else this.setPlayerDefense(0, c.player.armor);
+        break;
+      case 'status': {
+        const def = STATUSES[e.status];
+        const color = def ? parseInt(def.color.slice(1), 16) : C.gold;
+        const to = this.sidePos(e.target);
+        const fromEnemy = e.target === 'player';
+        if (fromEnemy || cast) {
+          const from = fromEnemy ? this.enemy.chest : { x: this.W / 2, y: this.H * 0.46 };
+          if (fromEnemy) this.enemy.pulse();
+          await projectile(this.fxLayer, from, to, color, 0.34);
+        }
+        burst(this.fxLayer, to.x, to.y, color, 12, 80, 0.2);
+        floatText(this.fxLayer, to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
+        if (e.target === 'enemy') this.topBar.statuses.set(e.all, e.status);
+        else this.playerStatus.set(e.all, e.status);
+        this.refreshIntent();
+        await wait(0.3);
+        break;
+      }
+      case 'statusSync':
+        if (e.target === 'enemy') this.topBar.statuses.set(e.all);
+        else this.playerStatus.set(e.all);
+        break;
+      case 'heal': {
+        const p = this.sidePos(e.target);
+        burst(this.fxLayer, p.x, p.y + 20, C.heal, 16, 90, 0.2);
+        floatText(this.fxLayer, p.x, p.y - 10, `+${e.amount}`, C.heal, 40);
+        if (e.target === 'enemy') {
+          this.topBar.setHp(e.hp, c.enemy.maxHp);
+          this.enemy.pulse();
+        } else this.setPlayerHp(e.hp, c.player.maxHp);
+        await wait(0.35);
+        break;
+      }
+      case 'intent':
+        this.refreshIntent(true);
+        break;
+      case 'end':
+        await this.finish(e.win);
+        break;
+    }
+  }
+
+  private async animateHit(e: Extract<FxEvent, { t: 'hit' }>, cast?: CardView): Promise<void> {
+    const c = this.combat;
+    const to = this.sidePos(e.target);
+    if (e.target === 'enemy') {
+      if (e.source === 'card') {
+        const from = { x: this.W / 2, y: this.H * 0.46 };
+        const id = cast?.inst.def.id ?? '';
+        if (id === '001' || id === '021') {
+          lightning(this.fxLayer, { x: from.x, y: from.y - 60 }, to);
+          await wait(0.06);
+        } else await projectile(this.fxLayer, from, to, TYPE_COLOR[cast?.inst.def.type ?? 'spell'] ?? 0xffa040, 0.26);
+      }
+      this.enemy.hurt(Math.min(2, 0.6 + e.dmg * 0.3));
+      slash(this.fxLayer, to.x, to.y);
+      flashAt(this.fxLayer, to.x, to.y, 0xffd090, 3);
+      burst(this.fxLayer, to.x, to.y, 0xffb060, 14 + e.dmg * 3, 120 + e.dmg * 20, 0.24);
+      shake(this.world, 6 + e.dmg * 3, 0.3);
+      this.topBar.setHp(e.hp, c.enemy.maxHp);
+      this.topBar.setBlock(e.block, e.armor);
+    } else {
+      if (e.source === 'attack') {
+        await this.enemy.lunge();
+        this.screenFlash(0xff1a1a, 0.35);
+      }
+      shake(this, 8 + e.dmg * 3, 0.35);
+      shake(this.portrait, 10, 0.3);
+      flashAt(this.fxLayer, to.x, to.y, 0xff5a3a, 2.4);
+      burst(this.fxLayer, to.x, to.y, 0xff5a3a, 12, 90, 0.2);
+      this.setPlayerHp(e.hp, c.player.maxHp);
+      this.setPlayerDefense(e.block, e.armor);
+    }
+    if (e.blocked > 0) floatText(this.fxLayer, to.x - 40, to.y - 30, `${e.blocked} BLOCKED`, 0x9ad0ff, 24, 50);
+    if (e.armorHit > 0) floatText(this.fxLayer, to.x + 40, to.y - 30, `-${e.armorHit} ARMOR`, 0xd8e0ea, 24, 50);
+    if (e.hpLoss > 0 || (e.blocked === 0 && e.armorHit === 0)) {
+      const color = e.source === 'status' && e.status ? parseInt((STATUSES[e.status]?.color ?? '#ff5a4a').slice(1), 16) : 0xff4a3a;
+      floatText(this.fxLayer, to.x + (Math.random() * 40 - 20), to.y - 10, `-${e.hpLoss}`, color, 58 + Math.min(20, e.hpLoss * 4), 90);
+    }
+    await wait(e.target === 'enemy' ? 0.28 : 0.45);
+  }
+
+  private screenFlash(color: number, alpha: number): void {
+    const g = new Graphics();
+    g.rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color, alpha: 1 });
+    g.alpha = alpha;
+    g.blendMode = 'add';
+    this.overlay.addChild(g);
+    gsap.to(g, { alpha: 0, duration: 0.4, onComplete: () => g.destroy() });
+  }
+
+  private async finish(win: boolean): Promise<void> {
+    this.busy = true;
+    this.intent.visible = false;
+    if (win) {
+      await wait(0.2);
+      burst(this.fxLayer, this.enemy.chest.x, this.enemy.chest.y, 0xffd090, 40, 220, 0.32);
+      shake(this.world, 14, 0.5);
+      await this.enemy.die();
+    } else {
+      this.screenFlash(0x8a0000, 0.5);
+      gsap.to(this.portrait, { alpha: 0.3, duration: 0.6 });
+      await wait(0.6);
+    }
+    this.showResult(win);
+  }
+
+  // ================================================================ UI state
+  private setPlayerHp(hp: number, max: number, animate = true): void {
+    const prev = this.shown.pHp;
+    this.shown.pHp = hp;
+    this.shown.pMax = max;
+    this.hpText.text = `${hp}/${max}`;
+    this.hpText.style.fill = hp <= max * 0.3 ? 0xff6a5a : 0xffffff;
+    const g = this.hpBar;
+    const w = 70;
+    g.clear();
+    g.roundRect(-w / 2, -12, w, 24, 12).fill(0x2a0606).stroke({ width: 2, color: 0x0a0402 });
+    g.roundRect(-w / 2 + 2, -10, Math.max(4, ((w - 4) * hp) / max), 20, 10).fill(0xb8202a);
+    g.roundRect(-w / 2 + 2, -10, w - 4, 20, 10).stroke({ width: 1.5, color: C.gold, alpha: 0.8 });
+    if (animate && hp !== prev) gsap.fromTo(this.hpText.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+  }
+
+  private setPlayerDefense(block: number, armor: number): void {
+    for (const [chip, v] of [[this.pBlock, block], [this.pArmor, armor]] as [IconChip, number][]) {
+      const was = chip.visible;
+      chip.visible = v > 0;
+      chip.setValue(v);
+      if (v > 0 && !was) gsap.fromTo(chip.scale, { x: 2, y: 2 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(2.5)' });
+    }
+  }
+
+  private setMana(v: number, animate: boolean, delta = 0): void {
+    this.shown.mana = v;
+    this.manaText.text = String(v);
+    if (animate) {
+      gsap.fromTo(this.manaGem.scale, { x: delta > 0 ? 1.3 : 0.85, y: delta > 0 ? 1.3 : 0.85 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(3)' });
+      if (delta > 0) burst(this.fxLayer, this.manaGem.x, this.manaGem.y, C.mana, 10, 50, 0.16);
+    }
+  }
+
+  private updatePiles(): void {
+    this.deckChip.setValue(this.combat.draw.length);
+    this.discardChip.setValue(this.combat.discard.length);
+  }
+
+  private refreshIntent(animate = false): void {
+    if (this.combat.over) return;
+    const a = this.combat.nextAction();
+    this.intent.set(this.combat.intentParts(a), a.name, animate);
+    if (animate) this.intent.alpha = 1;
+  }
+
+  private setTurnUi(mine: boolean): void {
+    gsap.to(this.endBtn, { alpha: mine ? 1 : 0.45, duration: 0.2 });
+    for (const cv of this.cards) cv.setPlayable(mine && this.combat.canPlay(cv.inst));
+  }
+
+  private refreshPlayable(): void {
+    let any = false;
+    for (const cv of this.cards) {
+      const ok = !this.busy && this.combat.canPlay(cv.inst);
+      cv.setPlayable(ok);
+      any ||= ok;
+    }
+    gsap.killTweensOf(this.endGlow);
+    if (!any && !this.busy && !this.combat.over) {
+      this.endGlow.alpha = 0.9;
+      gsap.to(this.endGlow, { alpha: 0.2, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    } else this.endGlow.alpha = 0;
+  }
+
+  // ================================================================ hand
+  private layoutHand(animate = true): void {
+    const n = this.cards.length;
+    const { W } = this;
+    const spacing = n <= 1 ? 0 : Math.min(104, (W - 150) / (n - 1));
+    const mid = (n - 1) / 2;
+    this.cards.forEach((cv, i) => {
+      const k = i - mid;
+      cv.home = { x: W / 2 + k * spacing, y: this.handY + k * k * 5, rot: k * 0.07, scale: HAND_SCALE };
+      this.handLayer.setChildIndex(cv, Math.min(i, this.handLayer.children.length - 1));
+      if (this.drag?.card === cv) return;
+      if (animate) {
+        gsap.to(cv, { x: cv.home.x, y: cv.home.y, rotation: cv.home.rot, duration: 0.35, ease: 'power3.out' });
+        gsap.to(cv.scale, { x: HAND_SCALE, y: HAND_SCALE, duration: 0.35, ease: 'power3.out' });
+      } else {
+        cv.position.set(cv.home.x, cv.home.y);
+        cv.rotation = cv.home.rot;
+        cv.scale.set(HAND_SCALE);
+      }
+    });
+  }
+
+  private async animateDraw(uid: number): Promise<void> {
+    const inst = this.combat.hand.find((h) => h.uid === uid);
+    if (!inst) return;
+    const cv = new CardView(inst);
+    cv.position.set(this.deckChip.x, this.deckChip.y);
+    cv.scale.set(0.05);
+    cv.rotation = -0.6;
+    cv.eventMode = 'static';
+    cv.cursor = 'pointer';
+    cv.on('pointerdown', (e) => this.onDown(cv, e));
+    this.handLayer.addChild(cv);
+    this.cards.push(cv);
+    this.updatePiles();
+    this.layoutHand(true);
+    cv.setPlayable(false);
+    await wait(0.14);
+  }
+
+  private async animateLeave(uid: number, how: 'discard' | 'vanish', cast?: CardView): Promise<void> {
+    let cv = cast && cast.inst.uid === uid ? cast : this.cards.find((c) => c.inst.uid === uid);
+    if (!cv) return;
+    this.cards = this.cards.filter((c) => c !== cv);
+    this.updatePiles();
+    const v = cv;
+    if (how === 'vanish') {
+      flashAt(this.fxLayer, v.x, v.y, 0xc8a0ff, 2);
+      burst(this.fxLayer, v.x, v.y, 0xc8a0ff, 16, 90, 0.2);
+      gsap.to(v, { alpha: 0, duration: 0.35, onComplete: () => kill(v) });
+      gsap.to(v.scale, { x: v.scale.x * 1.3, y: v.scale.y * 1.3, duration: 0.35 });
+    } else {
+      gsap.to(v, { x: this.discardChip.x, y: this.discardChip.y, rotation: 0.8, duration: 0.32, ease: 'power2.in', onComplete: () => kill(v) });
+      gsap.to(v.scale, { x: 0.05, y: 0.05, duration: 0.32, ease: 'power2.in' });
+    }
+    this.layoutHand(true);
+    await wait(cast ? 0.1 : 0.12);
+  }
+
+  // ================================================================ input
+  private local(e: FederatedPointerEvent): { x: number; y: number } {
+    return this.toLocal(e.global);
+  }
+
+  private onDown(cv: CardView, e: FederatedPointerEvent): void {
+    e.stopPropagation();
+    this.tooltip.hide();
+    if (this.busy || this.inspecting) return;
+    const p = this.local(e);
+    this.drag = { card: cv, start: p, off: { x: p.x - cv.x, y: p.y - cv.y }, moved: false, hist: [{ y: p.y, t: performance.now() }] };
+  }
+
+  private onMove(e: FederatedPointerEvent): void {
+    const d = this.drag;
+    if (!d) return;
+    const p = this.local(e);
+    if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) > 10) {
+      d.moved = true;
+      gsap.killTweensOf(d.card);
+      gsap.killTweensOf(d.card.scale);
+      this.handLayer.addChild(d.card);
+      gsap.to(d.card.scale, { x: DRAG_SCALE, y: DRAG_SCALE, duration: 0.15 });
+      gsap.to(d.card, { rotation: 0, duration: 0.15 });
+      gsap.to(this.castZone, { alpha: 1, duration: 0.2 });
+      d.off = { x: 0, y: 40 };
+    }
+    if (!d.moved) return;
+    d.card.position.set(p.x - d.off.x, p.y - d.off.y);
+    d.hist.push({ y: p.y, t: performance.now() });
+    if (d.hist.length > 6) d.hist.shift();
+    const over = d.card.y < this.playY;
+    d.card.glow.tint = over ? 0xffd070 : 0x7af6ff;
+  }
+
+  private onUp(e: FederatedPointerEvent): void {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    gsap.to(this.castZone, { alpha: 0, duration: 0.2 });
+    d.card.glow.tint = 0x7af6ff;
+    if (!d.moved) {
+      this.inspect(d.card);
+      return;
+    }
+    const p = this.local(e);
+    const h = d.hist;
+    const dt = h.length > 1 ? h[h.length - 1].t - h[0].t : 1;
+    const vy = h.length > 1 ? (h[h.length - 1].y - h[0].y) / Math.max(1, dt) : 0;
+    const flick = vy < -0.9 && p.y < this.H - 120;
+    if (d.card.y < this.playY || flick) {
+      if (this.combat.canPlay(d.card.inst)) {
+        void this.cast(d.card);
+        return;
+      }
+      this.denied(d.card);
+    }
+    this.layoutHand(true);
+  }
+
+  private denied(cv: CardView): void {
+    const why = cv.inst.def.cost < 0 ? 'CANNOT BE PLAYED' : 'NOT ENOUGH MANA';
+    floatText(this.overlay, this.W / 2, this.H * 0.5, why, 0xff8a7a, 26, 30);
+    shake(this.manaGem, 6, 0.3);
+    gsap.fromTo(this.manaText.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.4 });
+    void cv;
+  }
+
+  private async cast(cv: CardView): Promise<void> {
+    this.busy = true;
+    this.refreshPlayable();
+    this.cards = this.cards.filter((c) => c !== cv);
+    this.layoutHand(true);
+    this.handLayer.addChild(cv);
+    const cx = this.W / 2;
+    const cy = this.H * 0.46;
+    await new Promise<void>((r) => {
+      gsap.timeline({ onComplete: r })
+        .to(cv, { x: cx, y: cy, rotation: 0, duration: 0.2, ease: 'power3.out' })
+        .to(cv.scale, { x: 0.44, y: 0.44, duration: 0.2, ease: 'power3.out' }, '<')
+        .to(cv.scale, { x: 0.47, y: 0.47, duration: 0.12, ease: 'power2.out' });
+    });
+    flashAt(this.fxLayer, cx, cy, TYPE_COLOR[cv.inst.def.type] ?? 0xffffff, 3.2);
+    gsap.to(cv, { alpha: 0.0, duration: 0.3, delay: 0.1 });
+    const events = this.combat.play(cv.inst.uid);
+    await this.playEvents(events, cv);
+    // the discard/vanish animation destroys the card; if the fight ended first, clean it up
+    if (!cv.destroyed && !this.combat.discard.includes(cv.inst) && !this.combat.vanished.includes(cv.inst)) kill(cv);
+    this.updatePiles();
+    if (!this.combat.over) {
+      this.busy = false;
+      this.refreshIntent();
+      this.refreshPlayable();
+    }
+  }
+
+  private async endTurn(): Promise<void> {
+    if (this.busy || this.combat.over) return;
+    this.busy = true;
+    this.closeInspect();
+    this.refreshPlayable();
+    gsap.fromTo(this.endBtn.scale, { x: 0.85, y: 0.85 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+    gsap.fromTo(this.endBtn, { rotation: 0 }, { rotation: Math.PI, duration: 0.5, ease: 'power2.inOut', onComplete: () => { this.endBtn.rotation = 0; } });
+    await this.playEvents(this.combat.endTurn());
+    if (!this.combat.over) {
+      this.busy = false;
+      this.refreshPlayable();
+    }
+  }
+
+  // ================================================================ inspect & info
+  private inspect(src: CardView): void {
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    layer.addChild(dim);
+    const view = new CardView(src.inst);
+    view.position.set(src.x, src.y);
+    view.scale.set(src.scale.x);
+    view.rotation = src.rotation;
+    const playable = this.combat.canPlay(src.inst);
+    view.setPlayable(playable);
+    layer.addChild(view);
+    src.visible = false;
+    // keyword and status explanations, Dawncaster-style, along the top
+    const tips: [string, string][] = [];
+    for (const k of src.inst.def.keywords) if (KEYWORDS[k]) tips.push([KEYWORDS[k].name, KEYWORDS[k].text]);
+    const seen = new Set<string>();
+    const scan = (ops: { op: string; status?: string; ops?: unknown[] }[]): void => {
+      for (const o of ops) {
+        const key = o.op === 'apply' || o.op === 'gain' ? o.status : o.op === 'block' || o.op === 'armor' ? o.op : undefined;
+        if (key && STATUSES[key] && !seen.has(key)) {
+          seen.add(key);
+          tips.push([STATUSES[key].name, STATUSES[key].text]);
+        }
+        if (o.ops) scan(o.ops as { op: string }[]);
+      }
+    };
+    scan(src.inst.def.effects);
+    let ty = this.top + 10;
+    for (const [title, text] of tips.slice(0, 3)) {
+      const t = new Tooltip(this.W - 24);
+      t.x = 12;
+      t.baseY = ty;
+      t.show(title, text, 'KEYWORD', C.gold);
+      layer.addChild(t);
+      ty += t.height + 6;
+    }
+    const hint = bodyText(playable ? 'Tap the card or swipe it up to cast' : src.inst.def.cost < 0 ? 'This card cannot be played' : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
+    hint.anchor.set(0.5);
+    hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
+    layer.addChild(hint);
+    this.overlay.addChild(layer);
+    const targetY = Math.max(ty + 200, this.H * 0.47);
+    gsap.to(view, { x: this.W / 2, y: Math.min(targetY, this.H - 360), rotation: 0, duration: 0.3, ease: 'back.out(1.4)' });
+    gsap.to(view.scale, { x: INSPECT_SCALE, y: INSPECT_SCALE, duration: 0.3, ease: 'back.out(1.4)' });
+    dim.alpha = 0;
+    gsap.to(dim, { alpha: 1, duration: 0.2 });
+    this.inspecting = { view, source: src, layer };
+
+    let startY = 0;
+    view.eventMode = 'static';
+    view.on('pointerdown', (e) => {
+      e.stopPropagation();
+      startY = this.local(e).y;
+    });
+    view.on('pointerup', (e) => {
+      e.stopPropagation();
+      const dy = this.local(e).y - startY;
+      if (dy < 30 && playable) this.castFromInspect();
+      else if (!playable) this.denied(view);
+    });
+    dim.eventMode = 'static';
+    dim.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.closeInspect();
+    });
+  }
+
+  private closeInspect(): void {
+    const ins = this.inspecting;
+    if (!ins) return;
+    this.inspecting = null;
+    const { view, source, layer } = ins;
+    gsap.to(view, { x: source.x, y: source.y, rotation: source.rotation, duration: 0.22, ease: 'power2.inOut' });
+    gsap.to(view.scale, {
+      x: source.scale.x,
+      y: source.scale.y,
+      duration: 0.22,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        source.visible = true;
+        layer.destroy({ children: true });
+      },
+    });
+    gsap.to(layer.children[0], { alpha: 0, duration: 0.2 });
+  }
+
+  private castFromInspect(): void {
+    const ins = this.inspecting;
+    if (!ins) return;
+    this.inspecting = null;
+    const { view, source, layer } = ins;
+    // swap the real card into the big card's place, then cast it
+    source.visible = true;
+    source.position.copyFrom(view.position);
+    source.scale.copyFrom(view.scale);
+    source.rotation = 0;
+    gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    void this.cast(source);
+  }
+
+  private showEnemyInfo(): void {
+    if (this.inspecting || this.drag) return;
+    const def = this.combat.enemyDef;
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    layer.addChild(dim);
+    const pw = this.W - 48;
+    const ph = 420;
+    const box = new Container();
+    box.position.set(24, Math.max(this.top + 60, this.H * 0.5 - ph / 2 - 40));
+    box.addChild(panel(pw, ph, 10, 0.97));
+    const ghost = new Sprite(T(`enemy_${this.setup.enemyId}`));
+    ghost.anchor.set(0.5);
+    ghost.width = ghost.height = 260;
+    ghost.position.set(pw / 2, 120);
+    ghost.alpha = 0.22;
+    box.addChild(ghost);
+    const name = headText(def.name, 40);
+    name.position.set(pw / 2, 180);
+    box.addChild(name);
+    const tier = new Text({ text: `ACT ${def.act} · ${def.tier.toUpperCase()}`, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0x8ae08a, letterSpacing: 2 } });
+    tier.anchor.set(0.5);
+    tier.position.set(pw / 2, 210);
+    box.addChild(tier);
+    const rows: [string, string][] = [
+      ['Health', `${this.combat.enemy.hp} / ${this.combat.enemy.maxHp}`],
+      ['Pattern', def.pattern.map((p) => p.name).join(' → ')],
+    ];
+    let y = 240;
+    for (const [k, v] of rows) {
+      const a = bodyText(k, 18, C.text);
+      a.position.set(24, y);
+      const b = bodyText(v, 18, C.text, { align: 'right', wordWrap: true, wordWrapWidth: pw - 140 });
+      b.anchor.set(1, 0);
+      b.position.set(pw - 24, y);
+      box.addChild(a, b);
+      y += Math.max(28, b.height + 8);
+    }
+    if (def.gimmick) {
+      const g = bodyText(def.gimmick + '.', 18, 0xf0a050, { align: 'center', wordWrap: true, wordWrapWidth: pw - 48, fontStyle: 'italic' });
+      g.anchor.set(0.5, 0);
+      g.position.set(pw / 2, y + 14);
+      box.addChild(g);
+    }
+    const close = bodyText('Tap anywhere to close', 15, C.textDim);
+    close.anchor.set(0.5);
+    close.position.set(pw / 2, ph - 22);
+    box.addChild(close);
+    layer.addChild(box);
+    this.overlay.addChild(layer);
+    layer.alpha = 0;
+    gsap.to(layer, { alpha: 1, duration: 0.2 });
+    gsap.from(box.scale, { x: 0.85, y: 0.85, duration: 0.3, ease: 'back.out(2)' });
+    layer.eventMode = 'static';
+    layer.on('pointertap', (e) => {
+      e.stopPropagation();
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    });
+  }
+
+  private showResult(win: boolean): void {
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.7 });
+    layer.addChild(dim);
+    const cy = this.H * 0.42;
+    const rays = new Graphics();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      rays.moveTo(0, 0).lineTo(Math.cos(a) * 420, Math.sin(a) * 420).lineTo(Math.cos(a + 0.12) * 420, Math.sin(a + 0.12) * 420).fill({ color: win ? 0xffc860 : 0xff3a2a, alpha: 0.12 });
+    }
+    rays.position.set(this.W / 2, cy);
+    layer.addChild(rays);
+    gsap.to(rays, { rotation: Math.PI * 2, duration: 40, repeat: -1, ease: 'none' });
+    const last = this.setup.index + 1 >= this.setup.total;
+    const title = headText(win ? 'VICTORY' : 'DEFEATED', 84, win ? {} : { fill: 0xff5a4a });
+    title.position.set(this.W / 2, cy);
+    layer.addChild(title);
+    const sub = bodyText(
+      win
+        ? last
+          ? 'All three Act 1 foes are beaten. That is the whole combat slice for now.'
+          : `The ${this.combat.enemyDef.name} is beaten. You keep your HP (${this.combat.player.hp}/${this.combat.player.maxHp}) for the next fight.`
+        : `The ${this.combat.enemyDef.name} got the better of you.`,
+      19,
+      C.text,
+      { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60 },
+    );
+    sub.anchor.set(0.5, 0);
+    sub.position.set(this.W / 2, cy + 56);
+    layer.addChild(sub);
+    const label = win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
+    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp), win ? 'green' : 'red');
+    btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
+    layer.addChild(btn);
+    this.overlay.addChild(layer);
+    dim.alpha = 0;
+    gsap.to(dim, { alpha: 1, duration: 0.3 });
+    gsap.from(title.scale, { x: 2.6, y: 2.6, duration: 0.5, ease: 'back.out(1.6)' });
+    gsap.from(title, { alpha: 0, duration: 0.25 });
+    gsap.from([sub, btn], { alpha: 0, y: '+=20', duration: 0.4, delay: 0.35, stagger: 0.1 });
+    if (win) {
+      for (let i = 0; i < 4; i++) gsap.delayedCall(0.1 + i * 0.15, () => burst(this.overlay, this.W / 2 + (Math.random() - 0.5) * 240, cy + (Math.random() - 0.5) * 80, 0xffd070, 18, 160, 0.26));
+    }
+  }
+}
