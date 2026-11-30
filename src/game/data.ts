@@ -1,0 +1,47 @@
+import cardsJson from '../../data/cards.json';
+import enemiesJson from '../../data/enemies.json';
+import statusesJson from '../../data/statuses.json';
+import keywordsJson from '../../data/keywords.json';
+import configJson from '../../data/config.json';
+import type { CardDef, EnemyDef, GameConfig, KeywordDef, StatusDef } from './types';
+
+export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
+export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
+  Object.entries(enemiesJson as Record<string, unknown>).filter(([k]) => !k.startsWith('_')),
+) as Record<string, EnemyDef>;
+
+export const STATUSES: Record<string, StatusDef> = statusesJson as unknown as Record<string, StatusDef>;
+export const KEYWORDS: Record<string, KeywordDef> = keywordsJson as unknown as Record<string, KeywordDef>;
+export const CONFIG: GameConfig = configJson as unknown as GameConfig;
+
+/** The three Act 1 enemies in this combat slice, in fight order. */
+export const SLICE_ENEMIES = ['grumpy_muffin', 'sour_lemon_tart', 'jelly_wobbler'];
+
+/** Ops the slice engine understands. Cards using anything else are left out of random picks. */
+const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power']);
+
+export function isSupported(card: CardDef): boolean {
+  const ok = (ops: { op: string; ops?: unknown[] }[]): boolean =>
+    ops.every((o) => SUPPORTED_OPS.has(o.op) && (!o.ops || ok(o.ops as { op: string }[])));
+  return card.effects.length > 0 && ok(card.effects) && !card.keywords.includes('channel');
+}
+
+/**
+ * Commons that can fill the 2 random slots of the starting deck. The slice
+ * only uses commons that already have finished card art; widen this list as
+ * more art lands.
+ */
+export const SLICE_COMMONS = ['005', '006', '007', '016', '020'];
+
+export function randomCommonPool(): CardDef[] {
+  return CARDS.filter(
+    (c) =>
+      SLICE_COMMONS.includes(c.id) &&
+      c.house === 'neutral' &&
+      c.rarity === 'common' &&
+      !CONFIG.starting_deck.includes(c.id) &&
+      isSupported(c),
+  );
+}
