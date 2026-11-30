@@ -7,7 +7,6 @@ import { Assets, Texture } from 'pixi.js';
 const BASE = `${import.meta.env.BASE_URL}art/`;
 
 const LIST: [string, number][] = [
-  ['bg_act1', 1.6],
   ['card_frame_spell', 1.3],
   ['card_frame_ward', 1.3],
   ['card_frame_growth', 1.3],
@@ -29,6 +28,11 @@ const tex: Record<string, Texture> = {};
 
 export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
+  // the old drawn hall stays as the fallback for any screen without painted art yet
+  const placeholder = Assets.load<Texture>({ alias: 'bg_placeholder', src: `${BASE}bg_act1.svg`, data: { resolution: 1.6 } }).then((t) => {
+    tex['bg_placeholder'] = t;
+  });
+  await placeholder;
   await Promise.all(
     LIST.map(async ([name, res]) => {
       tex[name] = await Assets.load<Texture>({ alias: name, src: `${BASE}${name}.svg`, data: { resolution: res } });
@@ -58,6 +62,35 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
         }
       }),
   );
+}
+
+/**
+ * Painted backgrounds are WebP files in public/art/backgrounds (made by
+ * tools/art/prepare_backgrounds.py), loaded on demand. Missing ones are skipped.
+ */
+export async function loadBackgrounds(names: string[]): Promise<void> {
+  await Promise.all(
+    names
+      .filter((n) => !tex[n])
+      .map(async (n) => {
+        try {
+          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}backgrounds/${n}.webp` });
+        } catch {
+          /* not painted yet */
+        }
+      }),
+  );
+}
+
+/** Boss arena if there is one, else the act's hall, else the placeholder. */
+export function combatBgChain(act: number, tier: string): string[] {
+  const hall = act >= 4 ? 'bg_finale' : `bg_act${act}`;
+  return [...(tier === 'boss' && act < 4 ? [`bg_boss_act${act}`] : []), hall];
+}
+
+export function combatBg(act: number, tier: string): Texture {
+  for (const n of combatBgChain(act, tier)) if (tex[n]) return tex[n];
+  return tex['bg_placeholder'] ?? Texture.WHITE;
 }
 
 export function T(name: string): Texture {

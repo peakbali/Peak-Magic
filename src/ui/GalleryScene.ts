@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { ENEMIES } from '../game/data';
-import { loadEnemyArt, T } from './assets';
+import { combatBg, combatBgChain, loadBackgrounds, loadEnemyArt } from './assets';
 import { EnemyView } from './EnemyView';
 import { burst, shake, slash } from './fx';
 import { Button } from './hud';
@@ -28,6 +28,8 @@ export class GalleryScene extends Container {
   private stage = new Container();
   private footY: number;
   private top: number;
+  private bg: Sprite;
+  private ext: number;
 
   constructor(
     private W: number,
@@ -40,10 +42,12 @@ export class GalleryScene extends Container {
     this.index = start;
     this.footY = H - 300;
     this.top = top;
-    const bg = new Sprite(T('bg_act1'));
+    const bg = new Sprite();
     bg.anchor.set(0.5, 0.62);
-    bg.scale.set(Math.max((W + ext * 2) / bg.texture.width, H / bg.texture.height) * 1.04);
+    bg.tint = 0xc4c4c4; // dim the painting a touch so the enemy pops
     bg.position.set(W / 2, this.footY);
+    this.bg = bg;
+    this.ext = ext;
     // the combat hand normally covers the bottom of the room
     const floor = new Graphics().rect(-ext, H - 250, W + ext * 2, 250).fill({ color: 0x0b0806, alpha: 0.85 });
     this.addChild(bg, floor, this.stage);
@@ -75,8 +79,10 @@ export class GalleryScene extends Container {
     this.index = (i + ENEMY_ORDER.length) % ENEMY_ORDER.length;
     const id = this.current;
     const def = ENEMIES[id];
-    await loadEnemyArt([id]);
+    await Promise.all([loadEnemyArt([id]), loadBackgrounds(combatBgChain(def.act, def.tier))]);
     if (id !== this.current) return;
+    this.bg.texture = combatBg(def.act, def.tier);
+    this.bg.scale.set(Math.max((this.W + this.ext * 2) / this.bg.texture.width, this.H / this.bg.texture.height) * 1.04);
     this.enemy?.destroy({ children: true });
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
     const e = new EnemyView(id, def.anim, size, this.W - 20);

@@ -2,7 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Sprite, Text } from 'pixi.j
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { KEYWORDS, STATUSES } from '../game/data';
-import { T } from './assets';
+import { combatBg, T } from './assets';
 import { CardView } from './CardView';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, glowTexture, floatText, lightning, projectile, shake, slash, wait } from './fx';
@@ -31,6 +31,13 @@ function kill(o: Container): void {
 }
 
 const TYPE_COLOR: Record<string, number> = { spell: 0xffa040, ward: 0x6ab4ff, growth: 0x7ee07a, jinx: 0xc07aff };
+
+const EMBERS: Record<number, [number, number]> = {
+  1: [0xffa040, 0xffd890],
+  2: [0x7fe0ff, 0xc8f4ff],
+  3: [0xb8ff60, 0x70ffc0],
+  4: [0xb080ff, 0xffc0f0],
+};
 
 /** One fight, drawn and animated. Owns its own layers and input. */
 export class CombatScene extends Container {
@@ -132,8 +139,9 @@ export class CombatScene extends Container {
   private build(): void {
     const { W, H } = this;
     // background, cover-fit and extended for wide screens
-    const bg = new Sprite(T('bg_act1'));
+    const bg = new Sprite(combatBg(this.combat.enemyDef.act, this.combat.enemyDef.tier));
     bg.anchor.set(0.5, 0.62);
+    bg.tint = 0xc4c4c4; // dim the painting a touch so the enemy pops
     const s = Math.max((W + this.ext * 2) / bg.texture.width, H / bg.texture.height) * 1.04;
     bg.scale.set(s);
     bg.position.set(W / 2, this.footY);
@@ -188,7 +196,9 @@ export class CombatScene extends Container {
       if (this.destroyed) return;
       const e = new Sprite(glowTexture());
       e.anchor.set(0.5);
-      e.tint = Math.random() < 0.7 ? 0xffa040 : 0xffd890;
+      // warm embers in the hall, ghostly dust in the library, fireflies in the forest, violet sparks in the office
+      const [c1, c2] = EMBERS[Math.min(4, this.combat.enemyDef.act)] ?? EMBERS[1];
+      e.tint = Math.random() < 0.7 ? c1 : c2;
       e.blendMode = 'add';
       e.scale.set(0.04 + Math.random() * 0.06);
       e.alpha = 0;

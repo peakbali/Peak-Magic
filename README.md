@@ -38,8 +38,8 @@ Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the J
 | `data/*.json` | All game content: cards, enemies, statuses, keywords, rules (`config.json`), plus relics, wands, potions, familiars, events and quiz for later. |
 | `src/game/` | Rules engine (`engine.ts`), pure logic with no drawing. Emits events that the UI animates. |
 | `src/ui/` | The combat screen (`CombatScene.ts`), cards, enemy animations, HUD, effects. |
-| `public/art/` | UI art as SVG files; enemy illustrations as WebP cut-outs in `public/art/enemies/`. |
-| `tools/art/` | `cutout_enemies.py` turns the raw AI enemy images into the game's cut-outs (background removal, trim, resize, WebP). |
+| `public/art/` | UI art as SVG files; enemy illustrations as WebP cut-outs in `public/art/enemies/`; painted backgrounds as WebP in `public/art/backgrounds/` (combat picks the boss arena, else the act's hall, else the old drawn hall `bg_act1.svg`). |
+| `tools/art/` | `prepare_backgrounds.py` resizes the background paintings and darkens their card strip. `cutout_enemies.py` turns the raw AI enemy images into the game's cut-outs (background removal, trim, resize, WebP). |
 | `tools/build_data.py` | Rebuilds the card/relic/etc. JSON from the design doc `.docx`. |
 | `tests/` | Rules tests, run by CI (`npm test`). |
 
