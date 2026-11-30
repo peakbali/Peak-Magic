@@ -26,6 +26,9 @@ const LIST: [string, number][] = [
 
 const tex: Record<string, Texture> = {};
 
+/** Big paintings are drawn smaller than their pixel size: mipmaps keep them smooth, not grainy. */
+const SMOOTH = { autoGenerateMipmaps: true, scaleMode: 'linear' as const };
+
 export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
   // the old drawn hall stays as the fallback for any screen without painted art yet
@@ -56,7 +59,7 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
       .filter((n) => !tex[n])
       .map(async (n) => {
         try {
-          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}enemies/${n}.webp` });
+          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}enemies/${n}.webp`, data: SMOOTH });
         } catch {
           /* missing art falls back to a blank texture */
         }
@@ -74,7 +77,7 @@ export async function loadBackgrounds(names: string[]): Promise<void> {
       .filter((n) => !tex[n])
       .map(async (n) => {
         try {
-          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}backgrounds/${n}.webp` });
+          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}backgrounds/${n}.webp`, data: SMOOTH });
         } catch {
           /* not painted yet */
         }

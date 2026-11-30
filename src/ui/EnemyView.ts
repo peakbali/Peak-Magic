@@ -51,7 +51,10 @@ export class EnemyView extends Container {
   readonly body = new Container();
   readonly sprite: Sprite;
   private shadow = new Graphics();
-  private flashFilter = new ColorMatrixFilter();
+  // Filters render offscreen at resolution 1 by default, which made the art look
+  // pixelated on high-DPI phones: render at the screen's resolution instead, and only
+  // switch the filter on while a flash is playing.
+  private flashFilter = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
   private flashAmt = { v: 0 };
   private idle: gsap.core.Timeline | null = null;
   private angry = false;
@@ -106,6 +109,7 @@ export class EnemyView extends Container {
     this.flashAmt.v = v;
     // Push every colour toward white by v (0..1).
     this.flashFilter.matrix = [1 - v, 0, 0, 0, v, 0, 1 - v, 0, 0, v, 0, 0, 1 - v, 0, v, 0, 0, 0, 1, 0];
+    this.flashFilter.enabled = v > 0.001;
   }
 
   flash(color: 'white' | 'red' = 'white'): void {
