@@ -1,0 +1,65 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/cards/card.gd" id="1_card"]
+
+[node name="Card" type="Control"]
+custom_minimum_size = Vector2(170, 240)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 170.0
+offset_bottom = 240.0
+pivot_offset = Vector2(85, 240)
+script = ExtResource("1_card")
+
+[node name="Visual" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 170.0
+offset_bottom = 240.0
+pivot_offset = Vector2(85, 120)
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Visual"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Visual/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="CostLabel" type="Label" parent="Visual/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 30
+text = "1"
+
+[node name="NameLabel" type="Label" parent="Visual/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Card"
+horizontal_alignment = 1
+
+[node name="Art" type="ColorRect" parent="Visual/Margin/VBox"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.3, 0.25, 0.5, 1)
+
+[node name="DescLabel" type="Label" parent="Visual/Margin/VBox"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.8, 0.76, 0.92, 1)
+theme_override_font_sizes/font_size = 16
+text = "Description"
+horizontal_alignment = 1
+autowrap_mode = 3

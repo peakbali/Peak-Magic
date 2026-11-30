@@ -1,0 +1,26 @@
+# Godot 4: editor cache and imported asset data (rebuilt automatically when you open the project)
+.godot/
+
+# Godot 3 leftovers, just in case
+.import/
+
+# Exported game builds
+/builds/
+/export/
+
+# Android build template
+/android/
+
+# Export settings can hold signing passwords, so keep them out of git
+export_presets.cfg
+export_credentials.cfg
+
+# Mono / C# (not used, but harmless)
+.mono/
+data_*/
+mono_crash.*.json
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
