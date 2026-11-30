@@ -5,7 +5,7 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, SLICE_ENEMIES } from './game/data';
-import { loadArt, loadEnemyArt } from './ui/assets';
+import { combatBgChain, loadArt, loadBackgrounds, loadEnemyArt } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
@@ -60,7 +60,10 @@ async function main(): Promise<void> {
   // ?enemy=<id> fights just that enemy (any of the 20 in data/enemies.json)
   const only = params.get('enemy');
   const FIGHTS = only && ENEMIES[only] ? [only] : SLICE_ENEMIES;
-  await loadEnemyArt(FIGHTS);
+  await Promise.all([
+    loadEnemyArt(FIGHTS),
+    loadBackgrounds(FIGHTS.flatMap((id) => combatBgChain(ENEMIES[id].act, ENEMIES[id].tier))),
+  ]);
   loading.destroy();
 
   const seed = Number(params.get('seed')) || Date.now();
