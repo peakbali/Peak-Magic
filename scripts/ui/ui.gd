@@ -310,7 +310,7 @@ func choose(title: String, body: String, options: Array, cancel_text := "") -> i
 		v.add_child(b)
 	var result := [-2]
 	for i in options.size():
-		var idx := i
+		var idx: int = i
 		var btn := button(str(options[i]), func(): result[0] = idx)
 		btn.custom_minimum_size = Vector2(580, 70)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -360,7 +360,7 @@ func pick_cards(cards: Array, count: int, title: String, mode := "pick", cancell
 	for i in cards.size():
 		var cv = CardView.new()
 		cv.setup(cards[i], 1.2)
-		var idx := i
+		var idx: int = i
 		var on_tap := func():
 			if mode == "view":
 				card_tip(cards[idx])

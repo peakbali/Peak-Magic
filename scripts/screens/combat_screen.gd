@@ -357,7 +357,7 @@ func _sync_hand() -> void:
 			cv.tapped.connect(func(): UI.card_tip(c))
 			cv.long_pressed.connect(func(): UI.card_tip(c))
 			cv.drag_released.connect(func(gp): _on_drop(c, cv, gp))
-		var off := i - (n - 1) / 2.0
+		var off: float = i - (n - 1) / 2.0
 		cv.home_pos = Vector2(x0 + spacing * i, abs(off) * 6.0)
 		cv.home_rot = off * 0.05
 		cv.z_index = 0
@@ -371,7 +371,7 @@ func _sync_hand() -> void:
 func _on_drop(c: Dictionary, cv, gp: Vector2) -> void:
 	if gp.y < play_line and not busy and eng.can_play(c):
 		cv.set_meta("flying", true)
-		var tw := cv.create_tween()
+		var tw: Tween = cv.create_tween()
 		tw.tween_property(cv, "global_position", Vector2(get_viewport_rect().size.x / 2.0 - 75, 420), 0.15)
 		tw.parallel().tween_property(cv, "scale", Vector2(0.6, 0.6), 0.15)
 		tw.tween_property(cv, "modulate:a", 0.0, 0.12)

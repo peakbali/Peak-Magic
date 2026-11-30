@@ -75,7 +75,7 @@ func refresh_run_bar(on_potion: Callable = Callable()) -> void:
 	for i in Run.potion_slots():
 		if i < pots.size():
 			var pd: Dictionary = GameData.potions()[pots[i]]
-			var idx := i
+			var idx: int = i
 			var b := UI.icon_rect(pd["art"], 40)
 			b.mouse_filter = Control.MOUSE_FILTER_STOP
 			var cb := func(ev):
