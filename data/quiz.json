@@ -1,0 +1,17 @@
+{
+ "_notes": "Sorting quiz (workbook v5 section 3 and 12): one question, 4 obvious answers, one per house. The doc asks for 50+ questions; these 12 are a starter set. Order of answers is shuffled in game.",
+ "questions": [
+  {"q": "A troll blocks the corridor. What do you do?", "a": {"griffindale": "Charge at it, wand blazing!", "ravencrest": "Study its weak spot first.", "huffleball": "Protect the younger students behind you.", "slytherwyn": "Trick it into chasing someone else."}},
+  {"q": "Pick a treasure.", "a": {"griffindale": "A golden sword.", "ravencrest": "A book of every answer.", "huffleball": "A pot of honey that never empties.", "slytherwyn": "A crown that makes people obey."}},
+  {"q": "Your favourite class?", "a": {"griffindale": "Duelling.", "ravencrest": "Astronomy.", "huffleball": "Herbology.", "slytherwyn": "Potions."}},
+  {"q": "Which creature would you want as a friend?", "a": {"griffindale": "A griffin.", "ravencrest": "A raven.", "huffleball": "A badger.", "slytherwyn": "A serpent."}},
+  {"q": "A friend fails a test. You...", "a": {"griffindale": "Tell them to try again, bravely.", "ravencrest": "Make them a study plan.", "huffleball": "Bring them snacks and a hug.", "slytherwyn": "Find out who wrote the test."}},
+  {"q": "Pick a colour pair.", "a": {"griffindale": "Red and gold.", "ravencrest": "Blue and white.", "huffleball": "Yellow and black.", "slytherwyn": "Green and silver."}},
+  {"q": "What matters most?", "a": {"griffindale": "Courage.", "ravencrest": "Knowledge.", "huffleball": "Loyalty.", "slytherwyn": "Ambition."}},
+  {"q": "You find a locked door. You...", "a": {"griffindale": "Kick it open.", "ravencrest": "Solve the riddle on the lock.", "huffleball": "Knock politely and wait.", "slytherwyn": "Borrow the caretaker's keys... quietly."}},
+  {"q": "Your dream after school?", "a": {"griffindale": "Hero of the realm.", "ravencrest": "Greatest scholar alive.", "huffleball": "Running a cosy magical farm.", "slytherwyn": "Minister of Magic."}},
+  {"q": "Pick a spell to master.", "a": {"griffindale": "A roaring fire blast.", "ravencrest": "A spell that sees the future.", "huffleball": "A shield that protects everyone.", "slytherwyn": "A curse nobody can break."}},
+  {"q": "Where do you relax?", "a": {"griffindale": "The duelling arena.", "ravencrest": "The top of the astronomy tower.", "huffleball": "The warm kitchen.", "slytherwyn": "The dark lake shore."}},
+  {"q": "Pick a motto.", "a": {"griffindale": "Through courage, we conquer.", "ravencrest": "Knowledge is power.", "huffleball": "Loyalty through every trial.", "slytherwyn": "Ambition knows no bounds."}}
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice.",
+ "events": [
+  {"id": "hungry_pudding", "name": "The Hungry Pudding", "pool": "neutral", "acts": [1],
+   "art": "res://assets/art/events/pudding.svg",
+   "text": "At the welcome feast, a giant enchanted pudding wobbles off the table. It refuses to be eaten until someone pays it a compliment.",
+   "choices": [
+    {"text": "Compliment its wobble", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]},
+    {"text": "Eat it anyway", "result": "Gain a random potion, lose 1 HP (it bites back)", "ops": [{"op": "potion"}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Use a spoon trick from home", "requires": {"origin": "muggle"}, "result": "Gain the card Sticky Jam", "ops": [{"op": "card", "id": "006"}]}
+   ]},
+  {"id": "dare_forbidden_wing", "name": "The Dare in the Forbidden Wing", "pool": "house:griffindale", "acts": [2],
+   "art": "res://assets/art/events/armor_dare.svg",
+   "text": "Two older students dare you to tap the helmet of a sleeping suit of armor. Everyone knows it hates being woken up.",
+   "choices": [
+    {"text": "Accept the dare", "result": "Fight an Animated Armor; win a Rare card", "ops": [{"op": "fight", "enemy": "animated_armor", "reward": "rare"}]},
+    {"text": "Politely refuse", "result": "Nothing happens. They call you a chicken.", "ops": []},
+    {"text": "Dare them back, twice as loud", "requires": {"house": "griffindale"}, "result": "Upgrade a card", "ops": [{"op": "upgrade_choose"}]}
+   ]},
+  {"id": "letter_from_home", "name": "A Letter From Home", "pool": "origin:pure_blood", "acts": [3],
+   "art": "res://assets/art/events/owl_letter.svg",
+   "text": "Your family owl finds you in the forest with a letter: they expect you to bring home the House Cup. A small pouch is tied to its leg.",
+   "choices": [
+    {"text": "Take the pouch", "result": "Gain 30 gold", "ops": [{"op": "gold", "amount": 30}]},
+    {"text": "Write back asking for the family heirloom", "result": "Gain a random potion and 1 card upgrade", "ops": [{"op": "potion"}, {"op": "upgrade_choose"}]},
+    {"text": "Read between the lines", "requires": {"house": "ravencrest"}, "result": "Remove a card from your deck", "ops": [{"op": "remove_choose"}]}
+   ]},
+
+  {"id": "familiar_fair", "name": "The Familiar Fair", "pool": "familiar", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/familiar_fair.svg",
+   "text": "In the courtyard, a cheerful old keeper runs a stall full of tiny magical creatures. 'Every first-year needs a friend,' she says, and three of them stare right at you.",
+   "choices": [
+    {"text": "Choose a familiar", "result": "Pick 1 of 3 familiars", "ops": [{"op": "familiar_choice", "count": 3}]},
+    {"text": "Just buy a snack", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
+   ]},
+  {"id": "lost_homework", "name": "Lost Homework", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+   "art": "res://assets/art/events/homework.svg",
+   "text": "A crumpled essay flaps down the corridor like a wounded pigeon. The name on top is smudged.",
+   "choices": [
+    {"text": "Return it to the lost and found", "result": "Gain 15 gold (a reward!)", "ops": [{"op": "gold", "amount": 15}]},
+    {"text": "Copy a few good ideas", "result": "Upgrade a card", "ops": [{"op": "upgrade_choose"}]}
+   ]},
+  {"id": "gossiping_portrait", "name": "The Gossiping Portrait", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+   "art": "res://assets/art/events/portrait.svg",
+   "text": "A painted duchess leans out of her frame. 'Psst. I know which of your spells are rubbish. For a small favour.'",
+   "choices": [
+    {"text": "Do the favour (polish her frame)", "result": "Remove a card, lose 1 HP", "ops": [{"op": "remove_choose"}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Ask for a secret instead", "result": "Gain a random potion", "ops": [{"op": "potion"}]},
+    {"text": "Bow like your family taught you", "requires": {"origin": "pure_blood"}, "result": "Gain a random Uncommon card", "ops": [{"op": "card_random", "rarity": "uncommon", "house": "neutral"}]}
+   ]},
+  {"id": "moving_staircase", "name": "The Moving Staircase", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+   "art": "res://assets/art/events/staircase.svg",
+   "text": "The staircase swings away mid-step. You can jump for the far landing, or ride it wherever it goes.",
+   "choices": [
+    {"text": "Jump!", "result": "Lose 1 HP, choose 1 of 3 cards", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "card_choice", "count": 3}]},
+    {"text": "Ride it out", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "squeaky_gadget", "name": "The Squeaky Gadget", "pool": "origin:muggle", "acts": [1, 2, 3], "placeholder": true,
+   "art": "res://assets/art/events/gadget.svg",
+   "text": "The caretaker is shaking a broken clockwork mouse that will not stop squeaking. Nobody here has ever seen a screwdriver.",
+   "choices": [
+    {"text": "Fix it the non-magic way", "result": "Gain 25 gold and max HP +2", "ops": [{"op": "gold", "amount": 25}, {"op": "max_hp", "amount": 2}]},
+    {"text": "Leave him to it", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
+   ]},
+  {"id": "library_after_dark", "name": "Library After Dark", "pool": "neutral", "acts": [2, 3], "placeholder": true,
+   "art": "res://assets/art/events/library.svg",
+   "text": "The restricted shelves hum softly. One book is already open, as if it was waiting for you.",
+   "choices": [
+    {"text": "Read the open page", "result": "Choose 1 of 3 Rare cards, lose 2 HP", "ops": [{"op": "card_choice", "count": 3, "rarity": "rare"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Tidy the shelves", "result": "Remove a card", "ops": [{"op": "remove_choose"}]}
+   ]},
+  {"id": "riddle_door", "name": "The Riddle Door", "pool": "house:ravencrest", "acts": [2, 3], "placeholder": true,
+   "art": "res://assets/art/events/riddle_door.svg",
+   "text": "A bronze raven knocker asks: 'What has pages but is not a book, and keys but is not a lock?'",
+   "choices": [
+    {"text": "'A piano with sheet music!'", "result": "Choose 1 of 3 Ravencrest cards", "ops": [{"op": "card_choice", "count": 3, "house": "ravencrest"}]},
+    {"text": "Pick the lock", "result": "Gain 20 gold, lose 1 HP", "ops": [{"op": "gold", "amount": 20}, {"op": "lose_hp", "amount": 1}]}
+   ]},
+  {"id": "lost_hedgehog", "name": "The Lost Hedgehog", "pool": "house:huffleball", "acts": [2, 3], "placeholder": true,
+   "art": "res://assets/art/events/hedgehog.svg",
+   "text": "A small hedgehog with flowers in its spines is crying in the greenhouse. It seems to have lost its way home.",
+   "choices": [
+    {"text": "Carry it home", "result": "Choose a new familiar (replaces yours)", "ops": [{"op": "familiar_choice", "count": 3}]},
+    {"text": "Share your snack", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "whispering_portrait", "name": "The Whispering Portrait", "pool": "house:slytherwyn", "acts": [2, 3], "placeholder": true,
+   "art": "res://assets/art/events/whisper.svg",
+   "text": "A portrait of a stern old serpent-keeper whispers: 'Ambition has a price. Are you willing to pay it?'",
+   "choices": [
+    {"text": "Pay it", "result": "Lose 2 HP, choose 1 of 3 Slytherwyn Rare cards", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "card_choice", "count": 3, "house": "slytherwyn", "rarity": "rare"}]},
+    {"text": "Walk away", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
+   ]},
+  {"id": "griffin_statue", "name": "The Griffin Statue", "pool": "house:griffindale", "acts": [3], "placeholder": true,
+   "art": "res://assets/art/events/statue.svg",
+   "text": "A stone griffin in the forest clearing has a golden feather stuck in its beak. Rumour says it bites.",
+   "choices": [
+    {"text": "Grab the feather", "result": "Lose 1 HP, upgrade 2 random cards", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "upgrade_random", "amount": 2}]},
+    {"text": "Salute it", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "chained_book", "name": "Forbidden Magic: The Chained Book", "pool": "forbidden", "acts": [2], "placeholder": true,
+   "art": "res://assets/art/events/chained_book.svg",
+   "text": "Deep in the forbidden wing, a book strains against its chains. It promises power... for a price.",
+   "choices": [
+    {"text": "Break the chains", "result": "Choose 1 of 3 Legendary cards, gain a Detention Slip, lose 2 HP", "ops": [{"op": "card_choice", "count": 3, "rarity": "legendary"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Leave it chained", "result": "Nothing happens", "ops": []}
+   ]},
+  {"id": "forbidden_vault", "name": "Forbidden Magic: The Vault", "pool": "forbidden", "acts": [3], "placeholder": true,
+   "art": "res://assets/art/events/vault.svg",
+   "text": "Under the roots of the oldest tree is a vault sealed with red runes. Inside, something forbidden glows.",
+   "choices": [
+    {"text": "Take the forbidden spell", "result": "Choose a Mythic card, gain a Detention Slip, lose 2 HP", "ops": [{"op": "mythic_choice"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Take only the gold", "result": "Gain 40 gold, gain a Homesick (Jinx)", "ops": [{"op": "gold", "amount": 40}, {"op": "add_card", "id": "039"}]},
+    {"text": "Seal it again", "result": "Nothing happens", "ops": []}
+   ]}
+ ]
+}

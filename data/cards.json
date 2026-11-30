@@ -1,0 +1,5718 @@
+[
+ {
+  "id": "001",
+  "name": "Zap",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/001.svg",
+  "art_note": "Zig-zag bolt, \"ZAP!\" lettering",
+  "upgrade": {
+   "text": "Deal 3 damage.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    }
+   ]
+  },
+  "sfx": "ZAP!"
+ },
+ {
+  "id": "002",
+  "name": "Shield Charm",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/002.svg",
+  "art_note": "Soap-bubble shield",
+  "upgrade": {
+   "text": "Gain 3 Block.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "003",
+  "name": "Study",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/003.svg",
+  "art_note": "Student buried in books",
+  "upgrade": {
+   "text": "Draw 1 card. Echo.",
+   "add_kw": [
+    "echo"
+   ]
+  }
+ },
+ {
+  "id": "004",
+  "name": "Mana Sip",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 1 mana. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/004.svg",
+  "art_note": "Sparkling tea cup",
+  "upgrade": {
+   "text": "Gain 2 mana. Vanish.",
+   "effects": [
+    {
+     "op": "mana",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "005",
+  "name": "Spark Volley",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 1 damage 3 times.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 3
+   }
+  ],
+  "art": "res://assets/art/cards/005.svg",
+  "art_note": "Tiny fireworks",
+  "upgrade": {
+   "text": "Deal 1 damage 4 times.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 1,
+     "times": 4
+    }
+   ]
+  },
+  "sfx": "POP!"
+ },
+ {
+  "id": "006",
+  "name": "Sticky Jam",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak. Gain 1 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "block",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/006.svg",
+  "art_note": "Jam jar splat",
+  "upgrade": {
+   "text": "Apply 2 Weak. Gain 2 Block.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    },
+    {
+     "op": "block",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "007",
+  "name": "Pillow Fort",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/cards/007.svg",
+  "art_note": "Fort of dorm pillows",
+  "upgrade": {
+   "text": "Gain 6 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "008",
+  "name": "Quick Quill",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/008.svg",
+  "art_note": "Flying quill",
+  "upgrade": {
+   "text": "Deal 2 damage. Draw 1 card.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "009",
+  "name": "Charge Up",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage, or 5 if Channeled.",
+  "keywords": [
+   "channel"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "if": "channeled",
+    "alt": 5
+   }
+  ],
+  "art": "res://assets/art/cards/009.svg",
+  "art_note": "Wand glowing brighter",
+  "upgrade": {
+   "text": "Deal 2 damage, or 7 if Channeled.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2,
+     "if": "channeled",
+     "alt": 7
+    }
+   ]
+  }
+ },
+ {
+  "id": "010",
+  "name": "Mirror Charm",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. If hit this turn, deal 2 back.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/010.svg",
+  "art_note": "Hand mirror flash",
+  "upgrade": {
+   "text": "Gain 4 Block, deal 3 back.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4
+    },
+    {
+     "op": "gain",
+     "status": "thorns",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "011",
+  "name": "Homework Pile",
+  "house": "neutral",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 1 Block at the start of each turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/011.svg",
+  "art_note": "Tower of scrolls",
+  "upgrade": {
+   "text": "Gain 2 Block at the start of each turn.",
+   "effects": [
+    {
+     "op": "power",
+     "trigger": "turn_start",
+     "ops": [
+      {
+       "op": "block",
+       "amount": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "012",
+  "name": "Lucky Toss",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 to 6 damage (random).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "rnd(1,6)"
+   }
+  ],
+  "art": "res://assets/art/cards/012.svg",
+  "art_note": "Giant dice",
+  "upgrade": {
+   "text": "Deal 3 to 6 damage.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": "rnd(3,6)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "013",
+  "name": "Overcharge",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 7 damage. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 7
+   }
+  ],
+  "art": "res://assets/art/cards/013.svg",
+  "art_note": "Wand smoking, hair frizzed",
+  "upgrade": {
+   "text": "Deal 9 damage. Vanish.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 9
+    }
+   ]
+  },
+  "sfx": "KA-BOOM!"
+ },
+ {
+  "id": "014",
+  "name": "Detention Slip",
+  "house": "neutral",
+  "type": "jinx",
+  "rarity": "-",
+  "cost": -1,
+  "hp_cost": 0,
+  "text": "Cannot be played.",
+  "keywords": [
+   "jinx"
+  ],
+  "effects": [],
+  "art": "res://assets/art/cards/014.svg",
+  "art_note": "From forbidden magic",
+  "upgrade": null
+ },
+ {
+  "id": "015",
+  "name": "Pebble Toss",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. First Cast: deal 3 instead.",
+  "keywords": [
+   "first_cast"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "if": "first_cast",
+    "alt": 3
+   }
+  ],
+  "art": "res://assets/art/cards/015.svg",
+  "art_note": "Pebble mid-flight with speed lines",
+  "upgrade": {
+   "text": "Deal 3 damage. First Cast: deal 4 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3,
+     "if": "first_cast",
+     "alt": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "016",
+  "name": "Feather Shield",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 1 Block. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/016.svg",
+  "art_note": "Single feather held up like a shield",
+  "upgrade": {
+   "text": "Gain 2 Block. Draw 1 card.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "017",
+  "name": "Tidy Up",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Discard 1 card, then draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "discard_choose",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/017.svg",
+  "art_note": "Broom sweeping papers into a pile",
+  "upgrade": {
+   "text": "Discard 1 card, then draw 2 cards.",
+   "effects": [
+    {
+     "op": "discard_choose",
+     "amount": 1
+    },
+    {
+     "op": "draw",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "018",
+  "name": "Tripwire Charm",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/018.svg",
+  "art_note": "Glowing string across a corridor",
+  "upgrade": {
+   "text": "Apply 2 Weak. Draw 1 card.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "019",
+  "name": "Bubble Wrap",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block.",
+  "keywords": [
+   "fleeting"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/019.svg",
+  "art_note": "Student wrapped in shiny bubbles",
+  "upgrade": {
+   "text": "Gain 4 Block.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4
+    }
+   ],
+   "drop_kw": [
+    "fleeting"
+   ]
+  }
+ },
+ {
+  "id": "020",
+  "name": "Ink Splash",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Apply 1 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/020.svg",
+  "art_note": "Big black \"SPLAT!\" of ink",
+  "upgrade": {
+   "text": "Deal 2 damage. Apply 1 Exposed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 1
+    }
+   ]
+  },
+  "sfx": "SPLAT!"
+ },
+ {
+  "id": "021",
+  "name": "Double Zap",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Echo.",
+  "keywords": [
+   "echo"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/021.svg",
+  "art_note": "Two bolts crossing",
+  "upgrade": {
+   "text": "Deal 3 damage. Echo.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    }
+   ]
+  },
+  "sfx": "ZZAP!"
+ },
+ {
+  "id": "022",
+  "name": "Stack of Books",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/022.svg",
+  "art_note": "Wobbly tower of textbooks as a wall",
+  "upgrade": {
+   "text": "Gain 3 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "023",
+  "name": "Catch Your Breath",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/023.svg",
+  "art_note": "Student bent over, panting",
+  "upgrade": {
+   "text": "Gain 3 Block. Draw 1 card.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "024",
+  "name": "Recall",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Put a card from your discard pile into your hand.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "recall_hand"
+   }
+  ],
+  "art": "res://assets/art/cards/024.svg",
+  "art_note": "Card flying back into an open hand",
+  "upgrade": {
+   "text": "Put a card from your discard pile into your hand. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "025",
+  "name": "Flash Bang",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Overflow 3: deal 4 instead.",
+  "keywords": [
+   "overflow"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "if": "overflow:3",
+    "alt": 4
+   }
+  ],
+  "art": "res://assets/art/cards/025.svg",
+  "art_note": "White flash, \"BANG!\" lettering",
+  "overflow": 3,
+  "upgrade": {
+   "text": "Deal 1 damage. Overflow 3: deal 5 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 1,
+     "if": "overflow:3",
+     "alt": 5
+    }
+   ]
+  },
+  "sfx": "BANG!"
+ },
+ {
+  "id": "026",
+  "name": "Prefect's Whistle",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak and 1 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/026.svg",
+  "art_note": "Silver whistle, sound waves",
+  "upgrade": {
+   "text": "Apply 2 Weak and 1 Exposed.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "027",
+  "name": "Hallway Dash",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage.",
+  "keywords": [
+   "fleeting"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/027.svg",
+  "art_note": "Running student, robes flapping",
+  "upgrade": {
+   "text": "Deal 2 damage.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "028",
+  "name": "Chalk Barrier",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. First Cast: gain 2 more.",
+  "keywords": [
+   "first_cast"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2,
+    "if": "first_cast",
+    "alt": 4
+   }
+  ],
+  "art": "res://assets/art/cards/028.svg",
+  "art_note": "Chalk circle glowing on the floor",
+  "upgrade": {
+   "text": "Gain 3 Block. First Cast: gain 2 more.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3,
+     "if": "first_cast",
+     "alt": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "029",
+  "name": "Pocket Snack",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 1 Power. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/029.svg",
+  "art_note": "Star-shaped cookie with a bite missing",
+  "upgrade": {
+   "text": "Gain 1 Power. Vanish. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "030",
+  "name": "Study Group",
+  "house": "neutral",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "At the start of each turn, draw 1 extra card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_draw",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/030.svg",
+  "art_note": "Four students around one book",
+  "upgrade": {
+   "text": "At the start of each turn, draw 1 extra card. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "031",
+  "name": "Shield Slam",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal damage equal to your Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "block"
+   }
+  ],
+  "art": "res://assets/art/cards/031.svg",
+  "art_note": "Bubble shield smashing forward",
+  "upgrade": {
+   "text": "Deal damage equal to your Block. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "032",
+  "name": "Mana Well",
+  "house": "neutral",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Every other turn, gain 1 mana at the start of your turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ],
+    "every": 2
+   }
+  ],
+  "art": "res://assets/art/cards/032.svg",
+  "art_note": "Tiny stone well full of blue light",
+  "upgrade": {
+   "text": "Every other turn, gain 1 mana at the start of your turn. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "033",
+  "name": "Copycat Charm",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Play the last card you played this turn again for free.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "replay_last"
+   }
+  ],
+  "art": "res://assets/art/cards/033.svg",
+  "art_note": "Cat in a wizard hat copying a pose",
+  "upgrade": {
+   "text": "Play the last card you played this turn again for free. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "034",
+  "name": "Prefect Badge",
+  "house": "neutral",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Whenever you play your 3rd card in a turn, deal 2 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "card_played",
+    "ops": [
+     {
+      "op": "hit",
+      "amount": 2
+     }
+    ],
+    "count": 3
+   }
+  ],
+  "art": "res://assets/art/cards/034.svg",
+  "art_note": "Shiny badge with a star",
+  "upgrade": {
+   "text": "Whenever you play your 3rd card in a turn, deal 3 damage.",
+   "effects": [
+    {
+     "op": "power",
+     "trigger": "card_played",
+     "ops": [
+      {
+       "op": "hit",
+       "amount": 3
+      }
+     ],
+     "count": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "035",
+  "name": "Grand Finale",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 3 damage for each card you played this turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "played*3"
+   }
+  ],
+  "art": "res://assets/art/cards/035.svg",
+  "art_note": "Firework explosion over the school",
+  "upgrade": {
+   "text": "Deal 3 damage for each card you played this turn. (Costs 2)",
+   "cost": 2
+  },
+  "sfx": "FWOOSH!"
+ },
+ {
+  "id": "036",
+  "name": "Phoenix Feather Charm",
+  "house": "neutral",
+  "type": "ward",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "The next time you would drop to 0 HP this fight, heal to 4 HP instead.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "phoenix",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/cards/036.svg",
+  "art_note": "Burning feather inside a glass charm",
+  "upgrade": {
+   "text": "The next time you would drop to 0 HP this fight, heal to 6 HP instead.",
+   "effects": [
+    {
+     "op": "gain",
+     "status": "phoenix",
+     "amount": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "037",
+  "name": "Ink Blot",
+  "house": "neutral",
+  "type": "jinx",
+  "rarity": "-",
+  "cost": -1,
+  "hp_cost": 0,
+  "text": "Cannot be played. Added by Floating Inkpot.",
+  "keywords": [
+   "jinx"
+  ],
+  "effects": [],
+  "art": "res://assets/art/cards/037.svg",
+  "art_note": "Messy ink stain over the card frame",
+  "upgrade": null
+ },
+ {
+  "id": "038",
+  "name": "Dust Bunny",
+  "house": "neutral",
+  "type": "jinx",
+  "rarity": "-",
+  "cost": -1,
+  "hp_cost": 0,
+  "text": "Cannot be played. Added by Bobby (Act 1 boss).",
+  "keywords": [
+   "jinx"
+  ],
+  "effects": [],
+  "art": "res://assets/art/cards/038.svg",
+  "art_note": "Fluffy grey dust ball with eyes",
+  "upgrade": null
+ },
+ {
+  "id": "039",
+  "name": "Homesick",
+  "house": "neutral",
+  "type": "jinx",
+  "rarity": "-",
+  "cost": -1,
+  "hp_cost": 0,
+  "text": "Cannot be played. When drawn, lose 1 mana.",
+  "keywords": [
+   "jinx"
+  ],
+  "effects": [],
+  "art": "res://assets/art/cards/039.svg",
+  "art_note": "Crumpled letter with a tear stain",
+  "upgrade": null,
+  "on_draw": [
+   {
+    "op": "mana",
+    "amount": -1
+   }
+  ]
+ },
+ {
+  "id": "040",
+  "name": "Tangled Web",
+  "house": "neutral",
+  "type": "jinx",
+  "rarity": "-",
+  "cost": -1,
+  "hp_cost": 0,
+  "text": "Cannot be played. Added by spider enemies.",
+  "keywords": [
+   "jinx"
+  ],
+  "effects": [],
+  "art": "res://assets/art/cards/040.svg",
+  "art_note": "Sticky web across the card",
+  "upgrade": null
+ },
+ {
+  "id": "041",
+  "name": "Forbidden Tome",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "mythic",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 3 mana. Draw 2 cards.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/041.svg",
+  "art_note": "Chained book leaking red light",
+  "upgrade": {
+   "text": "Gain 3 mana. Draw 3 cards.",
+   "effects": [
+    {
+     "op": "mana",
+     "amount": 3
+    },
+    {
+     "op": "draw",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "042",
+  "name": "Wish Unbound",
+  "house": "neutral",
+  "type": "growth",
+  "rarity": "mythic",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "All your cards cost 1 less for the rest of the fight (minimum 0).",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "cost_minus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/042.svg",
+  "art_note": "Shattered star in cupped hands",
+  "upgrade": {
+   "text": "All your cards cost 1 less for the rest of the fight (minimum 0). (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "101",
+  "name": "Brave Strike",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/101.svg",
+  "art_note": "Student lunging with a glowing wand (house starter)",
+  "upgrade": {
+   "text": "Deal 4 damage. Fury.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "102",
+  "name": "Griffin's Cry",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak. Gain 1 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/102.svg",
+  "art_note": "Griffin silhouette roaring",
+  "upgrade": {
+   "text": "Apply 3 Weak. Gain 1 Focus.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "focus",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "103",
+  "name": "Talon Swipe",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/103.svg",
+  "art_note": "Three gold claw marks",
+  "upgrade": {
+   "text": "Deal 2 damage. Fury.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "104",
+  "name": "Shield of Valor",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Gain 1 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/104.svg",
+  "art_note": "Red-gold kite shield",
+  "upgrade": {
+   "text": "Gain 3 Block. Gain 1 Focus.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "focus",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "105",
+  "name": "Rallying Shout",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Your next attack this turn deals +2 damage. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/105.svg",
+  "art_note": "Student shouting, speech bubble \"GO!\"",
+  "upgrade": {
+   "text": "Your next attack this turn deals +3 damage. Draw 1 card.",
+   "effects": [
+    {
+     "op": "gain",
+     "status": "next_attack",
+     "amount": 3
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  },
+  "sfx": "GO!"
+ },
+ {
+  "id": "106",
+  "name": "Daring Leap",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Brave: deal 4 instead.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "if": "brave",
+    "alt": 4
+   }
+  ],
+  "art": "res://assets/art/cards/106.svg",
+  "art_note": "Mid-air jump over a table",
+  "upgrade": {
+   "text": "Deal 3 damage. Brave: deal 5 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3,
+     "if": "brave",
+     "alt": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "107",
+  "name": "Crimson Flare",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage twice. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": 2
+   }
+  ],
+  "art": "res://assets/art/cards/107.svg",
+  "art_note": "Two red flares",
+  "upgrade": {
+   "text": "Deal 3 damage twice. Fury.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3,
+     "times": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "108",
+  "name": "Stand Tall",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Brave: gain 5 instead.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2,
+    "if": "brave",
+    "alt": 5
+   }
+  ],
+  "art": "res://assets/art/cards/108.svg",
+  "art_note": "Hurt student standing firm, cape blowing",
+  "upgrade": {
+   "text": "Gain 3 Block. Brave: gain 6 instead.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3,
+     "if": "brave",
+     "alt": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "109",
+  "name": "Shatter Guard",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/109.svg",
+  "art_note": "Enemy shield cracking",
+  "upgrade": {
+   "text": "Deal 3 damage. Apply 2 Exposed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "110",
+  "name": "Roar of the Pride",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak and 1 Exposed. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/110.svg",
+  "art_note": "Pride of griffins roaring together",
+  "upgrade": {
+   "text": "Apply 2 Weak and 2 Exposed. Fury.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "111",
+  "name": "Banner of Courage",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "At the start of each turn, gain 1 Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "fury",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/111.svg",
+  "art_note": "Red-gold banner on a pole",
+  "upgrade": {
+   "text": "At the start of each turn, gain 1 Fury. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "112",
+  "name": "Valiant Charge",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. If the enemy is Exposed, deal 6 instead.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4,
+    "if": "enemy:exposed",
+    "alt": 6
+   }
+  ],
+  "art": "res://assets/art/cards/112.svg",
+  "art_note": "Shoulder charge with gold aura",
+  "upgrade": {
+   "text": "Deal 5 damage. If the enemy is Exposed, deal 7 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 5,
+     "if": "enemy:exposed",
+     "alt": 7
+    }
+   ]
+  }
+ },
+ {
+  "id": "113",
+  "name": "Second Strike",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. If you already attacked this turn, deal 2 more.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "if": "attacked",
+    "alt": 4
+   }
+  ],
+  "art": "res://assets/art/cards/113.svg",
+  "art_note": "Two afterimages of the same swing",
+  "upgrade": {
+   "text": "Deal 3 damage. If you already attacked this turn, deal 2 more.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3,
+     "if": "attacked",
+     "alt": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "114",
+  "name": "Gilded Guard",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block. Gain 1 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/114.svg",
+  "art_note": "Golden armor plates forming",
+  "upgrade": {
+   "text": "Gain 5 Block. Gain 1 Focus.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 5
+    },
+    {
+     "op": "gain",
+     "status": "focus",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "115",
+  "name": "Brave Heart",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "While Brave, your attacks deal +1 damage.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "brave_attack",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/115.svg",
+  "art_note": "Glowing heart behind a crest",
+  "upgrade": {
+   "text": "While Brave, your attacks deal +1 damage. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "116",
+  "name": "Dueling Stance",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Next turn, your first attack deals +2 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "next_turn_attack",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/116.svg",
+  "art_note": "Classic dueling pose, wand raised",
+  "upgrade": {
+   "text": "Gain 4 Block. Next turn, your first attack deals +2 damage.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4
+    },
+    {
+     "op": "gain",
+     "status": "next_turn_attack",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "117",
+  "name": "Claw and Feather",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage twice. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 2
+   }
+  ],
+  "art": "res://assets/art/cards/117.svg",
+  "art_note": "Claw slash plus feather slash",
+  "upgrade": {
+   "text": "Deal 1 damage 3 times. Fury.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 1,
+     "times": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "118",
+  "name": "Battle Hymn",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 1 mana. Fury.",
+  "keywords": [
+   "fury",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/118.svg",
+  "art_note": "Students singing with fists raised",
+  "upgrade": {
+   "text": "Gain 2 mana. Fury.",
+   "effects": [
+    {
+     "op": "mana",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "119",
+  "name": "Sunburst",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 2 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/119.svg",
+  "art_note": "Sun bursting from a wand tip",
+  "upgrade": {
+   "text": "Deal 4 damage. Apply 2 Weak.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "120",
+  "name": "Hold the Line",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 armor. Brave: gain 5 instead.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 3,
+    "if": "brave",
+    "alt": 5
+   }
+  ],
+  "art": "res://assets/art/cards/120.svg",
+  "art_note": "Planted feet, shield wall",
+  "upgrade": {
+   "text": "Gain 4 armor. Brave: gain 6 instead.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 4,
+     "if": "brave",
+     "alt": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "121",
+  "name": "Challenge Accepted",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Exposed. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/121.svg",
+  "art_note": "Glove thrown on the floor",
+  "upgrade": {
+   "text": "Apply 3 Exposed. Draw 1 card.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 3
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "122",
+  "name": "Blazing Charge",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage for each Fury this turn.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "fury*2"
+   }
+  ],
+  "art": "res://assets/art/cards/122.svg",
+  "art_note": "Student wrapped in golden fire",
+  "upgrade": {
+   "text": "Deal 3 damage for each Fury this turn.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": "fury*3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "123",
+  "name": "Last Stand",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 1 Block for every HP you are missing.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": "missing_hp"
+   }
+  ],
+  "art": "res://assets/art/cards/123.svg",
+  "art_note": "Battered student, giant glowing shield",
+  "upgrade": {
+   "text": "Gain 1 Block for every HP you are missing. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "124",
+  "name": "Unbreakable Will",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Up to 3 of your Block is not removed at the start of your turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "block_keep",
+    "value": 3
+   }
+  ],
+  "art": "res://assets/art/cards/124.svg",
+  "art_note": "Shield that will not crack",
+  "upgrade": {
+   "text": "Up to 3 of your Block is not removed at the start of your turn. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "125",
+  "name": "Thunderous Blow",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 6 damage. Apply 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 6
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/125.svg",
+  "art_note": "Huge \"KRA-KOOM!\" impact",
+  "upgrade": {
+   "text": "Deal 8 damage. Apply 2 Exposed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 8
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 2
+    }
+   ]
+  },
+  "sfx": "KRA-KOOM!"
+ },
+ {
+  "id": "126",
+  "name": "Rally the House",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 1 Power.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/126.svg",
+  "art_note": "Whole house cheering in the stands",
+  "upgrade": {
+   "text": "Gain 1 Power. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "127",
+  "name": "Fearless Flurry",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Spend all your mana. Deal 2 damage per mana spent.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": "x"
+   }
+  ],
+  "art": "res://assets/art/cards/127.svg",
+  "art_note": "Blur of many wand strikes",
+  "upgrade": {
+   "text": "Spend all your mana. Deal 2 damage per mana spent, plus 1 extra hit of 2.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2,
+     "times": "x+1"
+    }
+   ]
+  },
+  "x_cost": true
+ },
+ {
+  "id": "128",
+  "name": "Golden Aegis",
+  "house": "griffindale",
+  "type": "ward",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 5 Block. Gain 2 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/128.svg",
+  "art_note": "Griffin wings folding into a shield",
+  "upgrade": {
+   "text": "Gain 6 Block. Gain 2 Focus.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 6
+    },
+    {
+     "op": "gain",
+     "status": "focus",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "129",
+  "name": "Heart of the Griffin",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 1 Power at the start of each turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/129.svg",
+  "art_note": "Griffin spirit rising behind the student",
+  "upgrade": {
+   "text": "Gain 1 Power at the start of each turn. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "130",
+  "name": "Sky Dive",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 10 damage. Brave: costs 1 less.",
+  "keywords": [
+   "brave"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 10
+   }
+  ],
+  "art": "res://assets/art/cards/130.svg",
+  "art_note": "Diving from the sky on a griffin",
+  "upgrade": {
+   "text": "Deal 12 damage. Brave: costs 1 less.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 12
+    }
+   ]
+  },
+  "cost_mod": {
+   "if": "brave",
+   "amount": -1
+  }
+ },
+ {
+  "id": "131",
+  "name": "Mane of Flame",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Whenever you apply Exposed, also gain 1 Power.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "apply_exposed",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/131.svg",
+  "art_note": "Burning golden mane",
+  "upgrade": {
+   "text": "Whenever you apply Exposed, also gain 1 Power. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "132",
+  "name": "Champion's Oath",
+  "house": "griffindale",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "At the start of each turn, gain 1 Fury and 2 Block.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "fury",
+      "amount": 1
+     },
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/132.svg",
+  "art_note": "Hand on heart before a trophy",
+  "upgrade": {
+   "text": "At the start of each turn, gain 1 Fury and 2 Block. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "133",
+  "name": "Final Roar",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Repeat once for each Power you have.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4,
+    "times": "1+power"
+   }
+  ],
+  "art": "res://assets/art/cards/133.svg",
+  "art_note": "Roar shockwave rings",
+  "upgrade": {
+   "text": "Deal 5 damage. Repeat once for each Power you have.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 5,
+     "times": "1+power"
+    }
+   ]
+  }
+ },
+ {
+  "id": "134",
+  "name": "Wrath of the First Griffin",
+  "house": "griffindale",
+  "type": "spell",
+  "rarity": "mythic",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your attacks deal double damage this turn.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "double_damage",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/134.svg",
+  "art_note": "Giant ancient griffin made of red light",
+  "upgrade": {
+   "text": "Your attacks deal double damage this turn. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "201",
+  "name": "Peek Beyond",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Foresight 2. Draw 1 card.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/201.svg",
+  "art_note": "Eye in a starry keyhole (house starter)",
+  "upgrade": {
+   "text": "Foresight 3. Draw 1 card.",
+   "effects": [
+    {
+     "op": "foresight",
+     "amount": 3
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "202",
+  "name": "Starfire",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 2 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/202.svg",
+  "art_note": "Blue star-flame",
+  "upgrade": {
+   "text": "Deal 3 damage. Apply 2 Burn.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "203",
+  "name": "Ember Dart",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Apply 1 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/203.svg",
+  "art_note": "Small blue spark dart",
+  "upgrade": {
+   "text": "Apply 2 Burn.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "204",
+  "name": "Quill Shield",
+  "house": "ravencrest",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Foresight 1.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/204.svg",
+  "art_note": "Floating quills forming a wall",
+  "upgrade": {
+   "text": "Gain 3 Block. Foresight 1.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "foresight",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "205",
+  "name": "Moonlit Bolt",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Overflow 2: deal 4 instead.",
+  "keywords": [
+   "overflow"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "if": "overflow:2",
+    "alt": 4
+   }
+  ],
+  "art": "res://assets/art/cards/205.svg",
+  "art_note": "Crescent moon bolt",
+  "overflow": 2,
+  "upgrade": {
+   "text": "Deal 3 damage. Overflow 2: deal 5 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3,
+     "if": "overflow:2",
+     "alt": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "206",
+  "name": "Scholar's Notes",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/206.svg",
+  "art_note": "Notebook full of doodles",
+  "upgrade": {
+   "text": "Draw 2 cards. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "207",
+  "name": "Chilling Gaze",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak. Foresight 1.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/207.svg",
+  "art_note": "Icy blue eyes close-up",
+  "upgrade": {
+   "text": "Apply 3 Weak. Foresight 1.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 3
+    },
+    {
+     "op": "foresight",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "208",
+  "name": "Kindle",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 3 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/208.svg",
+  "art_note": "Candle flame turning blue",
+  "upgrade": {
+   "text": "Apply 4 Burn.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "209",
+  "name": "Doubt Charm",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak and 1 Frail.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/209.svg",
+  "art_note": "Question marks around the enemy's head",
+  "upgrade": {
+   "text": "Apply 2 Weak and 1 Frail.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "frail",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "210",
+  "name": "Frostbind",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Stun the enemy.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/210.svg",
+  "art_note": "Enemy frozen in a block of ice",
+  "upgrade": {
+   "text": "Stun the enemy. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "211",
+  "name": "Starfall",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 1 damage twice. Each hit applies 1 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "repeat",
+    "times": 2,
+    "ops": [
+     {
+      "op": "damage",
+      "amount": 1
+     },
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/211.svg",
+  "art_note": "Little stars raining down",
+  "upgrade": {
+   "text": "Deal 1 damage twice. Each hit applies 1 Burn. (Hits 3 times)",
+   "effects": [
+    {
+     "op": "repeat",
+     "times": 3,
+     "ops": [
+      {
+       "op": "damage",
+       "amount": 1
+      },
+      {
+       "op": "apply",
+       "status": "burn",
+       "amount": 1
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "212",
+  "name": "Mind Palace",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "At the start of each turn, Foresight 2.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/212.svg",
+  "art_note": "Floating library rooms in a head",
+  "upgrade": {
+   "text": "At the start of each turn, Foresight 2. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "213",
+  "name": "Fan the Flames",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Double the enemy's Burn.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": "enemy_burn"
+   }
+  ],
+  "art": "res://assets/art/cards/213.svg",
+  "art_note": "Raven wings fanning a fire",
+  "upgrade": {
+   "text": "Double the enemy's Burn. (Loses Vanish)",
+   "drop_kw": [
+    "vanish"
+   ]
+  }
+ },
+ {
+  "id": "214",
+  "name": "Arcane Recall",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Put a card from your discard pile on top of your deck. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "recall_top"
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/214.svg",
+  "art_note": "Glowing card rising from a pile",
+  "upgrade": {
+   "text": "Put a card from your discard pile on top of your deck. Draw 1 card. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "215",
+  "name": "Ice Wall",
+  "house": "ravencrest",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block. Apply 1 Frail.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/215.svg",
+  "art_note": "Wall of blue ice",
+  "upgrade": {
+   "text": "Gain 5 Block. Apply 1 Frail.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 5
+    },
+    {
+     "op": "apply",
+     "status": "frail",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "216",
+  "name": "Riddle Me This",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak. Overflow 3: also Stun the enemy.",
+  "keywords": [
+   "overflow"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1,
+    "if": "overflow:3"
+   }
+  ],
+  "art": "res://assets/art/cards/216.svg",
+  "art_note": "Enemy scratching its head at a riddle",
+  "overflow": 3,
+  "upgrade": {
+   "text": "Apply 1 Weak. Overflow 3: also Stun the enemy. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "217",
+  "name": "Stargazer's Insight",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Foresight 3. Draw 1 card.",
+  "keywords": [
+   "foresight",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/217.svg",
+  "art_note": "Telescope pointed at the stars",
+  "upgrade": {
+   "text": "Foresight 3. Draw 1 card. (Loses Vanish)",
+   "drop_kw": [
+    "vanish"
+   ]
+  }
+ },
+ {
+  "id": "218",
+  "name": "Comet Tail",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 2 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/218.svg",
+  "art_note": "Comet streaking across the card",
+  "upgrade": {
+   "text": "Deal 4 damage. Apply 3 Burn.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "219",
+  "name": "Hoarded Knowledge",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 1 card. Overflow 3: draw 3 instead.",
+  "keywords": [
+   "overflow"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1,
+    "if": "overflow:3",
+    "alt": 3
+   }
+  ],
+  "art": "res://assets/art/cards/219.svg",
+  "art_note": "Raven sitting on a pile of books",
+  "overflow": 3,
+  "upgrade": {
+   "text": "Draw 1 card. Overflow 3: draw 3 instead. (Overflow 2 instead)",
+   "effects": [
+    {
+     "op": "draw",
+     "amount": 1,
+     "if": "overflow:2",
+     "alt": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "220",
+  "name": "Frost Mirror",
+  "house": "ravencrest",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. If the enemy is Stunned, gain 5 instead.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2,
+    "if": "enemy:stun",
+    "alt": 5
+   }
+  ],
+  "art": "res://assets/art/cards/220.svg",
+  "art_note": "Frozen mirror reflecting the enemy",
+  "upgrade": {
+   "text": "Gain 3 Block. If the enemy is Stunned, gain 6 instead.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3,
+     "if": "enemy:stun",
+     "alt": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "221",
+  "name": "Silver Feather",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Foresight 1.",
+  "keywords": [
+   "foresight",
+   "fleeting"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/221.svg",
+  "art_note": "Silver raven feather like a dart",
+  "upgrade": {
+   "text": "Deal 2 damage. Foresight 1.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    },
+    {
+     "op": "foresight",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "222",
+  "name": "Library of Stars",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "At the start of each turn, Foresight 1. Your Burn deals +1 damage.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 1
+     }
+    ]
+   },
+   {
+    "op": "mod",
+    "key": "burn_bonus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/222.svg",
+  "art_note": "Library with a starry ceiling",
+  "upgrade": {
+   "text": "At the start of each turn, Foresight 1. Your Burn deals +1 damage. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "223",
+  "name": "Supernova",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal damage equal to twice the enemy's Burn. Remove all its Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "enemy_burn*2"
+   },
+   {
+    "op": "clear_enemy",
+    "status": "burn"
+   }
+  ],
+  "art": "res://assets/art/cards/223.svg",
+  "art_note": "Exploding blue star",
+  "upgrade": {
+   "text": "Deal damage equal to twice the enemy's Burn. Remove all its Burn. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "224",
+  "name": "Cram Session",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Draw cards until your hand is full.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 99
+   }
+  ],
+  "art": "res://assets/art/cards/224.svg",
+  "art_note": "Student surrounded by flying flashcards",
+  "upgrade": {
+   "text": "Draw cards until your hand is full. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "225",
+  "name": "Eclipse",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak and 2 Frail. Foresight 2.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/225.svg",
+  "art_note": "Moon covering the sun",
+  "upgrade": {
+   "text": "Apply 3 Weak and 3 Frail. Foresight 2.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "frail",
+     "amount": 3
+    },
+    {
+     "op": "foresight",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "226",
+  "name": "Astral Ledger",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Whenever you Foresight, deal 1 damage.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "foresight",
+    "ops": [
+     {
+      "op": "hit",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/226.svg",
+  "art_note": "Star map ledger with glowing entries",
+  "upgrade": {
+   "text": "Whenever you Foresight, deal 1 damage. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "227",
+  "name": "Mana Spiral",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 1 mana. Overflow 4: gain 3 instead.",
+  "keywords": [
+   "overflow",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 1,
+    "if": "overflow:4",
+    "alt": 3
+   }
+  ],
+  "art": "res://assets/art/cards/227.svg",
+  "art_note": "Blue spiral of runes",
+  "overflow": 4,
+  "upgrade": {
+   "text": "Gain 1 mana. Overflow 4: gain 3 instead. (Overflow 3 instead)",
+   "effects": [
+    {
+     "op": "mana",
+     "amount": 1,
+     "if": "overflow:3",
+     "alt": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "228",
+  "name": "Glacial Prison",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Apply 3 Frail.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/228.svg",
+  "art_note": "Enemy locked in an ice cage",
+  "upgrade": {
+   "text": "Stun the enemy. Apply 3 Frail. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "229",
+  "name": "Night of Falling Stars",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 2 damage 4 times. Each hit applies 1 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "repeat",
+    "times": 4,
+    "ops": [
+     {
+      "op": "damage",
+      "amount": 2
+     },
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/229.svg",
+  "art_note": "Sky full of shooting stars over the forest",
+  "upgrade": {
+   "text": "Deal 2 damage 4 times. Each hit applies 1 Burn. (Hits 5 times)",
+   "effects": [
+    {
+     "op": "repeat",
+     "times": 5,
+     "ops": [
+      {
+       "op": "damage",
+       "amount": 2
+      },
+      {
+       "op": "apply",
+       "status": "burn",
+       "amount": 1
+      }
+     ]
+    }
+   ]
+  },
+  "sfx": "WHOOSH!"
+ },
+ {
+  "id": "230",
+  "name": "Oracle's Eye",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "See the enemy's next 2 intents. At the start of each turn, Foresight 2.",
+  "keywords": [
+   "foresight"
+  ],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "intent_preview",
+    "value": 1
+   },
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/230.svg",
+  "art_note": "Huge eye inside a crystal",
+  "upgrade": {
+   "text": "See the enemy's next 2 intents. At the start of each turn, Foresight 2. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "231",
+  "name": "Perfect Recall",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "The first card you play each turn plays twice.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_card_twice",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/231.svg",
+  "art_note": "Two identical wands casting in sync",
+  "upgrade": {
+   "text": "The first card you play each turn plays twice. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "232",
+  "name": "Absolute Zero",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Deal 2 damage for each mana you have left.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "damage",
+    "amount": "mana*2"
+   }
+  ],
+  "art": "res://assets/art/cards/232.svg",
+  "art_note": "Everything frozen white, snowflake burst",
+  "upgrade": {
+   "text": "Stun the enemy. Deal 2 damage for each mana you have left. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "233",
+  "name": "Eternal Flame",
+  "house": "ravencrest",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Burn on the enemy no longer goes down each turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "burn_no_decay",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/233.svg",
+  "art_note": "Blue flame in a glass lantern",
+  "upgrade": {
+   "text": "Burn on the enemy no longer goes down each turn. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "234",
+  "name": "Forbidden Index",
+  "house": "ravencrest",
+  "type": "spell",
+  "rarity": "mythic",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Draw 3 cards. They cost 0 this turn.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 3,
+    "free": true
+   }
+  ],
+  "art": "res://assets/art/cards/234.svg",
+  "art_note": "Black catalogue drawer spilling red cards",
+  "upgrade": {
+   "text": "Draw 4 cards.",
+   "effects": [
+    {
+     "op": "draw",
+     "amount": 4,
+     "free": true
+    }
+   ]
+  }
+ },
+ {
+  "id": "301",
+  "name": "Sett Guard",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Mend 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/301.svg",
+  "art_note": "Badger den entrance as a shield (house starter)",
+  "upgrade": {
+   "text": "Gain 4 Block. Mend 1.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "302",
+  "name": "Bramble Sting",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Apply 2 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/302.svg",
+  "art_note": "Thorny vine whip",
+  "upgrade": {
+   "text": "Deal 2 damage. Apply 2 Poison.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "303",
+  "name": "Whistle for Help",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Bond 1.",
+  "keywords": [
+   "bond"
+  ],
+  "effects": [
+   {
+    "op": "bond",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/303.svg",
+  "art_note": "Student whistling, familiar running in",
+  "upgrade": {
+   "text": "Bond 2.",
+   "effects": [
+    {
+     "op": "bond",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "304",
+  "name": "Honey Ward",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/304.svg",
+  "art_note": "Golden honey shell",
+  "upgrade": {
+   "text": "Gain 3 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "305",
+  "name": "Thorn Patch",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/305.svg",
+  "art_note": "Patch of purple thorns",
+  "upgrade": {
+   "text": "Apply 3 Poison.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "306",
+  "name": "Shared Snack",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Mend 2. Together: also gain 2 Block.",
+  "keywords": [
+   "together"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 2,
+    "if": "together"
+   }
+  ],
+  "art": "res://assets/art/cards/306.svg",
+  "art_note": "Student sharing a sandwich with the familiar",
+  "upgrade": {
+   "text": "Mend 3. Together: also gain 2 Block.",
+   "effects": [
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 3
+    },
+    {
+     "op": "block",
+     "amount": 2,
+     "if": "together"
+    }
+   ]
+  }
+ },
+ {
+  "id": "307",
+  "name": "Dig In",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Gain 1 armor. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/307.svg",
+  "art_note": "Paws digging into soil",
+  "upgrade": {
+   "text": "Gain 2 armor. Draw 1 card.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "308",
+  "name": "Pollen Puff",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Paralyze and 1 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/308.svg",
+  "art_note": "Yellow pollen cloud",
+  "upgrade": {
+   "text": "Apply 1 Paralyze and 2 Poison.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "paralyze",
+     "amount": 1
+    },
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "309",
+  "name": "Burrow Down",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/cards/309.svg",
+  "art_note": "Badger half-buried, only eyes showing",
+  "upgrade": {
+   "text": "Gain 6 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 6
+    }
+   ]
+  }
+ },
+ {
+  "id": "310",
+  "name": "Loyal Bond",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Bond 3.",
+  "keywords": [
+   "bond"
+  ],
+  "effects": [
+   {
+    "op": "bond",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/310.svg",
+  "art_note": "Student and familiar touching foreheads",
+  "upgrade": {
+   "text": "Bond 4.",
+   "effects": [
+    {
+     "op": "bond",
+     "amount": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "311",
+  "name": "Pack Tactics",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Together: your familiar acts one extra time.",
+  "keywords": [
+   "together"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "familiar_act",
+    "if": "together"
+   }
+  ],
+  "art": "res://assets/art/cards/311.svg",
+  "art_note": "Student and familiar attacking together",
+  "upgrade": {
+   "text": "Deal 3 damage. Together: your familiar acts one extra time.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "familiar_act",
+     "if": "together"
+    }
+   ]
+  }
+ },
+ {
+  "id": "312",
+  "name": "Thick Fur",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 5 Block. Together: also gain 2 armor.",
+  "keywords": [
+   "together"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "armor",
+    "amount": 2,
+    "if": "together"
+   }
+  ],
+  "art": "res://assets/art/cards/312.svg",
+  "art_note": "Fluffy fur coat puffing out",
+  "upgrade": {
+   "text": "Gain 6 Block. Together: also gain 2 armor.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 6
+    },
+    {
+     "op": "armor",
+     "amount": 2,
+     "if": "together"
+    }
+   ]
+  }
+ },
+ {
+  "id": "313",
+  "name": "Nettle Wrap",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 4 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/cards/313.svg",
+  "art_note": "Nettles wrapping round the enemy",
+  "upgrade": {
+   "text": "Apply 5 Poison.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "314",
+  "name": "Garden Patch",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "At the start of each turn, Mend 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/314.svg",
+  "art_note": "Little vegetable garden in a pot",
+  "upgrade": {
+   "text": "At the start of each turn, Mend 1. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "315",
+  "name": "Treat Pouch",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Your familiar's summon cooldown goes down by 1. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "familiar_cooldown",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/315.svg",
+  "art_note": "Pouch of biscuits shaped like bones",
+  "upgrade": {
+   "text": "Your familiar's summon cooldown goes down by 1. Draw 1 card. (Goes down by 2)",
+   "effects": [
+    {
+     "op": "familiar_cooldown",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "316",
+  "name": "Mossy Shell",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 armor. Mend 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/316.svg",
+  "art_note": "Moss-covered shell",
+  "upgrade": {
+   "text": "Gain 4 armor. Mend 1.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 4
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "317",
+  "name": "Spore Burst",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage for every 2 Poison on the enemy.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "enemy_poison/2"
+   }
+  ],
+  "art": "res://assets/art/cards/317.svg",
+  "art_note": "Mushroom popping in a cloud",
+  "upgrade": {
+   "text": "Deal 1 damage for every 2 Poison on the enemy. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "318",
+  "name": "Stand Together",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Together: gain 6 instead.",
+  "keywords": [
+   "together"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3,
+    "if": "together",
+    "alt": 6
+   }
+  ],
+  "art": "res://assets/art/cards/318.svg",
+  "art_note": "Student and familiar back to back",
+  "upgrade": {
+   "text": "Gain 4 Block. Together: gain 7 instead.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4,
+     "if": "together",
+     "alt": 7
+    }
+   ]
+  }
+ },
+ {
+  "id": "319",
+  "name": "Badger Grit",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Remove all Poison and Bleed from yourself. Gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "cleanse",
+    "statuses": [
+     "poison",
+     "bleed"
+    ]
+   },
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/319.svg",
+  "art_note": "Badger shaking off mud",
+  "upgrade": {
+   "text": "Remove all Poison and Bleed from yourself. Gain 3 Block.",
+   "effects": [
+    {
+     "op": "cleanse",
+     "statuses": [
+      "poison",
+      "bleed"
+     ]
+    },
+    {
+     "op": "block",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "320",
+  "name": "Sleepy Pollen",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Paralyze.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/320.svg",
+  "art_note": "Enemy yawning in a pollen haze",
+  "upgrade": {
+   "text": "Apply 2 Paralyze. (Loses Vanish)",
+   "drop_kw": [
+    "vanish"
+   ]
+  }
+ },
+ {
+  "id": "321",
+  "name": "Burrow Ambush",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal damage equal to your armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "armor"
+   }
+  ],
+  "art": "res://assets/art/cards/321.svg",
+  "art_note": "Badger bursting from the ground",
+  "upgrade": {
+   "text": "Deal damage equal to your armor. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "322",
+  "name": "Spore Cloud",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 3 Poison and 1 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/322.svg",
+  "art_note": "Huge green mushroom cloud",
+  "upgrade": {
+   "text": "Apply 4 Poison and 1 Paralyze.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "paralyze",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "323",
+  "name": "Kindred Spirits",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your familiar's numbers are +1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "familiar_bonus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/323.svg",
+  "art_note": "Glowing thread between student and familiar",
+  "upgrade": {
+   "text": "Your familiar's numbers are +1. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "324",
+  "name": "Blooming Hedge",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 6 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 6
+   }
+  ],
+  "art": "res://assets/art/cards/324.svg",
+  "art_note": "Flowering hedge wall",
+  "upgrade": {
+   "text": "Gain 8 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 8
+    }
+   ]
+  }
+ },
+ {
+  "id": "325",
+  "name": "Toxic Garden",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "At the start of each turn, apply 1 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "poison",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/325.svg",
+  "art_note": "Pretty garden with purple drips",
+  "upgrade": {
+   "text": "At the start of each turn, apply 1 Poison. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "326",
+  "name": "Never Alone",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Bond 3. Draw 1 card.",
+  "keywords": [
+   "bond"
+  ],
+  "effects": [
+   {
+    "op": "bond",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/326.svg",
+  "art_note": "Familiar curled in the student's lap",
+  "upgrade": {
+   "text": "Bond 4. Draw 1 card.",
+   "effects": [
+    {
+     "op": "bond",
+     "amount": 4
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "327",
+  "name": "Hearth Song",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Heal 2 HP. Mend 2.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/327.svg",
+  "art_note": "Students singing by a fireplace",
+  "upgrade": {
+   "text": "Heal 3 HP. Mend 2.",
+   "effects": [
+    {
+     "op": "heal",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "328",
+  "name": "Bramble Armor",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Whenever the enemy attacks you, apply 1 Poison to it.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "enemy_attack",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "poison",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/328.svg",
+  "art_note": "Armor made of thorny vines",
+  "upgrade": {
+   "text": "Whenever the enemy attacks you, apply 1 Poison to it. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "329",
+  "name": "Heart of the Burrow",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Your familiar stays on the field for the rest of the fight.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "familiar_permanent",
+    "value": 1
+   },
+   {
+    "op": "bond",
+    "amount": 99
+   }
+  ],
+  "art": "res://assets/art/cards/329.svg",
+  "art_note": "Cozy underground den with a warm glow",
+  "upgrade": {
+   "text": "Your familiar stays on the field for the rest of the fight. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "330",
+  "name": "Plague of Petals",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Double the enemy's Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": "enemy_poison"
+   }
+  ],
+  "art": "res://assets/art/cards/330.svg",
+  "art_note": "Storm of purple petals",
+  "upgrade": {
+   "text": "Double the enemy's Poison. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "331",
+  "name": "Unbreakable Sett",
+  "house": "huffleball",
+  "type": "ward",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 10 armor.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 10
+   }
+  ],
+  "art": "res://assets/art/cards/331.svg",
+  "art_note": "Giant stone badger statue",
+  "upgrade": {
+   "text": "Gain 13 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 13
+    }
+   ]
+  }
+ },
+ {
+  "id": "332",
+  "name": "Pack Leader",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Whenever your familiar acts, gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "familiar_act",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/332.svg",
+  "art_note": "Student leading a line of animals",
+  "upgrade": {
+   "text": "Whenever your familiar acts, gain 2 Block. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "333",
+  "name": "Gentle Giant",
+  "house": "huffleball",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 8 damage. Together: deal 12 instead.",
+  "keywords": [
+   "together"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 8,
+    "if": "together",
+    "alt": 12
+   }
+  ],
+  "art": "res://assets/art/cards/333.svg",
+  "art_note": "Huge friendly badger stomping",
+  "upgrade": {
+   "text": "Deal 10 damage. Together: deal 15 instead.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 10,
+     "if": "together",
+     "alt": 15
+    }
+   ]
+  }
+ },
+ {
+  "id": "334",
+  "name": "Feral Awakening",
+  "house": "huffleball",
+  "type": "growth",
+  "rarity": "mythic",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your familiar acts twice each turn and stays for the rest of the fight.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "familiar_twice",
+    "value": 1
+   },
+   {
+    "op": "mod",
+    "key": "familiar_permanent",
+    "value": 1
+   },
+   {
+    "op": "bond",
+    "amount": 99
+   }
+  ],
+  "art": "res://assets/art/cards/334.svg",
+  "art_note": "Familiar grown huge with red glowing eyes",
+  "upgrade": {
+   "text": "Your familiar acts twice each turn and stays for the rest of the fight. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "401",
+  "name": "Blood Pact",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Deal 3 damage. Apply 1 Bleed.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/401.svg",
+  "art_note": "Hand with a glowing green cut (house starter)",
+  "upgrade": {
+   "text": "Deal 4 damage. Apply 1 Bleed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "402",
+  "name": "Serpent's Kiss",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/402.svg",
+  "art_note": "Snake striking",
+  "upgrade": {
+   "text": "Apply 3 Bleed.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "403",
+  "name": "Fang Flick",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. If the enemy is Bleeding, apply 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1,
+    "if": "enemy:bleed"
+   }
+  ],
+  "art": "res://assets/art/cards/403.svg",
+  "art_note": "Single fang glinting",
+  "upgrade": {
+   "text": "Deal 2 damage.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1,
+     "if": "enemy:bleed"
+    }
+   ]
+  }
+ },
+ {
+  "id": "404",
+  "name": "Venom Ward",
+  "house": "slytherwyn",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Apply 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/404.svg",
+  "art_note": "Green shield with fangs on the rim",
+  "upgrade": {
+   "text": "Gain 3 Block. Apply 1 Bleed.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "405",
+  "name": "Ambitious Gambit",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Gain 2 mana. Draw 1 card.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/405.svg",
+  "art_note": "Chess piece pushed forward",
+  "upgrade": {
+   "text": "Gain 2 mana. Draw 2 cards.",
+   "effects": [
+    {
+     "op": "mana",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "406",
+  "name": "Slither",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Paralyze. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/406.svg",
+  "art_note": "Snake sliding under a door",
+  "upgrade": {
+   "text": "Apply 1 Paralyze. Draw 1 card. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "407",
+  "name": "Scale Guard",
+  "house": "slytherwyn",
+  "type": "ward",
+  "rarity": "common",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/407.svg",
+  "art_note": "Silver-green scales forming a plate",
+  "upgrade": {
+   "text": "Gain 3 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "408",
+  "name": "Cold Blood",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "common",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Apply 2 Bleed.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/408.svg",
+  "art_note": "Calm student, icy smile",
+  "upgrade": {
+   "text": "Apply 3 Bleed.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "409",
+  "name": "Coil",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Paralyze. If the enemy is Bleeding, draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1,
+    "if": "enemy:bleed"
+   }
+  ],
+  "art": "res://assets/art/cards/409.svg",
+  "art_note": "Snake coiled around the enemy",
+  "upgrade": {
+   "text": "Apply 1 Paralyze. If the enemy is Bleeding, draw 1 card. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "410",
+  "name": "Shed Skin",
+  "house": "slytherwyn",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Gain 5 armor.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 5
+   }
+  ],
+  "art": "res://assets/art/cards/410.svg",
+  "art_note": "Old snake skin peeling away",
+  "upgrade": {
+   "text": "Gain 7 armor.",
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 7
+    }
+   ]
+  }
+ },
+ {
+  "id": "411",
+  "name": "Dark Bargain",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Draw 3 cards.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/411.svg",
+  "art_note": "Shadowy handshake",
+  "upgrade": {
+   "text": "Draw 3 cards. (Ritual 1 instead)",
+   "hp_cost": 1
+  }
+ },
+ {
+  "id": "412",
+  "name": "Serpent Strike",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 2 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/412.svg",
+  "art_note": "Snake head lunging out of a wand",
+  "upgrade": {
+   "text": "Deal 4 damage. Apply 2 Bleed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "413",
+  "name": "Silver Tongue",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Cursed and 1 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/413.svg",
+  "art_note": "Forked tongue, sly whisper",
+  "upgrade": {
+   "text": "Apply 1 Cursed and 2 Weak.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "cursed",
+     "amount": 1
+    },
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ {
+  "id": "414",
+  "name": "Transfusion",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Heal HP equal to the enemy's Bleed (max 2).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "heal",
+    "amount": "min(enemy_bleed,2)"
+   }
+  ],
+  "art": "res://assets/art/cards/414.svg",
+  "art_note": "Green thread of light between two hands",
+  "upgrade": {
+   "text": "Deal 3 damage. Heal HP equal to the enemy's Bleed (max 2). (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "415",
+  "name": "Molt",
+  "house": "slytherwyn",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Remove all your negative statuses. Gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "cleanse",
+    "statuses": [
+     "all_negative"
+    ]
+   },
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/415.svg",
+  "art_note": "Snake slipping out of old skin, shiny",
+  "upgrade": {
+   "text": "Remove all your negative statuses. Gain 2 Block. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "416",
+  "name": "Venomous Bite",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Deal 4 damage. Apply 2 Bleed.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/416.svg",
+  "art_note": "Huge fangs closing",
+  "upgrade": {
+   "text": "Deal 5 damage. Apply 3 Bleed.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 5
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "417",
+  "name": "Constrict",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Paralyze. If the enemy is Bleeding, also apply 1 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1,
+    "if": "enemy:bleed"
+   }
+  ],
+  "art": "res://assets/art/cards/417.svg",
+  "art_note": "Snake squeezing the enemy",
+  "upgrade": {
+   "text": "Apply 2 Paralyze. If the enemy is Bleeding, also apply 1 Weak. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "418",
+  "name": "Shadow Step",
+  "house": "slytherwyn",
+  "type": "ward",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Gain 4 Block.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/cards/418.svg",
+  "art_note": "Student melting into a shadow",
+  "upgrade": {
+   "text": "Gain 5 Block.",
+   "effects": [
+    {
+     "op": "block",
+     "amount": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "419",
+  "name": "Open Wounds",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Bleed for each different negative status on the enemy.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": "enemy_debuffs"
+   }
+  ],
+  "art": "res://assets/art/cards/419.svg",
+  "art_note": "Cracks of green light on the enemy",
+  "upgrade": {
+   "text": "Apply 1 Bleed for each different negative status on the enemy. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "420",
+  "name": "Hiss",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak.",
+  "keywords": [
+   "fleeting"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/420.svg",
+  "art_note": "Snake hissing, \"HSSS!\" lettering",
+  "upgrade": {
+   "text": "Apply 2 Weak.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 2
+    }
+   ]
+  },
+  "sfx": "HSSS!"
+ },
+ {
+  "id": "421",
+  "name": "Price of Power",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "uncommon",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Gain 1 Power.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/421.svg",
+  "art_note": "Coins melting into a green flame",
+  "upgrade": {
+   "text": "Gain 1 Power. (Ritual 1 instead)",
+   "hp_cost": 1
+  }
+ },
+ {
+  "id": "422",
+  "name": "Withering Curse",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Cursed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/422.svg",
+  "art_note": "Plant wilting in a green mist",
+  "upgrade": {
+   "text": "Apply 3 Cursed.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "cursed",
+     "amount": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "423",
+  "name": "Serpent's Patience",
+  "house": "slytherwyn",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "At the start of each turn, apply 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "bleed",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/423.svg",
+  "art_note": "Snake waiting on a branch",
+  "upgrade": {
+   "text": "At the start of each turn, apply 1 Bleed. (Costs 0)",
+   "cost": 0
+  }
+ },
+ {
+  "id": "424",
+  "name": "Blood Moon",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Deal 8 damage.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 8
+   }
+  ],
+  "art": "res://assets/art/cards/424.svg",
+  "art_note": "Red moon over the forest",
+  "upgrade": {
+   "text": "Deal 10 damage.",
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 10
+    }
+   ]
+  }
+ },
+ {
+  "id": "425",
+  "name": "Basilisk Glare",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Paralyze and 1 Cursed.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/cards/425.svg",
+  "art_note": "Giant yellow snake eyes",
+  "upgrade": {
+   "text": "Apply 2 Paralyze and 1 Cursed. (Loses Vanish)",
+   "drop_kw": [
+    "vanish"
+   ]
+  }
+ },
+ {
+  "id": "426",
+  "name": "Ambition",
+  "house": "slytherwyn",
+  "type": "growth",
+  "rarity": "rare",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Whenever you pay HP, gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "pay_hp",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/426.svg",
+  "art_note": "Student climbing a stair of gold coins",
+  "upgrade": {
+   "text": "Whenever you pay HP, gain 2 Block. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "427",
+  "name": "Hemorrhage",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Double the enemy's Bleed.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": "enemy_bleed"
+   }
+  ],
+  "art": "res://assets/art/cards/427.svg",
+  "art_note": "Green burst splash",
+  "upgrade": {
+   "text": "Double the enemy's Bleed. (Loses Vanish)",
+   "drop_kw": [
+    "vanish"
+   ]
+  }
+ },
+ {
+  "id": "428",
+  "name": "Change Form",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "rare",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Transform a card in your hand into a random Slytherwyn card. It costs 0 this turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "transform_hand",
+    "amount": 1,
+    "house": "slytherwyn"
+   }
+  ],
+  "art": "res://assets/art/cards/428.svg",
+  "art_note": "Card twisting into a snake shape",
+  "upgrade": {
+   "text": "Transform a card in your hand into a random Slytherwyn card. It costs 0 this turn. (Transform 2 cards)",
+   "effects": [
+    {
+     "op": "transform_hand",
+     "amount": 2,
+     "house": "slytherwyn"
+    }
+   ]
+  }
+ },
+ {
+  "id": "429",
+  "name": "Ouroboros",
+  "house": "slytherwyn",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Whenever Bleed deals damage to the enemy, heal 1 HP.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "bleed_damage",
+    "ops": [
+     {
+      "op": "heal",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/429.svg",
+  "art_note": "Snake eating its own tail, glowing",
+  "upgrade": {
+   "text": "Whenever Bleed deals damage to the enemy, heal 1 HP. (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "430",
+  "name": "Serpent Sovereign",
+  "house": "slytherwyn",
+  "type": "growth",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your Ritual cards also apply 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "ritual_bleed",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/cards/430.svg",
+  "art_note": "Throne of coiled snakes",
+  "upgrade": {
+   "text": "Your Ritual cards also apply 1 Bleed. (Costs 1)",
+   "cost": 1
+  }
+ },
+ {
+  "id": "431",
+  "name": "Hollow Pact",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 0,
+  "hp_cost": 3,
+  "text": "Gain 4 mana. Draw 2 cards.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 4
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/cards/431.svg",
+  "art_note": "Empty hourglass filled with green smoke",
+  "upgrade": {
+   "text": "Gain 4 mana. Draw 2 cards. (Ritual 2 instead)",
+   "hp_cost": 2
+  }
+ },
+ {
+  "id": "432",
+  "name": "Wither Away",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 3 Cursed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/cards/432.svg",
+  "art_note": "Enemy fading to grey",
+  "upgrade": {
+   "text": "Apply 4 Cursed.",
+   "effects": [
+    {
+     "op": "apply",
+     "status": "cursed",
+     "amount": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "433",
+  "name": "Grand Ambition",
+  "house": "slytherwyn",
+  "type": "spell",
+  "rarity": "legendary",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 3 damage for every 2 HP you paid this fight (max 12).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "min(hp_paid/2*3,12)"
+   }
+  ],
+  "art": "res://assets/art/cards/433.svg",
+  "art_note": "Crown made of green flame",
+  "upgrade": {
+   "text": "Deal 3 damage for every 2 HP you paid this fight (max 12). (Costs 2)",
+   "cost": 2
+  }
+ },
+ {
+  "id": "434",
+  "name": "Pact of the Old Serpent",
+  "house": "slytherwyn",
+  "type": "growth",
+  "rarity": "mythic",
+  "cost": 0,
+  "hp_cost": 3,
+  "text": "Your cards cost 0 mana for the rest of the fight. At the end of each turn, lose 1 HP.",
+  "keywords": [
+   "ritual",
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "free_cards",
+    "value": 1
+   },
+   {
+    "op": "power",
+    "trigger": "turn_end",
+    "ops": [
+     {
+      "op": "lose_hp",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/cards/434.svg",
+  "art_note": "Ancient sea-serpent eye in the dark",
+  "upgrade": {
+   "text": "Your cards cost 0 mana for the rest of the fight. At the end of each turn, lose 1 HP. (Ritual 2 instead)",
+   "hp_cost": 2
+  }
+ }
+]

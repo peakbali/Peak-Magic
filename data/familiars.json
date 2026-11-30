@@ -1,0 +1,406 @@
+[
+ {
+  "id": "griffin_chick",
+  "name": "Griffin Chick",
+  "look": "Fluffy gold chick with tiny wings",
+  "text": "Deal 2 damage",
+  "evolved_text": "Deal 3 damage, gain 1 Fury",
+  "best_with": "Griffindale",
+  "effects": [
+   {
+    "op": "hit",
+    "amount": 2
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "hit",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "fury",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/griffin_chick.svg"
+ },
+ {
+  "id": "star_raven",
+  "name": "Star Raven",
+  "look": "Dark blue raven with starry feathers",
+  "text": "Foresight 2, apply 1 Weak",
+  "evolved_text": "Foresight 3, apply 1 Weak and 1 Frail",
+  "best_with": "Ravencrest",
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/star_raven.svg"
+ },
+ {
+  "id": "badger_pup",
+  "name": "Badger Pup",
+  "look": "Round yellow-black pup in a scarf",
+  "text": "Gain 4 Block and Mend 1",
+  "evolved_text": "Gain 6 Block, Mend 2, apply 1 Weak",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "block",
+    "amount": 6
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/badger_pup.svg"
+ },
+ {
+  "id": "ribbon_snake",
+  "name": "Ribbon Snake",
+  "look": "Little green snake with a silver bow",
+  "text": "Apply 2 Bleed",
+  "evolved_text": "Apply 3 Bleed and 1 Paralyze",
+  "best_with": "Slytherwyn",
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/ribbon_snake.svg"
+ },
+ {
+  "id": "teacup_dragon",
+  "name": "Teacup Dragon",
+  "look": "Palm-sized dragon living in a teacup",
+  "text": "Apply 2 Burn",
+  "evolved_text": "Apply 3 Burn",
+  "best_with": "Any house",
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 3
+   }
+  ],
+  "art": "res://assets/art/familiars/teacup_dragon.svg"
+ },
+ {
+  "id": "lantern_moth",
+  "name": "Lantern Moth",
+  "look": "Glowing moth with lamp-like wings",
+  "text": "Heal 1 HP",
+  "evolved_text": "Heal 2 HP, draw 1 card",
+  "best_with": "Any (good in Act 1)",
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/lantern_moth.svg"
+ },
+ {
+  "id": "ember_fox_kit",
+  "name": "Ember Fox Kit",
+  "look": "Orange fox kit with a glowing ember tail",
+  "text": "Deal 1 damage, apply 1 Exposed",
+  "evolved_text": "Deal 2 damage, apply 2 Exposed",
+  "best_with": "Griffindale",
+  "effects": [
+   {
+    "op": "hit",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "hit",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/familiars/ember_fox_kit.svg"
+ },
+ {
+  "id": "ink_owlet",
+  "name": "Ink Owlet",
+  "look": "Tiny owl with ink-stained feathers",
+  "text": "Draw 1 card",
+  "evolved_text": "Draw 1 card, Foresight 2",
+  "best_with": "Ravencrest",
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/familiars/ink_owlet.svg"
+ },
+ {
+  "id": "prickle_hedgehog",
+  "name": "Prickle Hedgehog",
+  "look": "Round hedgehog with flower-tipped spines",
+  "text": "Gain 2 armor",
+  "evolved_text": "Gain 3 armor, apply 1 Poison",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "armor",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/prickle_hedgehog.svg"
+ },
+ {
+  "id": "glowcap_sprite",
+  "name": "Glowcap Sprite",
+  "look": "Little mushroom person with a glowing cap",
+  "text": "Mend 1",
+  "evolved_text": "Mend 2, gain 2 Block",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/familiars/glowcap_sprite.svg"
+ },
+ {
+  "id": "mist_toad",
+  "name": "Mist Toad",
+  "look": "Purple toad puffing pale mist",
+  "text": "Apply 1 Poison and 1 Weak",
+  "evolved_text": "Apply 2 Poison, 1 Weak and 1 Paralyze",
+  "best_with": "Huffleball, Slytherwyn",
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/mist_toad.svg"
+ },
+ {
+  "id": "shadow_cat",
+  "name": "Shadow Cat",
+  "look": "Black cat with silver eyes",
+  "text": "Apply 1 Bleed; if the enemy was already Bleeding, gain 2 Block",
+  "evolved_text": "Apply 2 Bleed; if Bleeding, gain 3 Block",
+  "best_with": "Slytherwyn",
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2,
+    "if": "enemy:bleed"
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "block",
+    "amount": 3,
+    "if": "enemy:bleed"
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/familiars/shadow_cat.svg"
+ },
+ {
+  "id": "pebble_golem",
+  "name": "Pebble Golem",
+  "look": "Fist-sized golem made of garden pebbles",
+  "text": "Gain 3 Block",
+  "evolved_text": "Gain 4 Block and 1 armor",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "armor",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/pebble_golem.svg"
+ },
+ {
+  "id": "mana_wisp",
+  "name": "Mana Wisp",
+  "look": "Floating blue wisp with a sleepy face",
+  "text": "Gain 1 mana",
+  "evolved_text": "Gain 1 mana, draw 1 card",
+  "best_with": "Any (good with Overflow)",
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 1
+   }
+  ],
+  "evolved_effects": [
+   {
+    "op": "mana",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/familiars/mana_wisp.svg"
+ }
+]

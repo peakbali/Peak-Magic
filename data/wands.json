@@ -1,0 +1,346 @@
+[
+ {
+  "id": "willow_wand",
+  "name": "Willow Wand",
+  "look": "Pale willow, feather core (starter)",
+  "text": "Start each fight with 1 extra mana.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/willow_wand.svg"
+ },
+ {
+  "id": "oak_wand",
+  "name": "Oak Wand",
+  "look": "Oak, ember core",
+  "text": "Your first attack each fight deals +2 damage.",
+  "best_with": "Griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_attack_fight_bonus",
+    "value": 2
+   }
+  ],
+  "art": "res://assets/art/wands/oak_wand.svg"
+ },
+ {
+  "id": "ash_wand",
+  "name": "Ash Wand",
+  "look": "Ash, starlight core",
+  "text": "Foresight 1 at the start of each turn.",
+  "best_with": "Ravencrest",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/ash_wand.svg"
+ },
+ {
+  "id": "hazel_wand",
+  "name": "Hazel Wand",
+  "look": "Hazel, honeycomb core",
+  "text": "Heal 1 HP after each fight.",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "heal_after_fight",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/hazel_wand.svg"
+ },
+ {
+  "id": "ebony_wand",
+  "name": "Ebony Wand",
+  "look": "Ebony, scale core",
+  "text": "The first Ritual card each fight costs no HP.",
+  "best_with": "Slytherwyn",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_ritual_free",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/ebony_wand.svg"
+ },
+ {
+  "id": "birch_wand",
+  "name": "Birch Wand",
+  "look": "Birch, tiny bell core",
+  "text": "Potions are 50% stronger.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "potion_mult",
+    "value": 50
+   }
+  ],
+  "art": "res://assets/art/wands/birch_wand.svg"
+ },
+ {
+  "id": "holly_wand",
+  "name": "Holly Wand",
+  "look": "Dark holly, red berry core",
+  "text": "Start each fight with 3 Block.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 3
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/holly_wand.svg"
+ },
+ {
+  "id": "rowan_wand",
+  "name": "Rowan Wand",
+  "look": "Rowan, coal core",
+  "text": "While your HP is at or below half, your attacks deal +1 damage.",
+  "best_with": "Griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "brave_attack",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/rowan_wand.svg"
+ },
+ {
+  "id": "sunwood_wand",
+  "name": "Sunwood Wand",
+  "look": "Golden wood, sunstone core",
+  "text": "The first attack you play each turn deals +1 damage.",
+  "best_with": "Griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_attack_turn_bonus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/sunwood_wand.svg"
+ },
+ {
+  "id": "glass_wand",
+  "name": "Glass Wand",
+  "look": "Clear glass, rainbow core",
+  "text": "At end of turn, gain 1 Block for each unspent mana.",
+  "best_with": "Ravencrest",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "unspent_mana_block",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/glass_wand.svg"
+ },
+ {
+  "id": "moonstone_wand",
+  "name": "Moonstone Wand",
+  "look": "Pale grey, moonstone tip",
+  "text": "Once per fight, Stun the enemy when its HP first drops below half.",
+  "best_with": "Ravencrest",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "moonstone",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/moonstone_wand.svg"
+ },
+ {
+  "id": "cedar_wand",
+  "name": "Cedar Wand",
+  "look": "Cedar, moss core",
+  "text": "Summoning your familiar costs 1 mana instead of 2.",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "familiar_cost",
+    "value": -1
+   }
+  ],
+  "art": "res://assets/art/wands/cedar_wand.svg"
+ },
+ {
+  "id": "cherry_wand",
+  "name": "Cherry Wand",
+  "look": "Pink blossom wood, petal core",
+  "text": "Start each fight with Mend 2.",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/cherry_wand.svg"
+ },
+ {
+  "id": "vine_wand",
+  "name": "Vine Wand",
+  "look": "Living green vine, seed core",
+  "text": "At the start of each fight, apply 2 Poison to the enemy.",
+  "best_with": "Huffleball",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "poison",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/vine_wand.svg"
+ },
+ {
+  "id": "yew_wand",
+  "name": "Yew Wand",
+  "look": "Dark yew, shadow core",
+  "text": "At the start of each fight, apply 1 Bleed to the enemy.",
+  "best_with": "Slytherwyn",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "bleed",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/yew_wand.svg"
+ },
+ {
+  "id": "blackthorn_wand",
+  "name": "Blackthorn Wand",
+  "look": "Thorny black wood, ruby core",
+  "text": "Whenever you pay HP, deal 1 damage.",
+  "best_with": "Slytherwyn",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "pay_hp",
+    "ops": [
+     {
+      "op": "hit",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/wands/blackthorn_wand.svg"
+ },
+ {
+  "id": "elm_wand",
+  "name": "Elm Wand",
+  "look": "Elm, river-stone core",
+  "text": "Your first Ward card each fight gives double Block.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_ward_double",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/elm_wand.svg"
+ },
+ {
+  "id": "maple_wand",
+  "name": "Maple Wand",
+  "look": "Maple, amber syrup core",
+  "text": "Shop prices are 20% lower.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "shop_discount",
+    "value": 20
+   }
+  ],
+  "art": "res://assets/art/wands/maple_wand.svg"
+ },
+ {
+  "id": "pine_wand",
+  "name": "Pine Wand",
+  "look": "Pine, needle core",
+  "text": "Start each fight with 1 extra card in hand.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_start_card",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/wands/pine_wand.svg"
+ },
+ {
+  "id": "driftwood_wand",
+  "name": "Driftwood Wand",
+  "look": "Sea-worn wood, shell core",
+  "text": "Every 3rd turn, draw 1 extra card.",
+  "best_with": "Any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "draw",
+      "amount": 1
+     }
+    ],
+    "every": 3
+   }
+  ],
+  "art": "res://assets/art/wands/driftwood_wand.svg"
+ }
+]

@@ -1,0 +1,11 @@
+{
+ "griffindale": {"name": "Griffindale", "motto": "Through courage, we conquer.", "color": "#c8102e", "color2": "#ffc72c", "emblem": "griffin",
+  "mechanic": "Fury: gains power each time you attack in a turn", "head": "Professor Ignatia Brassmane: loud, warm, loves a dare", "difficulty": "Easy"},
+ "ravencrest": {"name": "Ravencrest", "motto": "Knowledge is power.", "color": "#1d3c8f", "color2": "#e8eefc", "emblem": "raven",
+  "mechanic": "Foresight: look at and arrange the top cards of your deck", "head": "Professor Orrin Quillfeather: dreamy stargazer, speaks in riddles", "difficulty": "Medium"},
+ "huffleball": {"name": "Huffleball", "motto": "Loyalty Through Every Trial", "color": "#f2c200", "color2": "#1a1a1a", "emblem": "badger",
+  "mechanic": "Bond: summons stay on the field and act each turn", "head": "Professor Marigold Thistlebun: gardener, always has snacks", "difficulty": "Medium"},
+ "slytherwyn": {"name": "Slytherwyn", "motto": "Ambition Knows No Bounds", "color": "#1a7a3c", "color2": "#c0c8d0", "emblem": "serpent",
+  "mechanic": "Ritual: some cards cost HP instead of mana", "head": "Professor Draven Ashcoil: dry wit, quietly proud of you", "difficulty": "Hard"},
+ "neutral": {"name": "Neutral", "color": "#6b5a8e", "color2": "#d9cdf0", "emblem": "star"}
+}

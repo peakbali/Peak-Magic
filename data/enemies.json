@@ -1,0 +1,228 @@
+{
+ "_notes": "HP, patterns and gimmicks come from workbook v5 sections 9 and 10. Elite and boss attack numbers were not in the doc; they are first guesses tuned for 10 HP and marked 'guessed' here. Each action: name + ops. Ops: attack{amount,times}, block, armor, apply{status,amount} (on the player), gain{status,amount} (on itself), heal, add_card{card,where,count}, steal_mana, house_spell. 'telegraph' shows a warning one turn early. 'anim' picks the unique animation in scripts/ui/enemy_view.gd.",
+ "grumpy_muffin": {
+  "name": "Grumpy Muffin", "act": 1, "tier": "normal", "hp": 5, "anim": "hop",
+  "gimmick": "+1 damage every 3 turns",
+  "look": "Blueberry muffin with tiny fists",
+  "pattern": [
+   {"name": "Tiny Punch", "ops": [{"op": "attack", "amount": 1}]},
+   {"name": "Tiny Punch", "ops": [{"op": "attack", "amount": 1}]},
+   {"name": "Puff Up", "ops": [{"op": "block", "amount": 2}]}
+  ],
+  "passives": [{"trigger": "turn_start", "every": 3, "ops": [{"op": "gain", "status": "power", "amount": 1}]}]
+ },
+ "sour_lemon_tart": {
+  "name": "Sour Lemon Tart", "act": 1, "tier": "normal", "hp": 6, "anim": "pucker",
+  "gimmick": "Makes you Weak", "look": "Tart with a puckered face",
+  "pattern": [
+   {"name": "Sour Face", "ops": [{"op": "apply", "status": "weak", "amount": 1}]},
+   {"name": "Zesty Slap", "ops": [{"op": "attack", "amount": 2}]}
+  ]
+ },
+ "runaway_roast": {
+  "name": "Runaway Roast", "act": 1, "tier": "normal", "hp": 7, "anim": "waddle",
+  "gimmick": "Gains Block every other turn", "look": "Roast chicken on little legs",
+  "pattern": [
+   {"name": "Drumstick Kick", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Crispy Skin", "ops": [{"op": "block", "amount": 2}]}
+  ]
+ },
+ "jelly_wobbler": {
+  "name": "Jelly Wobbler", "act": 1, "tier": "normal", "hp": 8, "anim": "jiggle",
+  "gimmick": "Mend 1 each turn", "look": "Green jiggly jelly",
+  "pattern": [
+   {"name": "Wobble Bump", "ops": [{"op": "attack", "amount": 1}]},
+   {"name": "Big Splat", "ops": [{"op": "attack", "amount": 2}]}
+  ],
+  "passives": [{"trigger": "turn_start", "ops": [{"op": "heal", "amount": 1}]}]
+ },
+ "weeping_book_ghost": {
+  "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 9, "anim": "float_weep",
+  "gimmick": "Takes 1 less damage from each hit", "look": "Ghost librarian",
+  "hit_reduction": 1,
+  "pattern": [
+   {"name": "Shush!", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Overdue Fine", "ops": [{"op": "apply", "status": "frail", "amount": 1}]}
+  ]
+ },
+ "floating_inkpot": {
+  "name": "Floating Inkpot", "act": 2, "tier": "normal", "hp": 9, "anim": "bob_spill",
+  "gimmick": "Adds Ink Blot (Jinx) to your deck", "look": "Glowing ink bottle",
+  "pattern": [
+   {"name": "Ink Flick", "ops": [{"op": "attack", "amount": 1, "times": 2}]},
+   {"name": "Blot", "ops": [{"op": "apply", "status": "weak", "amount": 1}, {"op": "add_card", "card": "037", "where": "deck", "count": 1}]}
+  ]
+ },
+ "prankster_poltergeist": {
+  "name": "Prankster Poltergeist", "act": 2, "tier": "normal", "hp": 10, "anim": "flicker",
+  "gimmick": "Steals mana", "look": "Ghost with a whoopee cushion",
+  "pattern_mode": "random",
+  "pattern": [
+   {"name": "Whoopee!", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Vanish Act", "ops": [{"op": "block", "amount": 3}]},
+   {"name": "Pickpocket", "ops": [{"op": "steal_mana", "amount": 1}]}
+  ]
+ },
+ "thornback_boar": {
+  "name": "Thornback Boar", "act": 3, "tier": "normal", "hp": 12, "anim": "stomp",
+  "gimmick": "Big charge shown a turn early", "look": "Boar with thorny back",
+  "pattern": [
+   {"name": "Gore", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Gore", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "CHARGE!", "telegraph": true, "ops": [{"op": "attack", "amount": 4}]}
+  ]
+ },
+ "whisper_moth_swarm": {
+  "name": "Whisper Moth Swarm", "act": 3, "tier": "normal", "hp": 11, "anim": "swarm",
+  "gimmick": "Paralyze", "look": "Cloud of pale moths",
+  "pattern": [
+   {"name": "Dust Cloud", "ops": [{"op": "apply", "status": "paralyze", "amount": 1}]},
+   {"name": "Flutter Swarm", "ops": [{"op": "attack", "amount": 2}]}
+  ]
+ },
+ "mossy_grumblestump": {
+  "name": "Mossy Grumblestump", "act": 3, "tier": "normal", "hp": 14, "anim": "creak",
+  "gimmick": "Armor stays", "look": "Grumpy mossy stump",
+  "pattern": [
+   {"name": "Bark Up", "ops": [{"op": "armor", "amount": 4}]},
+   {"name": "Root Slam", "ops": [{"op": "attack", "amount": 2}]}
+  ]
+ },
+
+ "head_chef_golem": {
+  "name": "Head Chef Golem", "act": 1, "tier": "elite", "hp": 12, "anim": "clank_stir",
+  "gimmick": "Every 3rd turn it bakes and heals 3 HP", "look": "Copper pot golem, chef hat", "guessed": "attack numbers",
+  "pattern": [
+   {"name": "Ladle Bonk", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Hot Pan", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Bake!", "ops": [{"op": "heal", "amount": 3}]}
+  ]
+ },
+ "cake_of_many_tiers": {
+  "name": "Cake of Many Tiers", "act": 1, "tier": "elite", "hp": 13, "anim": "tier_wobble",
+  "gimmick": "Loses a tier every 6 HP; hits harder each time", "look": "Wobbly three-tier cake", "guessed": "attack numbers",
+  "power_per_hp_lost": 6,
+  "pattern": [
+   {"name": "Frosting Fling", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Sugar Coat", "ops": [{"op": "block", "amount": 3}]},
+   {"name": "Tier Drop", "ops": [{"op": "attack", "amount": 2}]}
+  ]
+ },
+ "grey_lady_of_the_stacks": {
+  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 15, "anim": "phase_fade",
+  "gimmick": "Every other turn takes half damage", "look": "Ghost among bookshelves", "guessed": "attack numbers",
+  "half_damage_alternate": true,
+  "pattern": [
+   {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Mournful Wail", "ops": [{"op": "apply", "status": "frail", "amount": 1}, {"op": "attack", "amount": 2}]},
+   {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 3}]}
+  ]
+ },
+ "animated_armor": {
+  "name": "Animated Armor", "act": 2, "tier": "elite", "hp": 17, "anim": "clank",
+  "gimmick": "Starts with 4 armor that stays", "look": "Clanky suit of armor", "guessed": "attack numbers",
+  "start_armor": 4,
+  "pattern": [
+   {"name": "Gauntlet Swing", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Polish", "ops": [{"op": "armor", "amount": 2}]},
+   {"name": "Double Clank", "ops": [{"op": "attack", "amount": 2, "times": 2}]}
+  ]
+ },
+ "moonhowl_wolf": {
+  "name": "Moonhowl Wolf", "act": 3, "tier": "elite", "hp": 20, "anim": "prowl",
+  "gimmick": "Attacks twice if you have 3 or more cards in hand", "look": "Silver wolf", "guessed": "attack numbers",
+  "double_attack_if_hand": 3,
+  "pattern": [
+   {"name": "Bite", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Claw", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Howl", "ops": [{"op": "apply", "status": "weak", "amount": 1}, {"op": "attack", "amount": 2}]}
+  ]
+ },
+ "thornqueen_spider": {
+  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 22, "anim": "skitter",
+  "gimmick": "Applies 1 Poison each turn; webs lower your max hand by 1", "look": "Spider with thorn crown", "guessed": "attack numbers",
+  "pattern": [
+   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 1}, {"op": "attack", "amount": 2}]},
+   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 3}]}
+  ],
+  "passives": [{"trigger": "turn_start", "ops": [{"op": "apply", "status": "poison", "amount": 1}]}]
+ },
+
+ "bobby": {
+  "name": "Bobby the House Elf", "act": 1, "tier": "boss", "hp": 16, "anim": "nervous_hop",
+  "gimmick": "Every 3rd turn shuffles a Dust Bunny (Jinx) into your deck. Below half HP attacks twice.", "look": "House elf", "guessed": "attack numbers",
+  "intro": "Bobby was ordered to 'test' the first-years. He looks very sorry about it.",
+  "outro": "Bobby slips you a crumpled note: 'The headmaster is not what he seems...'",
+  "pattern": [
+   {"name": "Mop Swat", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Hide Behind Bucket", "ops": [{"op": "block", "amount": 3}]},
+   {"name": "Sweep Under Rug", "ops": [{"op": "attack", "amount": 1}, {"op": "add_card", "card": "038", "where": "deck", "count": 1}]}
+  ],
+  "phases": [
+   {"below": 0.5, "name": "Panicked Bobby", "pattern": [
+    {"name": "Flurry of Mops", "ops": [{"op": "attack", "amount": 2, "times": 2}]},
+    {"name": "Hide Behind Bucket", "ops": [{"op": "block", "amount": 3}]},
+    {"name": "Sweep Under Rug", "ops": [{"op": "attack", "amount": 1, "times": 2}, {"op": "add_card", "card": "038", "where": "deck", "count": 1}]}
+   ]}
+  ]
+ },
+ "rick": {
+  "name": "Nearly Headless Rick", "act": 2, "tier": "boss", "hp": 24, "anim": "gallop",
+  "gimmick": "Alternates Charge (Attack 3, shown early) and Joust Guard (Block 5); applies Frail. At half HP falls off the horse: +1 damage each turn.", "look": "Headless knight on a horse",
+  "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
+  "outro": "Rick, flat on the floor: 'The headmaster's office... the exams... be careful, young one.'",
+  "pattern": [
+   {"name": "Lance Charge", "telegraph": true, "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Joust Guard", "ops": [{"op": "block", "amount": 5}, {"op": "apply", "status": "frail", "amount": 1}]}
+  ],
+  "phases": [
+   {"below": 0.5, "name": "Dismounted Rick",
+    "enter_text": "Rick falls off his horse!",
+    "passives": [{"trigger": "turn_start", "ops": [{"op": "gain", "status": "power", "amount": 1}]}],
+    "pattern": [
+     {"name": "Sword Swipe", "ops": [{"op": "attack", "amount": 2}]},
+     {"name": "Shield Up", "ops": [{"op": "block", "amount": 4}, {"op": "apply", "status": "frail", "amount": 1}]}
+    ]}
+  ]
+ },
+ "acro": {
+  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 32, "anim": "crawl",
+  "gimmick": "Bites apply Poison; webs apply Paralyze and lower your max hand by 1 for a turn. At half HP the eggs hatch: +1 Poison each turn.", "look": "Big tarantula", "guessed": "attack numbers",
+  "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.",
+  "outro": "Acro scuttles away. The path to the headmaster's office is open.",
+  "pattern": [
+   {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 1}]},
+   {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 1}, {"op": "apply", "status": "web", "amount": 1}]},
+   {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 4}]}
+  ],
+  "phases": [
+   {"below": 0.5, "name": "Acro (eggs hatching!)", "enter_text": "The eggs hatch!",
+    "passives": [{"trigger": "turn_start", "ops": [{"op": "apply", "status": "poison", "amount": 1}]}]}
+  ]
+ },
+ "cleverdore": {
+  "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "hp": 44, "anim": "levitate",
+  "gimmick": "Uses spells from your house against you and steals mana. Phases: kind teacher, revealed (Cursed), desperate (every house's statuses).", "look": "Old wizard, long grey-white beard", "guessed": "attack numbers",
+  "intro": "'Ah, my favourite student. Just one more little exam...'",
+  "outro": "Cleverdore's exam plan is ruined. The whole school throws a feast in your honour. You graduate!",
+  "pattern": [
+   {"name": "Gentle Lecture", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Kindly Smile", "ops": [{"op": "block", "amount": 5}]},
+   {"name": "Borrow Your Magic", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 2}]}
+  ],
+  "phases": [
+   {"below": 0.66, "name": "Cleverdore Revealed", "enter_text": "The kind smile cracks. 'Your magic belongs to ME.'", "pattern": [
+    {"name": "Hex of Ages", "ops": [{"op": "apply", "status": "cursed", "amount": 1}, {"op": "attack", "amount": 3}]},
+    {"name": "Your Own Spell", "ops": [{"op": "house_spell"}]},
+    {"name": "Exam Drain", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 4}]}
+   ]},
+   {"below": 0.33, "name": "Desperate Cleverdore", "enter_text": "'Impossible! I will not be stopped by a first-year!'", "pattern": [
+    {"name": "Griffin Flame", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "burn", "amount": 2}]},
+    {"name": "Serpent and Badger", "ops": [{"op": "apply", "status": "poison", "amount": 2}, {"op": "apply", "status": "bleed", "amount": 1}]},
+    {"name": "Raven Hex", "ops": [{"op": "apply", "status": "weak", "amount": 2}, {"op": "apply", "status": "exposed", "amount": 2}, {"op": "attack", "amount": 2}]},
+    {"name": "Grand Finale", "ops": [{"op": "attack", "amount": 5}]}
+   ]}
+  ]
+ }
+}
