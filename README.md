@@ -10,7 +10,7 @@ A wizard-school roguelike deckbuilder (prototype), built in **Godot 4.4**, portr
 3. Open Godot → *Import* → pick `project.godot` in the cloned folder → *Import & Edit*.
 4. Press **F5** (or the ▶ button top-right). The first open takes a minute while Godot imports the art.
 
-**In a browser:** every push builds a web version. Open the repo's *Actions* tab → latest "Test and web build" run → download `peak-magic-web` (needs a local web server to run), or play it from the repo's GitHub Pages link once Pages is enabled (Settings → Pages → Source: GitHub Actions).
+**In a browser:** every push builds a web version. Open the repo's *Actions* tab → latest "Test and web build" run → download `peak-magic-web` (needs a local web server to run), or, after merging to `main`, play it from the repo's GitHub Pages link once Pages is enabled (Settings → Pages → Source: GitHub Actions).
 
 Controls: drag a card up onto the enemy (or swipe it up) to play it. Tap any icon, status, relic or card for its description. Long-press a card for its full details.
 

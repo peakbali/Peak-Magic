@@ -59,14 +59,14 @@ jobs:
           path: build/web
 
       - name: Upload for GitHub Pages
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
   deploy:
-    # Publishes the latest push to GitHub Pages so it can be played in a browser.
-    if: github.event_name == 'push'
+    # Publishes main to GitHub Pages so it can be played in a browser (enable Pages first).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test-and-export
     # Pages may not be enabled yet; a failed deploy should not fail the build.
     continue-on-error: true
