@@ -20,6 +20,8 @@ npm run dev
 Open the address it prints (it also prints a network address you can open on your phone on the same Wi-Fi).
 
 Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the Jelly Wobbler, `?seed=7` makes the deck and shuffles repeatable.
+`?enemy=acro` fights any one of the 20 enemies (ids are the keys in `data/enemies.json`).
+`?gallery` opens the enemy gallery: flip through all 20 and play each one's attack and hurt animations (`?gallery=rick` starts at one).
 
 ### Controls
 
@@ -36,8 +38,8 @@ Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the J
 | `data/*.json` | All game content: cards, enemies, statuses, keywords, rules (`config.json`), plus relics, wands, potions, familiars, events and quiz for later. |
 | `src/game/` | Rules engine (`engine.ts`), pure logic with no drawing. Emits events that the UI animates. |
 | `src/ui/` | The combat screen (`CombatScene.ts`), cards, enemy animations, HUD, effects. |
-| `public/art/` | All art, as SVG files. |
-| `tools/art/` | Python scripts that draw the art (`python3 tools/art/ui_art.py` etc.). |
+| `public/art/` | UI art as SVG files; enemy illustrations as WebP cut-outs in `public/art/enemies/`. |
+| `tools/art/` | `cutout_enemies.py` turns the raw AI enemy images into the game's cut-outs (background removal, trim, resize, WebP). |
 | `tools/build_data.py` | Rebuilds the card/relic/etc. JSON from the design doc `.docx`. |
 | `tests/` | Rules tests, run by CI (`npm test`). |
 

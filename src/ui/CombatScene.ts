@@ -150,7 +150,7 @@ export class CombatScene extends Container {
     // enemy
     const def = this.combat.enemyDef;
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
-    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size);
+    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20);
     this.enemy.position.set(W / 2, this.footY);
     this.enemy.eventMode = 'static';
     this.enemy.cursor = 'pointer';
@@ -165,7 +165,8 @@ export class CombatScene extends Container {
       const a = this.combat.nextAction();
       this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
     });
-    this.intent.position.set(W / 2, this.footY - size * 0.8 - 84);
+    // just above the enemy's head, but never higher than the slot allows
+    this.intent.position.set(W / 2, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 52));
     this.world.addChild(this.intent);
 
     // top bar
@@ -475,6 +476,7 @@ export class CombatScene extends Container {
       shake(this.world, 6 + e.dmg * 3, 0.3);
       this.topBar.setHp(e.hp, c.enemy.maxHp);
       this.topBar.setBlock(e.block, e.armor);
+      if (e.hp > 0 && e.hp <= c.enemy.maxHp / 2) this.enemy.enrage();
     } else {
       if (e.source === 'attack') {
         await this.enemy.lunge();
@@ -870,7 +872,7 @@ export class CombatScene extends Container {
     box.addChild(panel(pw, ph, 10, 0.97));
     const ghost = new Sprite(T(`enemy_${this.setup.enemyId}`));
     ghost.anchor.set(0.5);
-    ghost.width = ghost.height = 260;
+    ghost.scale.set(260 / Math.max(ghost.texture.width, ghost.texture.height));
     ghost.position.set(pw / 2, 120);
     ghost.alpha = 0.22;
     box.addChild(ghost);

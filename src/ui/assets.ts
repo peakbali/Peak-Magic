@@ -8,9 +8,6 @@ const BASE = `${import.meta.env.BASE_URL}art/`;
 
 const LIST: [string, number][] = [
   ['bg_act1', 1.6],
-  ['enemy_grumpy_muffin', 1.6],
-  ['enemy_sour_lemon_tart', 1.6],
-  ['enemy_jelly_wobbler', 1.6],
   ['card_frame_spell', 1.3],
   ['card_frame_ward', 1.3],
   ['card_frame_growth', 1.3],
@@ -38,6 +35,28 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
       done++;
       onProgress?.(done / LIST.length);
     }),
+  );
+}
+
+/**
+ * Enemy illustrations are WebP cut-outs in public/art/enemies (made by
+ * tools/art/cutout_enemies.py). They are loaded on demand, one fight at a time,
+ * together with an optional enemy_<id>_angry variant (shown at low HP).
+ */
+const ENEMY_VARIANTS: Record<string, string[]> = { bobby: ['bobby_angry'] };
+
+export async function loadEnemyArt(ids: string[]): Promise<void> {
+  const names = ids.flatMap((id) => [id, ...(ENEMY_VARIANTS[id] ?? [])]).map((id) => `enemy_${id}`);
+  await Promise.all(
+    names
+      .filter((n) => !tex[n])
+      .map(async (n) => {
+        try {
+          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}enemies/${n}.webp` });
+        } catch {
+          /* missing art falls back to a blank texture */
+        }
+      }),
   );
 }
 
