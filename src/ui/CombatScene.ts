@@ -5,7 +5,7 @@ import { KEYWORDS, STATUSES } from '../game/data';
 import { T } from './assets';
 import { CardView } from './CardView';
 import { EnemyView } from './EnemyView';
-import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
+import { burst, flashAt, glowTexture, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, StatusRow, Tooltip, TopBar, intentDescription, panel, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
 
@@ -47,6 +47,7 @@ export class CombatScene extends Container {
   private fxLayer = new Container();
   private hud = new Container();
   private handLayer = new Container();
+  private frontFx = new Container();
   private overlay = new Container();
   private tipLayer = new Container();
 
@@ -92,7 +93,7 @@ export class CombatScene extends Container {
     this.setup = setup;
     this.onDone = onDone;
     this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed });
-    this.addChild(this.bg, this.world, this.hud, this.handLayer, this.overlay, this.tipLayer);
+    this.addChild(this.bg, this.world, this.hud, this.handLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();
     this.eventMode = 'static';
@@ -137,6 +138,7 @@ export class CombatScene extends Container {
     bg.scale.set(s);
     bg.position.set(W / 2, this.footY);
     this.bg.addChild(bg);
+    this.startEmbers();
 
     // cast zone hint (shown while dragging)
     this.castZone = new Graphics();
@@ -177,6 +179,27 @@ export class CombatScene extends Container {
     this.tooltip.x = 12;
     this.tooltip.baseY = this.top + 8;
     this.tipLayer.addChild(this.tooltip);
+  }
+
+  /** Slow warm embers drifting up through the hall, for a bit of life. */
+  private startEmbers(): void {
+    const spawn = (): void => {
+      if (this.destroyed) return;
+      const e = new Sprite(glowTexture());
+      e.anchor.set(0.5);
+      e.tint = Math.random() < 0.7 ? 0xffa040 : 0xffd890;
+      e.blendMode = 'add';
+      e.scale.set(0.04 + Math.random() * 0.06);
+      e.alpha = 0;
+      e.position.set(-this.ext + Math.random() * (this.W + this.ext * 2), this.H * (0.55 + Math.random() * 0.35));
+      this.bg.addChild(e);
+      const d = 5 + Math.random() * 5;
+      gsap.to(e, { alpha: 0.4 + Math.random() * 0.5, duration: 1.2 });
+      gsap.to(e, { y: e.y - 260 - Math.random() * 260, x: e.x + (Math.random() - 0.5) * 120, duration: d, ease: 'sine.inOut' });
+      gsap.to(e, { alpha: 0, duration: 1.5, delay: d - 1.5, onComplete: () => kill(e) });
+      gsap.delayedCall(0.25 + Math.random() * 0.4, spawn);
+    };
+    for (let i = 0; i < 6; i++) gsap.delayedCall(i * 0.3, spawn);
   }
 
   private buildBottom(): void {
@@ -314,6 +337,11 @@ export class CombatScene extends Container {
     for (const e of events) await this.handle(e, cast);
   }
 
+  /** Player-side effects draw above the hand so cards never hide them. */
+  private fxFor(side: Side): Container {
+    return side === 'player' ? this.frontFx : this.fxLayer;
+  }
+
   private sidePos(side: Side): { x: number; y: number } {
     return side === 'enemy' ? this.enemy.chest : { x: this.portraitPos.x, y: this.portraitPos.y - 10 };
   }
@@ -363,9 +391,9 @@ export class CombatScene extends Container {
         break;
       case 'block': {
         const p = this.sidePos(e.target);
-        flashAt(this.fxLayer, p.x, p.y, C.block, 2.2);
-        burst(this.fxLayer, p.x, p.y, C.block, 10, 70, 0.18);
-        floatText(this.fxLayer, p.x, p.y - 20, `+${e.amount}`, 0x9ad0ff, 38);
+        flashAt(this.fxFor(e.target), p.x, p.y, C.block, 2.2);
+        burst(this.fxFor(e.target), p.x, p.y, C.block, 10, 70, 0.18);
+        floatText(this.fxFor(e.target), p.x, p.y - 20, `+${e.amount}`, 0x9ad0ff, 38);
         if (e.target === 'enemy') {
           this.enemy.pulse();
           this.topBar.setBlock(e.total, c.enemy.armor);
@@ -375,8 +403,8 @@ export class CombatScene extends Container {
       }
       case 'armor': {
         const p = this.sidePos(e.target);
-        flashAt(this.fxLayer, p.x, p.y, C.armor, 2.2);
-        floatText(this.fxLayer, p.x, p.y - 20, `+${e.amount} ARMOR`, 0xd8e0ea, 30);
+        flashAt(this.fxFor(e.target), p.x, p.y, C.armor, 2.2);
+        floatText(this.fxFor(e.target), p.x, p.y - 20, `+${e.amount} ARMOR`, 0xd8e0ea, 30);
         if (e.target === 'enemy') this.topBar.setBlock(c.enemy.block, e.total);
         else this.setPlayerDefense(c.player.block, e.total);
         await wait(0.3);
@@ -396,8 +424,8 @@ export class CombatScene extends Container {
           if (fromEnemy) this.enemy.pulse();
           await projectile(this.fxLayer, from, to, color, 0.34);
         }
-        burst(this.fxLayer, to.x, to.y, color, 12, 80, 0.2);
-        floatText(this.fxLayer, to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
+        burst(this.fxFor(e.target), to.x, to.y, color, 12, 80, 0.2);
+        floatText(this.fxFor(e.target), to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
         if (e.target === 'enemy') this.topBar.statuses.set(e.all, e.status);
         else this.playerStatus.set(e.all, e.status);
         this.refreshIntent();
@@ -410,8 +438,8 @@ export class CombatScene extends Container {
         break;
       case 'heal': {
         const p = this.sidePos(e.target);
-        burst(this.fxLayer, p.x, p.y + 20, C.heal, 16, 90, 0.2);
-        floatText(this.fxLayer, p.x, p.y - 10, `+${e.amount}`, C.heal, 40);
+        burst(this.fxFor(e.target), p.x, p.y + 20, C.heal, 16, 90, 0.2);
+        floatText(this.fxFor(e.target), p.x, p.y - 10, `+${e.amount}`, C.heal, 40);
         if (e.target === 'enemy') {
           this.topBar.setHp(e.hp, c.enemy.maxHp);
           this.enemy.pulse();
@@ -454,16 +482,17 @@ export class CombatScene extends Container {
       }
       shake(this, 8 + e.dmg * 3, 0.35);
       shake(this.portrait, 10, 0.3);
-      flashAt(this.fxLayer, to.x, to.y, 0xff5a3a, 2.4);
-      burst(this.fxLayer, to.x, to.y, 0xff5a3a, 12, 90, 0.2);
+      flashAt(this.frontFx, to.x, to.y, 0xff5a3a, 2.4);
+      burst(this.frontFx, to.x, to.y, 0xff5a3a, 12, 90, 0.2);
       this.setPlayerHp(e.hp, c.player.maxHp);
       this.setPlayerDefense(e.block, e.armor);
     }
-    if (e.blocked > 0) floatText(this.fxLayer, to.x - 40, to.y - 30, `${e.blocked} BLOCKED`, 0x9ad0ff, 24, 50);
-    if (e.armorHit > 0) floatText(this.fxLayer, to.x + 40, to.y - 30, `-${e.armorHit} ARMOR`, 0xd8e0ea, 24, 50);
+    const nl = this.fxFor(e.target);
+    if (e.blocked > 0) floatText(nl, to.x - 40, to.y - 30, `${e.blocked} BLOCKED`, 0x9ad0ff, 24, 50);
+    if (e.armorHit > 0) floatText(nl, to.x + 40, to.y - 30, `-${e.armorHit} ARMOR`, 0xd8e0ea, 24, 50);
     if (e.hpLoss > 0 || (e.blocked === 0 && e.armorHit === 0)) {
       const color = e.source === 'status' && e.status ? parseInt((STATUSES[e.status]?.color ?? '#ff5a4a').slice(1), 16) : 0xff4a3a;
-      floatText(this.fxLayer, to.x + (Math.random() * 40 - 20), to.y - 10, `-${e.hpLoss}`, color, 58 + Math.min(20, e.hpLoss * 4), 90);
+      floatText(nl, to.x + (Math.random() * 40 - 20), to.y - 10, `-${e.hpLoss}`, color, 58 + Math.min(20, e.hpLoss * 4), 90);
     }
     await wait(e.target === 'enemy' ? 0.28 : 0.45);
   }
