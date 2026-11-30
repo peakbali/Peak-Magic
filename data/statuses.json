@@ -1,0 +1,140 @@
+{
+ "burn": {
+  "name": "Burn",
+  "kind": "debuff",
+  "color": "#ff7a1a",
+  "text": "Takes 1 damage at end of turn per stack, reduce stack by 1 each turn",
+  "houses": "Ravencrest"
+ },
+ "poison": {
+  "name": "Poison",
+  "kind": "debuff",
+  "color": "#7bd64a",
+  "text": "Takes 1 damage at start of turn per stack, does not go down until cleansed Cleanse: Healing Draught potion and some Ward cards.",
+  "houses": "Huffleball"
+ },
+ "bleed": {
+  "name": "Bleed",
+  "kind": "debuff",
+  "color": "#d6203c",
+  "text": "Takes 2 damage at the end of turn per stack, reduce stack by 1 each turn",
+  "houses": "Slytherwyn"
+ },
+ "cursed": {
+  "name": "Cursed",
+  "kind": "debuff",
+  "color": "#7b2fbf",
+  "text": "Lose 1 max HP per stack. Max HP comes back after the fight.",
+  "houses": "Slytherwyn"
+ },
+ "weak": {
+  "name": "Weak",
+  "kind": "debuff",
+  "color": "#9aa4b0",
+  "text": "Deals 1 less damage per stack, reduce stack by 1 each turn",
+  "houses": "Griffindale, Ravencrest"
+ },
+ "exposed": {
+  "name": "Exposed",
+  "kind": "debuff",
+  "color": "#ffcf33",
+  "text": "Takes 1 more damage per stack, reduce stack by 1 each turn",
+  "houses": "Griffindale"
+ },
+ "frail": {
+  "name": "Frail",
+  "kind": "debuff",
+  "color": "#7fb9ff",
+  "text": "Gains 1 less Block from cards per stack, reduce stack by 1 each turn",
+  "houses": "Ravencrest"
+ },
+ "stun": {
+  "name": "Stun",
+  "kind": "debuff",
+  "color": "#7fe3ff",
+  "text": "Skips its next action Max 1 turn at a time Max 1 at a time.",
+  "houses": "Ravencrest"
+ },
+ "paralyze": {
+  "name": "Paralyze",
+  "kind": "debuff",
+  "color": "#f2e641",
+  "text": "25% chance per stack to skip its action (max 2 stacks). Loses 1 stack each time it is checked.",
+  "houses": "Huffleball, Slytherwyn"
+ },
+ "power": {
+  "name": "Power",
+  "kind": "buff",
+  "color": "#ff3b3b",
+  "text": "Add 1 attack damage per stack",
+  "houses": "Griffindale"
+ },
+ "focus": {
+  "name": "Focus",
+  "kind": "buff",
+  "color": "#3b8bff",
+  "text": "Gain +1 Block from Ward cards per stack,",
+  "houses": "Griffindale"
+ },
+ "mend": {
+  "name": "Mend",
+  "kind": "buff",
+  "color": "#4be08a",
+  "text": "Heal 1 at start of turn per stack, reduce stack by 1 each turn",
+  "houses": "Huffleball"
+ },
+ "fury": {
+  "name": "Fury",
+  "kind": "buff",
+  "color": "#ff9a1f",
+  "text": "Each Fury adds +1 damage to your attacks this turn. Resets at end of turn."
+ },
+ "armor": {
+  "name": "Armor",
+  "kind": "buff",
+  "color": "#b0b8c4",
+  "text": "Absorbs damage after Block. Armor stays between turns."
+ },
+ "block": {
+  "name": "Block",
+  "kind": "buff",
+  "color": "#66c2ff",
+  "text": "Absorbs damage. Removed at the start of your turn."
+ },
+ "thorns": {
+  "name": "Mirror",
+  "kind": "buff",
+  "color": "#e0e0ff",
+  "text": "If you are hit before your next turn, deal this much damage back once."
+ },
+ "next_attack": {
+  "name": "Rally",
+  "kind": "buff",
+  "color": "#ffd23b",
+  "text": "Your next attack this turn deals this much extra damage."
+ },
+ "next_turn_attack": {
+  "name": "Dueling Stance",
+  "kind": "buff",
+  "color": "#ffd23b",
+  "text": "Next turn, your first attack deals this much extra damage."
+ },
+ "double_damage": {
+  "name": "Wrath",
+  "kind": "buff",
+  "color": "#ff2244",
+  "text": "Your attacks deal double damage this turn."
+ },
+ "phoenix": {
+  "name": "Phoenix",
+  "kind": "buff",
+  "color": "#ff8a00",
+  "text": "The next time you would drop to 0 HP this fight, heal to this much HP instead."
+ },
+ "web": {
+  "name": "Web",
+  "kind": "debuff",
+  "color": "#dddddd",
+  "text": "Max hand size is lower by this much until your next turn ends."
+ }
+}

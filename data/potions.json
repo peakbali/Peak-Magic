@@ -1,0 +1,97 @@
+[
+ {
+  "id": "healing_draught",
+  "name": "Healing Draught",
+  "look": "Red, heart-shaped bottle",
+  "text": "Heal 3 HP and remove Poison.",
+  "rarity": "common",
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 3
+   },
+   {
+    "op": "cleanse",
+    "statuses": [
+     "poison"
+    ]
+   }
+  ],
+  "art": "res://assets/art/potions/healing_draught.svg"
+ },
+ {
+  "id": "firebomb_flask",
+  "name": "Firebomb Flask",
+  "look": "Orange, fizzing",
+  "text": "Deal 5 damage to the enemy.",
+  "rarity": "common",
+  "effects": [
+   {
+    "op": "hit",
+    "amount": 5
+   }
+  ],
+  "art": "res://assets/art/potions/firebomb_flask.svg"
+ },
+ {
+  "id": "frost_phial",
+  "name": "Frost Phial",
+  "look": "Icy blue, frosted glass",
+  "text": "Stun the enemy for 1 turn.",
+  "rarity": "uncommon",
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/potions/frost_phial.svg"
+ },
+ {
+  "id": "stoneskin_tonic",
+  "name": "Stoneskin Tonic",
+  "look": "Grey, chunky",
+  "text": "Gain 4 Block.",
+  "rarity": "common",
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "art": "res://assets/art/potions/stoneskin_tonic.svg"
+ },
+ {
+  "id": "mana_fizz",
+  "name": "Mana Fizz",
+  "look": "Purple, bubbling",
+  "text": "Gain 2 mana.",
+  "rarity": "uncommon",
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/potions/mana_fizz.svg"
+ },
+ {
+  "id": "lucky_brew",
+  "name": "Lucky Brew",
+  "look": "Gold, sparkly",
+  "text": "Draw 2 cards (up to max hand) and gain 1 mana.",
+  "rarity": "rare",
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "mana",
+    "amount": 1
+   }
+  ],
+  "art": "res://assets/art/potions/lucky_brew.svg"
+ }
+]

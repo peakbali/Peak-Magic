@@ -1,0 +1,76 @@
+name: Test and web build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.4.1
+
+jobs:
+  test-and-export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Import project (first open)
+        run: godot --headless --import 2>&1 | tee import.log || true
+
+      - name: Run tests
+        run: |
+          set -o pipefail
+          timeout 600 godot --headless res://tests/tests.tscn 2>&1 | tee test.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" test.log import.log; then
+            echo "::error::Godot reported script errors (see above)"
+            exit 1
+          fi
+
+      - name: Export for the web
+        run: |
+          mkdir -p build/web
+          godot --headless --export-release "Web" build/web/index.html 2>&1 | tee export.log
+          test -f build/web/index.html
+          ls -la build/web
+
+      - name: Upload web build (download from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: peak-magic-web
+          path: build/web
+
+      - name: Upload for GitHub Pages
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    # Publishes the latest push to GitHub Pages so it can be played in a browser.
+    if: github.event_name == 'push'
+    needs: test-and-export
+    # Pages may not be enabled yet; a failed deploy should not fail the build.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

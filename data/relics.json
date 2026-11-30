@@ -1,0 +1,914 @@
+[
+ {
+  "id": "chipped_teacup",
+  "name": "Chipped Teacup",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Start each fight with 2 Block.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/chipped_teacup.svg"
+ },
+ {
+  "id": "spare_quill",
+  "name": "Spare Quill",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first 0-cost card you play each fight draws 1 card.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_zero_draw",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/spare_quill.svg"
+ },
+ {
+  "id": "ember_charm",
+  "name": "Ember Charm",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you apply Burn, apply 1 more.",
+  "link": "ravencrest",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_burn",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/ember_charm.svg"
+ },
+ {
+  "id": "badger_pin",
+  "name": "Badger Pin",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Familiar summon cooldown is 2 turns instead of 3.",
+  "link": "huffleball",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "familiar_cooldown",
+    "value": -1
+   }
+  ],
+  "art": "res://assets/art/relics/badger_pin.svg"
+ },
+ {
+  "id": "pocket_hourglass",
+  "name": "Pocket Hourglass",
+  "rarity": "rare",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Max hand size +1.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "max_hand",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/pocket_hourglass.svg"
+ },
+ {
+  "id": "fang_bracelet",
+  "name": "Fang Bracelet",
+  "rarity": "rare",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Ritual cards cost 1 less HP (minimum 0).",
+  "link": "slytherwyn",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "ritual_discount",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/fang_bracelet.svg"
+ },
+ {
+  "id": "roaring_medal",
+  "name": "Roaring Medal",
+  "rarity": "rare",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Each Fury you gain also gives 1 Block.",
+  "link": "griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "fury_block",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/roaring_medal.svg"
+ },
+ {
+  "id": "cracked_crystal_ball",
+  "name": "Cracked Crystal Ball",
+  "rarity": "legendary",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "See the enemy's next 2 intents instead of 1.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "intent_preview",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/cracked_crystal_ball.svg"
+ },
+ {
+  "id": "lucky_acorn",
+  "name": "Lucky Acorn",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Start each fight with 2 armor.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "armor",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/lucky_acorn.svg"
+ },
+ {
+  "id": "inkwell_of_plenty",
+  "name": "Inkwell of Plenty",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first time your deck reshuffles each fight, draw 1 card.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "reshuffle_draw",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/inkwell_of_plenty.svg"
+ },
+ {
+  "id": "woolly_scarf",
+  "name": "Woolly Scarf",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Max HP +2.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "max_hp",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/relics/woolly_scarf.svg"
+ },
+ {
+  "id": "bent_spoon",
+  "name": "Bent Spoon",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Your first Spell each fight deals +2 damage.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_spell_bonus",
+    "value": 2
+   }
+  ],
+  "art": "res://assets/art/relics/bent_spoon.svg"
+ },
+ {
+  "id": "gold_button",
+  "name": "Gold Button",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Gain 5 extra gold after each fight.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "gold_bonus",
+    "value": 5
+   }
+  ],
+  "art": "res://assets/art/relics/gold_button.svg"
+ },
+ {
+  "id": "toad_charm",
+  "name": "Toad Charm",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you drink a potion, gain 2 Block.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "potion",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/toad_charm.svg"
+ },
+ {
+  "id": "soft_slippers",
+  "name": "Soft Slippers",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Rest sites heal 2 more HP.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "rest_heal",
+    "value": 2
+   }
+  ],
+  "art": "res://assets/art/relics/soft_slippers.svg"
+ },
+ {
+  "id": "chalk_stub",
+  "name": "Chalk Stub",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "At the start of turn 2 of each fight, gain 1 mana.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ],
+    "turn": 2
+   }
+  ],
+  "art": "res://assets/art/relics/chalk_stub.svg"
+ },
+ {
+  "id": "sugar_quill",
+  "name": "Sugar Quill",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "When you pick this up, upgrade 2 random cards.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "upgrade_random",
+    "amount": 2
+   }
+  ],
+  "art": "res://assets/art/relics/sugar_quill.svg"
+ },
+ {
+  "id": "sealing_wax",
+  "name": "Sealing Wax",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first Jinx card you draw each fight Vanishes.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_jinx_vanish",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/sealing_wax.svg"
+ },
+ {
+  "id": "brass_compass",
+  "name": "Brass Compass",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "On the map, you can see which house or origin each event belongs to.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "show_event_pool",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/brass_compass.svg"
+ },
+ {
+  "id": "old_library_card",
+  "name": "Old Library Card",
+  "rarity": "common",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Card rewards after elites show 4 choices instead of 3.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "elite_reward_choices",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/old_library_card.svg"
+ },
+ {
+  "id": "sun_medallion",
+  "name": "Sun Medallion",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first attack you play each turn deals +1 damage.",
+  "link": "griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_attack_turn_bonus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/sun_medallion.svg"
+ },
+ {
+  "id": "owl_feather_pen",
+  "name": "Owl Feather Pen",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you Foresight, gain 1 Block.",
+  "link": "ravencrest",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "foresight",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/owl_feather_pen.svg"
+ },
+ {
+  "id": "honey_jar",
+  "name": "Honey Jar",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever your familiar is summoned, Mend 2.",
+  "link": "huffleball",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "familiar_summon",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/honey_jar.svg"
+ },
+ {
+  "id": "toxic_thimble",
+  "name": "Toxic Thimble",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you apply Poison, apply 1 more.",
+  "link": "huffleball",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_poison",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/toxic_thimble.svg"
+ },
+ {
+  "id": "snakeskin_pouch",
+  "name": "Snakeskin Pouch",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you apply Bleed, apply 1 more.",
+  "link": "slytherwyn",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_bleed",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/snakeskin_pouch.svg"
+ },
+ {
+  "id": "mana_pebble",
+  "name": "Mana Pebble",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Every 3rd turn, gain 1 extra mana.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ],
+    "every": 3
+   }
+  ],
+  "art": "res://assets/art/relics/mana_pebble.svg"
+ },
+ {
+  "id": "mirror_shard",
+  "name": "Mirror Shard",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first time you lose HP each fight, gain 4 Block.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "lose_hp",
+    "ops": [
+     {
+      "op": "block",
+      "amount": 4
+     }
+    ],
+    "once": true
+   }
+  ],
+  "art": "res://assets/art/relics/mirror_shard.svg"
+ },
+ {
+  "id": "gargoyle_bookend",
+  "name": "Gargoyle Bookend",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Whenever you gain armor, gain 1 more.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_armor",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/gargoyle_bookend.svg"
+ },
+ {
+  "id": "potion_belt",
+  "name": "Potion Belt",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "+1 potion slot (3 total).",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "potion_slots",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/potion_belt.svg"
+ },
+ {
+  "id": "echo_bell",
+  "name": "Echo Bell",
+  "rarity": "uncommon",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "The first Echo card you play each fight costs 0.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_echo_free",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/echo_bell.svg"
+ },
+ {
+  "id": "stained_glass_shard",
+  "name": "Stained Glass Shard",
+  "rarity": "rare",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "At the start of each fight, apply 1 Weak and 1 Exposed to the enemy.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "weak",
+      "amount": 1
+     },
+     {
+      "op": "apply",
+      "status": "exposed",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/stained_glass_shard.svg"
+ },
+ {
+  "id": "ever_full_inkwell",
+  "name": "Ever-Full Inkwell",
+  "rarity": "rare",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "When your hand has fewer than 2 cards at the start of your turn, draw up to 4 instead of 3.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "low_hand_draw",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/ever_full_inkwell.svg"
+ },
+ {
+  "id": "lion_s_banner",
+  "name": "Lion's Banner",
+  "rarity": "rare",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Start each fight with 1 Power.",
+  "link": "griffindale",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/lion_s_banner.svg"
+ },
+ {
+  "id": "clockwork_owl",
+  "name": "Clockwork Owl",
+  "rarity": "rare",
+  "source": "Elite",
+  "pool": "elite",
+  "text": "Overflow checks count you as having 1 more mana.",
+  "link": "ravencrest",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "overflow_bonus",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/clockwork_owl.svg"
+ },
+ {
+  "id": "mother_oak_acorn",
+  "name": "Mother Oak Acorn",
+  "rarity": "rare",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Your familiar starts each fight summoned for 2 turns (Bond 2).",
+  "link": "huffleball",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "bond",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/mother_oak_acorn.svg"
+ },
+ {
+  "id": "serpent_eye",
+  "name": "Serpent Eye",
+  "rarity": "rare",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "At the start of each fight, apply 1 Cursed to the enemy.",
+  "link": "slytherwyn",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "cursed",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/serpent_eye.svg"
+ },
+ {
+  "id": "founder_s_hourglass",
+  "name": "Founder's Hourglass",
+  "rarity": "legendary",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Gain 1 extra mana at the start of every turn.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_mana",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/founder_s_hourglass.svg"
+ },
+ {
+  "id": "phoenix_egg",
+  "name": "Phoenix Egg",
+  "rarity": "legendary",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Once per run, when you would drop to 0 HP, heal to half your max HP instead.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "phoenix_egg",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/phoenix_egg.svg"
+ },
+ {
+  "id": "prism_of_four_houses",
+  "name": "Prism of Four Houses",
+  "rarity": "legendary",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Growth cards cost 1 less (minimum 0).",
+  "link": "any",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "growth_discount",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/prism_of_four_houses.svg"
+ },
+ {
+  "id": "endless_scroll",
+  "name": "Endless Scroll",
+  "rarity": "legendary",
+  "source": "Boss",
+  "pool": "boss",
+  "text": "Whenever you play your 4th card in a turn, draw 1 card and gain 1 mana.",
+  "link": "any",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "card_played",
+    "ops": [
+     {
+      "op": "draw",
+      "amount": 1
+     },
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ],
+    "count": 4
+   }
+  ],
+  "art": "res://assets/art/relics/endless_scroll.svg"
+ },
+ {
+  "id": "griffin_plume",
+  "name": "Griffin Plume",
+  "rarity": "house",
+  "source": "Meta unlock",
+  "pool": "house",
+  "text": "Fury does not reset at end of turn.",
+  "link": "griffindale",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "fury_no_reset",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/griffin_plume.svg"
+ },
+ {
+  "id": "star_chart",
+  "name": "Star Chart",
+  "rarity": "house",
+  "source": "Meta unlock",
+  "pool": "house",
+  "text": "Foresight 3 at the start of each fight.",
+  "link": "ravencrest",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 3
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/star_chart.svg"
+ },
+ {
+  "id": "burrow_stone",
+  "name": "Burrow Stone",
+  "rarity": "house",
+  "source": "Meta unlock",
+  "pool": "house",
+  "text": "Start each fight with 3 armor.",
+  "link": "huffleball",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "armor",
+      "amount": 3
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/burrow_stone.svg"
+ },
+ {
+  "id": "serpent_fang",
+  "name": "Serpent Fang",
+  "rarity": "house",
+  "source": "Meta unlock",
+  "pool": "house",
+  "text": "When you pay HP, apply 1 Bleed.",
+  "link": "slytherwyn",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "pay_hp",
+    "ops": [
+     {
+      "op": "apply",
+      "status": "bleed",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "art": "res://assets/art/relics/serpent_fang.svg"
+ },
+ {
+  "id": "lucky_charm",
+  "name": "Lucky Charm",
+  "rarity": "origin",
+  "source": "Start (Muggle)",
+  "pool": "origin",
+  "text": "Gain extra gold from fights.",
+  "link": "muggle",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "gold_bonus",
+    "value": 5
+   }
+  ],
+  "art": "res://assets/art/relics/lucky_charm.svg"
+ },
+ {
+  "id": "wing_dust_pouch",
+  "name": "Wing-dust Pouch",
+  "rarity": "origin",
+  "source": "Start (Pure blood)",
+  "pool": "origin",
+  "text": "First spell each fight costs 1 less.",
+  "link": "pure_blood",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_spell_discount",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/wing_dust_pouch.svg"
+ },
+ {
+  "id": "lucky_horseshoe",
+  "name": "Lucky Horseshoe",
+  "rarity": "origin",
+  "source": "Meta unlock (Muggle)",
+  "pool": "origin",
+  "text": "First card reward of each act also includes a Rare.",
+  "link": "muggle",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_reward_rare",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/lucky_horseshoe.svg"
+ },
+ {
+  "id": "heirloom_ring",
+  "name": "Heirloom Ring",
+  "rarity": "origin",
+  "source": "Meta unlock (Pure blood)",
+  "pool": "origin",
+  "text": "Your first card each fight costs 0.",
+  "link": "pure_blood",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_card_free",
+    "value": 1
+   }
+  ],
+  "art": "res://assets/art/relics/heirloom_ring.svg"
+ }
+]

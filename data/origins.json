@@ -1,0 +1,24 @@
+{
+ "muggle": {
+  "name": "Muggle", "alt_name_idea": "Hedgeborn",
+  "concept": "From a non-magical family, adaptable.",
+  "look": "Plain patched robes, hand-me-down bag, curious grin.",
+  "max_hp": 1,
+  "stat_text": "Max HP +1. +1 damage on your first attack each fight.",
+  "passive_text": "First card reward each act shows 4 choices instead of 3.",
+  "effects": [{"op": "mod", "key": "first_attack_fight_bonus", "value": 1}, {"op": "mod", "key": "first_reward_choices", "value": 1}],
+  "relic": "lucky_charm",
+  "portrait": "res://assets/art/heroes/muggle.svg"
+ },
+ "pure_blood": {
+  "name": "Pure blood", "alt_name_idea": "Highborn",
+  "concept": "From a magical family.",
+  "look": "Fine embroidered robes, family crest, heirloom brooch.",
+  "max_hp": -1,
+  "stat_text": "Max HP -1.",
+  "passive_text": "Start turn 1 with 4 cards.",
+  "effects": [{"op": "mod", "key": "extra_start_card", "value": 1}],
+  "relic": "wing_dust_pouch",
+  "portrait": "res://assets/art/heroes/pure_blood.svg"
+ }
+}

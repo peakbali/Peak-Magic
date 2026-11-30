@@ -1,0 +1,62 @@
+{
+ "jinx": {
+  "name": "Jinx",
+  "text": "Bad card added by enemies or forbidden magic; unplayable. Discarded at end of turn, comes back when the deck reshuffles."
+ },
+ "vanish": {
+  "name": "Vanish",
+  "text": "Removed for the rest of the fight after use"
+ },
+ "ready": {
+  "name": "Ready",
+  "text": "Always in your first hand"
+ },
+ "fleeting": {
+  "name": "Fleeting",
+  "text": "Vanishes if still in hand at end of turn"
+ },
+ "echo": {
+  "name": "Echo",
+  "text": "Plays twice"
+ },
+ "channel": {
+  "name": "Channel",
+  "text": "Bigger effect if you keep it in hand for a turn"
+ },
+ "fury": {
+  "name": "Fury",
+  "text": "Gains power each time you attack in a turn (Griffindale)"
+ },
+ "foresight": {
+  "name": "Foresight",
+  "text": "Look at and arrange the top X cards of your deck (Ravencrest)"
+ },
+ "bond": {
+  "name": "Bond",
+  "text": "Summon familiar for X turns (Huffleball)"
+ },
+ "ritual": {
+  "name": "Ritual",
+  "text": "Costs X HP instead of mana (Slytherwyn)"
+ },
+ "first_cast": {
+  "name": "First Cast",
+  "text": "Bonus if this is the first card you play this turn (any house)"
+ },
+ "overflow": {
+  "name": "Overflow",
+  "text": "Bonus if you have X or more mana left after paying for this card; works with carried-over mana (mostly Ravencrest)"
+ },
+ "brave": {
+  "name": "Brave",
+  "text": "Bonus while your HP is at or below half (Griffindale)"
+ },
+ "together": {
+  "name": "Together",
+  "text": "Bonus while your familiar is on the field (Huffleball)"
+ },
+ "unstable": {
+  "name": "Unstable",
+  "text": "When played, add a Detention Slip (Jinx) to your discard pile. Only on Mythic cards from forbidden magic"
+ }
+}

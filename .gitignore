@@ -1,0 +1,8 @@
+# Godot
+.godot/
+/build/
+*.tmp
+export_credentials.cfg
+# OS
+.DS_Store
+Thumbs.db
