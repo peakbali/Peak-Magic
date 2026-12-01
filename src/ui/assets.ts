@@ -141,10 +141,11 @@ const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
   Object.entries(REAL).map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url]),
 );
 
-export async function loadCraftArt(runes: string[], mats: string[]): Promise<void> {
+export async function loadCraftArt(runes: string[], mats: string[], spots: string[] = []): Promise<void> {
   const jobs: [string, string, number][] = [
     ...runes.map((r): [string, string, number] => [`rune_${r}`, `${BASE}runes/rune_${r}.svg`, 1.5]),
     ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
+    ...spots.map((sp): [string, string, number] => [`gather_${sp}_act1`, `${BASE}gathering/gather_${sp}_act1.svg`, 1.6]),
     ...Object.keys(REAL_BY_NAME)
       .filter((n) => n.startsWith('spell_') || n.startsWith('spirit_'))
       .map((n): [string, string, number] => [n, '', 1]),

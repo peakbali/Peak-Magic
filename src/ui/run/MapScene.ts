@@ -9,13 +9,15 @@ import { C, bodyText, headText } from '../theme';
 import { Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
+import { SPOTS } from '../../game/craft';
 
 const KIND_INFO: Record<NodeKind, [string, string]> = {
   fight: ['Fight', 'Battle one Act 1 foe. Win gold and 2 materials for your runes.'],
   elite: ['Elite', 'A much tougher foe. Wins more gold, 3 materials, House Thread and a relic.'],
+  gather: ['Gather', 'Tap fast for 5 seconds to gather materials. Each spot gives materials for its two runes.'],
   event: ['Event', 'Something odd is happening in the hall. Make a choice; some give materials.'],
   shop: ['Shop', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'],
-  rest: ['Rest site', 'Heal half your max HP before the boss.'],
+  rest: ['Rest', 'Heal half your max HP before the boss.'],
   boss: ['Boss: Bobby', 'The Act 1 boss. Beat him to finish Year 1.'],
 };
 
@@ -77,6 +79,14 @@ export class MapScene extends RunScreen {
     }
   }
 
+  private info(n: MapNode): [string, string] {
+    if (n.kind === 'gather' && n.spot && SPOTS[n.spot]) {
+      const sp = SPOTS[n.spot];
+      return [sp.name, `${KIND_INFO.gather[1]} ${sp.flavor}`];
+    }
+    return KIND_INFO[n.kind];
+  }
+
   private walked(a: number, b: number): boolean {
     const i = this.run.path.indexOf(a);
     return i >= 0 && this.run.path[i + 1] === b;
@@ -122,7 +132,7 @@ export class MapScene extends RunScreen {
       const p = this.pos.get(n.id)!;
       const v = new Container();
       v.position.set(p.x, p.y);
-      const size = n.kind === 'boss' ? 84 : n.kind === 'elite' ? 50 : 44;
+      const size = n.kind === 'boss' ? 80 : n.kind === 'elite' ? 46 : 40;
       if (open.has(n.id)) {
         const glow = new Graphics();
         for (let i = 0; i < 6; i++) glow.circle(0, 0, size / 2 + 3 + i * 3).stroke({ width: 3, color: 0xffe08a, alpha: 0.5 * (1 - i / 6) });
@@ -130,7 +140,7 @@ export class MapScene extends RunScreen {
         gsap.to(glow, { alpha: 0.35, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
         gsap.to(v.scale, { x: 1.1, y: 1.1, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: (n.col % 2) * 0.3 });
       }
-      const s = new Sprite(RT(`node_${n.kind}`));
+      const s = new Sprite(RT(n.kind === 'gather' && n.spot ? `node_gather_${n.spot}` : `node_${n.kind}`));
       s.anchor.set(0.5);
       s.width = s.height = size;
       v.addChild(s);
@@ -155,7 +165,7 @@ export class MapScene extends RunScreen {
         e.stopPropagation();
         if (open.has(n.id)) this.go(n);
         else {
-          const [t, d] = KIND_INFO[n.kind];
+          const [t, d] = this.info(n);
           this.showTip(t, visited.has(n.id) ? `${d} (already visited)` : d);
         }
       });
@@ -202,17 +212,17 @@ export class MapScene extends RunScreen {
   }
 
   private drawLegend(): void {
-    const kinds: NodeKind[] = ['fight', 'elite', 'event', 'shop', 'rest'];
+    const kinds: NodeKind[] = ['gather', 'fight', 'elite', 'event', 'shop', 'rest'];
     const c = new Container();
     const step = (this.W - 20) / kinds.length;
     kinds.forEach((k, i) => {
       const s = new Sprite(RT(`node_${k}`));
       s.anchor.set(0.5);
-      s.width = s.height = 22;
-      s.position.set(10 + step * i + 14, 0);
-      const t: Text = bodyText(KIND_INFO[k][0], 14, C.text);
+      s.width = s.height = 20;
+      s.position.set(8 + step * i + 11, 0);
+      const t: Text = bodyText(KIND_INFO[k][0], 13, C.text);
       t.anchor.set(0, 0.5);
-      t.position.set(s.x + 15, 0);
+      t.position.set(s.x + 13, 0);
       c.addChild(s, t);
     });
     c.position.set(0, this.H - 22);

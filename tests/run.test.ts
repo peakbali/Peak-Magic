@@ -3,7 +3,7 @@ import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import {
   actEvents, buy, buyRemove, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
-  pathsThrough, rest, sortInto, takeRelic, visibleChoices,
+  pathsThrough, rest, ROWS, sortInto, takeRelic, visibleChoices,
 } from '../src/game/run';
 
 describe('Act 1 map', () => {
@@ -14,6 +14,15 @@ describe('Act 1 map', () => {
       expect(m.filter((n) => n.kind === 'boss').map((n) => n.enemy)).toEqual(['bobby']);
       for (const n of m) if (n.kind === 'fight' || n.kind === 'elite') expect(n.enemy).toBeTruthy();
       expect(pathsThrough(m).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('opens with gathering and events, and the first fight is step 4', () => {
+    for (let s = 1; s <= 50; s++) {
+      const m = generateMap(s);
+      for (const n of m.filter((x) => x.row < 3)) expect(['gather', 'event']).toContain(n.kind);
+      for (const n of m.filter((x) => x.row === 3)) expect(n.kind).toBe('fight');
+      for (const n of m.filter((x) => x.kind === 'gather')) expect(n.spot).toBeTruthy();
     }
   });
 
@@ -37,12 +46,16 @@ describe('run flow', () => {
         }
       } else run.screen = { kind: 'map' };
     }
-    expect(run.path.length).toBe(9);
+    expect(run.path.length).toBe(ROWS);
   });
 
   it('losing a fight ends the run', () => {
     const run = newRun(8);
-    enter(run, choices(run)[0].id);
+    for (;;) {
+      enter(run, choices(run)[0].id);
+      if (run.screen.kind === 'fight') break;
+      run.screen = { kind: 'map' };
+    }
     fightOver(run, false, 0);
     expect(run.screen.kind).toBe('lost');
   });

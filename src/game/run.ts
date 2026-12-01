@@ -1,17 +1,21 @@
 // One run through Act 1: the branching map, gold, deck, relics and what each
 // node gives. Pure logic (no drawing), saved to localStorage between screens.
 //
-// Map rules (workbook v5 section 2): the act branches from the start and every
-// path ends at the boss. 8 rows of choices + the boss = 9 nodes on any path.
-// Elites: 2 on the map, at most 1 on any single path. A rest site is
-// guaranteed right before the boss.
+// Map rules (v6 design section 7): 13 steps per act. Steps 1-3 are gathering
+// and events only, step 4 is always a battle, steps 5-11 are mixed, step 12 is
+// a rest site and step 13 the boss. Every path has 2-3 gathering spots and as
+// many events as battles (give or take 1). Elites: 2 on the map, at most 1 on
+// any single path.
 
 import { CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
-import { BASE_RUNES, THREAD, addMaterials, houseRune, materialsOf, rollMaterials } from './craft';
+import {
+  BASE_RUNES, GATHER, SPOTS, THREAD, addMaterials, gatherYield, giveMaterials, houseRune, materialPool, pickWeighted,
+  rollMaterials, rollSeason, type Season,
+} from './craft';
 import type { EventChoice, EventDef } from './types';
 
-export type NodeKind = 'fight' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
+export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
 export interface MapNode {
   id: number;
@@ -23,10 +27,15 @@ export interface MapNode {
   jx: number;
   jy: number;
   enemy?: string;
+  /** Gathering spot type (tree, ore, pond, bookshelf). */
+  spot?: string;
 }
 
-export const ROWS = 9; // rows 0..7 are choices, row 8 is the boss
+export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss
 export const COLS = 4;
+/** Steps 1-3: gathering and events only (row index 0..2). */
+export const OPENING_ROWS = 3;
+const FIRST_FIGHT_ROW = OPENING_ROWS;
 const REST_ROW = ROWS - 2;
 const BOSS_ROW = ROWS - 1;
 
@@ -71,7 +80,8 @@ export type Screen =
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
   | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean }
-  | { kind: 'event'; node: number; event: string; chosen?: number; pick?: Pick; gained?: string[] }
+  | { kind: 'event'; node: number; event: string; chosen?: number; pick?: Pick; gained?: string[]; toppedUp?: string }
+  | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
   | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
   | { kind: 'rest'; node: number; healed?: boolean }
   | { kind: 'won' }
@@ -110,6 +120,10 @@ export interface RunState {
   /** Spells crafted this run, and the ones that were new to the spellbook. */
   crafted?: number;
   discovered?: string[];
+  /** Hidden season: which materials are common, scarce or missing this run. */
+  season?: Season;
+  /** Nodes in a row that left you unable to craft a base rune (bad-luck protection). */
+  dry?: number;
   /** Set by the sorting quiz at the start of the run. */
   house?: string;
 }
@@ -127,14 +141,14 @@ function hash(...n: number[]): number {
 
 /** Builds the Act 1 map. Retries a different layout until every rule holds. */
 export function generateMap(seed: number): MapNode[] {
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 3000; attempt++) {
     const m = tryMap(hash(seed, attempt, 77));
     if (m && mapProblems(m).length === 0) return m;
   }
   throw new Error('map generation failed');
 }
 
-function tryMap(seed: number): MapNode[] | null {
+export function tryMap(seed: number): MapNode[] | null {
   const r = rng(seed);
   const pick = <T>(a: T[]): T => a[Math.floor(r() * a.length)];
   // grid[row][col] -> node id
@@ -176,15 +190,43 @@ function tryMap(seed: number): MapNode[] | null {
 
   // node types
   const kinds = (row: number): NodeKind[] => {
-    if (row === 0) return ['fight'];
+    if (row < OPENING_ROWS) return ['gather', 'event'];
+    if (row === FIRST_FIGHT_ROW) return ['fight'];
     if (row === REST_ROW) return ['rest'];
-    if (row === 1) return ['fight', 'fight', 'event'];
-    if (row === 2) return ['fight', 'event', 'event', 'shop'];
-    return ['fight', 'fight', 'event', 'event', 'shop'];
+    return ['fight', 'fight', 'fight', 'event', 'event', 'event', 'gather', 'shop'];
   };
   for (const n of nodes) if (n.kind !== 'boss') n.kind = pick(kinds(n.row));
-  // exactly 2 elites, rows 3..6, on different paths where possible
-  const eliteSpots = nodes.filter((n) => n.row >= 3 && n.row <= 6);
+  // Random kinds rarely meet the per-path rules on every path, so repair them:
+  // change one node at a time and keep changes that don't make things worse.
+  const paths = pathsThrough(nodes);
+  const cost = (): number => {
+    let c = nodes.some((n) => n.kind === 'shop') ? 0 : 3;
+    for (const path of paths) {
+      const k = path.map((id) => nodes[id].kind);
+      const count = (x: NodeKind): number => k.filter((y) => y === x).length;
+      const open = k.slice(0, OPENING_ROWS);
+      if (!open.includes('gather')) c++;
+      if (!open.includes('event')) c++;
+      const g = count('gather');
+      c += Math.max(0, 2 - g) + Math.max(0, g - 3);
+      const b = count('fight');
+      c += Math.max(0, Math.abs(count('event') - b) - 1) + Math.max(0, 4 - b) + Math.max(0, count('shop') - 1);
+    }
+    return c;
+  };
+  const free = nodes.filter((n) => n.kind !== 'boss' && n.row !== FIRST_FIGHT_ROW && n.row !== REST_ROW);
+  let c = cost();
+  for (let it = 0; it < 3000 && c > 0; it++) {
+    const n = pick(free);
+    const was = n.kind;
+    n.kind = pick(kinds(n.row));
+    const c2 = cost();
+    if (c2 <= c) c = c2;
+    else n.kind = was;
+  }
+  if (c > 0) return null;
+  // exactly 2 elites, in steps 6..10, on different paths
+  const eliteSpots = nodes.filter((n) => n.row >= FIRST_FIGHT_ROW + 2 && n.row <= REST_ROW - 2 && n.kind === 'fight');
   const shuffled = eliteSpots.sort(() => r() - 0.5);
   let placed = 0;
   for (const n of shuffled) {
@@ -199,11 +241,12 @@ function tryMap(seed: number): MapNode[] | null {
   const elites = [...ACT1.elites].sort(() => r() - 0.5);
   for (const n of [...nodes].sort((a, b) => a.row - b.row || a.col - b.col)) {
     if (n.kind === 'fight') {
-      const pool = (n.row <= 2 ? ACT1.easy : ACT1.hard).filter((e) => e !== lastEnemy);
+      const pool = (n.row <= FIRST_FIGHT_ROW + 2 ? ACT1.easy : ACT1.hard).filter((e) => e !== lastEnemy);
       n.enemy = pick(pool);
       lastEnemy = n.enemy;
     } else if (n.kind === 'elite') n.enemy = elites.shift();
     else if (n.kind === 'boss') n.enemy = ACT1.boss;
+    else if (n.kind === 'gather') n.spot = pick(Object.keys(SPOTS));
   }
   return nodes;
 }
@@ -230,11 +273,18 @@ export function mapProblems(nodes: MapNode[]): string[] {
   if (!nodes.some((n) => n.kind === 'shop')) p.push('no shop');
   for (const path of paths) {
     const k = path.map((id) => nodes[id].kind);
+    const count = (x: NodeKind): number => k.filter((y) => y === x).length;
     if (k.length !== ROWS) p.push('path length');
     if (k[ROWS - 1] !== 'boss' || k[ROWS - 2] !== 'rest') p.push('no rest before boss');
-    if (k.filter((x) => x === 'elite').length > 1) p.push('2 elites on one path');
-    if (k.filter((x) => x === 'fight').length < 2) p.push('path with fewer than 2 fights');
-    if (k.filter((x) => x === 'shop').length > 2) p.push('path with 3 shops');
+    const open = k.slice(0, OPENING_ROWS);
+    if (!open.includes('gather') || !open.includes('event')) p.push('opening needs a gathering spot and an event');
+    if (k[FIRST_FIGHT_ROW] !== 'fight') p.push('step 4 is not a battle');
+    if (count('elite') > 1) p.push('2 elites on one path');
+    if (count('gather') < 2 || count('gather') > 3) p.push('path without 2-3 gathering spots');
+    const battles = count('fight') + count('elite');
+    if (Math.abs(count('event') - battles) > 1) p.push('events and battles out of balance');
+    if (battles < 3) p.push('path with fewer than 3 battles');
+    if (count('shop') > 1) p.push('path with 2 shops');
   }
   return p;
 }
@@ -259,6 +309,7 @@ export function newRun(seed: number): RunState {
     fights: 0,
     mats: {},
     runes: {},
+    season: rollSeason(rng(hash(seed, 21))),
   };
 }
 
@@ -317,6 +368,9 @@ export function enter(run: RunState, id: number): void {
     case 'shop':
       run.screen = { kind: 'shop', node: id, stock: shopStock(run, r) };
       break;
+    case 'gather':
+      run.screen = { kind: 'gather', node: id, spot: n.spot ?? 'tree' };
+      break;
     case 'event': {
       const pool = actEvents();
       const fresh = pool.filter((e) => !run.seenEvents.includes(e.id));
@@ -349,9 +403,9 @@ export function fightOver(run: RunState, win: boolean, hp: number): void {
   const gold = lo + Math.floor(r() * (hi - lo + 1)) + mod(run, 'gold_bonus');
   run.gold += gold;
   // monsters drop materials, not cards (design doc 4.4)
-  const mats = rollMaterials(run, n.kind === 'elite' ? DROPS.elite : DROPS.combat, r);
-  if (n.kind === 'elite' && run.house) for (let i = 0; i < DROPS.eliteThread; i++) mats.push(THREAD);
-  addMaterials(run, mats);
+  const rolled = rollMaterials(run, n.kind === 'elite' ? DROPS.elite : DROPS.combat, r);
+  if (n.kind === 'elite' && run.house) for (let i = 0; i < DROPS.eliteThread; i++) rolled.push(THREAD);
+  const { mats } = giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
   run.screen = { kind: 'reward', node: s.node, gold, mats, relic };
 }
@@ -405,11 +459,14 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
   const P = CONFIG.prices;
   const jitter = (base: number): number => Math.round(base * (0.9 + r() * 0.2));
   const items: ShopItem[] = [];
-  const runes = [...BASE_RUNES].sort(() => r() - 0.5);
-  for (const rune of runes.slice(0, 4)) {
-    const kinds = materialsOf(rune.id);
-    items.push({ kind: 'mat', id: kinds[Math.floor(r() * kinds.length)].id, price: jitter(P.material) });
+  // 4 different materials from this season's pool (plentiful ones show up more)
+  let pool = materialPool(run);
+  for (let i = 0; i < 4 && pool.length; i++) {
+    const id = pickWeighted(pool, r);
+    pool = pool.filter(([m]) => m !== id);
+    items.push({ kind: 'mat', id, price: jitter(P.material) });
   }
+  const runes = [...BASE_RUNES].sort(() => r() - 0.5);
   if (run.house) items.push({ kind: 'mat', id: THREAD, price: P.thread });
   if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: P.rune });
   return items;
@@ -441,6 +498,28 @@ export function buyRemove(run: RunState, index: number): boolean {
   removeCard(run, index);
   return true;
 }
+
+// ------------------------------------------------------------------ gathering
+
+/**
+ * Ends the 5-second gathering minigame. `fill` is how full the bar got (0..1).
+ * Gives 2-4 materials of the spot's 2 runes (season-weighted). The last opening
+ * step also makes sure you can craft a base rune (opening guarantee).
+ */
+export function finishGather(run: RunState, fill: number): string[] {
+  const s = run.screen;
+  if (s.kind !== 'gather' || s.done) return s.kind === 'gather' ? s.done?.mats ?? [] : [];
+  const spot = SPOTS[s.spot];
+  const r = rng(hash(run.seed, s.node, 13));
+  const f = Math.max(0, Math.min(1, fill));
+  const bonus = mod(run, 'gather_bonus');
+  const rolled = rollMaterials(run, gatherYield(f) + bonus, r, spot.runes);
+  const g = giveMaterials(run, rolled, run.map[s.node]?.row === OPENING_ROWS - 1);
+  s.done = { fill: f, mats: g.mats, toppedUp: g.toppedUp };
+  return g.mats;
+}
+
+export { GATHER };
 
 // ------------------------------------------------------------------ events
 
@@ -501,8 +580,11 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
         break;
     }
   }
-  addMaterials(run, gained);
-  if (gained.length) s.gained = gained;
+  if (gained.length || run.map[s.node]?.row === OPENING_ROWS - 1) {
+    const g = giveMaterials(run, gained, run.map[s.node]?.row === OPENING_ROWS - 1);
+    if (g.mats.length) s.gained = g.mats;
+    s.toppedUp = g.toppedUp;
+  }
   s.pick = pick;
   return pick;
 }

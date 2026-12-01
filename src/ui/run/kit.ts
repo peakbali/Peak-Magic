@@ -13,7 +13,7 @@ import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 // ------------------------------------------------------------------ art
 
 const BASE = `${import.meta.env.BASE_URL}art/`;
-const RUN_ART = ['node_fight', 'node_elite', 'node_event', 'node_shop', 'node_rest', 'node_boss', 'icon_gold', 'icon_relic', 'icon_spellbook'];
+const RUN_ART = ['node_fight', 'node_elite', 'node_event', 'node_shop', 'node_rest', 'node_boss', 'icon_gold', 'icon_relic', 'icon_spellbook', 'node_gather', 'node_gather_tree', 'node_gather_ore', 'node_gather_pond', 'node_gather_bookshelf'];
 const tex: Record<string, Texture> = {};
 
 export async function loadRunArt(): Promise<void> {
@@ -40,6 +40,7 @@ export const SCREEN_BG = {
   rest: ['bg_rest', 'bg_act1'],
   shop: ['bg_shop', 'bg_act1'],
   event: ['bg_event', 'bg_act1'],
+  gather: ['bg_gather_act1', 'bg_act1'],
   reward: ['bg_act1'],
   rewardBoss: ['bg_boss_act1', 'bg_act1'],
   won: ['bg_victory', 'bg_boss_act1'],
