@@ -19,6 +19,7 @@ import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
+import { hslice, piece, slice } from '../uiArt';
 import { inspectCard } from './overlays';
 
 type Tab = 'craft' | 'book' | 'grand';
@@ -103,7 +104,7 @@ export class Spellbook extends Container {
     title.position.set(W / 2, top + 34);
     this.body.addChild(title);
     const x = new Container();
-    x.addChild(new Graphics().circle(0, 0, 19).fill(0x1a120e).stroke({ width: 2, color: C.gold }));
+    x.addChild(piece('btn_round', 44, 44) ?? new Graphics().circle(0, 0, 19).fill(0x1a120e).stroke({ width: 2, color: C.gold }));
     x.addChild(new Graphics().moveTo(-7, -7).lineTo(7, 7).moveTo(7, -7).lineTo(-7, 7).stroke({ width: 3.5, color: C.goldLight, cap: 'round' }));
     x.position.set(W - 30, top + 34);
     x.eventMode = 'static';
@@ -127,13 +128,16 @@ export class Spellbook extends Container {
     tabs.forEach(([id, label], i) => {
       const t = new Container();
       const on = this.tab === id;
+      const tabArt = hslice(on ? 'tab_on' : 'tab_off', tw - 4, 40);
+      if (tabArt) tabArt.position.set(2, -1);
       t.addChild(
-        new Graphics()
-          .roundRect(0, 0, tw, 38, 19)
-          .fill({ fill: vGrad(on ? [[0, '#6a4a18'], [1, '#2a1a06']] : [[0, '#1e1712'], [1, '#100b08']]) })
-          .stroke({ width: 2, color: on ? C.gold : 0x4a3a2a }),
+        tabArt ??
+          new Graphics()
+            .roundRect(0, 0, tw, 38, 19)
+            .fill({ fill: vGrad(on ? [[0, '#6a4a18'], [1, '#2a1a06']] : [[0, '#1e1712'], [1, '#100b08']]) })
+            .stroke({ width: 2, color: on ? C.gold : 0x4a3a2a }),
       );
-      const l = headText(label, 20, on ? {} : { fill: 0x9a8a72 });
+      const l = headText(label, 20, on ? (tabArt ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 });
       l.position.set(tw / 2, 20);
       if (l.width > tw - 12) l.scale.set((tw - 12) / l.width);
       t.addChild(l);
@@ -198,9 +202,12 @@ export class Spellbook extends Container {
     const ready = runeMissing(run, r.id) === 0;
     const col = hex(r.color);
     const g = new Graphics();
-    g.roundRect(0, 0, w, h, 10).fill({ fill: vGrad(free > 0 ? [[0, '#2e2218'], [1, '#140e0a']] : [[0, '#1a1410'], [1, '#0e0a08']]) });
-    g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : 0x3a2e24, alpha: free > 0 ? 0.9 : 1 });
+    // a rune you hold sits on the glowing painted tile, ringed in its colour
+    const lit = free > 0 ? slice('rune_tile_selected', w, h, 16 / 80) : null;
+    if (!lit) g.roundRect(0, 0, w, h, 10).fill({ fill: vGrad(free > 0 ? [[0, '#2e2218'], [1, '#140e0a']] : [[0, '#1a1410'], [1, '#0e0a08']]) });
+    g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : 0x3a2e24, alpha: free > 0 ? (lit ? 0.5 : 0.9) : 1 });
     if (free > 0) for (let i = 1; i <= 3; i++) g.roundRect(-i * 2, -i * 2, w + i * 4, h + i * 4, 10 + i * 2).stroke({ width: 2, color: col, alpha: 0.18 / i });
+    if (lit) t.addChild(lit);
     t.addChild(g);
     // top to bottom, nothing overlapping: progress pips (or Craft), the rune, its name
     const stripH = 22;

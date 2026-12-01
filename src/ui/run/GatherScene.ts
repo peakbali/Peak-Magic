@@ -6,7 +6,8 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { GATHER, MAT_BY_ID, RUNE_BY_ID, SPOTS, gatherYield } from '../../game/craft';
 import { finishGather, type RunState } from '../../game/run';
-import { T } from '../assets';
+import { T, has } from '../assets';
+import { hslice } from '../uiArt';
 import { burst, flashAt, floatText, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, SCREEN_BG, kill, panel, vGrad } from './kit';
@@ -93,7 +94,7 @@ export class GatherScene extends NodeScreen {
     const by = this.H * 0.76;
     this.barW = W - 70;
     const bx = 35;
-    const frame = panel(this.barW + 12, 34, 17, 0.95);
+    const frame = hslice('bar_frame', this.barW + 12, 34) ?? panel(this.barW + 12, 34, 17, 0.95);
     frame.position.set(bx - 6, by - 17);
     this.hud.addChild(frame);
     this.barFill.position.set(bx, by - 11);
@@ -127,7 +128,8 @@ export class GatherScene extends NodeScreen {
     g.roundRect(0, 0, this.barW, 22, 11).fill({ color: 0x0a0706 });
     if (f > 0) {
       const [a, b] = this.colors.map((c) => `#${c.toString(16).padStart(6, '0')}`);
-      g.roundRect(0, 0, Math.max(22, this.barW * f), 22, 11).fill({ fill: vGrad([[0, '#fff4c8'], [0.4, a], [1, b]]) });
+      const fill = has('bar_fill_gold') ? { texture: T('bar_fill_gold'), textureSpace: 'local' as const } : { fill: vGrad([[0, '#fff4c8'], [0.4, a], [1, b]]) };
+      g.roundRect(0, 0, Math.max(22, this.barW * f), 22, 11).fill(fill);
       g.roundRect(4, 3, Math.max(14, this.barW * f - 8), 6, 3).fill({ color: 0xffffff, alpha: 0.3 });
     }
     if (this.yieldText) this.yieldText.text = `YIELD: ${gatherYield(f)} MATERIALS`;

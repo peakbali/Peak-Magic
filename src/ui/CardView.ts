@@ -135,7 +135,7 @@ export class CardView extends Container {
       this.addChild(art);
     }
 
-    this.addChild(new Sprite(T(`card_frame_${kind}`)));
+    this.addChild(new Sprite(T(d.grand && has('card_frame_grand') ? 'card_frame_grand' : `card_frame_${kind}`)));
 
     // crafted spells show their two runes in the top-right corner
     if (d.runes) {

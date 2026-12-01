@@ -50,14 +50,38 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
     tex['bg_placeholder'] = t;
   });
   await placeholder;
+  // painted UI (src/art/ui) replaces the drawn SVG of the same name
+  const ui = Object.keys(REAL_BY_NAME).filter((n) => REAL_PATH[n].includes('/ui/'));
+  const names = [...new Set([...LIST.map(([n]) => n), ...ui])];
+  const svgRes = Object.fromEntries(LIST);
   await Promise.all(
-    LIST.map(async ([name, res]) => {
-      tex[name] = await Assets.load<Texture>({ alias: name, src: `${BASE}${name}.svg`, data: { resolution: res } });
+    names.map(async (name) => {
+      const real = REAL_BY_NAME[name];
+      try {
+        tex[name] = await Assets.load<Texture>(
+          real && REAL_PATH[name].includes('/ui/')
+            ? { alias: name, src: real, data: { ...SMOOTH, resolution: UI_RES[name] ?? 1 } }
+            : { alias: name, src: `${BASE}${name}.svg`, data: { resolution: svgRes[name] } },
+        );
+      } catch (err) {
+        console.warn('missing art', name, err);
+      }
       done++;
-      onProgress?.(done / LIST.length);
+      onProgress?.(done / names.length);
     }),
   );
 }
+
+/**
+ * Painted UI pieces that replace a drawn SVG are saved at this many pixels per
+ * game unit (tools/art/import_ui_art.py), so they keep the SVG's size in game.
+ * Stretchy pieces (9-slices, strips) stay at 1: src/ui/uiArt.ts scales them.
+ */
+const UI_RES: Record<string, number> = {
+  card_frame_spell: 2, card_frame_ward: 2, card_frame_growth: 2, card_frame_jinx: 2, card_frame_grand: 2, card_back: 2, cost_orb: 2, dashboard: 2,
+  ring_portrait: 3, btn_end_turn: 3, hp_crest: 3,
+  mana_medallion: 6, hp_shield: 6, pile_draw: 6, pile_discard: 6, btn_gear: 6,
+};
 
 /**
  * Enemy illustrations are WebP cut-outs in public/art/enemies (made by
@@ -147,6 +171,7 @@ const REAL = import.meta.glob('../art/**/*.{png,jpg,jpeg,webp}', { eager: true, 
 const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
   Object.entries(REAL).map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url]),
 );
+const REAL_PATH: Record<string, string> = Object.fromEntries(Object.keys(REAL).map((path) => [path.split('/').pop()!.replace(/\.\w+$/, ''), path]));
 
 export async function loadCraftArt(runes: string[], mats: string[], spots: string[] = []): Promise<void> {
   const jobs: [string, string, number][] = [
@@ -154,7 +179,7 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
     ...spots.map((sp): [string, string, number] => [`gather_${sp}_act1`, `${BASE}gathering/gather_${sp}_act1.svg`, 1.6]),
     ...Object.keys(REAL_BY_NAME)
-      .filter((n) => /^(spell|spirit|wand|player|crest|relic|map)_/.test(n))
+      .filter((n) => /^(spell|spirit|wand|player|crest|relic|map|event)_/.test(n) || /^gather_.*_act[23]$/.test(n))
       .map((n): [string, string, number] => [n, '', 1]),
   ];
   await Promise.all(
@@ -173,6 +198,11 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
 
 export function T(name: string): Texture {
   return tex[name] ?? Texture.WHITE;
+}
+
+/** True when a painted UI piece (src/art/ui) replaces the drawn SVG of this name. */
+export function painted(name: string): boolean {
+  return !!REAL_PATH[name]?.includes('/ui/') && !!tex[name];
 }
 
 export function has(name: string): boolean {

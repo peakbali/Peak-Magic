@@ -35,6 +35,10 @@ PEEL_SAT: dict = {}
 PEEL_WHITE = {'owl_quill', 'river_reed', 'house_thread_huffleball'}
 PEEL_HUE = {'owl_quill': 170, 'river_reed': 90, 'house_thread_huffleball': 24}  # OpenCV hue, 0-180
 WORK = 768
+# enclosed background (inside a ring or a U shape): discs (x, y, radius as fractions) that are surely background
+HOLE_SEEDS: dict = {}
+# icons on a plain flat background: enclosed patches of that colour are cut out too
+FLAT_BG: set = set()
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'materials')
 
 # Uploaded file (prefix Gemini_Generated_Image_ dropped) -> material id, matched by looking at each image.
@@ -87,6 +91,8 @@ def cutout(path: str, mid: str = '') -> Image.Image:
     ring = int(WORK * 0.06)
     mask[:ring] = mask[-ring:] = cv2.GC_BGD
     mask[:, :ring] = mask[:, -ring:] = cv2.GC_BGD
+    for fx, fy, fr in HOLE_SEEDS.get(mid, ()):
+        mask[np.hypot(xx - fx * WORK, yy - fy * WORK) < fr * WORK] = cv2.GC_BGD
     bgm = np.zeros((1, 65), np.float64)
     fgm = np.zeros((1, 65), np.float64)
     cv2.grabCut(bgr, mask, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)
@@ -108,6 +114,17 @@ def cutout(path: str, mid: str = '') -> Image.Image:
     filled = np.zeros_like(fg)
     cv2.drawContours(filled, cnts, -1, 1, thickness=cv2.FILLED)
     fg = filled
+    if mid in FLAT_BG:
+        # plain background showing between branches: pixels of the corner colour in smooth areas
+        corner = np.median(np.concatenate([img[:20, :20].reshape(-1, 3), img[:20, -20:].reshape(-1, 3)]), 0)
+        near = np.abs(img.astype(np.int16) - corner.astype(np.int16)).max(2) < 34
+        lum0 = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        g0 = np.hypot(cv2.Sobel(lum0, cv2.CV_32F, 1, 0), cv2.Sobel(lum0, cv2.CV_32F, 0, 1))
+        flat = (near & (cv2.GaussianBlur(g0, (0, 0), 2) < 40)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
+        for i in range(1, n):
+            if st[i, cv2.CC_STAT_AREA] > 40:
+                fg[lab == i] = 0
     # peel the coloured glow GrabCut sometimes keeps: strip edge pixels that are
     # smooth and not ink-dark, stopping at the black outline
     lum = img.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)

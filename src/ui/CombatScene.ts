@@ -2,7 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } f
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { STATUSES } from '../game/data';
-import { combatBg, faceTex, iconFor, T } from './assets';
+import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
 import { cardKeys, glossary, richBody } from './richText';
@@ -215,7 +215,9 @@ export class CombatScene extends Container {
       sides.rect(x, dashTop + 22, this.ext + 10, 3).fill(0x6a4c32);
     }
     const board = new Sprite(T('dashboard'));
-    board.position.set(0, dashTop);
+    // the painted dashboard's slot sits higher and its planks stop short of the bottom
+    // edge, so it is lowered to put the slot around the mana gem
+    board.position.set(0, dashTop + (painted('dashboard') ? 28 : 0));
     board.width = W;
     board.height = 110;
     this.dash.addChild(sides, board);
