@@ -272,8 +272,10 @@ describe('spells in battle', () => {
           const ok = c.hand.filter((h) => c.canPlay(h));
           if (!ok.length) break;
           c.play(ok[0].uid);
+          if (c.peek) c.foresightPick([]);
         }
         if (!c.over) c.endTurn();
+        if (c.peek) c.foresightPick([]);
       }
       expect(c.over || c.turn >= 80).toBe(true);
     }

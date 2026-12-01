@@ -29,6 +29,13 @@ const LIST: [string, number][] = [
   ...['attack', 'block', 'armor', 'debuff', 'buff', 'heal', 'weak', 'exposed', 'power', 'thorns', 'mend', 'deck', 'discard', 'gear', 'bond'].map(
     (k) => [`icon_${k}`, 2] as [string, number],
   ),
+  // emoji placeholders for the other statuses and keywords (tools/art/status_icons.py)
+  ...[
+    'burn', 'poison', 'bleed', 'cursed', 'frail', 'stun', 'paralyze', 'focus', 'fury', 'next_attack', 'next_turn_attack', 'double_damage',
+    'phoenix', 'web', 'spirit_burn', 'spirit_mend', 'retain', 'barricade', 'ember_clock', 'draw_next', 'discount', 'evade', 'battle_plan',
+    'mana_next', 'jinx', 'vanish', 'ready', 'fleeting', 'echo', 'rebound', 'channel', 'foresight', 'ritual', 'first_cast', 'overflow',
+    'brave', 'together', 'unstable',
+  ].map((k) => [`icon_${k}`, 3] as [string, number]),
 ];
 
 const tex: Record<string, Texture> = {};

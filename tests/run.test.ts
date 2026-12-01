@@ -98,7 +98,44 @@ describe('cards', () => {
     c.start();
     const before = c.mana;
     c.play(c.hand.find((h) => h.def.id === '201')!.uid);
+    // Foresight waits for the player's pick before the rest of the card
+    expect(c.peek).not.toBeNull();
+    c.foresightPick([]);
     expect(c.mana).toBe(before + 1);
+  });
+
+  it('Foresight shows the top cards and discards the ones you pick, then draws', () => {
+    const c = new Combat('grumpy_muffin', { seed: 3, deck: ['201', '000', '001', '002', '002', '002', '000', '001', '002', '000'] });
+    c.start();
+    // Peek Beyond into hand
+    if (!c.hand.some((h) => h.def.id === '201')) c.hand.push(c.draw.splice(c.draw.findIndex((d) => d.def.id === '201'), 1)[0]);
+    const pile = c.draw.length;
+    const top = c.topCards(2).map((x) => x.uid);
+    const hand = c.hand.length;
+    c.play(c.hand.find((h) => h.def.id === '201')!.uid);
+    expect(c.peek).toEqual(top);
+    expect(c.canPlay(c.hand[0])).toBe(false);
+    c.foresightPick([top[0]]);
+    expect(c.peek).toBeNull();
+    expect(c.discard.map((x) => x.uid)).toContain(top[0]);
+    // drew the card that was second from the top
+    expect(c.hand.map((x) => x.uid)).toContain(top[1]);
+    expect(c.hand.length).toBe(hand);
+    expect(c.draw.length).toBe(pile - 2);
+  });
+
+  it('a turn-start Foresight shows the pile after the turn draw', () => {
+    const c = new Combat('grumpy_muffin', { seed: 5, deck: ['212', ...Array(12).fill('002')] });
+    c.start();
+    if (!c.hand.some((h) => h.def.id === '212')) c.hand.push(c.draw.splice(c.draw.findIndex((d) => d.def.id === '212'), 1)[0]);
+    c.mana = 5;
+    c.play(c.hand.find((h) => h.def.id === '212')!.uid);
+    c.endTurn();
+    expect(c.peek).toHaveLength(2);
+    for (const uid of c.peek!) expect(c.draw.some((d) => d.uid === uid)).toBe(true);
+    expect(c.endTurn()).toEqual([]);
+    c.foresightPick(c.peek!);
+    expect(c.peek).toBeNull();
   });
 });
 
