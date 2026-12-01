@@ -17,12 +17,12 @@ function vGrad(stops: [number, string][]): FillGradient {
   });
 }
 
-/** Dark panel with a double gold border (the Dawncaster-style frame). */
-export function panel(w: number, h: number, r = 10, alpha = 0.94): Graphics {
+/** Near-black panel with a dark rim and a thin bronze hairline (the Dawncaster-style frame). */
+export function panel(w: number, h: number, r = 6, alpha = 0.95): Graphics {
   const g = new Graphics();
-  g.roundRect(0, 0, w, h, r).fill({ fill: vGrad([[0, '#241a14'], [1, '#100b08']]), alpha });
-  g.roundRect(0, 0, w, h, r).stroke({ width: 3, color: 0x050302 });
-  g.roundRect(3, 3, w - 6, h - 6, r - 2).stroke({ width: 1.5, color: C.gold, alpha: 0.75 });
+  g.roundRect(0, 0, w, h, r).fill({ fill: vGrad([[0, '#1c1512'], [1, '#0c0907']]), alpha });
+  g.roundRect(0, 0, w, h, r).stroke({ width: 3, color: 0x030202 });
+  g.roundRect(3, 3, w - 6, h - 6, Math.max(1, r - 2)).stroke({ width: 1.5, color: 0x6a5440, alpha: 0.85 });
   return g;
 }
 
@@ -35,8 +35,10 @@ export class IconChip extends Container {
   constructor(tex: string, size: number, frameColor: number, onTap?: () => void) {
     super();
     const g = new Graphics();
-    g.roundRect(-size / 2, -size / 2, size, size, size * 0.18).fill({ fill: vGrad([[0, '#2a1f18'], [1, '#0e0a08']]) });
-    g.roundRect(-size / 2, -size / 2, size, size, size * 0.18).stroke({ width: 2, color: frameColor });
+    const hw = size * 0.44;
+    const hh = size / 2;
+    g.roundRect(-hw, -hh, hw * 2, hh * 2, 3).fill({ fill: vGrad([[0, '#2a1a16'], [1, '#0a0605']]) }).stroke({ width: 2.5, color: 0x050302 });
+    g.roundRect(-hw + 2, -hh + 2, hw * 2 - 4, hh * 2 - 4, 2).stroke({ width: 1.5, color: frameColor, alpha: 0.9 });
     this.addChild(g);
     this.icon = new Sprite(iconFor(tex));
     this.icon.anchor.set(0.5);
@@ -90,6 +92,13 @@ export class StatusRow extends Container {
 
 // ------------------------------------------------------------------ enemy top bar
 
+const BAR_H = 14;
+
+/**
+ * Enemy name, a long segmented red HP bar in an iron frame with spiked end
+ * caps, and the iron skull crest in the middle that holds the HP number.
+ * Statuses sit under the bar on the left, Block and Armor on the right.
+ */
 export class TopBar extends Container {
   private hpFill = new Graphics();
   private hpGhost = new Graphics();
@@ -99,6 +108,7 @@ export class TopBar extends Container {
   private blockChip: IconChip;
   private armorChip: IconChip;
   readonly statuses: StatusRow;
+  private barX: number;
   private barW: number;
   private shown = { hp: 0, ghost: 0 };
   private maxHp = 1;
@@ -107,50 +117,79 @@ export class TopBar extends Container {
   constructor(width: number, enemyName: string, tip: TipFn, onInfo: () => void) {
     super();
     const W = width;
-    const shade = new Graphics().rect(0, -60, W, 190).fill({ fill: vGrad([[0, '#000000'], [0.6, '#000000'], [1, '#00000000']]), alpha: 0.55 });
+    const shade = new Graphics().rect(-200, -80, W + 400, 210).fill({ fill: vGrad([[0, '#000000'], [0.6, '#000000'], [1, '#00000000']]), alpha: 0.55 });
     this.addChild(shade);
 
-    this.nameText = headText(enemyName, 22);
+    this.nameText = new Text({
+      text: enemyName.toUpperCase(),
+      style: { fontFamily: FONT_HEAD, fontSize: 21, fill: 0xd8a64a, letterSpacing: 1, stroke: { color: 0x120a06, width: 3, join: 'round' } },
+    });
     this.nameText.anchor.set(0, 0.5);
-    this.nameText.position.set(16, 20);
+    this.nameText.position.set(24, 18);
+    // long names shrink to stay clear of the skull crest
+    const room = W / 2 - 46 - 24;
+    if (this.nameText.width > room) this.nameText.scale.set(room / this.nameText.width);
     this.addChild(this.nameText);
 
-    const barX = 16;
-    const barY = 46;
-    this.barW = W - 32;
-    const h = 16;
-    const track = new Graphics();
-    track.roundRect(barX - 3, barY - 3, this.barW + 6, h + 6, 5).fill(0x050202).stroke({ width: 1.5, color: C.goldDark });
-    track.roundRect(barX, barY, this.barW, h, 3).fill(0x2a0606);
-    this.addChild(track);
-    this.hpGhost.position.set(barX, barY);
-    this.hpFill.position.set(barX, barY);
-    this.addChild(this.hpGhost, this.hpFill);
-    const shine = new Graphics().roundRect(barX, barY + 2, this.barW, 4, 2).fill({ color: 0xffffff, alpha: 0.18 });
-    this.addChild(shine);
+    const barY = 40;
+    this.barX = 20;
+    this.barW = W - 40;
+    const bx = this.barX;
+    const bw = this.barW;
+    const h = BAR_H;
 
-    this.badge = new Sprite(T('hp_badge'));
-    this.badge.anchor.set(0.5);
-    this.badge.width = 60;
-    this.badge.height = 62;
-    this.badgePos = { x: W / 2, y: barY + h / 2 + 4 };
+    // spiked iron end caps
+    const caps = new Graphics();
+    for (const [x, d] of [[bx, -1], [bx + bw, 1]] as [number, number][]) {
+      caps
+        .poly([x, barY - 7, x + d * 12, barY - 3, x + d * 18, barY + h / 2, x + d * 12, barY + h + 3, x, barY + h + 7, x - d * 6, barY + h / 2])
+        .fill({ fill: vGrad([[0, '#6a6664'], [0.5, '#3a3836'], [1, '#161514']]) })
+        .stroke({ width: 2.5, color: 0x050403, join: 'round' });
+    }
+    // iron frame and dark track
+    const track = new Graphics();
+    track.roundRect(bx - 4, barY - 5, bw + 8, h + 10, 3).fill({ fill: vGrad([[0, '#5a5654'], [0.5, '#2a2826'], [1, '#121110']]) }).stroke({ width: 2.5, color: 0x050403 });
+    track.rect(bx, barY, bw, h).fill(0x1a0404);
+    this.addChild(caps, track);
+    this.hpGhost.position.set(bx, barY);
+    this.hpFill.position.set(bx, barY);
+    this.addChild(this.hpGhost, this.hpFill);
+    // shine, then segment dividers and rivets on the frame
+    const deco = new Graphics();
+    deco.rect(bx, barY + 2, bw, 3).fill({ color: 0xffffff, alpha: 0.2 });
+    const seg = bw / 10;
+    for (let i = 1; i < 10; i++) {
+      const x = bx + i * seg;
+      if (Math.abs(x - W / 2) < 40) continue;
+      deco.rect(x - 1.5, barY, 3, h).fill({ color: 0x0a0202, alpha: 0.75 });
+      deco.circle(x, barY - 3, 2.2).fill(0x8a8684).stroke({ width: 1, color: 0x050403 });
+      deco.circle(x, barY + h + 3, 2.2).fill(0x8a8684).stroke({ width: 1, color: 0x050403 });
+    }
+    this.addChild(deco);
+
+    // the skull crest; its art puts the bar line at y=120 of 260
+    this.badge = new Sprite(T('hp_crest'));
+    this.badge.anchor.set(0.5, 120 / 260);
+    this.badge.scale.set(108 / 300);
+    this.badgePos = { x: W / 2, y: barY + h / 2 };
     this.badge.position.set(this.badgePos.x, this.badgePos.y);
     this.addChild(this.badge);
-    this.hpText = numText('', 30);
-    this.hpText.position.set(W / 2, barY + h / 2 + 2);
+    this.hpText = numText('', 34);
+    this.hpText.position.set(W / 2, barY + h / 2 + 10);
     this.addChild(this.hpText);
 
+    // Block and Armor under the bar on the right, statuses on the left
     this.blockChip = new IconChip('block', 30, C.block, () => tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
-    this.blockChip.position.set(W / 2 + 50, barY + 36);
+    this.blockChip.position.set(W - 36, barY + 38);
     this.blockChip.visible = false;
     this.addChild(this.blockChip);
     this.armorChip = new IconChip('armor', 30, C.armor, () => tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
-    this.armorChip.position.set(W / 2 + 86, barY + 36);
+    this.armorChip.position.set(W - 68, barY + 38);
     this.armorChip.visible = false;
     this.addChild(this.armorChip);
 
-    this.statuses = new StatusRow(28, tip, 1);
-    this.statuses.position.set(32, barY + 36);
+    this.statuses = new StatusRow(30, tip, 1);
+    this.statuses.position.set(36, barY + 38);
     this.addChild(this.statuses);
 
     for (const o of [this.badge, this.nameText]) {
@@ -166,12 +205,12 @@ export class TopBar extends Container {
   private drawBar(g: Graphics, frac: number, color: FillGradient | number): void {
     g.clear();
     if (frac <= 0) return;
-    g.roundRect(0, 0, Math.max(4, this.barW * frac), 16, 3).fill(color);
+    g.rect(0, 0, Math.max(3, this.barW * frac), BAR_H).fill(color);
   }
 
   setHp(hp: number, max: number, animate = true): void {
     this.maxHp = max;
-    const red = vGrad([[0, '#ff5a4a'], [0.5, '#d0202a'], [1, '#6a0a0e']]);
+    const red = vGrad([[0, '#ff4a3a'], [0.45, '#e01e24'], [1, '#7a0a0e']]);
     const prev = this.shown.hp;
     this.shown.hp = hp;
     this.hpText.text = String(hp);
@@ -191,7 +230,7 @@ export class TopBar extends Container {
       onUpdate: () => this.drawBar(this.hpGhost, this.shown.ghost / this.maxHp, C.hpGhost),
     });
     gsap.fromTo(this.hpText.scale, { x: 1.5, y: 1.5 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
-    gsap.fromTo(this.badge, { rotation: 0.25 }, { rotation: 0, duration: 0.5, ease: 'elastic.out(1.2, 0.3)' });
+    gsap.fromTo(this.badge, { rotation: 0.12 }, { rotation: 0, duration: 0.5, ease: 'elastic.out(1.2, 0.3)' });
   }
 
   setBlock(block: number, armor: number): void {
@@ -202,6 +241,49 @@ export class TopBar extends Container {
       if (v > 0 && !was) gsap.fromTo(chip.scale, { x: 2, y: 2 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(2.5)' });
     }
   }
+}
+
+// ------------------------------------------------------------------ bottom dashboard pieces
+
+/** A card-shaped pile tile (draw or discard) with its count, tappable. */
+export class PileTile extends Container {
+  private num: Text;
+  constructor(tex: string, w: number, onTap: () => void) {
+    super();
+    const s = new Sprite(T(tex));
+    s.anchor.set(0.5);
+    s.width = w;
+    s.height = (w * 110) / 80;
+    this.addChild(s);
+    this.num = numText('', w * 0.62);
+    this.num.y = 1;
+    this.addChild(this.num);
+    this.eventMode = 'static';
+    this.cursor = 'pointer';
+    this.on('pointertap', (e) => {
+      e.stopPropagation();
+      onTap();
+    });
+  }
+  setValue(v: number): void {
+    this.num.text = String(v);
+  }
+}
+
+/** Round sprite button (end turn, settings) that squashes when pressed. */
+export function roundButton(tex: string, size: number, onTap: () => void): Container {
+  const c = new Container();
+  const s = new Sprite(T(tex));
+  s.anchor.set(0.5);
+  s.width = s.height = size;
+  c.addChild(s);
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    onTap();
+  });
+  return c;
 }
 
 // ------------------------------------------------------------------ intent tile

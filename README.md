@@ -30,6 +30,7 @@ Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the J
 - **Tap any icon** (intent, status, Block, mana, draw or discard pile, portrait) for its description.
 - **Tap the enemy** or its name for its info sheet.
 - **Hourglass** (bottom right) ends your turn.
+- The player portrait is a placeholder: drop a square image over `public/art/portrait.svg` (the game crops it to a circle).
 
 ## Where things live
 
@@ -39,7 +40,7 @@ Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the J
 | `src/game/` | Rules engine (`engine.ts`), pure logic with no drawing. Emits events that the UI animates. |
 | `src/ui/` | The combat screen (`CombatScene.ts`), cards, enemy animations, HUD, effects. |
 | `public/art/` | UI art as SVG files; enemy illustrations as WebP cut-outs in `public/art/enemies/`; painted backgrounds as WebP in `public/art/backgrounds/` (combat picks the boss arena, else the act's hall, else the old drawn hall `bg_act1.svg`). |
-| `tools/art/` | `prepare_backgrounds.py` resizes the background paintings and darkens their card strip. `cutout_enemies.py` turns the raw AI enemy images into the game's cut-outs (background removal, trim, resize, WebP). |
+| `tools/art/` | `ui_art.py` draws the card frames, card art and icons; `combat_hud_art.py` draws the battle screen HUD (portrait and end turn rings, skull HP crest, wood dashboard, pile tiles, settings cog). `prepare_backgrounds.py` resizes the background paintings and darkens their card strip. `cutout_enemies.py` turns the raw AI enemy images into the game's cut-outs (background removal, trim, resize, WebP). |
 | `tools/build_data.py` | Rebuilds the card/relic/etc. JSON from the design doc `.docx`. |
 | `tests/` | Rules tests, run by CI (`npm test`). |
 
