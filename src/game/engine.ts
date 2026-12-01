@@ -144,7 +144,8 @@ export class Combat {
   }
 
   canPlay(c: CardInst): boolean {
-    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && c.def.cost <= this.mana;
+    const hp = c.def.hp_cost ?? 0;
+    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && c.def.cost <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
   // ------------------------------------------------------------ flow
@@ -238,6 +239,7 @@ export class Combat {
   }
 
   private endOfTurnStatus(who: Fighter): void {
+    if (who.status.fury) delete who.status.fury;
     const burn = this.st(who, 'burn');
     if (burn > 0) this.hit(who, burn, 'status', 'burn');
     const bleed = this.st(who, 'bleed');
@@ -284,8 +286,12 @@ export class Combat {
     this.hand.splice(this.hand.indexOf(c), 1);
     this.emit({ t: 'play', uid });
     if (c.def.cost) this.emit({ t: 'mana', amount: -c.def.cost, total: this.mana });
+    // Ritual (Slytherwyn): the card also costs HP
+    if (c.def.hp_cost) this.hit(this.player, c.def.hp_cost, 'status', 'ritual');
     const times = c.def.keywords.includes('echo') ? 2 : 1;
     for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, this.player, { card: c.def, firstCast });
+    // Fury (Griffindale): each Fury card played adds +1 damage to your attacks this turn
+    if (c.def.keywords.includes('fury') && !this.over) this.applyStatus(this.player, 'fury', 1);
     this.playedThisTurn++;
     if (c.def.keywords.includes('vanish')) {
       this.vanished.push(c);
@@ -295,6 +301,18 @@ export class Combat {
       this.emit({ t: 'discard', uid });
     }
     return this.flush();
+  }
+
+  /**
+   * Foresight X (Ravencrest), first version without its own screen: looks at the
+   * top X cards of the draw pile and sends any Jinx among them to the bottom.
+   */
+  private foresight(n: number): void {
+    const top = this.draw.splice(Math.max(0, this.draw.length - n));
+    const jinx = top.filter((c) => c.def.keywords.includes('jinx'));
+    const keep = top.filter((c) => !c.def.keywords.includes('jinx'));
+    this.draw.unshift(...jinx);
+    this.draw.push(...keep);
   }
 
   // ------------------------------------------------------------ ops
@@ -353,6 +371,9 @@ export class Combat {
         case 'mod':
           this.mods[o.key!] = (this.mods[o.key!] ?? 0) + (o.value ?? 0);
           break;
+        case 'foresight':
+          this.foresight(amount);
+          break;
       }
     }
   }
@@ -396,7 +417,7 @@ export class Combat {
 
   /** Damage an attack from `from` would deal to `to` before Block (used for intents too). */
   attackValue(from: Fighter, to: Fighter, base: number): number {
-    return Math.max(0, base + this.st(from, 'power') - this.st(from, 'weak') + this.st(to, 'exposed'));
+    return Math.max(0, base + this.st(from, 'power') + this.st(from, 'fury') - this.st(from, 'weak') + this.st(to, 'exposed'));
   }
 
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack'): void {

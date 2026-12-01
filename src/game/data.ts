@@ -5,6 +5,8 @@ import keywordsJson from '../../data/keywords.json';
 import configJson from '../../data/config.json';
 import relicsJson from '../../data/relics.json';
 import eventsJson from '../../data/events.json';
+import quizJson from '../../data/quiz.json';
+import housesJson from '../../data/houses.json';
 import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
@@ -43,6 +45,20 @@ export function canUpgrade(id: string): boolean {
 
 export const RELICS: RelicDef[] = relicsJson as unknown as RelicDef[];
 export const RELIC_BY_ID: Record<string, RelicDef> = Object.fromEntries(RELICS.map((r) => [r.id, r]));
+export const QUIZ: { q: string; a: Record<string, string> }[] = (quizJson as unknown as { questions: { q: string; a: Record<string, string> }[] }).questions;
+export interface HouseDef {
+  name: string;
+  motto?: string;
+  color: string;
+  color2: string;
+  emblem: string;
+  mechanic?: string;
+  head?: string;
+  difficulty?: string;
+}
+export const HOUSES: Record<string, HouseDef> = Object.fromEntries(
+  Object.entries(housesJson as unknown as Record<string, HouseDef>).filter(([k]) => k !== 'neutral' && !k.startsWith('_')),
+);
 export const EVENTS: EventDef[] = (eventsJson as unknown as { events: EventDef[] }).events;
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
@@ -57,7 +73,7 @@ export const CONFIG: GameConfig = configJson as unknown as GameConfig;
 export const SLICE_ENEMIES = ['grumpy_muffin', 'sour_lemon_tart', 'jelly_wobbler'];
 
 /** Ops the slice engine understands. Cards using anything else are left out of random picks. */
-const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power']);
+const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power', 'foresight']);
 
 export function isSupported(card: CardDef): boolean {
   const ok = (ops: { op: string; ops?: unknown[] }[]): boolean =>

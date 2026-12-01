@@ -2,7 +2,7 @@
  "_notes": "Core rule numbers from workbook v5 section 1 and 2. Gold, prices and reward odds were 'still to decide' in the doc, so these are first guesses you can tune here.",
  "start_hp": 10,
  "start_mana": 2,
- "mana_per_turn": 1,
+ "mana_per_turn": 2,
  "start_hand": 3,
  "max_hand": 6,
  "draw_when_low": 3,
