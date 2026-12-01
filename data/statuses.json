@@ -151,6 +151,13 @@
   "text": "While the Hearth Spirit is here, it also applies 1 Burn each turn.",
   "houses": "Huffleball"
  },
+ "spirit_mend": {
+  "name": "Ancient Grove",
+  "kind": "buff",
+  "color": "#6ad86a",
+  "text": "While the Hearth Spirit is here, it also heals you 1 each turn.",
+  "houses": "Huffleball"
+ },
  "battle_plan": {
   "name": "Battle Plan",
   "kind": "buff",

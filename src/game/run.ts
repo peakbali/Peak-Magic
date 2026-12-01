@@ -10,10 +10,10 @@
 import { CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
-  BASE_RUNES, GATHER, SPOTS, THREAD, addMaterials, gatherYield, giveMaterials, houseRune, materialPool, pickWeighted,
-  rollMaterials, rollSeason, type Season,
+  BASE_RUNES, GATHER, SPOTS, THREAD, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
+  rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
-import type { EventChoice, EventDef } from './types';
+import type { EventChoice, EventDef, SpellFit } from './types';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -70,6 +70,8 @@ const EVENT_OPS = new Set([
   'add_card',
   'materials',
   'thread',
+  'clue',
+  'rune',
 ]);
 
 /** Materials per node in Act 1 (design doc 4.4). Elites also give House Thread until rare materials arrive. */
@@ -80,7 +82,20 @@ export type Screen =
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
   | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean }
-  | { kind: 'event'; node: number; event: string; chosen?: number; pick?: Pick; gained?: string[]; toppedUp?: string }
+  | {
+      kind: 'event';
+      node: number;
+      event: string;
+      /** The plain choice taken, or -1 when a spell was cast. */
+      chosen?: number;
+      /** The spell cast, and how well it fit. */
+      cast?: { spell: string; fit: 'very' | 'useful' };
+      pick?: Pick;
+      gained?: string[];
+      toppedUp?: string;
+      clue?: { id: string; level: ClueLevel };
+      rune?: string;
+    }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
   | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
   | { kind: 'rest'; node: number; healed?: boolean }
@@ -126,6 +141,8 @@ export interface RunState {
   dry?: number;
   /** Set by the sorting quiz at the start of the run. */
   house?: string;
+  /** Times each spell was used this run, in battle or events (for evolution). */
+  uses?: Record<string, number>;
 }
 
 // ------------------------------------------------------------------ map
@@ -523,9 +540,9 @@ export { GATHER };
 
 // ------------------------------------------------------------------ events
 
-/** Act 1 events open to everyone (house and origin events need the sorting quiz and origins first). */
+/** Act 1 events open to everyone, lessons included (house and origin events need the sorting quiz and origins first). */
 export function actEvents(): EventDef[] {
-  return EVENTS.filter((e) => e.pool === 'neutral' && e.acts.includes(1));
+  return EVENTS.filter((e) => (e.pool === 'neutral' || e.pool === 'lesson') && e.acts.includes(1));
 }
 
 export function eventById(id: string): EventDef {
@@ -544,12 +561,58 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
   const s = run.screen;
   if (s.kind !== 'event' || s.chosen !== undefined) return undefined;
   const ev = eventById(s.event);
-  const ch = ev.choices[index];
   s.chosen = index;
+  return applyOutcome(run, ev.choices[index].ops);
+}
+
+/** How well a spell fits an event: very useful, useful or no effect (design doc 8). */
+export function spellFit(ev: EventDef, spellId: string): SpellFit {
+  const sp = ev.spells;
+  if (!sp) return 'none';
+  const o = sp.overrides?.[spellId];
+  if (o) return o;
+  const traits = spellTraits(cardDef(spellId));
+  if (traits.includes(sp.very)) return 'very';
+  if (traits.some((t) => sp.useful.includes(t))) return 'useful';
+  return 'none';
+}
+
+/** Your crafted spells (one entry per kind) sorted into the event's three rows. */
+export function eventSpells(run: RunState, ev: EventDef): { very: string[]; useful: string[]; none: string[] } {
+  const out = { very: [] as string[], useful: [] as string[], none: [] as string[] };
+  const ids = [...new Set(run.deck.filter((id) => !!cardDef(id)?.runes))];
+  for (const id of ids) out[spellFit(ev, id)].push(id);
+  return out;
+}
+
+/**
+ * Casts a spell in an event. A very useful spell gets the best outcome and a
+ * useful one the good outcome; a spell with no effect can't be cast. The spell
+ * is not used up, and it counts 1 use toward its evolution. One spell per event.
+ */
+export function castInEvent(run: RunState, spellId: string): Pick | undefined {
+  const s = run.screen;
+  if (s.kind !== 'event' || s.chosen !== undefined || !run.deck.includes(spellId)) return undefined;
+  const ev = eventById(s.event);
+  const fit = spellFit(ev, spellId);
+  if (fit === 'none' || !ev.spells) return undefined;
+  s.chosen = -1;
+  s.cast = { spell: spellId, fit };
+  addUse(run, spellId);
+  return applyOutcome(run, (fit === 'very' ? ev.spells.best : ev.spells.good).ops);
+}
+
+export function addUse(run: RunState, spellId: string, n = 1): void {
+  run.uses = { ...(run.uses ?? {}), [spellId]: (run.uses?.[spellId] ?? 0) + n };
+}
+
+function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined {
+  const s = run.screen;
+  if (s.kind !== 'event') return undefined;
   const r = rng(hash(run.seed, s.node, 9));
   let pick: Pick | undefined;
   const gained: string[] = [];
-  for (const o of ch.ops) {
+  for (const o of ops) {
     const n = Number(o.amount ?? 0);
     switch (o.op) {
       case 'heal':
@@ -559,7 +622,7 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
         run.hp = Math.max(1, run.hp - n);
         break;
       case 'gold':
-        run.gold += n;
+        run.gold = Math.max(0, run.gold + n);
         break;
       case 'max_hp':
         run.maxHp = Math.max(1, run.maxHp + n);
@@ -575,6 +638,21 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
       case 'thread':
         for (let i = 0; i < (n || 1); i++) gained.push(THREAD);
         break;
+      case 'clue': {
+        const c = giveClue(run, (o.level as ClueLevel) ?? 'hint', r);
+        if (c) s.clue = c;
+        // every Grand Spell already known: a House Thread instead
+        else gained.push(THREAD);
+        break;
+      }
+      case 'rune': {
+        // a finished base rune, leaning to this season's plentiful ones
+        const pool = BASE_RUNES.map((b): [string, number] => [b.id, run.season?.plenty.includes(b.id) ? 2 : 1]);
+        const id = o.id ?? pickWeighted(pool, r);
+        run.runes[id] = (run.runes[id] ?? 0) + 1;
+        s.rune = id;
+        break;
+      }
       case 'remove_choose':
         if (run.deck.length > 1) pick = { what: 'remove' };
         break;

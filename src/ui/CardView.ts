@@ -20,7 +20,7 @@ function tone(color: string, k: number): string {
  */
 export function spellArt(d: CardDef): Container {
   const c = new Container();
-  const key = `spell_${d.id.replace(/^sp_/, '')}`;
+  const key = `spell_${d.id.replace(/^(sp|gs)_/, '')}`;
   if (has(key)) {
     const s = new Sprite(T(key));
     s.width = ART.w;
@@ -28,7 +28,7 @@ export function spellArt(d: CardDef): Container {
     c.addChild(s);
     return c;
   }
-  const [a, b] = (d.runes ?? []).map((r) => RUNE_BY_ID[r]);
+  const [a, b, third] = (d.runes ?? []).map((r) => RUNE_BY_ID[r]);
   if (!a || !b) return c;
   const g = new Graphics();
   g.rect(0, 0, ART.w, ART.h).fill(
@@ -47,7 +47,11 @@ export function spellArt(d: CardDef): Container {
     for (let i = 8; i >= 1; i--) g.circle(x, y, (r * i) / 8).fill({ color: hex(color), alpha: 0.07 });
   };
   const same = a.id === b.id;
-  if (same) glow(ART.w / 2, ART.h / 2, a.color, 160);
+  if (third) {
+    glow(ART.w * 0.28, ART.h * 0.6, a.color, 120);
+    glow(ART.w * 0.5, ART.h * 0.38, b.color, 120);
+    glow(ART.w * 0.72, ART.h * 0.6, third.color, 120);
+  } else if (same) glow(ART.w / 2, ART.h / 2, a.color, 160);
   else {
     glow(ART.w * 0.36, ART.h * 0.52, a.color, 140);
     glow(ART.w * 0.64, ART.h * 0.48, b.color, 140);
@@ -65,7 +69,12 @@ export function spellArt(d: CardDef): Container {
     s.rotation = rot;
     c.addChild(s);
   };
-  if (same) {
+  if (third) {
+    // Grand Spell: three runes in a triangle
+    rune(b.id, ART.w * 0.5, ART.h * 0.4, 140, 0);
+    rune(a.id, ART.w * 0.28, ART.h * 0.62, 140, -0.14);
+    rune(third.id, ART.w * 0.72, ART.h * 0.62, 140, 0.14);
+  } else if (same) {
     rune(a.id, ART.w / 2 - 34, ART.h / 2 + 14, 150, -0.12);
     rune(a.id, ART.w / 2 + 40, ART.h / 2 - 12, 170, 0.1);
   } else {
@@ -173,7 +182,7 @@ export class CardView extends Container {
     this.addChild(body);
 
     const type = new Text({
-      text: (TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
+      text: (d.grand ? 'Grand Spell' : TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
       style: { fontFamily: FONT_HEAD, fontSize: 26, fill: 0xd8d0c4, letterSpacing: 3 },
       resolution: TEXT_RES,
     });

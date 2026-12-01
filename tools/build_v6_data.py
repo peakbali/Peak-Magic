@@ -199,6 +199,31 @@ sp(96, "ambition", "life", "Leeching Bite", 1, "Deal 2 damage. Apply 1 Bleed. He
 sp(97, "ambition", "mind", "Silver Tongue", 0, "Ritual. Apply 1 Weak. Draw 2 cards.", [ap("weak", 1), draw(2)], ["ritual"], hp=1)
 
 
+# ------------------------------------------------------------------ Grand Spells (5.4)
+# (runes, name, cost, text, effects, keywords, hp_cost). Three runes each.
+# Only the ones the engine runs and a normal Act 1 run can reach are listed;
+# the Time and Void ones come with the rare runes.
+G = []
+BAD = ["burn", "poison", "bleed", "cursed", "weak", "exposed", "frail", "stun", "paralyze", "web"]
+
+
+def grand(runes, name, cost, text, effects, kw=(), hp=0):
+    G.append((runes, name, cost, text, effects, list(kw), hp))
+
+
+grand(["fire", "air", "light"], "Sunburst", 3, "Deal 3 damage. Apply 3 Burn and 2 Exposed.", [dmg(3), ap("burn", 3), ap("exposed", 2)])
+grand(["fire", "water", "air"], "Thunderstorm", 3, "Deal 2 damage four times.", [dmg(2, 4)])
+grand(["water", "earth", "life"], "Great Garden", 3, "Gain 5 armor. Mend 3.", [arm(5), gain("mend", 3)])
+grand(["water", "light", "life"], "Fountain of Youth", 3, "Heal 5. Remove all your bad statuses. Vanish.",
+      [heal(5), {"op": "cleanse", "statuses": BAD}], ["vanish"])
+grand(["earth", "shadow", "life"], "Graveroot", 3, "Apply 4 Poison and 2 Paralyze.", [ap("poison", 4), ap("paralyze", 2)])
+grand(["light", "shadow", "mind"], "Twilight Mind", 3, "Apply 3 Exposed and 3 Weak. Draw 1 card.", [ap("exposed", 3), ap("weak", 3), draw(1)])
+grand(["courage", "fire", "earth"], "Dragonheart", 3, "Gain 2 Power. Deal 4 damage. Fury.", [gain("power", 2), dmg(4), gain("fury", 1)])
+grand(["wisdom", "mind", "light"], "Omniscience", 3, "Foresight 5. Draw 3 cards. Vanish.", [fs(5), draw(3)], ["vanish"])
+grand(["loyalty", "life", "earth"], "Ancient Grove", 3, "Bond 5. While the Hearth Spirit is here, it also Mends 1 each turn.",
+      [bond(5), gain("spirit_mend", 1)])
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
@@ -235,11 +260,18 @@ def main():
             "id": f"sp_{slug(name)}", "no": no, "name": name, "runes": [a, b], "house": house,
             "type": card_type(effects), "cost": cost, "hp_cost": hp, "text": text, "keywords": kw, "effects": effects,
         })
-    for fname, data in (("runes.json", runes), ("materials.json", mats), ("spells.json", spells)):
+    grands = []
+    for rs, name, cost, text, effects, kw, hp in G:
+        house = next((rune_by[r][3] for r in rs if rune_by[r][3]), None) or "neutral"
+        grands.append({
+            "id": f"gs_{slug(name)}", "name": name, "runes": rs, "house": house, "grand": True,
+            "type": card_type(effects), "cost": cost, "hp_cost": hp, "text": text, "keywords": kw, "effects": effects,
+        })
+    for fname, data in (("runes.json", runes), ("materials.json", mats), ("spells.json", spells), ("grand_spells.json", grands)):
         with open(os.path.join(OUT, fname), "w") as f:
             json.dump(data, f, indent=1)
             f.write("\n")
-    print(f"{len(runes)} runes, {len(mats)} materials, {len(spells)} spells")
+    print(f"{len(runes)} runes, {len(mats)} materials, {len(spells)} spells, {len(grands)} grand spells")
 
 
 if __name__ == "__main__":

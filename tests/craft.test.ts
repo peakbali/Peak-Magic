@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat, rng } from '../src/game/engine';
-import { SPELLS, cardDef, isSupported } from '../src/game/data';
+import { GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import {
   BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, canCombine, canCraftAnything, canCraftRune, craftRune,
-  craftSpell, gatherYield, giveMaterials, isDiscovered, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
+  craftSpell, craftTriple, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
-import { finishGather, newRun, sortInto } from '../src/game/run';
+import {
+  actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, visibleChoices,
+} from '../src/game/run';
 
 beforeEach(() => resetSpellbook());
 
@@ -275,5 +277,130 @@ describe('spells in battle', () => {
       }
       expect(c.over || c.turn >= 80).toBe(true);
     }
+  });
+});
+
+describe('Grand Spells, duds and clues', () => {
+  it('every Grand Spell is a playable 3-rune card', () => {
+    expect(GRAND_SPELLS.length).toBeGreaterThanOrEqual(9);
+    for (const g of GRAND_SPELLS) {
+      expect(g.runes!.length).toBe(3);
+      expect(isSupported(g), g.name).toBe(true);
+      expect(grandFor([...g.runes!].reverse())).toBe(g);
+    }
+  });
+
+  it('the right 3 runes make a Grand Spell and teach its recipe', () => {
+    const run = newRun(30);
+    run.runes = { fire: 1, air: 1, light: 1 };
+    const res = craftTriple(run, ['light', 'fire', 'air'])!;
+    expect('spell' in res && res.spell.name).toBe('Sunburst');
+    expect(run.runes).toEqual({});
+    expect(run.deck).toContain('gs_sunburst');
+    expect(clueFor('gs_sunburst')).toBe('recipe');
+  });
+
+  it('a dud loses 2 runes, gives one back (your house rune first) and is remembered', () => {
+    const run = newRun(31);
+    sortInto(run, 'griffindale');
+    run.runes = { courage: 1, water: 1, shadow: 1 };
+    const res = craftTriple(run, ['courage', 'water', 'shadow'])!;
+    expect(res).toEqual({ dud: true, back: 'courage' });
+    expect(run.runes).toEqual({ courage: 1 });
+    expect(isKnownDud(['shadow', 'courage', 'water'])).toBe(true);
+    run.runes = { fire: 2, water: 1 };
+    expect(craftTriple(run, ['fire', 'fire', 'water'])).toEqual({ dud: true, back: 'water' });
+    expect(run.runes).toEqual({ water: 1 });
+  });
+
+  it('clues only point at Grand Spells this run can reach, and only go up', () => {
+    const run = newRun(32);
+    sortInto(run, 'ravencrest');
+    const r = rng(1);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const c = giveClue(run, 'recipe', r);
+      if (!c) break;
+      seen.add(c.id);
+      const g = GRAND_SPELLS.find((x) => x.id === c.id)!;
+      expect(g.runes!.every((x) => runRunes(run).some((rr) => rr.id === x))).toBe(true);
+    }
+    expect(seen.has('gs_dragonheart')).toBe(false);
+    expect(seen.has('gs_omniscience')).toBe(true);
+    expect(giveClue(run, 'hint', r)).toBeUndefined();
+    expect(clueText('gs_sunburst', 'hint')).toContain('Fire');
+    expect(clueText('gs_sunburst', 'riddle')).toBe('Something of Heat, Wind and Glow');
+  });
+
+  it('Ancient Grove: the Hearth Spirit also heals 1 each turn', () => {
+    const c = new Combat('jelly_wobbler', { seed: 5, deck: ['gs_ancient_grove', '002', '002', '002', '002', '002'] });
+    c.start();
+    c.mana = 10;
+    c.player.hp = 5;
+    const card = c.hand.find((h) => h.def.id === 'gs_ancient_grove') ?? c.draw.find((h) => h.def.id === 'gs_ancient_grove')!;
+    if (!c.hand.includes(card)) {
+      c.draw.splice(c.draw.indexOf(card), 1);
+      c.hand.push(card);
+    }
+    c.play(card.uid);
+    const hp = c.player.hp;
+    c.endTurn();
+    expect(c.player.hp).toBeGreaterThanOrEqual(hp);
+    expect(c.st(c.player, 'spirit_mend')).toBe(1);
+  });
+});
+
+describe('events with spells', () => {
+  const act1 = actEvents();
+
+  it('every Act 1 event lists a very useful trait, 2 useful traits and working outcomes', () => {
+    const traits = new Set(RUNES.map((r) => r.trait));
+    expect(act1.length).toBeGreaterThanOrEqual(10);
+    for (const e of act1) {
+      const sp = e.spells!;
+      expect(sp, e.id).toBeTruthy();
+      expect(traits.has(sp.very), e.id).toBe(true);
+      expect(sp.useful.length).toBe(2);
+      for (const t of sp.useful) expect(traits.has(t), `${e.id} ${t}`).toBe(true);
+      // never tied to only one spell
+      expect(SPELLS.filter((s) => spellFit(e, s.id) !== 'none').length, e.id).toBeGreaterThan(2);
+      // a choice that needs no spell
+      expect(visibleChoices(e).some((c) => c.ready)).toBe(true);
+    }
+  });
+
+  it('a very useful spell gets the best outcome, a useful one the good outcome, and is not used up', () => {
+    const run = newRun(40);
+    run.deck.push('sp_inferno', 'sp_tidal_wall', 'sp_gale');
+    const ev = act1.find((e) => e.id === 'frozen_pantry_door')!;
+    const rows = eventSpells(run, ev);
+    expect(rows.very).toEqual(['sp_inferno']);
+    expect(rows.none).toContain('sp_gale');
+    run.screen = { kind: 'event', node: 5, event: ev.id };
+    expect(castInEvent(run, 'sp_gale')).toBeUndefined();
+    expect(run.screen.chosen).toBeUndefined();
+    castInEvent(run, 'sp_inferno');
+    expect(run.screen.kind === 'event' && run.screen.cast).toEqual({ spell: 'sp_inferno', fit: 'very' });
+    expect(run.screen.kind === 'event' && run.screen.gained?.length).toBe(4);
+    expect(run.deck).toContain('sp_inferno');
+    expect(run.uses?.sp_inferno).toBe(1);
+    // one spell per event
+    expect(castInEvent(run, 'sp_tidal_wall')).toBeUndefined();
+  });
+
+  it('lesson events give clues', () => {
+    const run = newRun(41);
+    run.screen = { kind: 'event', node: 5, event: 'talking_cookbook' };
+    chooseEvent(run, 0);
+    expect(run.screen.kind === 'event' && run.screen.clue?.level).toBe('hint');
+  });
+
+  it('the house-elf gives a finished rune', () => {
+    const run = newRun(42);
+    run.deck.push('sp_bedrock');
+    run.screen = { kind: 'event', node: 5, event: 'tipped_cabinet' };
+    castInEvent(run, 'sp_bedrock');
+    const id = run.screen.kind === 'event' ? run.screen.rune : undefined;
+    expect(id && run.runes[id]).toBe(1);
   });
 });
