@@ -144,7 +144,7 @@ export class CombatScene extends Container {
     return this.H - 328;
   }
   private get handY(): number {
-    return this.H - 228;
+    return this.H - 238;
   }
   private get playY(): number {
     return this.H - 342;
@@ -257,9 +257,10 @@ export class CombatScene extends Container {
     this.hpText.position.set(slotX(0.36), H - 32);
 
     // all of the hero's statuses (Block and Armor first) sit in two rows just
-    // above the dashboard, between it and the hand, so cards never cover them
+    // above the portrait and end turn rings (their tops are at H - 99), between
+    // them and the hand, so neither the rings nor the cards cover them
     this.pStatusArea = new Container();
-    this.pStatusArea.position.set(14 + STATUS_SIZE / 2, H - 88 - 4 - STATUS_SIZE / 2);
+    this.pStatusArea.position.set(14 + STATUS_SIZE / 2, H - 107 - STATUS_SIZE / 2);
     this.pBlock = new IconChip('block', STATUS_SIZE, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
     this.pBlock.visible = false;
     this.pArmor = new IconChip('armor', STATUS_SIZE, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
@@ -300,7 +301,8 @@ export class CombatScene extends Container {
     this.endBtn.addChildAt(this.endGlow, 0);
     this.endBtn.position.set(W - pp.x, pp.y);
 
-    this.dash.addChild(this.pStatusArea, this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
+    // statuses last, so they draw over the rings if they ever touch
+    this.dash.addChild(this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn, this.pStatusArea);
 
     // settings cog, top right (above the enemy bar)
     const gear = roundButton('hud_gear', 32, () =>
