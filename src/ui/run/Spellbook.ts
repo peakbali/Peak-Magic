@@ -5,10 +5,13 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
+import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, RUNE_BY_ID, SPELL_TOTAL, THREAD, canCombine, craftRune, craftSpell, houseRune, isDiscovered, materialsOf,
-  runRunes, runeMaterialCount, runeMissing, spareMaterial, spellFor, spellbook, type RuneDef,
+  MAT_BY_ID, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  grandFor, houseRune, isDiscovered, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount, runeMissing,
+  spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
+import type { CardDef } from '../../game/types';
 import type { RunState } from '../../game/run';
 import { T } from '../assets';
 import { CARD_H, CARD_W } from '../CardView';
@@ -16,7 +19,7 @@ import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
 
-type Tab = 'craft' | 'book';
+type Tab = 'craft' | 'book' | 'grand';
 
 /** Rune or material icon as a sprite of the given size, centred. */
 export function icon(name: string, size: number): Sprite {
@@ -52,7 +55,7 @@ export class Spellbook extends Container {
   private tab: Tab;
   private body = new Container();
   private tip: TopTip;
-  private slots: (string | null)[] = [null, null];
+  private slots: (string | null)[] = [null, null, null];
   private busy = false;
   private tileViews = new Map<string, Container>();
   private slotPos: { x: number; y: number }[] = [];
@@ -110,11 +113,14 @@ export class Spellbook extends Container {
     });
     this.body.addChild(x);
     // tabs
-    const tw = (W - 40) / 2;
-    const known = spellbook().length;
+    const tw = (W - 40) / 3;
+    const known = spellbook().filter((id) => id.startsWith('sp_')).length;
+    const grands = reachableGrands(this.run);
+    const grandKnown = grands.filter((g) => isDiscovered(g.id) || clueFor(g.id)).length;
     const tabs: [Tab, string][] = [
       ['craft', 'Craft'],
-      ['book', `Recipes ${known}/${SPELL_TOTAL}`],
+      ['book', `Spells ${known}/${SPELL_TOTAL}`],
+      ['grand', `Grand ${grandKnown}/${grands.length}`],
     ];
     tabs.forEach(([id, label], i) => {
       const t = new Container();
@@ -125,8 +131,9 @@ export class Spellbook extends Container {
           .fill({ fill: vGrad(on ? [[0, '#6a4a18'], [1, '#2a1a06']] : [[0, '#1e1712'], [1, '#100b08']]) })
           .stroke({ width: 2, color: on ? C.gold : 0x4a3a2a }),
       );
-      const l = headText(label, 22, on ? {} : { fill: 0x9a8a72 });
+      const l = headText(label, 20, on ? {} : { fill: 0x9a8a72 });
       l.position.set(tw / 2, 20);
+      if (l.width > tw - 12) l.scale.set((tw - 12) / l.width);
       t.addChild(l);
       t.position.set(20 + i * tw, top + 66);
       t.eventMode = 'static';
@@ -140,7 +147,8 @@ export class Spellbook extends Container {
       this.body.addChild(t);
     });
     if (this.tab === 'craft') this.buildCraft(top + 118);
-    else this.buildBook(top + 118);
+    else if (this.tab === 'book') this.buildBook(top + 118);
+    else this.buildGrand(top + 118);
   }
 
   // ================================================================ craft tab
@@ -292,106 +300,159 @@ export class Spellbook extends Container {
 
   private addToSlot(id: string): void {
     const i = this.slots.indexOf(null);
-    if (i < 0) {
-      this.slots[1] = id;
-    } else this.slots[i] = id;
+    if (i < 0) this.slots[2] = id;
+    else this.slots[i] = id;
     this.build();
+  }
+
+  private filled(): string[] {
+    return this.slots.filter((x): x is string => !!x);
   }
 
   private buildCombine(y: number): void {
     const { W } = this.s;
-    this.sectionLabel('Combine', y, '2 runes make a spell card');
+    this.sectionLabel('Combine', y, '2 runes: a spell · 3 runes: a Grand Spell or a dud');
     const cy = y + 92;
     const panelH = 170;
     const p = panel(W - 24, panelH, 12, 0.8);
     p.position.set(12, y + 14);
     this.body.addChild(p);
-    const sx = [W * 0.17, W * 0.43];
+    const sx = [W * 0.15, W * 0.345, W * 0.54];
     this.slotPos = sx.map((x) => ({ x, y: cy }));
     sx.forEach((x, i) => {
       const id = this.slots[i];
       const slot = new Container();
       const ring = new Graphics();
       const col = id ? hex(RUNE_BY_ID[id].color) : 0x5a4a3a;
-      ring.circle(0, 0, 40).fill({ color: 0x0a0706, alpha: 0.85 });
-      ring.circle(0, 0, 40).stroke({ width: 3, color: col, alpha: id ? 1 : 0.7 });
+      const rad = 30;
+      ring.circle(0, 0, rad).fill({ color: 0x0a0706, alpha: i === 2 && !id ? 0.5 : 0.85 });
+      ring.circle(0, 0, rad).stroke({ width: 3, color: col, alpha: id ? 1 : i === 2 ? 0.4 : 0.7 });
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2;
-        ring.circle(Math.cos(a) * 47, Math.sin(a) * 47, 1.8).fill({ color: C.gold, alpha: 0.5 });
+        ring.circle(Math.cos(a) * (rad + 5), Math.sin(a) * (rad + 5), 1.6).fill({ color: C.gold, alpha: i === 2 && !id ? 0.25 : 0.5 });
       }
       slot.addChild(ring);
       if (id) {
-        const ic = icon(`rune_${id}`, 66);
+        const ic = icon(`rune_${id}`, 50);
         slot.addChild(ic);
         gsap.from(ic.scale, { x: ic.scale.x * 1.3, y: ic.scale.y * 1.3, duration: 0.25, ease: 'back.out(3)' });
+      } else if (i === 2) {
+        const q = bodyText('3rd\n(optional)', 12, 0x7a6a56, { align: 'center' });
+        q.anchor.set(0.5);
+        slot.addChild(q);
       } else {
-        const q = headText('?', 34, { fill: 0x5a4a3a });
+        const q = headText('?', 30, { fill: 0x5a4a3a });
         q.y = 2;
         slot.addChild(q);
       }
       slot.position.set(x, cy);
       slot.eventMode = 'static';
       slot.cursor = 'pointer';
-      slot.hitArea = { contains: (px: number, py: number) => px * px + py * py < 48 * 48 };
+      slot.hitArea = { contains: (px: number, py: number) => px * px + py * py < 42 * 42 };
       slot.on('pointertap', (e) => {
         e.stopPropagation();
         if (this.busy) return;
         if (this.slots[i]) {
           this.slots[i] = null;
           this.build();
-        } else this.tip.show('Rune slot', 'Tap one of your runes above to put it here.');
+        } else
+          this.tip.show(
+            i === 2 ? 'Third rune (optional)' : 'Rune slot',
+            i === 2
+              ? 'Add a third rune to try for a Grand Spell. Most mixes of 3 are duds: 2 runes are lost and 1 comes back. Clues from events point to the real ones.'
+              : 'Tap one of your runes above to put it here.',
+          );
       });
       this.body.addChild(slot);
     });
-    const plus = headText('+', 40);
-    plus.position.set(W * 0.3, cy);
-    const eq = headText('=', 40);
-    eq.position.set(W * 0.56, cy);
-    this.body.addChild(plus, eq);
+    for (const px of [W * 0.2475, W * 0.4425]) {
+      const plus = headText('+', 30);
+      plus.position.set(px, cy);
+      this.body.addChild(plus);
+    }
+    const eq = headText('=', 34);
+    eq.position.set(W * 0.66, cy);
+    this.body.addChild(eq);
     // result preview
-    const [a, b] = this.slots;
-    const rx = W * 0.79;
-    const sc = 128 / CARD_H;
-    if (a && b) {
+    const f = this.filled();
+    const rx = W * 0.82;
+    const sc = 124 / CARD_H;
+    let label = 'Combine';
+    let ok = false;
+    const showCard = (spell: CardDef): void => {
+      const v = cardSprite(spell.id, sc);
+      v.position.set(rx, cy);
+      this.body.addChild(v);
+      v.eventMode = 'static';
+      v.on('pointertap', (e) => {
+        e.stopPropagation();
+        this.tip.show(spell.name, spell.text);
+      });
+    };
+    if (f.length === 2) {
+      const [a, b] = f;
       const spell = spellFor(a, b)!;
-      if (isDiscovered(spell.id)) {
-        const v = cardSprite(spell.id, sc);
-        v.position.set(rx, cy);
-        this.body.addChild(v);
-        v.eventMode = 'static';
-        v.on('pointertap', (e) => {
-          e.stopPropagation();
-          this.tip.show(spell.name, spell.text);
-        });
-      } else this.body.addChild(this.mystery(rx, cy, sc, a, b));
+      ok = canCombine(this.run, a, b);
+      if (isDiscovered(spell.id)) showCard(spell);
+      else this.body.addChild(this.mystery(rx, cy, sc, f, 'Unknown\nspell'));
+      label = isDiscovered(spell.id) ? 'Craft spell' : 'Discover spell';
+    } else if (f.length === 3) {
+      ok = canCombine3(this.run, f);
+      const g = grandFor(f);
+      if (g && isDiscovered(g.id)) {
+        showCard(g);
+        label = 'Craft Grand Spell';
+      } else if (isKnownDud(f)) {
+        this.body.addChild(this.dudCard(rx, cy, sc));
+        label = 'Known dud';
+        ok = false;
+      } else {
+        const known = g && clueFor(g.id) === 'recipe';
+        this.body.addChild(this.mystery(rx, cy, sc, f, known ? 'Grand Spell\n(from a clue)' : 'Grand Spell\nor dud?'));
+        label = known ? 'Discover Grand Spell' : 'Try 3 runes';
+      }
     } else {
-      const g = new Graphics().roundRect(rx - (CARD_W * sc) / 2, cy - 64, CARD_W * sc, 128, 10).stroke({ width: 2, color: 0x4a3a2a });
+      const g = new Graphics().roundRect(rx - (CARD_W * sc) / 2, cy - 62, CARD_W * sc, 124, 10).stroke({ width: 2, color: 0x4a3a2a });
       this.body.addChild(g);
-      const t = bodyText(a || b ? 'Pick one\nmore rune' : 'Pick 2\nrunes', 15, C.textDim, { align: 'center' });
+      const t = bodyText(f.length ? 'Pick one\nmore rune' : 'Pick 2\nrunes', 15, C.textDim, { align: 'center' });
       t.anchor.set(0.5);
       t.position.set(rx, cy);
       this.body.addChild(t);
     }
-    const ok = !!a && !!b && canCombine(this.run, a, b);
-    const btn = new Btn(ok ? (isDiscovered(spellFor(a!, b!)!.id) ? 'Craft spell' : 'Discover spell') : 'Combine', 200, 44, () => void this.doCombine(), 'green');
+    const btn = new Btn(label, 220, 44, () => void this.doCombine(), f.length === 3 ? 'gold' : 'green');
     btn.position.set(W / 2, y + 14 + panelH - 2);
     btn.setEnabled(ok);
     this.body.addChild(btn);
   }
 
+  /** A crossed-out card for a mix you already know is a dud. */
+  private dudCard(x: number, y: number, sc: number): Container {
+    const c = new Container();
+    const w = CARD_W * sc;
+    const h = CARD_H * sc;
+    c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, 9).fill({ color: 0x15110e }).stroke({ width: 2.5, color: 0x5a4a3a }));
+    c.addChild(new Graphics().moveTo(-w / 3, -h / 5).lineTo(w / 3, h / 5).moveTo(w / 3, -h / 5).lineTo(-w / 3, h / 5).stroke({ width: 5, color: 0x9a4a3a, cap: 'round' }));
+    const t = bodyText('Known\ndud', 14, C.textDim, { align: 'center' });
+    t.anchor.set(0.5);
+    t.y = h / 2 - 22;
+    c.addChild(t);
+    c.position.set(x, y);
+    return c;
+  }
+
   /** Card-shaped silhouette for a recipe you have not found yet. */
-  private mystery(x: number, y: number, sc: number, a: string, b: string): Container {
+  private mystery(x: number, y: number, sc: number, rs: string[], text: string): Container {
     const c = new Container();
     const w = CARD_W * sc;
     const h = CARD_H * sc;
     const g = new Graphics();
     g.roundRect(-w / 2, -h / 2, w, h, 9).fill({ fill: vGrad([[0, '#2a1e3a'], [1, '#0e0a16']]) }).stroke({ width: 2.5, color: C.gold });
-    for (const [id, dx] of [[a, -12], [b, 12]] as [string, number][]) g.circle(dx, -8, 22).fill({ color: hex(RUNE_BY_ID[id].color), alpha: 0.22 });
+    rs.forEach((id, i) => g.circle((i - (rs.length - 1) / 2) * 16, -8, 22).fill({ color: hex(RUNE_BY_ID[id].color), alpha: 0.22 }));
     c.addChild(g);
     const q = headText('?', 54, { fill: C.goldLight });
     q.y = -8;
     c.addChild(q);
-    const t = bodyText('Unknown\nspell', 13, C.textDim, { align: 'center' });
+    const t = bodyText(text, 13, C.textDim, { align: 'center' });
     t.anchor.set(0.5);
     t.y = 38;
     c.addChild(t);
@@ -401,12 +462,21 @@ export class Spellbook extends Container {
   }
 
   private async doCombine(): Promise<void> {
-    const [a, b] = this.slots;
-    if (this.busy || !a || !b) return;
-    const res = craftSpell(this.run, a, b);
-    if (!res) return;
+    const f = this.filled();
+    if (this.busy || f.length < 2) return;
+    let res: { spell: CardDef; isNew: boolean } | null = null;
+    let dudBack: string | null = null;
+    if (f.length === 2) res = craftSpell(this.run, f[0], f[1]);
+    else {
+      const t = craftTriple(this.run, f);
+      if (!t) return;
+      if ('dud' in t) dudBack = t.back;
+      else res = t;
+    }
+    if (!res && !dudBack) return;
     this.busy = true;
     this.onChange();
+    const slotOf = f.map((id) => this.slotPos[this.slots.indexOf(id)]);
     const { W, H } = this.s;
     const mid = { x: W / 2, y: H * 0.42 };
     // the two runes spin together and flash in both colours
@@ -416,22 +486,28 @@ export class Spellbook extends Container {
     layer.addChild(dim);
     this.addChild(layer);
     gsap.from(dim, { alpha: 0, duration: 0.3 });
-    const runes = [a, b].map((id, i) => {
+    const runes = f.map((id, i) => {
       const s = icon(`rune_${id}`, 70);
-      s.position.copyFrom(this.slotPos[i]);
+      s.position.copyFrom(slotOf[i]);
       layer.addChild(s);
       return s;
     });
     await new Promise<void>((res2) => {
       const tl = gsap.timeline({ onComplete: res2 });
       runes.forEach((s, i) => {
-        tl.to(s, { x: mid.x + (i ? 40 : -40), y: mid.y, duration: 0.4, ease: 'power2.out' }, 0);
-        tl.to(s, { x: mid.x, rotation: i ? 6 : -6, duration: 0.45, ease: 'power3.in' }, 0.45);
+        const off = (i - (f.length - 1) / 2) * 60;
+        tl.to(s, { x: mid.x + off, y: mid.y, duration: 0.4, ease: 'power2.out' }, 0);
+        tl.to(s, { x: mid.x, rotation: i % 2 ? 6 : -6, duration: 0.45, ease: 'power3.in' }, 0.45);
         tl.to(s.scale, { x: s.scale.x * 0.3, y: s.scale.y * 0.3, duration: 0.45, ease: 'power3.in' }, 0.45);
       });
     });
     for (const s of runes) kill(s);
-    for (const id of [a, b]) {
+    if (dudBack) {
+      await this.showDud(layer, mid, dudBack, f);
+      return;
+    }
+    if (!res) return;
+    for (const id of f) {
       const col = hex(RUNE_BY_ID[id].color);
       flashAt(layer, mid.x, mid.y, col, 4);
       burst(layer, mid.x, mid.y, col, 26, 200, 0.26);
@@ -452,7 +528,12 @@ export class Spellbook extends Container {
     layer.addChild(card);
     card.scale.set(0.01, sc);
     await new Promise<void>((res2) => gsap.to(card.scale, { x: sc, duration: 0.35, ease: 'back.out(2)', onComplete: res2 }));
-    const head = headText(res.isNew ? 'New spell discovered!' : 'Spell crafted', res.isNew ? 40 : 36, res.isNew ? {} : { fill: 0xe8dcc0 });
+    const grand = !!res.spell.grand;
+    const head = headText(
+      res.isNew ? (grand ? 'Grand Spell discovered!' : 'New spell discovered!') : grand ? 'Grand Spell crafted' : 'Spell crafted',
+      res.isNew ? 40 : 36,
+      res.isNew ? {} : { fill: 0xe8dcc0 },
+    );
     head.position.set(W / 2, mid.y - (CARD_H * sc) / 2 - 36);
     if (head.width > W - 30) head.scale.set((W - 30) / head.width);
     layer.addChild(head);
@@ -469,13 +550,57 @@ export class Spellbook extends Container {
     await wait(0.3);
     const btn = new Btn('Nice!', 200, 50, () => {
       gsap.to(layer, { alpha: 0, duration: 0.2, onComplete: () => kill(layer) });
-      this.slots = [null, null];
+      this.slots = [null, null, null];
       this.busy = false;
       this.build();
     }, 'green');
     btn.position.set(W / 2, Math.min(H - 50, sub.y + sub.height + 44));
     layer.addChild(btn);
     gsap.from(btn, { alpha: 0, duration: 0.25 });
+  }
+
+  /** A 3-rune mix that makes nothing: it fizzles, 2 runes are lost and 1 comes back. */
+  private async showDud(layer: Container, mid: { x: number; y: number }, back: string, mix: string[]): Promise<void> {
+    const { W, H } = this.s;
+    const puff = new Graphics();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      puff.circle(Math.cos(a) * 26, Math.sin(a) * 18, 22).fill({ color: 0x6a6258, alpha: 0.35 });
+    }
+    puff.position.copyFrom(mid);
+    layer.addChild(puff);
+    gsap.from(puff.scale, { x: 0.2, y: 0.2, duration: 0.4, ease: 'back.out(2)' });
+    gsap.to(puff, { alpha: 0, y: mid.y - 30, duration: 1.4, delay: 0.3 });
+    const head = headText('Fizzle… a dud', 42, { fill: 0xc8b8a0 });
+    head.position.set(W / 2, mid.y - 110);
+    layer.addChild(head);
+    gsap.from(head, { alpha: 0, y: head.y + 14, duration: 0.3 });
+    await wait(0.5);
+    // the rune that comes back bounces out of the smoke
+    const r = icon(`rune_${back}`, 74);
+    r.position.copyFrom(mid);
+    layer.addChild(r);
+    gsap.from(r.scale, { x: 0.1, y: 0.1, duration: 0.45, ease: 'back.out(3)' });
+    const lost = mix.slice();
+    lost.splice(lost.indexOf(back), 1);
+    const sub = bodyText(
+      `These 3 runes make nothing. The ${lost.map((x) => RUNE_BY_ID[x].name).join(' and ')} rune${lost.length > 1 ? 's are' : ' is'} lost, but your ${RUNE_BY_ID[back].name} rune comes back. The mix is saved in your spellbook, so you will never waste it twice.`,
+      17,
+      C.text,
+      { align: 'center', wordWrap: true, wordWrapWidth: W - 60 },
+    );
+    sub.anchor.set(0.5, 0);
+    sub.position.set(W / 2, mid.y + 60);
+    layer.addChild(sub);
+    await wait(0.3);
+    const btn = new Btn('OK', 200, 50, () => {
+      gsap.to(layer, { alpha: 0, duration: 0.2, onComplete: () => kill(layer) });
+      this.slots = [null, null, null];
+      this.busy = false;
+      this.build();
+    }, 'dark');
+    btn.position.set(W / 2, Math.min(H - 50, sub.y + sub.height + 44));
+    layer.addChild(btn);
   }
 
   private buildPouch(y: number): void {
@@ -582,7 +707,7 @@ export class Spellbook extends Container {
       }
     }
     const cardY = gy + n * cell + 12;
-    const other = [...known].filter((id) => !runes.some((r, i) => runes.slice(i).some((r2) => spellFor(r.id, r2.id)?.id === id))).length;
+    const other = [...known].filter((id) => id.startsWith('sp_') && !runes.some((r, i) => runes.slice(i).some((r2) => spellFor(r.id, r2.id)?.id === id))).length;
     if (other) {
       const t = bodyText(`+ ${other} more from other houses' runs`, 14, C.textDim);
       t.anchor.set(0.5, 0);
@@ -606,6 +731,66 @@ export class Spellbook extends Container {
   }
 
   private recipeArea = new Container();
+
+  // ================================================================ Grand Spells tab
+
+  private buildGrand(y0: number): void {
+    const { W, H } = this.s;
+    const reach = new Set(reachableGrands(this.run).map((g) => g.id));
+    const list = [...GRAND_SPELLS].sort((a, b) => Number(reach.has(b.id)) - Number(reach.has(a.id)));
+    const duds = book().duds.length;
+    this.sectionLabel('Grand Spells', y0, `3 runes each · ${duds} known dud${duds === 1 ? '' : 's'}`);
+    const rowH = Math.min(62, (H - y0 - 70) / list.length);
+    list.forEach((g, i) => {
+      const y = y0 + 20 + i * rowH;
+      const row = new Container();
+      const found = isDiscovered(g.id);
+      const clue = clueFor(g.id);
+      const ok = reach.has(g.id);
+      row.addChild(
+        new Graphics()
+          .roundRect(0, 0, W - 32, rowH - 6, 10)
+          .fill({ fill: vGrad(found ? [[0, '#3a2a10'], [1, '#1a1006']] : clue ? [[0, '#2a1e3a'], [1, '#120c1a']] : [[0, '#1a1410'], [1, '#0e0a08']]) })
+          .stroke({ width: 1.5, color: found ? C.gold : clue ? 0xb89aff : 0x3a2e24 }),
+      );
+      // three rune spots: shown when known
+      const shown = found || clue === 'recipe' ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
+      for (let k = 0; k < 3; k++) {
+        const cx = 24 + k * 30;
+        const cy = (rowH - 6) / 2;
+        if (shown[k]) {
+          const ic = icon(`rune_${shown[k]}`, 28);
+          ic.position.set(cx, cy);
+          row.addChild(ic);
+        } else {
+          row.addChild(new Graphics().circle(cx, cy, 12).fill(0x0e0a08).stroke({ width: 1.5, color: 0x4a3e32 }));
+          const q = headText('?', 16, { fill: 0x5a4a3a });
+          q.position.set(cx, cy + 1);
+          row.addChild(q);
+        }
+      }
+      const name = headText(found || clue === 'recipe' ? g.name : clue ? 'Unknown Grand Spell' : '???', 20, found ? {} : { fill: clue ? 0xe0d0ff : 0x6a5a4a });
+      name.anchor.set(0, 0);
+      name.position.set(118, 6);
+      row.addChild(name);
+      const line = found ? g.text : clue ? clueText(g.id) : ok ? 'Find clues in events, or experiment.' : "Needs another house's rune.";
+      const t = bodyText(line, 14, found ? C.text : C.textDim, { wordWrap: true, wordWrapWidth: W - 32 - 128 });
+      t.position.set(118, 30);
+      if (t.height > rowH - 34) t.scale.set((rowH - 34) / t.height);
+      row.addChild(t);
+      if (!ok && !found) row.alpha = 0.55;
+      row.position.set(16, y);
+      row.eventMode = 'static';
+      row.cursor = 'pointer';
+      row.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (found) this.tip.show(g.name, `${g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')}. Cost ${g.cost}. ${g.text}`);
+        else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Put 3 runes in the Combine slots to try it.`);
+        else this.tip.show('Undiscovered Grand Spell', 'Some events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
+      });
+      this.body.addChild(row);
+    });
+  }
 
   private showRecipe(id: string, y: number): void {
     this.picked = id;

@@ -36,6 +36,8 @@ export interface CardDef {
   upgraded?: boolean;
   /** Spells: the two runes they are crafted from. */
   runes?: string[];
+  /** A Grand Spell (3 runes). */
+  grand?: boolean;
 }
 
 export interface CardUpgrade {
@@ -61,7 +63,7 @@ export interface EventChoice {
   text: string;
   result: string;
   requires?: Record<string, string>;
-  ops: (Op & { id?: string; rarity?: string; house?: string; count?: number })[];
+  ops: (Op & { id?: string; rarity?: string; house?: string; count?: number; level?: string })[];
 }
 
 export interface EventDef {
@@ -71,8 +73,19 @@ export interface EventDef {
   acts: number[];
   text: string;
   placeholder?: boolean;
+  /** v6 spell list (design doc 8): the very useful trait, the useful traits and their outcomes. */
+  spells?: {
+    very: string;
+    useful: string[];
+    best: EventChoice;
+    good: EventChoice;
+    /** Writers can move single spells to another row by id. */
+    overrides?: Record<string, SpellFit>;
+  };
   choices: EventChoice[];
 }
+
+export type SpellFit = 'very' | 'useful' | 'none';
 
 export interface EnemyAction {
   name: string;

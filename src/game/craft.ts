@@ -9,7 +9,7 @@
 
 import runesJson from '../../data/runes.json';
 import materialsJson from '../../data/materials.json';
-import { SPELLS } from './data';
+import { GRAND_SPELLS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
 
@@ -320,15 +320,26 @@ export function gatherYield(fill: number): number {
 // ------------------------------------------------------------------ spellbook
 
 const BOOK_KEY = 'peak-magic-spellbook-v1';
-let memoryBook: string[] = [];
 
-/** Every spell id you have ever crafted, across all runs. */
-export function spellbook(): string[] {
+/** Clue levels for a Grand Spell (5.4): hint names 1 rune, riddle gives all 3 traits, recipe is the full answer. */
+export type ClueLevel = 'hint' | 'riddle' | 'recipe';
+const CLUE_RANK: Record<ClueLevel, number> = { hint: 1, riddle: 2, recipe: 3 };
+
+/** What the spellbook keeps forever: discovered spells, Grand Spell clues and known duds. */
+export interface Book {
+  spells: string[];
+  clues: Record<string, ClueLevel>;
+  duds: string[];
+}
+
+let memoryBook: Book = { spells: [], clues: {}, duds: [] };
+
+export function book(): Book {
   try {
     const raw = localStorage.getItem(BOOK_KEY);
     if (raw) {
-      const b = JSON.parse(raw) as { spells?: string[] };
-      if (Array.isArray(b.spells)) return b.spells;
+      const b = JSON.parse(raw) as Partial<Book>;
+      if (Array.isArray(b.spells)) return { spells: b.spells, clues: b.clues ?? {}, duds: b.duds ?? [] };
     }
   } catch {
     /* no storage (tests, private mode): keep it in memory */
@@ -336,17 +347,25 @@ export function spellbook(): string[] {
   return memoryBook;
 }
 
-/** Adds a recipe to the spellbook. Returns true the first time. */
-export function discover(id: string): boolean {
-  const book = spellbook();
-  if (book.includes(id)) return false;
-  const next = [...book, id];
-  memoryBook = next;
+function saveBook(b: Book): void {
+  memoryBook = b;
   try {
-    localStorage.setItem(BOOK_KEY, JSON.stringify({ spells: next }));
+    localStorage.setItem(BOOK_KEY, JSON.stringify(b));
   } catch {
     /* kept in memory only */
   }
+}
+
+/** Every spell id you have ever crafted, across all runs. */
+export function spellbook(): string[] {
+  return book().spells;
+}
+
+/** Adds a recipe to the spellbook. Returns true the first time. */
+export function discover(id: string): boolean {
+  const b = book();
+  if (b.spells.includes(id)) return false;
+  saveBook({ ...b, spells: [...b.spells, id] });
   return true;
 }
 
@@ -356,10 +375,124 @@ export function isDiscovered(id: string): boolean {
 
 /** For tests: forget every recipe. */
 export function resetSpellbook(): void {
-  memoryBook = [];
+  memoryBook = { spells: [], clues: {}, duds: [] };
   try {
     localStorage.removeItem(BOOK_KEY);
   } catch {
     /* nothing stored */
   }
+}
+
+// ------------------------------------------------------------------ Grand Spells, duds and clues (5.4)
+
+export function tripleKey(rs: string[]): string {
+  return [...rs].sort((x, y) => order(x) - order(y)).join('+');
+}
+
+export const GRAND_BY_KEY: Record<string, CardDef> = Object.fromEntries(GRAND_SPELLS.map((g) => [tripleKey(g.runes!), g]));
+
+export function grandFor(rs: string[]): CardDef | undefined {
+  return GRAND_BY_KEY[tripleKey(rs)];
+}
+
+export function isKnownDud(rs: string[]): boolean {
+  return book().duds.includes(tripleKey(rs));
+}
+
+/** True if you hold the 3 runes (counting repeats). */
+export function canCombine3(run: RunState, rs: string[]): boolean {
+  if (rs.length !== 3) return false;
+  const need: Record<string, number> = {};
+  for (const r of rs) need[r] = (need[r] ?? 0) + 1;
+  return Object.entries(need).every(([r, n]) => count(run.runes, r) >= n);
+}
+
+export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string };
+
+/**
+ * Combines 3 runes. A real recipe makes a Grand Spell (all 3 runes used).
+ * Anything else is a dud: two runes are used up and one comes back (your
+ * house rune if it was in the mix, else the last one), and the mix is saved as
+ * a known dud so it is never wasted twice.
+ */
+export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
+  if (!canCombine3(run, rs)) return null;
+  const g = grandFor(rs);
+  const use = (r: string): void => {
+    run.runes[r] -= 1;
+    if (run.runes[r] <= 0) delete run.runes[r];
+  };
+  if (g) {
+    for (const r of rs) use(r);
+    run.deck.push(g.id);
+    run.crafted = (run.crafted ?? 0) + 1;
+    const isNew = discover(g.id);
+    if (isNew) run.discovered = [...(run.discovered ?? []), g.id];
+    // the full recipe is now known
+    addClue(g.id, 'recipe');
+    return { spell: g, isNew };
+  }
+  const back = rs.find((r) => RUNE_BY_ID[r]?.group === 'house') ?? rs[2];
+  const gone = [...rs];
+  gone.splice(gone.indexOf(back), 1);
+  for (const r of gone) use(r);
+  const b = book();
+  const key = tripleKey(rs);
+  if (!b.duds.includes(key)) saveBook({ ...b, duds: [...b.duds, key] });
+  return { dud: true, back };
+}
+
+export function clueFor(id: string): ClueLevel | undefined {
+  return book().clues[id];
+}
+
+/** Raises the clue you hold for a Grand Spell (never lowers it). Returns true if it went up. */
+export function addClue(id: string, level: ClueLevel): boolean {
+  const b = book();
+  const cur = b.clues[id];
+  if (cur && CLUE_RANK[cur] >= CLUE_RANK[level]) return false;
+  saveBook({ ...b, clues: { ...b.clues, [id]: level } });
+  return true;
+}
+
+/** Grand Spells this run's runes can make (base runes plus your house rune). */
+export function reachableGrands(run: RunState): CardDef[] {
+  const ok = new Set(runRunes(run).map((r) => r.id));
+  return GRAND_SPELLS.filter((g) => g.runes!.every((r) => ok.has(r)));
+}
+
+/**
+ * An event gives a clue: picks a Grand Spell you can reach this run whose clue
+ * is below `level`, preferring ones you know least about. Returns it, or
+ * undefined when you already know them all.
+ */
+export function giveClue(run: RunState, level: ClueLevel, r: () => number): { id: string; level: ClueLevel } | undefined {
+  const rank = (id: string): number => {
+    const c = clueFor(id);
+    return c ? CLUE_RANK[c] : 0;
+  };
+  const pool = reachableGrands(run).filter((g) => !isDiscovered(g.id) && rank(g.id) < CLUE_RANK[level]);
+  if (!pool.length) return undefined;
+  const low = Math.min(...pool.map((g) => rank(g.id)));
+  const best = pool.filter((g) => rank(g.id) === low);
+  const g = best[Math.floor(r() * best.length)];
+  addClue(g.id, level);
+  return { id: g.id, level };
+}
+
+/** The words a clue shows in the spellbook. */
+export function clueText(id: string, level: ClueLevel | undefined = clueFor(id)): string {
+  const g = GRAND_SPELLS.find((x) => x.id === id);
+  if (!g || !level) return '';
+  const rs = g.runes!.map((r) => RUNE_BY_ID[r]);
+  if (level === 'recipe') return rs.map((r) => r.name).join(' + ');
+  if (level === 'riddle') return `Something of ${rs.map((r) => r.trait).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
+  return `Needs ${rs[0].name}, and two runes more`;
+}
+
+// ------------------------------------------------------------------ event traits (8)
+
+/** Event traits a spell carries: the traits of its runes (a self-pair carries one, strong). */
+export function spellTraits(spell: CardDef): string[] {
+  return [...new Set((spell.runes ?? []).map((r) => RUNE_BY_ID[r]?.trait).filter((t): t is string => !!t))];
 }

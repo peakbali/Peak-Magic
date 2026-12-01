@@ -219,10 +219,12 @@ export class Combat {
     if (this.over) return;
     this.gainBlock(p, 1);
     if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', 1);
+    if (this.st(p, 'spirit_mend') > 0) this.heal(p, 1);
     p.status.bond = b - 1;
     if (p.status.bond <= 0) {
       delete p.status.bond;
       delete p.status.spirit_burn;
+      delete p.status.spirit_mend;
     }
     this.emit({ t: 'statusSync', target: 'player', all: { ...p.status } });
   }
@@ -515,7 +517,7 @@ export class Combat {
     who.status[s] = (who.status[s] ?? 0) + n;
     if (s === 'stun') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);
-    if (s === 'spirit_burn') who.status[s] = 1;
+    if (s === 'spirit_burn' || s === 'spirit_mend') who.status[s] = 1;
     // Cursed: lose 1 max HP per stack (comes back after the fight)
     if (s === 'cursed') {
       who.maxHp = Math.max(1, who.maxHp - n);

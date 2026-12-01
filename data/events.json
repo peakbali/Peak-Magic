@@ -1,9 +1,12 @@
 {
- "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice.",
+ "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice, materials{amount}, thread{amount}, clue{level: hint|riddle|recipe}, rune. \"spells\": the v6 spell list (design doc section 8): a spell with the very useful trait gets \"best\", one with a useful trait gets \"good\".",
  "events": [
   {"id": "hungry_pudding", "name": "The Hungry Pudding", "pool": "neutral", "acts": [1],
    "art": "res://assets/art/events/pudding.svg",
    "text": "At the welcome feast, a giant enchanted pudding wobbles off the table. It refuses to be eaten until someone pays it a compliment.",
+   "spells": {"very": "Charm", "useful": ["Heat", "Grow"],
+    "best": {"text": "Talk it into calming down", "result": "Gain 3 materials from the feast table and heal 2 HP", "ops": [{"op": "materials", "amount": 3}, {"op": "heal", "amount": 2}]},
+    "good": {"text": "Warm it up, or grow it some cherries", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}},
    "choices": [
     {"text": "Compliment its wobble", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]},
     {"text": "Eat it anyway", "result": "Gain a random potion, lose 1 HP (it bites back)", "ops": [{"op": "potion"}, {"op": "lose_hp", "amount": 1}]},
@@ -25,7 +28,6 @@
     {"text": "Write back asking for the family heirloom", "result": "Gain a random potion and 1 card upgrade", "ops": [{"op": "potion"}, {"op": "upgrade_choose"}]},
     {"text": "Read between the lines", "requires": {"house": "ravencrest"}, "result": "Remove a card from your deck", "ops": [{"op": "remove_choose"}]}
    ]},
-
   {"id": "familiar_fair", "name": "The Familiar Fair", "pool": "familiar", "acts": [1], "placeholder": true,
    "art": "res://assets/art/events/familiar_fair.svg",
    "text": "In the courtyard, a cheerful old keeper runs a stall full of tiny magical creatures. 'Every first-year needs a friend,' she says, and three of them stare right at you.",
@@ -36,6 +38,9 @@
   {"id": "lost_homework", "name": "Lost Homework", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
    "art": "res://assets/art/events/homework.svg",
    "text": "A crumpled essay flaps down the corridor like a wounded pigeon. The name on top is smudged.",
+   "spells": {"very": "Glow", "useful": ["Charm", "Lore"],
+    "best": {"text": "Reveal the smudged name", "result": "The owner, a sixth-year, thanks you: gain 15 gold and a riddle clue for a Grand Spell", "ops": [{"op": "gold", "amount": 15}, {"op": "clue", "level": "riddle"}]},
+    "good": {"text": "Read the essay for its secrets", "result": "Gain a hint clue for a Grand Spell and 10 gold", "ops": [{"op": "clue", "level": "hint"}, {"op": "gold", "amount": 10}]}},
    "choices": [
     {"text": "Return it to the lost and found", "result": "Gain 15 gold (a reward!)", "ops": [{"op": "gold", "amount": 15}]},
     {"text": "Copy a few good ideas", "result": "Gain 2 materials (someone scribbled recipe notes in the margins)", "ops": [{"op": "materials", "amount": 2}]}
@@ -43,6 +48,9 @@
   {"id": "gossiping_portrait", "name": "The Gossiping Portrait", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
    "art": "res://assets/art/events/portrait.svg",
    "text": "A painted duchess leans out of her frame. 'Psst. I know which of your spells are rubbish. For a small favour.'",
+   "spells": {"very": "Charm", "useful": ["Glow", "Cunning"],
+    "best": {"text": "Flatter her until she spills everything", "result": "Remove a card and gain 2 materials", "ops": [{"op": "remove_choose"}, {"op": "materials", "amount": 2}]},
+    "good": {"text": "Brighten her frame, or bluff a juicy rumour", "result": "Remove a card", "ops": [{"op": "remove_choose"}]}},
    "choices": [
     {"text": "Do the favour (polish her frame)", "result": "Remove a card, lose 1 HP", "ops": [{"op": "remove_choose"}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Ask for a secret instead", "result": "Gain a random potion", "ops": [{"op": "potion"}]},
@@ -51,6 +59,9 @@
   {"id": "moving_staircase", "name": "The Moving Staircase", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
    "art": "res://assets/art/events/staircase.svg",
    "text": "The staircase swings away mid-step. You can jump for the far landing, or ride it wherever it goes.",
+   "spells": {"very": "Wind", "useful": ["Stone", "Flow"],
+    "best": {"text": "Float down to the far landing", "result": "Gain 3 materials and heal 1 HP", "ops": [{"op": "materials", "amount": 3}, {"op": "heal", "amount": 1}]},
+    "good": {"text": "Build a step, or slide down the banister on a wave", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}},
    "choices": [
     {"text": "Jump!", "result": "Lose 1 HP, gain 3 materials from where you land", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "materials", "amount": 3}]},
     {"text": "Ride it out", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
@@ -111,6 +122,86 @@
     {"text": "Take the forbidden spell", "result": "Choose a Mythic card, gain a Detention Slip, lose 2 HP", "ops": [{"op": "mythic_choice"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
     {"text": "Take only the gold", "result": "Gain 40 gold, gain a Homesick (Jinx)", "ops": [{"op": "gold", "amount": 40}, {"op": "add_card", "id": "039"}]},
     {"text": "Seal it again", "result": "Nothing happens", "ops": []}
+   ]},
+  {"id": "frozen_pantry_door", "name": "The Frozen Pantry Door", "pool": "neutral", "acts": [1],
+   "art": "res://assets/art/events/pantry_door.svg",
+   "text": "The pantry door is frozen shut by a prank charm. Behind it you can hear jars clinking.",
+   "spells": {"very": "Heat", "useful": ["Stone", "Unmake"],
+    "best": {"text": "Melt it", "result": "Gain 4 materials from the pantry", "ops": [{"op": "materials", "amount": 4}]},
+    "good": {"text": "Break it, or erase the charm", "result": "Gain 3 materials. The cook is cross: lose 5 gold", "ops": [{"op": "materials", "amount": 3}, {"op": "gold", "amount": -5}]}},
+   "choices": [
+    {"text": "Knock politely", "result": "Gain 1 material", "ops": [{"op": "materials", "amount": 1}]},
+    {"text": "Walk away", "result": "Nothing happens", "ops": []}
+   ]},
+  {"id": "talking_cookbook", "name": "The Talking Cookbook", "pool": "lesson", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/cookbook.svg",
+   "text": "A greasy cookbook on the kitchen shelf mutters recipes in its sleep. Some of them are not for food at all.",
+   "spells": {"very": "Charm", "useful": ["Lore", "Glow"],
+    "best": {"text": "Read the recipe back to it, perfectly", "result": "It tells you a full Grand Spell recipe", "ops": [{"op": "clue", "level": "recipe"}]},
+    "good": {"text": "Recall a page, or light up the faded ink", "result": "Gain a riddle clue for a Grand Spell", "ops": [{"op": "clue", "level": "riddle"}]}},
+   "choices": [
+    {"text": "Copy what you can", "result": "Gain a hint clue for a Grand Spell", "ops": [{"op": "clue", "level": "hint"}]},
+    {"text": "Shush it and tidy the shelf", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
+   ]},
+  {"id": "bubbling_cauldron", "name": "The Bubbling Cauldron", "pool": "lesson", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/cauldron.svg",
+   "text": "In the first potions lesson your cauldron starts to boil over. The professor is busy shouting at someone else.",
+   "spells": {"very": "Flow", "useful": ["Heat", "Lore"],
+    "best": {"text": "Calm the brew with a slow swirl", "result": "It turns into a perfect potion: the professor shares a riddle clue and 1 House Thread", "ops": [{"op": "clue", "level": "riddle"}, {"op": "thread", "amount": 1}]},
+    "good": {"text": "Cool the fire, or recall the right stir", "result": "Gain a hint clue for a Grand Spell and 1 material", "ops": [{"op": "clue", "level": "hint"}, {"op": "materials", "amount": 1}]}},
+   "choices": [
+    {"text": "Scoop out what you can", "result": "Gain 2 materials, lose 1 HP (it splashes)", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Put the lid on and hope", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
+   ]},
+  {"id": "herb_garden_tangle", "name": "The Kitchen Herb Garden", "pool": "neutral", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/herb_garden.svg",
+   "text": "A snapping vine in the kitchen herb garden has grabbed a first-year's satchel and will not let go.",
+   "spells": {"very": "Grow", "useful": ["Heat", "Hide"],
+    "best": {"text": "Calm the vine and coax it open", "result": "Gain 3 materials and 1 House Thread", "ops": [{"op": "materials", "amount": 3}, {"op": "thread", "amount": 1}]},
+    "good": {"text": "Singe it, or sneak the satchel free", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}},
+   "choices": [
+    {"text": "Pull hard", "result": "Gain 2 materials, lose 1 HP", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Fetch the gardener", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
+   ]},
+  {"id": "ghostly_butler", "name": "The Ghostly Butler", "pool": "neutral", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/ghost_butler.svg",
+   "text": "A see-through butler wrings his hands. He dropped the silver spoons somewhere in the pitch-dark cellar.",
+   "spells": {"very": "Glow", "useful": ["Hide", "Friend"],
+    "best": {"text": "Light up the whole cellar", "result": "Find the spoons: gain 3 materials and 10 gold", "ops": [{"op": "materials", "amount": 3}, {"op": "gold", "amount": 10}]},
+    "good": {"text": "Slip through the dark, or rally a search party", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}},
+   "choices": [
+    {"text": "Search by touch", "result": "Gain 20 gold, lose 1 HP (a mousetrap)", "ops": [{"op": "gold", "amount": 20}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Wish him luck", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
+   ]},
+  {"id": "runaway_teapot", "name": "The Runaway Teapot", "pool": "neutral", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/teapot.svg",
+   "text": "A teapot on tiny legs sprints across the hall, spraying hot tea at anyone who gets close.",
+   "spells": {"very": "Flow", "useful": ["Wind", "Stone"],
+    "best": {"text": "Catch the tea in mid-air", "result": "It calms down and pours you a cup: heal 2 HP and gain 2 materials", "ops": [{"op": "heal", "amount": 2}, {"op": "materials", "amount": 2}]},
+    "good": {"text": "Blow it over, or wall it in", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}},
+   "choices": [
+    {"text": "Chase it", "result": "Gain 2 materials, lose 1 HP (hot tea)", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Drink what's left in the cups", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "prankster_poltergeist", "name": "The Prankster Poltergeist", "pool": "neutral", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/poltergeist.svg",
+   "text": "A cackling poltergeist is dropping water balloons from the rafters. He has a sack full of stolen things.",
+   "spells": {"very": "Hide", "useful": ["Bold", "Charm"],
+    "best": {"text": "Sneak up and scare him silly", "result": "He drops his sack: gain 3 materials and 15 gold", "ops": [{"op": "materials", "amount": 3}, {"op": "gold", "amount": 15}]},
+    "good": {"text": "Dare him to come down, or talk him round", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}},
+   "choices": [
+    {"text": "Throw one back", "result": "Gain 25 gold, lose 1 HP", "ops": [{"op": "gold", "amount": 25}, {"op": "lose_hp", "amount": 1}]},
+    {"text": "Keep your head down", "result": "Nothing happens", "ops": []}
+   ]},
+  {"id": "tipped_cabinet", "name": "The Tipped Trophy Cabinet", "pool": "neutral", "acts": [1], "placeholder": true,
+   "art": "res://assets/art/events/trophy_cabinet.svg",
+   "text": "A heavy trophy cabinet has tipped over and pinned a house-elf's apron to the floor. She squeaks for help.",
+   "spells": {"very": "Stone", "useful": ["Wind", "Friend"],
+    "best": {"text": "Hold it up while she wriggles free", "result": "She gives you a finished rune from her apron pocket", "ops": [{"op": "rune"}]},
+    "good": {"text": "Lift it with a gust, or rally help", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}},
+   "choices": [
+    {"text": "Lift it with all your might", "result": "Gain 2 materials, lose 2 HP", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Run for a teacher", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
    ]}
  ]
 }

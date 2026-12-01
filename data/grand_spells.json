@@ -1,0 +1,271 @@
+[
+ {
+  "id": "gs_sunburst",
+  "name": "Sunburst",
+  "runes": [
+   "fire",
+   "air",
+   "light"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 3 Burn and 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "gs_thunderstorm",
+  "name": "Thunderstorm",
+  "runes": [
+   "fire",
+   "water",
+   "air"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 2 damage four times.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": 4
+   }
+  ]
+ },
+ {
+  "id": "gs_great_garden",
+  "name": "Great Garden",
+  "runes": [
+   "water",
+   "earth",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 5 armor. Mend 3.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "gs_fountain_of_youth",
+  "name": "Fountain of Youth",
+  "runes": [
+   "water",
+   "light",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Heal 5. Remove all your bad statuses. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 5
+   },
+   {
+    "op": "cleanse",
+    "statuses": [
+     "burn",
+     "poison",
+     "bleed",
+     "cursed",
+     "weak",
+     "exposed",
+     "frail",
+     "stun",
+     "paralyze",
+     "web"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gs_graveroot",
+  "name": "Graveroot",
+  "runes": [
+   "earth",
+   "shadow",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 4 Poison and 2 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "gs_twilight_mind",
+  "name": "Twilight Mind",
+  "runes": [
+   "light",
+   "shadow",
+   "mind"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 3 Exposed and 3 Weak. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gs_dragonheart",
+  "name": "Dragonheart",
+  "runes": [
+   "courage",
+   "fire",
+   "earth"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 2 Power. Deal 4 damage. Fury.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   },
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "fury",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gs_omniscience",
+  "name": "Omniscience",
+  "runes": [
+   "wisdom",
+   "mind",
+   "light"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Foresight 5. Draw 3 cards. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 5
+   },
+   {
+    "op": "draw",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "gs_ancient_grove",
+  "name": "Ancient Grove",
+  "runes": [
+   "loyalty",
+   "life",
+   "earth"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 5. While the Hearth Spirit is here, it also Mends 1 each turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "spirit_mend",
+    "amount": 1
+   }
+  ]
+ }
+]

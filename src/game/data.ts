@@ -8,12 +8,15 @@ import eventsJson from '../../data/events.json';
 import quizJson from '../../data/quiz.json';
 import housesJson from '../../data/houses.json';
 import spellsJson from '../../data/spells.json';
+import grandJson from '../../data/grand_spells.json';
 import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 /** Crafted spells (v6): cards made from 2 runes. Not in CARDS, so they never show up as random rewards. */
 export const SPELLS: CardDef[] = (spellsJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
-export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS].map((c) => [c.id, c]));
+/** Grand Spells (v6 5.4): cards made from 3 runes. */
+export const GRAND_SPELLS: CardDef[] = (grandJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
+export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS].map((c) => [c.id, c]));
 
 /**
  * A card by deck id. "001+" is the upgraded Zap: the upgrade row's text,

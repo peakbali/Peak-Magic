@@ -6,8 +6,7 @@ import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune } from '../../game/craft';
 import {
-  ROWS, buy, buyRemove, chooseEvent, enemyName, eventById, removeCard, removePrice, rest, restHealAmount,
-  takeRelic, visibleChoices, type Pick, type RunState, type ShopItem,
+  ROWS, buy, buyRemove, enemyName, removePrice, rest, restHealAmount, takeRelic, type RunState, type ShopItem,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
@@ -342,116 +341,6 @@ export class ShopScene extends NodeScreen {
     this.changed();
     this.toast(`${name} bought`);
     this.build();
-  }
-}
-
-// ------------------------------------------------------------------ events
-
-export class EventScene extends NodeScreen {
-  private onDone: () => void;
-  constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
-    super(ctx, run, save, SCREEN_BG.event, 0.3);
-    this.onDone = onDone;
-    this.build();
-    const s = run.screen;
-    // a reload in the middle of a pick resumes it
-    if (s.kind === 'event' && s.chosen !== undefined && s.pick) void this.resolvePick(s.pick);
-  }
-  private build(): void {
-    for (const ch of this.content.removeChildren()) if (ch !== this.bar) kill(ch as Container);
-    this.content.addChild(this.bar);
-    const s = this.run.screen;
-    if (s.kind !== 'event') return;
-    const ev = eventById(s.event);
-    const w = this.W - 24;
-    const box = new Container();
-    const title = headText(ev.name, 34);
-    const body = bodyText(ev.text, 18, C.text, { wordWrap: true, wordWrapWidth: w - 36 });
-    const parts: Container[] = [];
-    if (s.chosen === undefined) {
-      for (const c of visibleChoices(ev)) {
-        const row = new Container();
-        const tw = w - 36;
-        const t = bodyText(c.choice.text, 19, c.ready ? 0xfff0d0 : 0x8a7a6a, { wordWrap: true, wordWrapWidth: tw - 24, fontWeight: '600' });
-        const r = bodyText(c.ready ? c.choice.result : `${c.choice.result} (coming soon: potions)`, 15, c.ready ? C.gold : 0x7a6a5a, { wordWrap: true, wordWrapWidth: tw - 24 });
-        const h = t.height + r.height + 20;
-        const g = new Graphics().roundRect(0, 0, tw, h, 8).fill({ fill: vGrad(c.ready ? [[0, '#2e2218'], [1, '#160f0a']] : [[0, '#1e1a16'], [1, '#100d0a']]) }).stroke({ width: 1.5, color: c.ready ? C.gold : 0x4a4038 });
-        t.position.set(12, 8);
-        r.position.set(12, 10 + t.height);
-        row.addChild(g, t, r);
-        if (c.ready) {
-          row.eventMode = 'static';
-          row.cursor = 'pointer';
-          row.on('pointerdown', () => gsap.to(row, { alpha: 0.75, duration: 0.08 }));
-          row.on('pointerupoutside', () => gsap.to(row, { alpha: 1, duration: 0.1 }));
-          row.on('pointertap', (e) => {
-            e.stopPropagation();
-            this.choose(c.index);
-          });
-        }
-        parts.push(row);
-      }
-    } else {
-      const ch = ev.choices[s.chosen];
-      const you = bodyText(`You chose: ${ch.text}`, 18, 0xfff0d0, { wordWrap: true, wordWrapWidth: w - 36, fontWeight: '600' });
-      const res = bodyText(ch.result, 18, C.gold, { wordWrap: true, wordWrapWidth: w - 36 });
-      res.y = you.height + 6;
-      const c = new Container();
-      c.addChild(you, res);
-      if (s.gained?.length) {
-        const strip = matStrip(s.gained, this.run, w - 36, 0.35);
-        strip.y = res.y + res.height + 6;
-        c.addChild(strip);
-        const pad = new Graphics().rect(0, strip.y, 1, 96).fill({ color: 0, alpha: 0 });
-        c.addChild(pad);
-      }
-      parts.push(c);
-    }
-    let h = 64 + body.height + 22;
-    for (const p of parts) h += p.height + 10;
-    h += 10;
-    box.addChild(panel(w, h, 12, 0.95));
-    title.position.set(w / 2, 32);
-    if (title.width > w - 30) title.scale.set((w - 30) / title.width);
-    body.position.set(18, 58);
-    box.addChild(title, body);
-    const d = divider(w - 60);
-    d.position.set(w / 2, 58 + body.height + 12);
-    box.addChild(d);
-    let y = d.y + 14;
-    for (const p of parts) {
-      p.position.set(18, y);
-      box.addChild(p);
-      y += p.height + 10;
-    }
-    const bottomSpace = s.chosen !== undefined ? 96 : 24;
-    box.position.set(12, Math.max(this.top + 60, this.H - bottomSpace - h));
-    this.content.addChild(box);
-    gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
-    if (s.chosen !== undefined) {
-      const go = new Btn('Continue', 240, 56, this.onDone, 'green');
-      go.position.set(this.W / 2, this.H - 50);
-      this.content.addChild(go);
-    }
-  }
-  private async choose(i: number): Promise<void> {
-    const pick = chooseEvent(this.run, i);
-    this.changed();
-    this.build();
-    if (pick) await this.resolvePick(pick);
-  }
-  private async resolvePick(pick: Pick): Promise<void> {
-    const s = this.run.screen;
-    if (s.kind !== 'event') return;
-    if (pick.what === 'remove') {
-      const i = await pickFromDeck(this, this.run, 'remove', 'Remove a card', false);
-      if (i !== null) {
-        this.toast(`${cardDef(this.run.deck[i]).name} removed`);
-        removeCard(this.run, i);
-      }
-    }
-    s.pick = undefined;
-    this.changed();
   }
 }
 
