@@ -67,10 +67,11 @@ describe('combat rules (workbook v5 section 1)', () => {
       for (let t = 0; t < 60 && !c.over; t++) {
         let played = true;
         let n = 0;
-        // cap plays per turn: 0-cost draw cards (Study + Feather Shield) can loop forever
+        // cap plays per turn as a safety net; attacks first so a Block-only bot can't stall
         while (played && !c.over && n++ < 20) {
           played = false;
-          const card = c.hand.find((h) => c.canPlay(h));
+          const ok = c.hand.filter((h) => c.canPlay(h));
+          const card = ok.find((h) => h.def.effects.some((e) => e.op === 'damage')) ?? ok[0];
           if (card) { c.play(card.uid); played = true; }
         }
         if (!c.over) c.endTurn();

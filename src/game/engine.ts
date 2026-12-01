@@ -6,7 +6,7 @@
 // The engine is pure logic. Every change is pushed to `events`, and the UI
 // plays those events back as animations.
 
-import { CARD_BY_ID, CONFIG, ENEMIES, randomCommonPool } from './data';
+import { CONFIG, ENEMIES, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
 import type { CardDef, EnemyAction, EnemyDef, Op } from './types';
 
 export type Side = 'player' | 'enemy';
@@ -86,7 +86,9 @@ export class Combat {
   private mods: Record<string, number> = {};
   private rand: () => number;
 
-  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number } = {}) {
+  private fightStartOps: Op[] = [];
+
+  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number; relics?: string[] } = {}) {
     this.rand = rng(opts.seed ?? Date.now());
     this.enemyId = enemyId;
     this.enemyDef = ENEMIES[enemyId];
@@ -95,8 +97,16 @@ export class Combat {
     this.player = { hp: opts.playerHp ?? maxHp, maxHp, block: 0, armor: 0, status: {} };
     this.enemy = { hp: this.enemyDef.hp, maxHp: this.enemyDef.hp, block: 0, armor: 0, status: {} };
     const deck = opts.deck ?? Combat.startingDeck(this.rand);
-    this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: CARD_BY_ID[id] }));
+    this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
     this.shuffle(this.draw);
+    // Relics: fight-start effects, start-of-turn powers and rule mods (max hand).
+    for (const rid of opts.relics ?? []) {
+      for (const e of RELIC_BY_ID[rid]?.effects ?? []) {
+        if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
+        else if (e.op === 'power' && e.trigger === 'fight_start') this.fightStartOps.push(...(e.ops ?? []));
+        else if (e.op === 'power' && e.trigger === 'turn_start') this.powers.push(e);
+      }
+    }
   }
 
   /** 1 Zap, 1 Shield Charm, 1 Study and 2 random commons (workbook 6.4). */
@@ -130,7 +140,7 @@ export class Combat {
     return who === this.player ? 'player' : 'enemy';
   }
   maxHand(): number {
-    return CONFIG.max_hand;
+    return CONFIG.max_hand + (this.mods.max_hand ?? 0);
   }
 
   canPlay(c: CardInst): boolean {
@@ -140,6 +150,8 @@ export class Combat {
   // ------------------------------------------------------------ flow
   start(): FxEvent[] {
     this.playerTurnStart();
+    // after the turn starts, so relic Block is not cleared straight away
+    this.runOps(this.fightStartOps, this.player, null);
     return this.flush();
   }
 
@@ -163,6 +175,7 @@ export class Combat {
     for (const p of this.powers) {
       if (p.trigger !== 'turn_start') continue;
       if (p.every && (this.turn - 1) % p.every !== 0) continue;
+      if ((p as Op & { turn?: number }).turn && (p as Op & { turn?: number }).turn !== this.turn) continue;
       this.runOps(p.ops ?? [], this.player, null);
     }
     if (this.turn === 1) this.drawCards(CONFIG.start_hand);
@@ -368,6 +381,15 @@ export class Combat {
         case 'heal':
           this.heal(this.enemy, amount);
           break;
+        case 'add_card': {
+          // shuffled into the draw pile (Bobby's Dust Bunny)
+          const ao = o as Op & { card?: string; count?: number };
+          for (let i = 0; i < (ao.count ?? 1); i++) {
+            const c = { uid: this.uidSeq++, def: cardDef(ao.card!) };
+            this.draw.splice(Math.floor(this.rand() * (this.draw.length + 1)), 0, c);
+          }
+          break;
+        }
       }
     }
   }
