@@ -3,10 +3,47 @@ import enemiesJson from '../../data/enemies.json';
 import statusesJson from '../../data/statuses.json';
 import keywordsJson from '../../data/keywords.json';
 import configJson from '../../data/config.json';
-import type { CardDef, EnemyDef, GameConfig, KeywordDef, StatusDef } from './types';
+import relicsJson from '../../data/relics.json';
+import eventsJson from '../../data/events.json';
+import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
+/**
+ * A card by deck id. "001+" is the upgraded Zap: the upgrade row's text,
+ * effects, cost and keyword changes applied over the base card.
+ */
+const upgradedCache: Record<string, CardDef> = {};
+export function cardDef(id: string): CardDef {
+  if (!id.endsWith('+')) return CARD_BY_ID[id];
+  if (upgradedCache[id]) return upgradedCache[id];
+  const base = CARD_BY_ID[id.slice(0, -1)];
+  const u = base?.upgrade;
+  if (!u) return base;
+  let keywords = [...base.keywords, ...(u.add_kw ?? [])];
+  if (u.drop_kw) keywords = keywords.filter((k) => !u.drop_kw!.includes(k));
+  const def: CardDef = {
+    ...base,
+    name: `${base.name}+`,
+    text: u.text.replace(/\s*\(Costs? \d+\)\s*$/i, ''),
+    effects: u.effects ?? base.effects,
+    cost: u.cost ?? base.cost,
+    hp_cost: u.hp_cost ?? base.hp_cost,
+    keywords,
+    upgraded: true,
+  };
+  upgradedCache[id] = def;
+  return def;
+}
+
+export function canUpgrade(id: string): boolean {
+  return !id.endsWith('+') && !!CARD_BY_ID[id]?.upgrade && isSupported(cardDef(`${id}+`));
+}
+
+export const RELICS: RelicDef[] = relicsJson as unknown as RelicDef[];
+export const RELIC_BY_ID: Record<string, RelicDef> = Object.fromEntries(RELICS.map((r) => [r.id, r]));
+export const EVENTS: EventDef[] = (eventsJson as unknown as { events: EventDef[] }).events;
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
   Object.entries(enemiesJson as Record<string, unknown>).filter(([k]) => !k.startsWith('_')),

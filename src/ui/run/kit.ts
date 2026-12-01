@@ -1,0 +1,436 @@
+// Shared pieces for the run screens (title, map, rewards, rest, shop, events).
+// Kept separate from the combat HUD so the two can be restyled independently.
+
+import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import gsap from 'gsap';
+import { cardDef, RELIC_BY_ID } from '../../game/data';
+import type { RunState } from '../../game/run';
+import { T as artT, has as artHas } from '../assets';
+import { CARD_H, CARD_W, CardView } from '../CardView';
+import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
+
+// ------------------------------------------------------------------ art
+
+const BASE = `${import.meta.env.BASE_URL}art/`;
+const RUN_ART = ['node_fight', 'node_elite', 'node_event', 'node_shop', 'node_rest', 'node_boss', 'icon_gold', 'icon_relic'];
+const tex: Record<string, Texture> = {};
+
+export async function loadRunArt(): Promise<void> {
+  await Promise.all(
+    RUN_ART.map(async (n) => {
+      tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}${n}.svg`, data: { resolution: 2 } });
+    }),
+  );
+}
+
+export function RT(name: string): Texture {
+  return tex[name] ?? artT(name);
+}
+
+/** First background in the list that has art, else the drawn hall. */
+export function bgTexture(names: string[]): Texture {
+  for (const n of names) if (artHas(n)) return artT(n);
+  return artT('bg_placeholder');
+}
+
+// ------------------------------------------------------------------ helpers
+
+export function vGrad(stops: [number, string][]): FillGradient {
+  return new FillGradient({
+    type: 'linear',
+    start: { x: 0, y: 0 },
+    end: { x: 0, y: 1 },
+    textureSpace: 'local',
+    colorStops: stops.map(([offset, color]) => ({ offset, color })),
+  });
+}
+
+export function kill(o: Container): void {
+  if (o.destroyed) return;
+  const walk = (x: Container): void => {
+    gsap.killTweensOf(x);
+    gsap.killTweensOf(x.scale);
+    for (const ch of x.children) walk(ch as Container);
+  };
+  walk(o);
+  o.destroy({ children: true });
+}
+
+/** Dark panel with a double gold border (same frame as the combat HUD). */
+export function panel(w: number, h: number, r = 10, alpha = 0.94): Graphics {
+  const g = new Graphics();
+  g.roundRect(0, 0, w, h, r).fill({ fill: vGrad([[0, '#241a14'], [1, '#100b08']]), alpha });
+  g.roundRect(0, 0, w, h, r).stroke({ width: 3, color: 0x050302 });
+  g.roundRect(3, 3, w - 6, h - 6, r - 2).stroke({ width: 1.5, color: C.gold, alpha: 0.75 });
+  return g;
+}
+
+/** Thin gold rule with a diamond in the middle (section divider). */
+export function divider(w: number): Graphics {
+  const g = new Graphics();
+  g.moveTo(-w / 2, 0).lineTo(-10, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
+  g.moveTo(10, 0).lineTo(w / 2, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
+  g.poly([0, -5, 6, 0, 0, 5, -6, 0]).fill(C.gold);
+  return g;
+}
+
+export type Tone = 'green' | 'red' | 'dark' | 'gold';
+
+/** Framed button. `setEnabled(false)` greys it out. */
+export class Btn extends Container {
+  private g = new Graphics();
+  private labelText: Text;
+  private sub?: Text;
+  private enabled = true;
+  private w: number;
+  private h: number;
+  private tone: Tone;
+  constructor(text: string, w: number, h: number, onTap: () => void, tone: Tone = 'dark', subText?: string) {
+    super();
+    this.w = w;
+    this.h = h;
+    this.tone = tone;
+    this.addChild(this.g);
+    this.labelText = headText(text, Math.min(h * 0.46, 30));
+    this.addChild(this.labelText);
+    if (subText) {
+      this.sub = bodyText(subText, 14, C.textDim, { align: 'center' });
+      this.sub.anchor.set(0.5);
+      this.addChild(this.sub);
+      this.labelText.y = -h * 0.14;
+      this.sub.y = h * 0.24;
+    } else this.labelText.y = 1;
+    if (this.labelText.width > w - 20) this.labelText.scale.set((w - 20) / this.labelText.width);
+    this.draw();
+    this.eventMode = 'static';
+    this.cursor = 'pointer';
+    this.on('pointerdown', () => this.enabled && gsap.to(this.scale, { x: 0.95, y: 0.95, duration: 0.08 }));
+    this.on('pointerup', () => gsap.to(this.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+    this.on('pointerupoutside', () => gsap.to(this.scale, { x: 1, y: 1, duration: 0.2 }));
+    this.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (this.enabled) onTap();
+    });
+  }
+  private draw(): void {
+    const { w, h, g } = this;
+    const fills: Record<Tone, [number, string][]> = {
+      green: [[0, '#2f6a3a'], [1, '#0e2a14']],
+      red: [[0, '#7a1e1e'], [1, '#2a0606']],
+      dark: [[0, '#2a2018'], [1, '#100b08']],
+      gold: [[0, '#6a4a18'], [1, '#2a1a06']],
+    };
+    g.clear();
+    g.roundRect(-w / 2, -h / 2, w, h, 8).fill(vGrad(this.enabled ? fills[this.tone] : [[0, '#2a2622'], [1, '#141210']])).stroke({ width: 3, color: 0x050302 });
+    g.roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 6).stroke({ width: 1.5, color: this.enabled ? C.gold : 0x5a5048 });
+    g.roundRect(-w / 2 + 6, -h / 2 + 5, w - 12, h * 0.35, 4).fill({ color: 0xffffff, alpha: 0.06 });
+    this.labelText.alpha = this.enabled ? 1 : 0.45;
+    if (this.sub) this.sub.alpha = this.enabled ? 1 : 0.5;
+  }
+  setEnabled(v: boolean): void {
+    this.enabled = v;
+    this.cursor = v ? 'pointer' : 'default';
+    this.draw();
+  }
+  setLabel(t: string): void {
+    this.labelText.text = t.toUpperCase();
+  }
+  setSub(t: string): void {
+    if (this.sub) this.sub.text = t;
+  }
+}
+
+/** Icon + number pair used in the run bar. */
+function stat(icon: Texture, value: string, color: number): Container {
+  const c = new Container();
+  const s = new Sprite(icon);
+  s.anchor.set(0.5);
+  s.width = s.height = 24;
+  c.addChild(s);
+  const t = numText(value, 22, color);
+  t.anchor.set(0, 0.5);
+  t.position.set(16, 1);
+  c.addChild(t);
+  return c;
+}
+
+/** A card for display outside combat. */
+export function cardSprite(id: string, scale: number): CardView {
+  const v = new CardView({ uid: -1, def: cardDef(id) });
+  v.scale.set(scale);
+  return v;
+}
+
+export const CARD_SIZE = { w: CARD_W, h: CARD_H };
+
+// ------------------------------------------------------------------ scene base
+
+export interface Ctx {
+  W: number;
+  H: number;
+  top: number;
+  ext: number;
+}
+
+/** Base for every run screen: background, content and overlay layers. */
+export class RunScreen extends Container {
+  readonly W: number;
+  readonly H: number;
+  readonly top: number;
+  readonly ext: number;
+  readonly bg = new Container();
+  readonly content = new Container();
+  readonly overlay = new Container();
+  constructor(ctx: Ctx) {
+    super();
+    this.W = ctx.W;
+    this.H = ctx.H;
+    this.top = ctx.top;
+    this.ext = Math.max(0, ctx.ext);
+    this.addChild(this.bg, this.content, this.overlay);
+    this.eventMode = 'static';
+    this.hitArea = { contains: () => true };
+  }
+
+  /** Paints a background that covers the whole screen (including side bleed), with a dark wash. */
+  paintBg(t: Texture, dim = 0.35, align: 'top' | 'center' | 'bottom' = 'center'): Sprite {
+    const s = new Sprite(t);
+    const fullW = this.W + this.ext * 2;
+    const k = Math.max(fullW / t.width, this.H / t.height);
+    s.scale.set(k);
+    s.x = this.W / 2 - (t.width * k) / 2;
+    s.y = align === 'top' ? 0 : align === 'bottom' ? this.H - t.height * k : (this.H - t.height * k) / 2;
+    this.bg.addChild(s);
+    if (dim > 0) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, fullW + 4, this.H).fill({ color: 0x000000, alpha: dim }));
+    return s;
+  }
+
+  /** Soft dark fade at the top and bottom so text and buttons read over art. */
+  vignette(topH = 160, bottomH = 220): void {
+    const fullW = this.W + this.ext * 2 + 4;
+    const g = new Graphics();
+    g.rect(-this.ext - 2, 0, fullW, topH).fill({ fill: vGrad([[0, '#0b0806f0'], [1, '#0b080600']]) });
+    g.rect(-this.ext - 2, this.H - bottomH, fullW, bottomH).fill({ fill: vGrad([[0, '#0b080600'], [0.6, '#0b0806d0'], [1, '#0b0806f8']]) });
+    this.bg.addChild(g);
+  }
+
+  /** Dark modal panel with a title, body and buttons. Resolves when a button is tapped. */
+  modal(title: string, body: string, buttons: { label: string; tone?: Tone }[]): Promise<number> {
+    return new Promise((resolve) => {
+      const layer = new Container();
+      layer.eventMode = 'static';
+      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x000000, alpha: 0.7 });
+      dim.eventMode = 'static';
+      layer.addChild(dim);
+      const pw = this.W - 40;
+      const text = bodyText(body, 18, C.text, { wordWrap: true, wordWrapWidth: pw - 40, align: 'center' });
+      text.anchor.set(0.5, 0);
+      const ph = 90 + text.height + buttons.length * 62 + 10;
+      const box = new Container();
+      box.position.set(20, (this.H - ph) / 2);
+      box.addChild(panel(pw, ph, 12, 0.97));
+      const t = headText(title, 32);
+      t.position.set(pw / 2, 36);
+      box.addChild(t);
+      text.position.set(pw / 2, 64);
+      box.addChild(text);
+      buttons.forEach((b, i) => {
+        const btn = new Btn(b.label, pw - 60, 50, () => {
+          gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+          resolve(i);
+        }, b.tone ?? 'dark');
+        btn.position.set(pw / 2, 64 + text.height + 40 + i * 62);
+        box.addChild(btn);
+      });
+      layer.addChild(box);
+      this.overlay.addChild(layer);
+      gsap.from(layer, { alpha: 0, duration: 0.18 });
+      gsap.from(box.scale, { x: 0.9, y: 0.9, duration: 0.25, ease: 'back.out(2)' });
+      box.pivot.set(0, 0);
+    });
+  }
+
+  /** Short floating message near the top. */
+  toast(msg: string, color: number = C.goldLight): void {
+    const t = headText(msg, 26, { fill: color });
+    t.position.set(this.W / 2, this.H * 0.6);
+    this.overlay.addChild(t);
+    gsap.fromTo(t, { alpha: 0, y: t.y + 12 }, { alpha: 1, y: t.y, duration: 0.25 });
+    gsap.to(t, { alpha: 0, y: t.y - 20, delay: 1.3, duration: 0.4, onComplete: () => kill(t) });
+  }
+}
+
+// ------------------------------------------------------------------ run bar
+
+/** Top strip on run screens: HP, gold, relics and the deck button. */
+export class RunBar extends Container {
+  private run: RunState;
+  private W: number;
+  private onDeck: () => void;
+  private onMenu?: () => void;
+  private tipFn: (title: string, text: string) => void;
+  constructor(W: number, run: RunState, onDeck: () => void, tip: (title: string, text: string) => void, onMenu?: () => void) {
+    super();
+    this.W = W;
+    this.run = run;
+    this.onDeck = onDeck;
+    this.onMenu = onMenu;
+    this.tipFn = tip;
+    this.refresh();
+  }
+  refresh(): void {
+    for (const ch of this.removeChildren()) kill(ch as Container);
+    const W = this.W;
+    const g = new Graphics();
+    g.rect(-40, 0, W + 80, 46).fill({ fill: vGrad([[0, '#1a120ef0'], [1, '#0e0a08e8']]) });
+    g.rect(-40, 45, W + 80, 1.5).fill({ color: C.gold, alpha: 0.7 });
+    this.addChild(g);
+    const run = this.run;
+    const hp = stat(RT('icon_heal'), `${run.hp}/${run.maxHp}`, run.hp <= run.maxHp * 0.3 ? 0xff6a5a : 0xffffff);
+    hp.position.set(22, 23);
+    this.tap(hp, 74, () => this.tipFn('Health', `You have ${run.hp} of ${run.maxHp} HP. It carries over between fights. Rest sites heal half your max HP.`));
+    const gold = stat(RT('icon_gold'), String(run.gold), 0xffd86a);
+    gold.position.set(112, 23);
+    this.tap(gold, 64, () => this.tipFn('Gold', 'Earned from fights and events. Spend it in the shop.'));
+    // relics
+    let x = 186;
+    for (const id of run.relics.slice(0, 5)) {
+      const r = RELIC_BY_ID[id];
+      const s = new Container();
+      const ring = new Graphics().circle(0, 0, 15).fill(0x1a120e).stroke({ width: 2, color: C.gold });
+      const ic = new Sprite(RT('icon_relic'));
+      ic.anchor.set(0.5);
+      ic.width = ic.height = 24;
+      s.addChild(ring, ic);
+      s.position.set(x, 23);
+      this.tap(s, 30, () => this.tipFn(r?.name ?? id, r?.text ?? ''));
+      x += 34;
+    }
+    // deck
+    const deck = new Container();
+    const di = new Sprite(artT('icon_deck'));
+    di.anchor.set(0.5);
+    di.width = di.height = 30;
+    deck.addChild(di);
+    const n = numText(String(run.deck.length), 18);
+    n.position.set(14, 8);
+    deck.addChild(n);
+    deck.position.set(this.onMenu ? W - 72 : W - 28, 22);
+    this.tap(deck, 40, this.onDeck);
+    if (this.onMenu) {
+      const m = new Sprite(artT('icon_gear'));
+      m.anchor.set(0.5);
+      m.width = m.height = 30;
+      const mc = new Container();
+      mc.addChild(m);
+      mc.position.set(W - 26, 22);
+      this.tap(mc, 40, this.onMenu);
+    }
+  }
+  private tap(o: Container, w: number, fn: () => void): void {
+    o.eventMode = 'static';
+    o.cursor = 'pointer';
+    o.hitArea = { contains: (x: number, y: number) => x > -w / 2 - 6 && x < w + 6 && y > -22 && y < 22 };
+    o.on('pointertap', (e) => {
+      e.stopPropagation();
+      fn();
+    });
+    this.addChild(o);
+  }
+}
+
+/** Dark bar tooltip at the top (Dawncaster style). Tap anywhere to close. */
+export class TopTip extends Container {
+  private W: number;
+  constructor(W: number) {
+    super();
+    this.W = W;
+  }
+  show(title: string, text: string): void {
+    this.hide();
+    const body = bodyText(text, 17, C.text, { wordWrap: true, wordWrapWidth: this.W - 40 });
+    const h = body.height + 46;
+    const c = new Container();
+    c.addChild(panel(this.W - 16, h, 8, 0.97));
+    const t = headText(title, 20);
+    t.anchor.set(0, 0.5);
+    t.position.set(14, 18);
+    c.addChild(t);
+    body.position.set(14, 32);
+    c.addChild(body);
+    c.x = 8;
+    this.addChild(c);
+    gsap.from(c, { alpha: 0, y: -10, duration: 0.15 });
+  }
+  hide(): void {
+    for (const ch of this.removeChildren()) kill(ch as Container);
+  }
+}
+
+// ------------------------------------------------------------------ card grids
+
+/**
+ * Scrollable grid of cards. Tap a card to call onPick(index). Used for the
+ * deck view and for choosing a card to remove or upgrade.
+ */
+export class CardGrid extends Container {
+  private inner = new Container();
+  private maskG = new Graphics();
+  private scrollY = 0;
+  private maxScroll = 0;
+  private drag: { y: number; s: number; moved: boolean } | null = null;
+  readonly views: CardView[] = [];
+  constructor(ids: string[], w: number, h: number, onPick: ((i: number) => void) | null, dimmed: (i: number) => boolean = () => false) {
+    super();
+    const cols = 3;
+    const gap = 10;
+    const cw = (w - gap * (cols - 1)) / cols;
+    const scale = cw / CARD_W;
+    const ch = CARD_H * scale;
+    ids.forEach((id, i) => {
+      const v = cardSprite(id, scale);
+      v.position.set((i % cols) * (cw + gap) + cw / 2, Math.floor(i / cols) * (ch + gap) + ch / 2 + 4);
+      if (dimmed(i)) v.alpha = 0.35;
+      else if (onPick) {
+        v.eventMode = 'static';
+        v.cursor = 'pointer';
+        v.on('pointertap', (e) => {
+          e.stopPropagation();
+          if (this.drag?.moved) return;
+          onPick(i);
+        });
+      }
+      this.views.push(v);
+      this.inner.addChild(v);
+    });
+    const total = Math.ceil(ids.length / cols) * (ch + gap) + 10;
+    this.maxScroll = Math.max(0, total - h);
+    this.maskG.rect(-10, 0, w + 20, h).fill(0xffffff);
+    this.addChild(this.maskG, this.inner);
+    this.inner.mask = this.maskG;
+    this.eventMode = 'static';
+    this.hitArea = { contains: (x: number, y: number) => x > -10 && x < w + 10 && y > 0 && y < h };
+    this.on('pointerdown', (e: FederatedPointerEvent) => (this.drag = { y: e.global.y, s: this.scrollY, moved: false }));
+    this.on('globalpointermove', (e: FederatedPointerEvent) => {
+      if (!this.drag) return;
+      const dy = (e.global.y - this.drag.y) / (this.worldTransform.d || 1);
+      if (Math.abs(dy) > 6) this.drag.moved = true;
+      this.setScroll(this.drag.s - dy);
+    });
+    const end = (): void => {
+      const d = this.drag;
+      setTimeout(() => {
+        if (this.drag === d) this.drag = null;
+      }, 0);
+    };
+    this.on('pointerup', end);
+    this.on('pointerupoutside', end);
+    this.on('wheel', (e) => this.setScroll(this.scrollY + e.deltaY * 0.6));
+  }
+  private setScroll(v: number): void {
+    this.scrollY = Math.max(0, Math.min(this.maxScroll, v));
+    this.inner.y = -this.scrollY;
+  }
+}
+
+export { FONT_BODY };

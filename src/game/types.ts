@@ -27,6 +27,45 @@ export interface CardDef {
   effects: Op[];
   art_note?: string;
   sfx?: string;
+  upgrade?: CardUpgrade | null;
+  /** Set on the upgraded copy made by cardDef('001+'). */
+  upgraded?: boolean;
+}
+
+export interface CardUpgrade {
+  text: string;
+  effects?: Op[];
+  cost?: number;
+  hp_cost?: number;
+  add_kw?: string[];
+  drop_kw?: string[];
+}
+
+export interface RelicDef {
+  id: string;
+  name: string;
+  rarity: string;
+  pool: string;
+  text: string;
+  link?: string;
+  effects: (Op & { turn?: number; once?: boolean })[];
+}
+
+export interface EventChoice {
+  text: string;
+  result: string;
+  requires?: Record<string, string>;
+  ops: (Op & { id?: string; rarity?: string; house?: string; count?: number })[];
+}
+
+export interface EventDef {
+  id: string;
+  name: string;
+  pool: string;
+  acts: number[];
+  text: string;
+  placeholder?: boolean;
+  choices: EventChoice[];
 }
 
 export interface EnemyAction {
@@ -69,4 +108,15 @@ export interface GameConfig {
   draw_per_turn: number;
   starting_deck: string[];
   starting_random_commons: number;
+  rest_heal_pct: number;
+  gold: { combat: [number, number]; elite: [number, number]; boss: [number, number]; start: number };
+  prices: {
+    card: Record<string, number>;
+    potion: Record<string, number>;
+    remove: number;
+    remove_step: number;
+    upgrade: number;
+    upgrade_step: number;
+  };
+  reward_odds: Record<string, Record<string, number>>;
 }

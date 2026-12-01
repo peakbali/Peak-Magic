@@ -1,0 +1,136 @@
+// Title screen: logo, Continue / New run, and the "put it on your phone" buttons.
+
+import { Container, Graphics } from 'pixi.js';
+import gsap from 'gsap';
+import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
+import { C, bodyText, headText } from '../theme';
+import { Btn, Ctx, RunScreen, bgTexture } from './kit';
+
+declare const __BUILD__: string;
+
+export class TitleScene extends RunScreen {
+  private installRow = new Container();
+  private hasSave: boolean;
+  private onContinue: () => void;
+  private onNew: () => void;
+
+  constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void) {
+    super(ctx);
+    this.hasSave = hasSave;
+    this.onContinue = onContinue;
+    this.onNew = onNew;
+    this.paintBg(bgTexture(['bg_title', 'bg_map_act1']), 0.45, 'top');
+    this.vignette(220, 380);
+    this.sparkles();
+    this.logo();
+    this.buttons();
+    this.content.addChild(this.installRow);
+    this.drawInstallRow();
+    onInstallChange(() => !this.destroyed && this.drawInstallRow());
+    const v = bodyText(`Early build ${typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'}`, 13, 0x8a7a68);
+    v.anchor.set(0.5, 1);
+    v.position.set(this.W / 2, this.H - 8);
+    this.content.addChild(v);
+  }
+
+  private logo(): void {
+    const cy = this.top + this.H * 0.2;
+    const glow = new Graphics();
+    for (let i = 0; i < 30; i++) glow.circle(0, 0, 30 + i * 6).fill({ color: 0xffc860, alpha: 0.018 });
+    glow.position.set(this.W / 2, cy + 20);
+    this.content.addChild(glow);
+    gsap.to(glow.scale, { x: 1.12, y: 1.12, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    const peak = headText('Peak', 110);
+    peak.position.set(this.W / 2, cy - 18);
+    const magic = headText('Magic', 110);
+    magic.position.set(this.W / 2, cy + 70);
+    this.content.addChild(peak, magic);
+    const tag = bodyText('A WIZARD-SCHOOL ROGUELIKE', 17, C.goldLight, { letterSpacing: 3, fontWeight: '600' });
+    tag.anchor.set(0.5);
+    tag.position.set(this.W / 2, cy + 134);
+    this.content.addChild(tag);
+    gsap.from([peak, magic], { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
+    gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
+  }
+
+  private sparkles(): void {
+    for (let i = 0; i < 30; i++) {
+      const s = new Graphics().star(0, 0, 4, 3 + Math.random() * 3, 1).fill({ color: 0xfff0c0 });
+      s.position.set(Math.random() * this.W, this.top + Math.random() * this.H * 0.55);
+      s.alpha = 0;
+      this.bg.addChild(s);
+      gsap.to(s, { alpha: 0.4 + Math.random() * 0.6, duration: 1 + Math.random() * 2, yoyo: true, repeat: -1, delay: Math.random() * 3, ease: 'sine.inOut' });
+      gsap.to(s, { rotation: Math.PI, duration: 6 + Math.random() * 6, repeat: -1, ease: 'none' });
+    }
+  }
+
+  private buttons(): void {
+    const by = this.H - 250;
+    if (this.hasSave) {
+      const c = new Btn('Continue', 270, 60, this.onContinue, 'green');
+      c.position.set(this.W / 2, by);
+      const n = new Btn('New run', 270, 52, async () => {
+        const ok = await this.modal('Start over?', 'Your current run will be lost.', [{ label: 'Start a new run', tone: 'red' }, { label: 'Keep my run' }]);
+        if (ok === 0) this.onNew();
+      });
+      n.position.set(this.W / 2, by + 68);
+      this.content.addChild(c, n);
+      gsap.from([c, n], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.4 });
+    } else {
+      const n = new Btn('New run', 270, 64, this.onNew, 'green');
+      n.position.set(this.W / 2, by + 20);
+      this.content.addChild(n);
+      gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
+    }
+  }
+
+  /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */
+  private drawInstallRow(): void {
+    for (const ch of this.installRow.removeChildren()) ch.destroy({ children: true });
+    if (isInstalled() || isNativeApp()) return;
+    const y = this.H - 110;
+    const label = bodyText('PLAY IT ON YOUR PHONE', 14, C.textDim, { letterSpacing: 2, fontWeight: '600' });
+    label.anchor.set(0.5);
+    label.position.set(this.W / 2, y - 40);
+    this.installRow.addChild(label);
+    const half = 160;
+    const install = new Btn('Install app', half, 50, () => void this.install(), 'gold', 'Home screen, full screen');
+    const apk = new Btn('Android APK', half, 50, () => void this.apk(), 'dark', 'Download the app file');
+    install.position.set(this.W / 2 - half / 2 - 6, y);
+    apk.position.set(this.W / 2 + half / 2 + 6, y);
+    this.installRow.addChild(install, apk);
+    if (isIOS()) apk.setEnabled(false);
+  }
+
+  private async install(): Promise<void> {
+    if (canPromptInstall()) {
+      const ok = await promptInstall();
+      if (ok) this.toast('Installed!');
+      return;
+    }
+    if (isIOS()) {
+      await this.modal(
+        'Add to Home Screen',
+        'In Safari, tap the Share button (the square with an arrow), then "Add to Home Screen". Peak Magic then opens full screen like an app.',
+        [{ label: 'Got it', tone: 'green' }],
+      );
+      return;
+    }
+    await this.modal(
+      'Install Peak Magic',
+      isAndroid()
+        ? 'Open the browser menu (⋮ at the top right) and tap "Install app" or "Add to Home screen". In Chrome this button does it in one tap once the game has loaded fully.'
+        : 'Open this page on your phone in Chrome (Android) or Safari (iPhone), then use this button again. On a computer, use the install icon in the address bar.',
+      [{ label: 'Got it', tone: 'green' }],
+    );
+  }
+
+  private async apk(): Promise<void> {
+    const go = await this.modal(
+      'Android test build',
+      'This downloads peak-magic.apk. Open it from your downloads and allow "install unknown apps" for your browser when Android asks. It is a test build, not the Play Store version.',
+      [{ label: 'Download', tone: 'green' }, { label: 'Cancel' }],
+    );
+    if (go === 0) window.location.href = APK_URL;
+  }
+}

@@ -4,14 +4,22 @@ import '@fontsource/barlow-condensed/600.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
-import { CONFIG, ENEMIES, SLICE_ENEMIES } from './game/data';
+import { CONFIG, ENEMIES } from './game/data';
+import { ROWS, backToMap, enter, fightOver, load, newRun, save, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadBackgrounds, loadEnemyArt } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
+import { loadRunArt, type Ctx } from './ui/run/kit';
+import { MapScene } from './ui/run/MapScene';
+import { EndScene, EventScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
+import { TitleScene } from './ui/run/TitleScene';
+import { setupPwa } from './pwa';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
+
+setupPwa();
 
 /** Reads the phone's notch / status-bar inset (Capacitor and mobile browsers). */
 function safeTop(): number {
@@ -21,13 +29,6 @@ function safeTop(): number {
   const v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
   probe.remove();
   return v;
-}
-
-interface Run {
-  deck: string[];
-  hp: number;
-  maxHp: number;
-  fight: number;
 }
 
 async function main(): Promise<void> {
@@ -54,25 +55,13 @@ async function main(): Promise<void> {
     document.fonts.load(`500 20px "${FONT_BODY}"`),
     document.fonts.load(`600 20px "${FONT_BODY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
-  ]);
-
-  const params = new URLSearchParams(location.search);
-  // ?enemy=<id> fights just that enemy (any of the 20 in data/enemies.json)
-  const only = params.get('enemy');
-  const FIGHTS = only && ENEMIES[only] ? [only] : SLICE_ENEMIES;
-  await Promise.all([
-    loadEnemyArt(FIGHTS),
-    loadBackgrounds(FIGHTS.flatMap((id) => combatBgChain(ENEMIES[id].act, ENEMIES[id].tier))),
+    loadRunArt(),
+    // bg_title, bg_shop, bg_rest and bg_event are picked up as soon as their paintings are added
+    loadBackgrounds(['bg_title', 'bg_map_act1', 'bg_act1', 'bg_boss_act1', 'bg_shop', 'bg_rest', 'bg_event']),
   ]);
   loading.destroy();
 
-  const seed = Number(params.get('seed')) || Date.now();
-  const startFight = Math.min(FIGHTS.length - 1, Math.max(0, Number(params.get('fight')) || 0));
-  const newRun = (): Run => ({ deck: Combat.startingDeck(rng(seed)), hp: CONFIG.start_hp, maxHp: CONFIG.start_hp, fight: startFight });
-  let run = newRun();
-  let scene: CombatScene | null = null;
   let dims = { W: DESIGN_W, H: 844 };
-
   const fit = (): void => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -81,73 +70,206 @@ async function main(): Promise<void> {
     root.scale.set(scale);
     root.position.set((w - DESIGN_W * scale) / 2, 0);
   };
-
-  const fade = new Graphics();
-  const showFight = (): void => {
-    const old = scene;
+  const ctx = (): Ctx => {
     fit();
-    scene = new CombatScene(dims.W, dims.H, safeTop() / root.scale.x, root.position.x / root.scale.x, {
-      enemyId: FIGHTS[run.fight],
-      deck: run.deck,
-      hp: run.hp,
-      maxHp: run.maxHp,
-      index: run.fight,
-      total: FIGHTS.length,
-      seed: seed + run.fight * 101 + Math.floor(Math.random() * (params.get('seed') ? 0 : 1e6)),
-    }, (win, hp) => {
-      if (win) {
-        run.hp = hp;
-        run.fight++;
-        if (run.fight >= FIGHTS.length) run = { ...newRun(), fight: 0 };
-      } else {
-        run.hp = run.maxHp; // slice: retry the same fight at full HP
-      }
-      transition();
-    });
-    root.addChild(scene);
-    if (old) old.destroy({ children: true });
-    void scene.start();
-    (window as unknown as { __scene: CombatScene }).__scene = scene;
-  };
-
-  const transition = (): void => {
-    fade.clear().rect(0, 0, window.innerWidth, window.innerHeight).fill(0x000000);
-    fade.alpha = 0;
-    app.stage.addChild(fade);
-    gsap.to(fade, {
-      alpha: 1,
-      duration: 0.35,
-      onComplete: () => {
-        showFight();
-        app.stage.addChild(fade);
-        gsap.to(fade, { alpha: 0, duration: 0.4, delay: 0.05 });
-      },
-    });
+    return { W: dims.W, H: dims.H, top: safeTop() / root.scale.x, ext: root.position.x / root.scale.x };
   };
 
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      // Rebuilding mid-fight would lose the fight, so only refit the root.
-      const before = dims.H;
-      fit();
-      if (Math.abs(before - dims.H) > 40 && scene) {
-        /* layout stays; a large change (rotation) is rare in portrait-locked builds */
-      }
-    }, 150);
+    // Rebuilding mid-fight would lose the fight, so only refit the root.
+    resizeTimer = window.setTimeout(fit, 150);
   });
 
+  // ---------------------------------------------------------------- scene switching
+  let scene: Container | null = null;
+  const fade = new Graphics();
+  const show = (make: () => Container | Promise<Container>, instant = false): Promise<void> =>
+    new Promise((resolve) => {
+      const swap = async (): Promise<void> => {
+        const next = await make();
+        const old = scene;
+        scene = next;
+        root.addChild(next);
+        if (old) old.destroy({ children: true });
+        (window as unknown as { __scene: Container }).__scene = next;
+      };
+      if (instant || !scene) {
+        void swap().then(resolve);
+        return;
+      }
+      fade.clear().rect(0, 0, window.innerWidth, window.innerHeight).fill(0x000000);
+      fade.alpha = 0;
+      app.stage.addChild(fade);
+      gsap.to(fade, {
+        alpha: 1,
+        duration: 0.3,
+        onComplete: () => {
+          void swap().then(() => {
+            app.stage.addChild(fade);
+            gsap.to(fade, { alpha: 0, duration: 0.35, delay: 0.05 });
+            resolve();
+          });
+        },
+      });
+    });
+
+  const params = new URLSearchParams(location.search);
+
+  // ?gallery (or ?gallery=<id>) opens the enemy gallery
   if (params.has('gallery')) {
-    // ?gallery (or ?gallery=<id>) opens the enemy gallery instead of a fight
     fit();
-    const g = new GalleryScene(dims.W, dims.H, safeTop() / root.scale.x, root.position.x / root.scale.x, Math.max(0, ENEMY_ORDER.indexOf(params.get('gallery') ?? '')));
+    const start = Math.max(0, ENEMY_ORDER.indexOf(params.get('gallery') ?? ''));
+    const g = new GalleryScene(dims.W, dims.H, safeTop() / root.scale.x, root.position.x / root.scale.x, start);
     root.addChild(g);
-    await g.show(Math.max(0, ENEMY_ORDER.indexOf(params.get('gallery') ?? '')));
+    await g.show(start);
     (window as unknown as { __gallery: GalleryScene }).__gallery = g;
     return;
   }
-  showFight();
+
+  // ?enemy=<id> is a quick single fight (testing any of the 20 enemies)
+  const only = params.get('enemy');
+  if (only && ENEMIES[only]) {
+    const seed = Number(params.get('seed')) || Date.now();
+    await Promise.all([loadEnemyArt([only]), loadBackgrounds(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier))]);
+    const fightOnce = (): void =>
+      void show(() => {
+        const c = ctx();
+        const s = new CombatScene(c.W, c.H, c.top, c.ext, {
+          enemyId: only,
+          deck: Combat.startingDeck(rng(seed)),
+          hp: CONFIG.start_hp,
+          maxHp: CONFIG.start_hp,
+          index: 0,
+          total: 1,
+          seed,
+        }, () => fightOnce());
+        void s.start();
+        return s;
+      });
+    fightOnce();
+    return;
+  }
+
+  // ---------------------------------------------------------------- the run
+  let run: RunState | null = load();
+  const persist = (): void => save(run);
+  (window as unknown as { __run: () => RunState | null }).__run = () => run;
+
+  const title = (): void =>
+    void show(() => new TitleScene(ctx(), !!run, () => route(), () => {
+      run = newRun(Number(params.get('seed')) || Date.now() % 1e9);
+      persist();
+      route();
+    }));
+
+  const toMap = (): void => {
+    if (!run) return;
+    backToMap(run);
+    persist();
+    route();
+  };
+
+  /** Shows the screen the run is on. */
+  const route = (): void => {
+    const r = run;
+    if (!r) return title();
+    const s = r.screen;
+    switch (s.kind) {
+      case 'map':
+        void show(() =>
+          new MapScene(ctx(), r, (id) => {
+            enter(r, id);
+            persist();
+            route();
+          }, () => void menu()),
+        );
+        break;
+      case 'fight': {
+        const n = r.map[s.node];
+        const id = n.enemy!;
+        const def = ENEMIES[id];
+        void show(async () => {
+          await Promise.all([loadEnemyArt([id]), loadBackgrounds(combatBgChain(def.act, def.tier))]);
+          const c = ctx();
+          const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
+            enemyId: id,
+            deck: r.deck,
+            hp: r.hp,
+            maxHp: r.maxHp,
+            index: r.path.length - 1,
+            total: ROWS,
+            seed: r.seed + s.node * 101,
+            relics: r.relics,
+            banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
+            result: {
+              winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,
+              winButton: n.kind === 'boss' ? 'FINISH YEAR 1' : 'SPOILS',
+              loseText: `The ${def.name} got the better of you. This run is over.`,
+              loseButton: 'END RUN',
+            },
+          }, (win, hp) => {
+            fightOver(r, win, hp);
+            persist();
+            route();
+          });
+          void scene.start();
+          return scene;
+        });
+        break;
+      }
+      case 'reward':
+        void show(() => new RewardScene(ctx(), r, persist, toMap));
+        break;
+      case 'rest':
+        void show(() => new RestScene(ctx(), r, persist, toMap));
+        break;
+      case 'shop':
+        void show(() => new ShopScene(ctx(), r, persist, toMap));
+        break;
+      case 'event':
+        void show(() => new EventScene(ctx(), r, persist, toMap));
+        break;
+      case 'won':
+      case 'lost':
+        save(null);
+        void show(() =>
+          new EndScene(ctx(), r, () => {
+            run = null;
+            title();
+          }, () => {
+            run = newRun(Date.now() % 1e9);
+            persist();
+            route();
+          }),
+        );
+        break;
+    }
+  };
+
+  const menu = async (): Promise<void> => {
+    const sc = scene as MapScene | null;
+    if (!sc || !run) return;
+    const pick = await sc.modal('Paused', 'Your run is saved after every step.', [
+      { label: 'Resume', tone: 'green' },
+      { label: 'Title screen' },
+      { label: 'Abandon run', tone: 'red' },
+    ]);
+    if (pick === 1) title();
+    if (pick === 2) {
+      const sure = await sc.modal('Abandon run?', 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
+      if (sure === 0) {
+        run = null;
+        save(null);
+        title();
+      }
+    }
+  };
+
+  // ?continue jumps straight back into a saved run
+  if (params.has('continue') && run) route();
+  else title();
 }
 
 void main();
