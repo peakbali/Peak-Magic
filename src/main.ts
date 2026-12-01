@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
+import { endRun, meta } from './game/meta';
 import { ROWS, backToMap, battleDeck, enter, fightOver, load, newRun, save, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -187,7 +188,7 @@ async function main(): Promise<void> {
 
   const title = (): void =>
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => {
-      run = newRun(Number(params.get('seed')) || Date.now() % 1e9);
+      run = newRun(Number(params.get('seed')) || Date.now() % 1e9, meta().wand);
       persist();
       route();
     }));
@@ -244,7 +245,7 @@ async function main(): Promise<void> {
             index: r.path.length - 1,
             total: ROWS,
             seed: r.seed + s.node * 101,
-            relics: r.relics,
+            relics: r.wand ? [...r.relics, r.wand] : r.relics,
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,
@@ -279,13 +280,15 @@ async function main(): Promise<void> {
         break;
       case 'won':
       case 'lost':
+        // COIN for the upgrade shop, given once per run
+        if (r.coin === undefined) r.coin = endRun(r.path.length, r.discovered?.length ?? 0, s.kind === 'won');
         save(null);
         showWithBg(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost, () =>
           new EndScene(ctx(), r, () => {
             run = null;
             title();
           }, () => {
-            run = newRun(Date.now() % 1e9);
+            run = newRun(Date.now() % 1e9, meta().wand);
             persist();
             route();
           }),

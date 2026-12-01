@@ -7,7 +7,7 @@ import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, clueFor, clueText, craftRune, craftSpell, craftTriple,
   grandFor, houseRune, isDiscovered, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount, runeMissing,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
@@ -172,7 +172,8 @@ export class Spellbook extends Container {
     this.sectionLabel('Runes', y0, 'Tap a rune to combine it, or Craft to make one');
     const gap = 8;
     const tw = (W - 32 - gap * 2) / 3;
-    const th = Math.min(104, (H - y0 - 400) / 3);
+    const rowsN = Math.ceil(runes.length / 3);
+    const th = Math.min(104, (H - y0 - 400) / rowsN);
     runes.forEach((r, i) => {
       const t = this.runeTile(r, tw, th);
       t.position.set(16 + (i % 3) * (tw + gap), y0 + 16 + Math.floor(i / 3) * (th + gap));
@@ -229,7 +230,12 @@ export class Spellbook extends Container {
       t.addChild(btn);
       gsap.to(btn.scale, { x: 1.08, y: 1.08, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     } else {
-      const have = r.group === 'house' ? Math.min(2, run.mats[THREAD] ?? 0) + (spareMaterial(run) ? 1 : 0) : Math.min(3, runeMaterialCount(run, r.id));
+      const have =
+        r.group === 'house'
+          ? Math.min(2, run.mats[THREAD] ?? 0) + (spareMaterial(run) ? 1 : 0)
+          : r.group === 'rare'
+            ? Math.min(2, run.mats[RARE_MAIN[r.id]] ?? 0) + Math.min(1, run.mats[MOONSILVER] ?? 0)
+            : Math.min(3, runeMaterialCount(run, r.id));
       for (let i = 0; i < 3; i++) {
         const p = new Graphics().circle(0, 0, 5).fill(i < have ? col : 0x2a221c).stroke({ width: 1.5, color: i < have ? 0xffffff : 0x4a3e32, alpha: i < have ? 0.6 : 1 });
         p.position.set(w / 2 + (i - 1) * 15, by);
@@ -254,6 +260,14 @@ export class Spellbook extends Container {
       this.tip.show(
         `${r.name} rune · your house rune`,
         `Craft it from 2 House Thread and 1 of any base material. You have ${run.mats[THREAD] ?? 0} House Thread${spare ? `; it would use your ${MAT_BY_ID[spare].name}.` : ' and no base material yet.'} ${r.battle}.`,
+      );
+      return;
+    }
+    if (r.group === 'rare') {
+      const main = MAT_BY_ID[RARE_MAIN[r.id]];
+      this.tip.show(
+        `${r.name} rune · rare · ${r.trait}`,
+        `Craft it from 2 ${main.name} and 1 Moonsilver. You have ${run.mats[main.id] ?? 0} and ${run.mats[MOONSILVER] ?? 0}. Elites drop rare materials; the shop sells Moonsilver. In battle: ${r.battle}.`,
       );
       return;
     }
@@ -466,11 +480,15 @@ export class Spellbook extends Container {
     if (this.busy || f.length < 2) return;
     let res: { spell: CardDef; isNew: boolean } | null = null;
     let dudBack: string | null = null;
+    let refund = false;
     if (f.length === 2) res = craftSpell(this.run, f[0], f[1]);
     else {
       const t = craftTriple(this.run, f);
       if (!t) return;
-      if ('dud' in t) dudBack = t.back;
+      if ('dud' in t) {
+        dudBack = t.back;
+        refund = !!t.refund;
+      }
       else res = t;
     }
     if (!res && !dudBack) return;
@@ -503,7 +521,7 @@ export class Spellbook extends Container {
     });
     for (const s of runes) kill(s);
     if (dudBack) {
-      await this.showDud(layer, mid, dudBack, f);
+      await this.showDud(layer, mid, dudBack, f, refund);
       return;
     }
     if (!res) return;
@@ -560,7 +578,7 @@ export class Spellbook extends Container {
   }
 
   /** A 3-rune mix that makes nothing: it fizzles, 2 runes are lost and 1 comes back. */
-  private async showDud(layer: Container, mid: { x: number; y: number }, back: string, mix: string[]): Promise<void> {
+  private async showDud(layer: Container, mid: { x: number; y: number }, back: string, mix: string[], refund = false): Promise<void> {
     const { W, H } = this.s;
     const puff = new Graphics();
     for (let i = 0; i < 9; i++) {
@@ -576,15 +594,20 @@ export class Spellbook extends Container {
     layer.addChild(head);
     gsap.from(head, { alpha: 0, y: head.y + 14, duration: 0.3 });
     await wait(0.5);
-    // the rune that comes back bounces out of the smoke
-    const r = icon(`rune_${back}`, 74);
-    r.position.copyFrom(mid);
-    layer.addChild(r);
-    gsap.from(r.scale, { x: 0.1, y: 0.1, duration: 0.45, ease: 'back.out(3)' });
+    // the rune(s) that come back bounce out of the smoke
+    const backs = refund ? mix : [back];
+    backs.forEach((id, i) => {
+      const r = icon(`rune_${id}`, 74);
+      r.position.set(mid.x + (i - (backs.length - 1) / 2) * 84, mid.y);
+      layer.addChild(r);
+      gsap.from(r.scale, { x: 0.1, y: 0.1, duration: 0.45, delay: i * 0.08, ease: 'back.out(3)' });
+    });
     const lost = mix.slice();
     lost.splice(lost.indexOf(back), 1);
     const sub = bodyText(
-      `These 3 runes make nothing. The ${lost.map((x) => RUNE_BY_ID[x].name).join(' and ')} rune${lost.length > 1 ? 's are' : ' is'} lost, but your ${RUNE_BY_ID[back].name} rune comes back. The mix is saved in your spellbook, so you will never waste it twice.`,
+      refund
+        ? 'These 3 runes make nothing, but your Elm Wand catches the spark: all 3 runes come back this time. The mix is saved in your spellbook, so you will never try it twice.'
+        : `These 3 runes make nothing. The ${lost.map((x) => RUNE_BY_ID[x].name).join(' and ')} rune${lost.length > 1 ? 's are' : ' is'} lost, but your ${RUNE_BY_ID[back].name} rune comes back. The mix is saved in your spellbook, so you will never waste it twice.`,
       17,
       C.text,
       { align: 'center', wordWrap: true, wordWrapWidth: W - 60 },
@@ -622,7 +645,7 @@ export class Spellbook extends Container {
     // sorted by rune so pairs sit together
     const order = (m: string): number => {
       const r = MAT_BY_ID[m]?.rune;
-      return r === 'house' ? 99 : runRunes(this.run).findIndex((x) => x.id === r);
+      return r === 'house' ? 99 : r === 'rare' ? 100 : runRunes(this.run).findIndex((x) => x.id === r);
     };
     ids.sort((a, b) => order(a) - order(b));
     const step = Math.min(52, (W - 44) / ids.length);
@@ -640,7 +663,8 @@ export class Spellbook extends Container {
         e.stopPropagation();
         const md = MAT_BY_ID[m];
         const rune = md.rune === 'house' ? houseRune(this.run.house) : RUNE_BY_ID[md.rune];
-        this.tip.show(md.name, `${md.look}. ${rune ? `Used for the ${rune.name} rune.` : ''} You have ${this.run.mats[m]}.`);
+        const use = md.id === MOONSILVER ? 'Used for the Time and Void runes.' : rune ? `Used for the ${rune.name} rune.` : '';
+        this.tip.show(md.name, `${md.look}. ${use} You have ${this.run.mats[m]}.`);
       });
       this.body.addChild(c);
     });

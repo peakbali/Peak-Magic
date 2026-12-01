@@ -158,6 +158,42 @@
   "text": "While the Hearth Spirit is here, it also heals you 1 each turn.",
   "houses": "Huffleball"
  },
+ "retain": {
+  "name": "Keep Block",
+  "kind": "buff",
+  "color": "#8ab8d8",
+  "text": "Your Block does not disappear at the start of your next turn."
+ },
+ "barricade": {
+  "name": "Tide of Ages",
+  "kind": "buff",
+  "color": "#5a9ad8",
+  "text": "Your Block does not disappear for the rest of this fight."
+ },
+ "ember_clock": {
+  "name": "Ember Clock",
+  "kind": "buff",
+  "color": "#ff8a3a",
+  "text": "At the start of your next turn, apply this much Burn to the enemy."
+ },
+ "draw_next": {
+  "name": "Prophecy",
+  "kind": "buff",
+  "color": "#b89aff",
+  "text": "Draw this many extra cards at the start of your next turn."
+ },
+ "discount": {
+  "name": "Tailwind",
+  "kind": "buff",
+  "color": "#9ae0ff",
+  "text": "Your next spell this turn costs this much less."
+ },
+ "evade": {
+  "name": "Phantom Step",
+  "kind": "buff",
+  "color": "#c8c8ff",
+  "text": "The enemy's next attack misses."
+ },
  "battle_plan": {
   "name": "Battle Plan",
   "kind": "buff",

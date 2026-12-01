@@ -10,11 +10,12 @@
 import { CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
-  BASE_RUNES, GATHER, SPOTS, THREAD, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
+  BASE_RUNES, GATHER, MOONSILVER, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
+import { STARTER_WAND, wandMod } from './meta';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -89,8 +90,8 @@ const EVENT_OPS = new Set([
   'rune',
 ]);
 
-/** Materials per node in Act 1 (design doc 4.4). Elites also give House Thread until rare materials arrive. */
-export const DROPS = { combat: 2, elite: 3, eliteThread: 1, eventMin: 1, eventMax: 3 };
+/** Materials per node in Act 1 (design doc 4.4). Elites also drop 1 rare material. */
+export const DROPS = { combat: 2, elite: 3, eliteRare: 1, eventMin: 1, eventMax: 3 };
 
 export type Screen =
   | { kind: 'quiz'; q: number; order: string[] }
@@ -163,6 +164,12 @@ export interface RunState {
   /** Evolutions not shown yet ("sp_inferno@2"), and cards waiting for their stage 3 choice. */
   evoNew?: string[];
   evoChoice?: string[];
+  /** The wand carried this run (meta unlock, design doc 10). */
+  wand?: string;
+  /** Set once a 3-rune combine was tried (Elm Wand). */
+  triedTriple?: boolean;
+  /** COIN this run earned, set when it ends. */
+  coin?: number;
 }
 
 // ------------------------------------------------------------------ map
@@ -328,8 +335,8 @@ export function mapProblems(nodes: MapNode[]): string[] {
 
 // ------------------------------------------------------------------ run
 
-export function newRun(seed: number): RunState {
-  return {
+export function newRun(seed: number, wand: string = STARTER_WAND): RunState {
+  const run: RunState = {
     v: 2,
     seed,
     hp: CONFIG.start_hp,
@@ -347,7 +354,17 @@ export function newRun(seed: number): RunState {
     mats: {},
     runes: {},
     season: rollSeason(rng(hash(seed, 21))),
+    wand,
   };
+  const r = rng(hash(seed, 23));
+  // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready
+  const mats = wandMod(run, 'start_mats');
+  if (mats) addMaterials(run, rollMaterials(run, mats, r));
+  if (wandMod(run, 'start_rune')) {
+    const rune = BASE_RUNES[Math.floor(r() * BASE_RUNES.length)].id;
+    run.runes[rune] = (run.runes[rune] ?? 0) + 1;
+  }
+  return run;
 }
 
 // ------------------------------------------------------------------ sorting
@@ -384,7 +401,7 @@ export function choices(run: RunState): MapNode[] {
 function mod(run: RunState, key: string): number {
   let v = 0;
   for (const id of run.relics) for (const e of RELIC_BY_ID[id]?.effects ?? []) if (e.op === 'mod' && e.key === key) v += e.value ?? 0;
-  return v;
+  return v + wandMod(run, key);
 }
 
 /** Walk to a node and open its screen. */
@@ -430,7 +447,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
     run.screen = { kind: 'lost', node: s.node };
     return;
   }
-  run.hp = hp;
+  // Hazel Wand heals a little after each fight
+  run.hp = Math.min(run.maxHp, hp + (hp > 0 ? mod(run, 'fight_heal') : 0));
   run.fights++;
   if (n.kind === 'boss') {
     run.screen = { kind: 'won' };
@@ -441,8 +459,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   const gold = lo + Math.floor(r() * (hi - lo + 1)) + mod(run, 'gold_bonus');
   run.gold += gold;
   // monsters drop materials, not cards (design doc 4.4)
-  const rolled = rollMaterials(run, n.kind === 'elite' ? DROPS.elite : DROPS.combat, r);
-  if (n.kind === 'elite' && run.house) for (let i = 0; i < DROPS.eliteThread; i++) rolled.push(THREAD);
+  const rolled = rollMaterials(run, (n.kind === 'elite' ? DROPS.elite : DROPS.combat) + mod(run, 'battle_mats'), r);
+  if (n.kind === 'elite') for (let i = 0; i < DROPS.eliteRare; i++) rolled.push(rollRare(run, r));
   const { mats } = giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
   run.screen = { kind: 'reward', node: s.node, gold, mats, relic };
@@ -505,8 +523,9 @@ export function relicOffers(run: RunState, runes: string[], r: () => number): st
   );
   const weighted = pool.map((d): [string, number] => [d.id, (d.runes ?? []).filter((x) => runes.includes(x)).length]);
   const out: string[] = [];
+  const n = 3 + mod(run, 'relic_choices');
   for (const need of [true, false]) {
-    while (out.length < 3) {
+    while (out.length < n) {
       const left = weighted.filter(([id, w]) => !out.includes(id) && (need ? w > 0 : true));
       if (!left.length) break;
       out.push(pickWeighted(left.map(([id, w]): [string, number] => [id, need ? w : 1]), r));
@@ -552,7 +571,8 @@ export function rest(run: RunState): number {
 /** 4 season materials (~15 gold), House Thread (20) and sometimes a ready-made base rune (45). */
 function shopStock(run: RunState, r: () => number): ShopItem[] {
   const P = CONFIG.prices;
-  const jitter = (base: number): number => Math.round(base * (0.9 + r() * 0.2));
+  const off = 1 - mod(run, 'shop_discount') / 100;
+  const jitter = (base: number): number => Math.round(base * (0.9 + r() * 0.2) * off);
   const items: ShopItem[] = [];
   // 4 different materials from this season's pool (plentiful ones show up more)
   let pool = materialPool(run);
@@ -562,13 +582,14 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
     items.push({ kind: 'mat', id, price: jitter(P.material) });
   }
   const runes = [...BASE_RUNES].sort(() => r() - 0.5);
-  if (run.house) items.push({ kind: 'mat', id: THREAD, price: P.thread });
-  if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: P.rune });
+  if (run.house) items.push({ kind: 'mat', id: THREAD, price: Math.round(P.thread * off) });
+  items.push({ kind: 'mat', id: MOONSILVER, price: Math.round(P.moonsilver * off) });
+  if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: Math.round(P.rune * off) });
   return items;
 }
 
 export function removePrice(run: RunState): number {
-  return CONFIG.prices.remove + CONFIG.prices.remove_step * run.removes;
+  return Math.round((CONFIG.prices.remove + CONFIG.prices.remove_step * run.removes) * (1 - mod(run, 'shop_discount') / 100));
 }
 
 export function buy(run: RunState, i: number): boolean {
@@ -678,7 +699,9 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   s.cast = { spell: spellId, fit };
   addUse(run, spellId);
   checkEvolutions(run);
-  return applyOutcome(run, (fit === 'very' ? ev.spells.best : ev.spells.good).ops);
+  // Glass Wand: a useful spell gets the best outcome too
+  const best = fit === 'very' || mod(run, 'glass') > 0;
+  return applyOutcome(run, (best ? ev.spells.best : ev.spells.good).ops);
 }
 
 export function addUse(run: RunState, spellId: string, n = 1): void {
@@ -698,9 +721,12 @@ export function battleDeck(run: RunState): string[] {
   return run.deck.map((id) => evolvedId(run, id));
 }
 
-export function evoSteps(id: string): number[] | null {
+/** Uses each stage needs. With a run, the Cherry Wand cuts them by 20%. */
+export function evoSteps(id: string, run?: RunState): number[] | null {
   const d = cardDef(id);
-  return d ? stepsFor(d, Object.values(CONFIG.house_starters)) : null;
+  const steps = d ? stepsFor(d, Object.values(CONFIG.house_starters)) : null;
+  const cut = run ? mod(run, 'evo_discount') : 0;
+  return steps && cut ? steps.map((n) => Math.max(1, Math.ceil((n * (100 - cut)) / 100))) : steps;
 }
 
 /**
@@ -710,7 +736,7 @@ export function evoSteps(id: string): number[] | null {
  */
 export function checkEvolutions(run: RunState): void {
   for (const id of new Set(run.deck)) {
-    const steps = evoSteps(id);
+    const steps = evoSteps(id, run);
     if (!steps) continue;
     const uses = run.uses?.[id] ?? 0;
     const cur: Evo = run.evo?.[id] ?? { stage: 1 };

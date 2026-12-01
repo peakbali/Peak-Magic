@@ -8,6 +8,7 @@
 
 import { CONFIG, ENEMIES, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
 import type { CardDef, EnemyAction, EnemyDef, Op } from './types';
+import { WAND_BY_ID } from './meta';
 
 export type Side = 'player' | 'enemy';
 
@@ -67,7 +68,7 @@ export function rng(seed: number): () => number {
 
 const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed']);
 /** Buffs that last only for the turn they were gained in. */
-const TURN_ONLY = ['fury', 'next_attack', 'battle_plan'];
+const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount'];
 
 export class Combat {
   readonly player: Fighter;
@@ -90,6 +91,8 @@ export class Combat {
   private triggers: Record<string, { ops: Op[]; once: boolean; used: boolean }[]> = {};
   private attackedThisTurn = false;
   private rebounded = new Set<number>();
+  /** The last card played this turn (Paradox plays it again). */
+  private lastPlayed: CardDef | null = null;
   private enemyStep = 0;
   private enemyTurns = 0;
   private uidSeq = 1;
@@ -110,9 +113,10 @@ export class Combat {
     const deck = opts.deck ?? Combat.startingDeck(this.rand);
     this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
     this.shuffle(this.draw);
-    // Relics: fight-start effects, start-of-turn powers and rule mods (max hand).
+    // Relics (and the wand, passed in the same list): fight-start effects,
+    // start-of-turn powers and rule mods (max hand).
     for (const rid of opts.relics ?? []) {
-      for (const e of RELIC_BY_ID[rid]?.effects ?? []) {
+      for (const e of (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? []) {
         if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
         else if (e.op === 'power' && e.trigger === 'fight_start') this.fightStartOps.push(...(e.ops ?? []));
         else if (e.op === 'power' && e.trigger === 'turn_start') this.powers.push(e);
@@ -161,9 +165,14 @@ export class Combat {
     return CONFIG.max_hand + (this.mods.max_hand ?? 0);
   }
 
+  /** Mana a card costs right now (Tailwind makes the next spell 1 cheaper). */
+  costOf(c: CardInst): number {
+    return Math.max(0, c.def.cost - (c.def.cost > 0 ? this.st(this.player, 'discount') : 0));
+  }
+
   canPlay(c: CardInst): boolean {
     const hp = c.def.hp_cost ?? 0;
-    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && c.def.cost <= this.mana && (hp === 0 || this.player.hp > hp);
+    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
   // ------------------------------------------------------------ flow
@@ -178,8 +187,13 @@ export class Combat {
     this.turn++;
     this.playedThisTurn = 0;
     this.attackedThisTurn = false;
+    this.lastPlayed = null;
     this.emit({ t: 'turn', who: 'player', n: this.turn });
-    if (this.player.block > 0) {
+    // Fossil Ward / Unbreakable keep Block for one turn, Tide of Ages for the fight
+    if (this.st(this.player, 'retain') > 0 && this.st(this.player, 'barricade') <= 0) {
+      delete this.player.status.retain;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    } else if (this.player.block > 0 && this.st(this.player, 'barricade') <= 0) {
       this.player.block = 0;
       this.emit({ t: 'blockClear', target: 'player' });
     }
@@ -199,6 +213,12 @@ export class Combat {
     this.emit({ t: 'mana', amount: gain + extra, total: this.mana });
     this.hearthSpirit();
     if (this.over) return;
+    // Ember Clock: the delayed Burn lands now
+    const clock = this.st(this.player, 'ember_clock');
+    if (clock) {
+      delete this.player.status.ember_clock;
+      this.applyStatus(this.enemy, 'burn', clock);
+    }
     for (const p of this.powers) {
       if (p.trigger !== 'turn_start') continue;
       if (p.every && (this.turn - 1) % p.every !== 0) continue;
@@ -210,6 +230,13 @@ export class Combat {
       /* full hand skips the draw */
     } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
     else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
+    // Prophecy: draw extra next turn
+    const more = this.st(this.player, 'draw_next');
+    if (more) {
+      delete this.player.status.draw_next;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+      this.drawCards(more);
+    }
     this.emit({ t: 'intent' });
   }
 
@@ -344,14 +371,20 @@ export class Combat {
     const c = this.hand.find((h) => h.uid === uid);
     if (!c || !this.canPlay(c)) return [];
     const firstCast = this.playedThisTurn === 0;
-    this.mana -= c.def.cost;
+    const cost = this.costOf(c);
+    if (c.def.cost > 0 && this.st(this.player, 'discount') > 0) {
+      delete this.player.status.discount;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    }
+    this.mana -= cost;
     this.hand.splice(this.hand.indexOf(c), 1);
     this.emit({ t: 'play', uid });
-    if (c.def.cost) this.emit({ t: 'mana', amount: -c.def.cost, total: this.mana });
+    if (cost) this.emit({ t: 'mana', amount: -cost, total: this.mana });
     // Ritual (Slytherwyn): the card also costs HP
     if (c.def.hp_cost) this.hit(this.player, c.def.hp_cost, 'status', 'ritual');
     const times = c.def.keywords.includes('echo') ? 2 : 1;
     for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, this.player, { card: c.def, firstCast });
+    if (!c.def.effects.some((o) => o.op === 'replay')) this.lastPlayed = c.def;
     // Fury (Griffindale): each Fury card played adds +1 damage to your attacks this turn
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
@@ -406,6 +439,7 @@ export class Combat {
     if (v === 'block') return this.player.block;
     if (v === 'hand') return this.hand.length;
     if (v === 'hand_max4') return Math.min(4, this.hand.length);
+    if (v === 'hand_x2') return 2 * this.hand.length;
     const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
     if (m) return Number(m[1]) + Math.floor(this.rand() * (Number(m[2]) - Number(m[1]) + 1));
     return Number(v) || 0;
@@ -429,9 +463,30 @@ export class Combat {
       switch (o.op) {
         case 'damage': {
           const times = o.times === undefined ? 1 : this.num(o.times);
-          for (let i = 0; i < times && !this.over; i++) this.attack(self, foe, amount, 'card');
+          for (let i = 0; i < times && !this.over; i++) this.attack(self, foe, amount, 'card', !!o.pierce);
           break;
         }
+        case 'strip':
+          // Sinkhole / Vacuum: remove all enemy Block (and armor)
+          if (foe.block > 0) {
+            foe.block = 0;
+            this.emit({ t: 'blockClear', target: this.side(foe) });
+          }
+          if (o.status === 'armor' && foe.armor > 0) {
+            foe.armor = 0;
+            this.emit({ t: 'blockClear', target: this.side(foe) });
+          }
+          break;
+        case 'remove':
+          if (foe.status[o.status!]) {
+            delete foe.status[o.status!];
+            this.emit({ t: 'statusSync', target: this.side(foe), all: { ...foe.status } });
+          }
+          break;
+        case 'replay':
+          // Paradox: play the last card of this turn again, for free
+          if (this.lastPlayed && ctx) this.runOps(this.lastPlayed.effects, self, { card: this.lastPlayed, firstCast: false });
+          break;
         case 'cleanse':
           for (const s of o.statuses ?? []) delete self.status[s];
           this.emit({ t: 'statusSync', target: this.side(self), all: { ...self.status } });
@@ -515,7 +570,14 @@ export class Combat {
     return Math.max(0, base + this.st(from, 'power') + this.st(from, 'fury') - this.st(from, 'weak') + this.st(to, 'exposed'));
   }
 
-  private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack'): void {
+  private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack', pierce = false): void {
+    // Phantom Step: the enemy's next attack misses
+    if (to === this.player && from === this.enemy && this.st(to, 'evade') > 0) {
+      delete to.status.evade;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...to.status } });
+      this.emit({ t: 'hit', target: 'player', dmg: 0, blocked: 0, armorHit: 0, hpLoss: 0, source, status: 'evade', hp: to.hp, block: to.block, armor: to.armor });
+      return;
+    }
     // Battle Cry / Second Wind: the next attack this turn hits harder, once
     const bonus = this.st(from, 'next_attack');
     if (bonus) {
@@ -528,7 +590,13 @@ export class Combat {
       this.attackedThisTurn = true;
       medal = this.mods.first_attack_turn_bonus ?? 0;
     }
-    this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
+    if (pierce) {
+      // ignores Block: set it aside for this hit
+      const kept = to.block;
+      to.block = 0;
+      this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
+      to.block = kept;
+    } else this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
     const thorns = this.st(to, 'thorns');
     if (thorns > 0 && !this.over && to === this.player) {
       delete to.status.thorns;

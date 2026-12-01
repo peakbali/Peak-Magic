@@ -88,7 +88,7 @@ export const CONFIG: GameConfig = configJson as unknown as GameConfig;
 export const SLICE_ENEMIES = ['grumpy_muffin', 'sour_lemon_tart', 'jelly_wobbler'];
 
 /** Ops the slice engine understands. Cards using anything else are left out of random picks. */
-const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power', 'foresight', 'cleanse']);
+const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power', 'foresight', 'cleanse', 'strip', 'remove', 'replay']);
 
 export function isSupported(card: CardDef): boolean {
   const ok = (ops: { op: string; ops?: unknown[] }[]): boolean =>

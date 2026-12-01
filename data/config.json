@@ -23,7 +23,7 @@
   "card": {"common": 30, "uncommon": 45, "rare": 70, "legendary": 110, "mythic": 150},
   "potion": {"common": 25, "uncommon": 40, "rare": 60},
   "remove": 40, "remove_step": 20,
-  "material": 15, "thread": 20, "rune": 45,
+  "material": 15, "thread": 20, "rune": 45, "moonsilver": 60,
   "upgrade": 30, "upgrade_step": 15
  },
  "reward_odds": {

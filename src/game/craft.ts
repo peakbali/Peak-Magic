@@ -12,6 +12,7 @@ import materialsJson from '../../data/materials.json';
 import { GRAND_SPELLS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
+import { wandMod } from './meta';
 
 export interface RuneDef {
   id: string;
@@ -54,15 +55,21 @@ export function spellFor(a: string, b: string): CardDef | undefined {
 }
 
 export const BASE_RUNES = RUNES.filter((r) => r.group === 'base');
+export const RARE_RUNES = RUNES.filter((r) => r.group === 'rare');
+
+/** Rare runes (design doc 3.1): 2 of their own rare material + 1 Moonsilver. */
+export const MOONSILVER = 'moonsilver';
+export const RARE_MAIN: Record<string, string> = { time: 'hourglass_sand', void: 'starless_shard' };
+export const RARE_MATS = ['hourglass_sand', 'starless_shard', MOONSILVER];
 
 export function houseRune(house: string | undefined): RuneDef | undefined {
   return RUNES.find((r) => r.group === 'house' && r.house === house);
 }
 
-/** The runes you can craft this run: the 8 base runes and your own house rune. */
+/** The runes you can craft this run: the 8 base runes, your own house rune, and Time and Void. */
 export function runRunes(run: RunState): RuneDef[] {
   const h = houseRune(run.house);
-  return h ? [...BASE_RUNES, h] : [...BASE_RUNES];
+  return h ? [...BASE_RUNES, h, ...RARE_RUNES] : [...BASE_RUNES, ...RARE_RUNES];
 }
 
 export function materialsOf(rune: string): MaterialDef[] {
@@ -86,7 +93,7 @@ export function runeMissing(run: RunState, rune: string): number {
     return Math.max(0, THREAD_COST - count(run.mats, THREAD)) + base;
   }
   if (r.group === 'base') return Math.max(0, RUNE_COST - runeMaterialCount(run, rune));
-  return Infinity; // Time and Void come with the rare materials
+  return Math.max(0, 2 - count(run.mats, RARE_MAIN[rune])) + Math.max(0, 1 - count(run.mats, MOONSILVER));
 }
 
 export function canCraftRune(run: RunState, rune: string): boolean {
@@ -122,7 +129,11 @@ function take(run: RunState, id: string, n = 1): void {
 export function craftRune(run: RunState, rune: string): string[] | null {
   if (!canCraftRune(run, rune)) return null;
   const used: string[] = [];
-  if (RUNE_BY_ID[rune].group === 'house') {
+  if (RUNE_BY_ID[rune].group === 'rare') {
+    take(run, RARE_MAIN[rune], 2);
+    take(run, MOONSILVER);
+    used.push(RARE_MAIN[rune], RARE_MAIN[rune], MOONSILVER);
+  } else if (RUNE_BY_ID[rune].group === 'house') {
     const spare = spareMaterial(run)!;
     take(run, THREAD, THREAD_COST);
     take(run, spare);
@@ -240,6 +251,18 @@ export function rollMaterials(run: RunState, n: number, r: () => number, runes?:
     else if (pool.length) out.push(pickWeighted(pool, r));
   }
   return out;
+}
+
+/**
+ * A rare material from an elite or boss: Moonsilver once you have 2 of a rare
+ * kind but none, otherwise Hourglass Sand or Starless Shard (Moonsilver less often).
+ */
+export function rollRare(run: RunState, r: () => number): string {
+  const moon = count(run.mats, MOONSILVER);
+  if (!moon && Object.values(RARE_MAIN).some((m) => count(run.mats, m) >= 2)) return MOONSILVER;
+  // lean toward the kind you already started
+  const w = (m: string): number => 2 + count(run.mats, m);
+  return pickWeighted([[RARE_MAIN.time, w(RARE_MAIN.time)], [RARE_MAIN.void, w(RARE_MAIN.void)], [MOONSILVER, moon ? 0.5 : 1.5]], r);
 }
 
 /** The base rune you are closest to finishing (most materials toward the next one). */
@@ -407,7 +430,7 @@ export function canCombine3(run: RunState, rs: string[]): boolean {
   return Object.entries(need).every(([r, n]) => count(run.runes, r) >= n);
 }
 
-export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string };
+export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean };
 
 /**
  * Combines 3 runes. A real recipe makes a Grand Spell (all 3 runes used).
@@ -423,6 +446,7 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
     if (run.runes[r] <= 0) delete run.runes[r];
   };
   if (g) {
+    run.triedTriple = true;
     for (const r of rs) use(r);
     run.deck.push(g.id);
     run.crafted = (run.crafted ?? 0) + 1;
@@ -432,13 +456,19 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
     addClue(g.id, 'recipe');
     return { spell: g, isNew };
   }
+  const b = book();
+  const key = tripleKey(rs);
+  if (!b.duds.includes(key)) saveBook({ ...b, duds: [...b.duds, key] });
+  // Elm Wand: the first 3-rune attempt of the run gives every rune back
+  if (wandMod(run, 'dud_refund') && !run.triedTriple) {
+    run.triedTriple = true;
+    return { dud: true, back: rs[2], refund: true };
+  }
+  run.triedTriple = true;
   const back = rs.find((r) => RUNE_BY_ID[r]?.group === 'house') ?? rs[2];
   const gone = [...rs];
   gone.splice(gone.indexOf(back), 1);
   for (const r of gone) use(r);
-  const b = book();
-  const key = tripleKey(rs);
-  if (!b.duds.includes(key)) saveBook({ ...b, duds: [...b.duds, key] });
   return { dud: true, back };
 }
 

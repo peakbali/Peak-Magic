@@ -16,6 +16,8 @@ export interface Op {
   ops?: Op[];
   key?: string;
   value?: number;
+  /** damage: ignores Block. */
+  pierce?: boolean;
 }
 
 export interface CardDef {
@@ -141,6 +143,7 @@ export interface GameConfig {
     remove_step: number;
     material: number;
     thread: number;
+    moonsilver: number;
     rune: number;
     upgrade: number;
     upgrade_step: number;
