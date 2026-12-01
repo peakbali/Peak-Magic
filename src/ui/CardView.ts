@@ -82,11 +82,11 @@ export class CardView extends Container {
 
     const type = new Text({
       text: (TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
-      style: { fontFamily: FONT_HEAD, fontSize: 28, fill: 0xe0c48a, letterSpacing: 3 },
+      style: { fontFamily: FONT_HEAD, fontSize: 26, fill: 0xd8d0c4, letterSpacing: 3 },
       resolution: TEXT_RES,
     });
     type.anchor.set(0.5);
-    type.position.set(CARD_W / 2, CARD_H - 29);
+    type.position.set(CARD_W / 2, 589);
     this.addChild(type);
 
     if (d.cost >= 0) {

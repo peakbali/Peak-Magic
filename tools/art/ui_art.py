@@ -22,52 +22,70 @@ def arch(x0, y0, x1, y1):
     return f"M{x0},{y1} L{x0},{y0 + r * 0.55} Q{x0},{y0} {cx},{y0} Q{x1},{y0} {x1},{y0 + r * 0.55} L{x1},{y1} Z"
 
 
+def round_arch(x0, y0, x1, y1, k=0.42):
+    """Art window with a tall, rounded (half-ellipse) top, as on Dawncaster-style cards."""
+    cx = (x0 + x1) / 2
+    ry = (y1 - y0) * k
+    c = 0.5523  # cubic bezier circle constant
+    rx = (x1 - x0) / 2
+    yt = y0 + ry
+    return (f"M{x0},{y1} L{x0},{yt} C{x0},{yt - ry * c} {cx - rx * c},{y0} {cx},{y0} "
+            f"C{cx + rx * c},{y0} {x1},{yt - ry * c} {x1},{yt} L{x1},{y1} Z")
+
+
 def rrect(x0, y0, x1, y1, r):
     return (f"M{x0 + r},{y0} L{x1 - r},{y0} Q{x1},{y0} {x1},{y0 + r} L{x1},{y1 - r} Q{x1},{y1} {x1 - r},{y1} "
             f"L{x0 + r},{y1} Q{x0},{y1} {x0},{y1 - r} L{x0},{y0 + r} Q{x0},{y0} {x0 + r},{y0} Z")
 
 
 def card_frame(kind):
+    """Dark iron frame, arched art window with a steel rim, a coloured title
+    plank across the full width, a parchment text box with corner studs and a
+    type tab on the bottom edge that ends in a chevron (Dawncaster-style)."""
     c1, c2, c3 = TYPE_COLORS[kind]
     defs = "".join([
-        lin("metal", [(0, "#4a3e34"), (0.45, "#2a221c"), (1, "#14100c")]),
-        lin("gold", GOLD),
-        lin("goldH", GOLD, 0, 0, 1, 0),
-        lin("rib", [(0, c2), (0.5, c1), (1, c3)]),
-        lin("parch", [(0, "#f1e2bf"), (0.6, "#e2cc9c"), (1, "#c9ad78")]),
-        rad("parchV", [(0.55, "#000", 0), (1, "#5a3a14", 0.45)]),
+        lin("metal", [(0, "#3a332e"), (0.5, "#24201c"), (1, "#151210")]),
+        lin("steel", [(0, "#d8dade"), (0.45, "#8a8e94"), (1, "#3a3c40")]),
+        lin("rib", [(0, c2), (0.55, c1), (1, c3)]),
+        lin("parch", [(0, "#f3e6c6"), (0.7, "#e6d3a8"), (1, "#d2b886")]),
+        rad("parchV", [(0.6, "#000", 0), (1, "#6a4a20", 0.35)]),
+        lin("tab", [(0, "#2a2420"), (1, "#110e0c")]),
         grain("g", 0.16, 0.9, 2),
     ])
-    outer = rrect(6, 6, CW - 6, CH - 6, 28)
-    hole = arch(*ART)
+    body_bottom = 596
+    outer = rrect(10, 6, CW - 10, body_bottom, 16)
+    hole = round_arch(*ART)
     b = []
+    # chevron under the card in the type colour (sits behind the tab)
+    b.append(f'<path d="M{CW / 2 - 64},{body_bottom - 10} L{CW / 2 + 64},{body_bottom - 10} L{CW / 2},{CH - 4} Z" '
+             f'fill="url(#rib)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
     b.append(f'<path d="{outer} {hole}" fill-rule="evenodd" fill="url(#metal)" stroke="{INK}" stroke-width="6"/>')
-    # gold bevels
-    b.append(f'<path d="{rrect(16, 16, CW - 16, CH - 16, 22)}" fill="none" stroke="url(#gold)" stroke-width="3" opacity="0.85"/>')
-    b.append(f'<path d="{hole}" fill="none" stroke="{INK}" stroke-width="10"/>')
-    b.append(f'<path d="{hole}" fill="none" stroke="url(#gold)" stroke-width="5"/>')
-    # inner shadow along the art window top
-    b.append(f'<path d="{hole}" fill="none" stroke="#000" stroke-width="22" opacity="0.35" transform="translate(0,6)" clip-path="url(#artClip)"/>')
+    b.append(f'<path d="{rrect(17, 13, CW - 17, body_bottom - 7, 11)}" fill="none" stroke="#5a5048" stroke-width="2" opacity="0.9"/>')
+    # steel rim around the art window
+    b.append(f'<path d="{hole}" fill="none" stroke="{INK}" stroke-width="13"/>')
+    b.append(f'<path d="{hole}" fill="none" stroke="url(#steel)" stroke-width="6"/>')
     defs += f'<clipPath id="artClip"><path d="{hole}"/></clipPath>'
-    # parchment
-    px0, py0, px1, py1 = 34, 372, CW - 34, 570
-    b.append(f'<path d="{rrect(px0, py0, px1, py1, 10)}" fill="url(#parch)" stroke="{INK}" stroke-width="5"/>')
-    b.append(f'<path d="{rrect(px0, py0, px1, py1, 10)}" fill="url(#parchV)"/>')
-    b.append(f'<path d="{rrect(px0 + 8, py0 + 8, px1 - 8, py1 - 8, 6)}" fill="none" stroke="#8a6a3a" stroke-width="2" opacity="0.6"/>')
-    # ribbon with folded tails
-    ry0, ry1 = 300, 368
-    b.append(f'<path d="M2,{ry0 + 10} L30,{ry0 + 10} L30,{ry1 + 8} L2,{ry1 + 8} L16,{(ry0 + ry1) / 2 + 9}Z" fill="{c3}" stroke="{INK}" stroke-width="4"/>')
-    b.append(f'<path d="M{CW - 2},{ry0 + 10} L{CW - 30},{ry0 + 10} L{CW - 30},{ry1 + 8} L{CW - 2},{ry1 + 8} L{CW - 16},{(ry0 + ry1) / 2 + 9}Z" fill="{c3}" stroke="{INK}" stroke-width="4"/>')
-    b.append(f'<rect x="18" y="{ry0}" width="{CW - 36}" height="{ry1 - ry0}" fill="url(#rib)" stroke="{INK}" stroke-width="5"/>')
-    b.append(f'<rect x="18" y="{ry0 + 5}" width="{CW - 36}" height="3" fill="url(#goldH)"/>')
-    b.append(f'<rect x="18" y="{ry1 - 8}" width="{CW - 36}" height="3" fill="url(#goldH)"/>')
-    b.append(f'<rect x="18" y="{ry0 + 8}" width="{CW - 36}" height="{(ry1 - ry0) * 0.35}" fill="#fff" opacity="0.10"/>')
-    # bottom type plate
-    b.append(f'<path d="M{CW / 2 - 82},{CH - 50} L{CW / 2 + 82},{CH - 50} L{CW / 2 + 96},{CH - 30} L{CW / 2 + 82},{CH - 10} '
-             f'L{CW / 2 - 82},{CH - 10} L{CW / 2 - 96},{CH - 30}Z" fill="#1a1410" stroke="url(#gold)" stroke-width="3"/>')
-    # corner studs
-    for x, y in [(26, CH - 26), (CW - 26, CH - 26)]:
-        b.append(f'<path d="{star(x, y, 9, 4, 4)}" fill="url(#gold)" stroke="{INK}" stroke-width="2"/>')
+    b.append(f'<path d="{hole}" fill="none" stroke="#000" stroke-width="26" opacity="0.4" transform="translate(0,8)" clip-path="url(#artClip)"/>')
+    # small diamond stud in the top right corner
+    b.append(f'<path d="{star(CW - 30, 28, 8, 4, 4)}" fill="#6a6460" stroke="{INK}" stroke-width="2"/>')
+    # parchment text box
+    px0, py0, px1, py1 = 34, 366, CW - 34, 580
+    b.append(f'<path d="{rrect(px0, py0, px1, py1, 4)}" fill="url(#parch)" stroke="{INK}" stroke-width="5"/>')
+    b.append(f'<path d="{rrect(px0, py0, px1, py1, 4)}" fill="url(#parchV)"/>')
+    for x, y in [(px0 + 14, py0 + 14), (px1 - 14, py0 + 14), (px0 + 14, py1 - 14), (px1 - 14, py1 - 14)]:
+        b.append(f'<path d="{star(x, y, 7, 3, 4)}" fill="#3a2a1a" opacity="0.75"/>')
+    # title plank across the full width, sticking out past the frame
+    ry0, ry1 = 300, 370
+    b.append(f'<rect x="2" y="{ry0}" width="{CW - 4}" height="{ry1 - ry0}" rx="4" fill="url(#rib)" stroke="{INK}" stroke-width="6"/>')
+    b.append(f'<rect x="8" y="{ry0 + 5}" width="{CW - 16}" height="4" fill="#fff" opacity="0.22"/>')
+    b.append(f'<rect x="8" y="{ry1 - 9}" width="{CW - 16}" height="4" fill="#000" opacity="0.3"/>')
+    b.append(f'<path d="M14,{ry0 + 4} L14,{ry1 - 4} M{CW - 14},{ry0 + 4} L{CW - 14},{ry1 - 4}" stroke="#000" stroke-width="3" opacity="0.35"/>')
+    # type tab on the bottom edge
+    ty = body_bottom - 8
+    b.append(f'<path d="M{CW / 2 - 76},{ty - 20} L{CW / 2 + 76},{ty - 20} L{CW / 2 + 92},{ty} L{CW / 2 + 76},{ty + 20} '
+             f'L{CW / 2 - 76},{ty + 20} L{CW / 2 - 92},{ty}Z" fill="url(#tab)" stroke="#6a6058" stroke-width="3"/>')
+    for x in (CW / 2 - 80, CW / 2 + 80):
+        b.append(f'<path d="{star(x, ty, 6, 3, 4)}" fill="#a8a098"/>')
     write(f"card_frame_{kind}.svg", svg(CW, CH, f'<g filter="url(#g)">{"".join(b)}</g>', defs))
 
 
@@ -84,7 +102,7 @@ def card_back():
 
 
 def cost_orb():
-    defs = "".join([lin("ring", [(0, "#f4f4f4"), (0.4, "#9aa0a8"), (1, "#3a3e44")]),
+    defs = "".join([lin("ring", [(0, "#ffffff"), (0.35, "#c8ccd2"), (0.7, "#7a8088"), (1, "#3a3e44")]),
                     rad("orb", [(0, "#b8e4ff"), (0.35, "#3a8ae8"), (0.8, "#123a8a"), (1, "#061640")], 0.38, 0.32, 0.75)])
     b = (f'<circle cx="60" cy="60" r="54" fill="url(#ring)" stroke="{INK}" stroke-width="6"/>'
          f'<circle cx="60" cy="60" r="40" fill="url(#orb)" stroke="{INK}" stroke-width="4"/>'
@@ -221,78 +239,6 @@ def art_generic(kind, name):
     finish(name, d, bg, fg)
 
 
-# ------------------------------------------------------------------ portrait and buttons
-def ring_frame(name, inner_fill_defs="", inner="", ring=("#f0d090", "#8a6a30", "#3a2810")):
-    defs = lin("ring", [(0, ring[0]), (0.5, ring[1]), (1, ring[2])]) + lin("gold", GOLD) + inner_fill_defs + grain("g", 0.14, 1.0, 4)
-    b = (f'<circle cx="150" cy="150" r="140" fill="url(#ring)" stroke="{INK}" stroke-width="8"/>'
-         f'<circle cx="150" cy="150" r="126" fill="#0c0806" stroke="{INK}" stroke-width="4"/>'
-         + inner +
-         f'<circle cx="150" cy="150" r="118" fill="none" stroke="#000" stroke-width="10" opacity="0.45"/>'
-         f'<circle cx="150" cy="150" r="124" fill="none" stroke="url(#gold)" stroke-width="5"/>'
-         + "".join(f'<path d="{star(150 + math.cos(a) * 133, 150 + math.sin(a) * 133, 10, 4, 4)}" fill="#fff0c0" stroke="{INK}" stroke-width="2"/>'
-                   for a in [math.pi * k / 2 + math.pi / 4 for k in range(4)]))
-    write(name, svg(300, 300, f'<g filter="url(#g)">{b}</g>', defs))
-
-
-def portrait():
-    defs = (rad("pbg", [(0, "#4ad0d0"), (0.5, "#146a7a"), (1, "#04141c")], 0.5, 0.4, 0.7)
-            + lin("hat", [(0, "#3a2a7a"), (1, "#120a30")], 0, 0, 1, 0)
-            + lin("cloak", [(0, "#2a1e5a"), (1, "#0a0820")])
-            + rad("face", [(0, "#c08a6a"), (1, "#3a2018")], 0.5, 0.2, 0.8)
-            + rad("eyeG", [(0, "#8affff", 0.9), (1, "#00e0ff", 0)])
-            + '<clipPath id="pc"><circle cx="150" cy="150" r="122"/></clipPath>')
-    inner = ('<g clip-path="url(#pc)">'
-             '<rect width="300" height="300" fill="url(#pbg)"/>'
-             # shoulders and cloak
-             f'<path d="M30,300 Q50,210 150,200 Q250,210 270,300Z" fill="url(#cloak)" stroke="{INK}" stroke-width="7"/>'
-             f'<path d="M110,206 L150,262 L190,206" fill="#c22a2a" stroke="{INK}" stroke-width="6"/>'
-             f'<path d="M124,220 L150,256 L176,220" fill="none" stroke="#e0b25a" stroke-width="5"/>'
-             # face in shadow
-             f'<path d="M104,140 Q104,214 150,222 Q196,214 196,140 Z" fill="url(#face)" stroke="{INK}" stroke-width="7"/>'
-             f'<path d="M104,140 Q150,178 196,140 L196,170 Q150,190 104,170Z" fill="#000" opacity="0.55"/>'
-             # glowing eyes
-             '<circle cx="130" cy="166" r="18" fill="url(#eyeG)"/><circle cx="170" cy="166" r="18" fill="url(#eyeG)"/>'
-             f'<path d="M120,166 Q130,158 140,166 Q130,170 120,166Z" fill="#dfffff"/><path d="M160,166 Q170,158 180,166 Q170,170 160,166Z" fill="#dfffff"/>'
-             f'<path d="M138,198 Q150,204 162,198" stroke="{INK}" stroke-width="4" fill="none"/>'
-             # hat
-             f'<path d="M60,150 Q150,120 240,150 Q150,170 60,150Z" fill="#1a1240" stroke="{INK}" stroke-width="7"/>'
-             f'<path d="M100,146 Q120,80 150,40 Q176,20 214,30 Q186,44 182,70 Q190,110 200,146 Q150,132 100,146Z" fill="url(#hat)" stroke="{INK}" stroke-width="7"/>'
-             f'<path d="M104,134 Q150,120 198,134 L200,146 Q150,132 102,146Z" fill="#e0b25a" stroke="{INK}" stroke-width="4"/>'
-             f'<path d="{star(160, 100, 14, 5, 5)}" fill="#fff0b0" stroke="{INK}" stroke-width="3"/>'
-             '</g>')
-    ring_frame("portrait.svg", defs, inner)
-
-
-def end_turn_button():
-    defs = (rad("bbg", [(0, "#4aa070"), (0.6, "#14482c"), (1, "#041a0e")], 0.5, 0.4, 0.7) + lin("sand", [(0, "#ffe0a0"), (1, "#c08a3a")]))
-    inner = (f'<circle cx="150" cy="150" r="122" fill="url(#bbg)"/>'
-             f'<path d="M100,80 L200,80 L200,92 Q200,140 160,150 Q200,160 200,208 L200,220 L100,220 L100,208 Q100,160 140,150 Q100,140 100,92Z" '
-             f'fill="#d8f0e0" fill-opacity="0.25" stroke="#f0e0b0" stroke-width="8" stroke-linejoin="round"/>'
-             f'<path d="M116,104 L184,104 Q176,134 150,144 Q124,134 116,104Z" fill="url(#sand)"/>'
-             f'<path d="M150,150 L150,196" stroke="#ffe0a0" stroke-width="4"/>'
-             f'<path d="M116,212 Q150,180 184,212Z" fill="url(#sand)"/>'
-             f'<rect x="86" y="68" width="128" height="16" rx="6" fill="#c8a050" stroke="{INK}" stroke-width="5"/>'
-             f'<rect x="86" y="216" width="128" height="16" rx="6" fill="#c8a050" stroke="{INK}" stroke-width="5"/>')
-    ring_frame("btn_end_turn.svg", defs, inner)
-
-
-def mana_gem():
-    defs = (rad("mg", [(0, "#d0f0ff"), (0.35, "#4a9aff"), (0.8, "#1a3aa8"), (1, "#081a5a")], 0.4, 0.3, 0.8))
-    inner = (f'<circle cx="150" cy="150" r="122" fill="url(#mg)"/>'
-             f'<path d="{star(150, 150, 96, 30, 4)}" fill="#fff" opacity="0.10"/>'
-             f'<ellipse cx="112" cy="96" rx="40" ry="22" fill="#fff" opacity="0.35" transform="rotate(-30 112 96)"/>')
-    ring_frame("mana_gem.svg", defs, inner, ring=("#e8eef8", "#7a8aa0", "#2a3240"))
-
-
-def hp_badge():
-    defs = lin("bm", [(0, "#5a4a3c"), (1, "#18120e")]) + lin("gold", GOLD)
-    d = "M60,8 L108,22 Q110,84 60,116 Q10,84 12,22 Z"
-    b = (f'<path d="{d}" fill="url(#bm)" stroke="{INK}" stroke-width="6"/>'
-         f'<path d="M60,18 L98,29 Q99,80 60,105 Q21,80 22,29 Z" fill="none" stroke="url(#gold)" stroke-width="4"/>'
-         f'<path d="M60,8 L60,0 M48,6 L60,0 L72,6" stroke="url(#gold)" stroke-width="4" fill="none"/>')
-    write("hp_badge.svg", svg(120, 124, b, defs))
-
-
 # ------------------------------------------------------------------ icons (64x64 glyphs)
 def icon(name, body, defs=""):
     write(f"icon_{name}.svg", svg(64, 64, body, defs))
@@ -347,11 +293,9 @@ def main():
     art_ink_splash()
     for k in TYPE_COLORS:
         art_generic(k, f"generic_{k}")
-    portrait()
-    end_turn_button()
-    mana_gem()
-    hp_badge()
     icons()
+    # the combat HUD pieces (portrait slot, rings, end turn, HP shields,
+    # piles, dashboard) are drawn by combat_hud_art.py
 
 
 if __name__ == "__main__":

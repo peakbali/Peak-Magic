@@ -158,10 +158,16 @@ export class MapScene extends RunScreen {
   /** The player's wizard-hat token sits on the current node (or below the map at the start). */
   private drawToken(): void {
     const t = new Container();
-    const ring = new Sprite(artT('portrait'));
+    // portrait.svg is a square bust (masked to a circle) inside ring_portrait.svg
+    const face = new Sprite(artT('portrait'));
+    face.anchor.set(0.5);
+    face.width = face.height = 34;
+    const mask = new Graphics().circle(0, 0, 15).fill(0xffffff);
+    face.mask = mask;
+    const ring = new Sprite(artT('ring_portrait'));
     ring.anchor.set(0.5);
     ring.width = ring.height = 40;
-    t.addChild(ring);
+    t.addChild(face, mask, ring);
     const at = currentNode(this.run);
     const p = at ? this.pos.get(at.id)! : { x: this.W / 2, y: this.H - 52 };
     t.position.set(p.x + (at ? 26 : 0), p.y + (at ? 18 : 0));

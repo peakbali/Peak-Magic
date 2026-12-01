@@ -6,7 +6,7 @@ import { combatBg, T } from './assets';
 import { CARD_W, CardView } from './CardView';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, glowTexture, floatText, lightning, projectile, shake, slash, wait } from './fx';
-import { Button, IconChip, IntentView, StatusRow, Tooltip, TopBar, intentDescription, panel, turnBanner } from './hud';
+import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
 
 export interface FightSetup {
@@ -24,6 +24,9 @@ export interface FightSetup {
 }
 
 const HAND_SCALE = 0.27;
+/** Hero status icons: two rows above the dashboard. */
+const STATUS_SIZE = 26;
+const STATUS_GAP = 4;
 const DRAG_SCALE = 0.36;
 const INSPECT_SCALE = 0.6;
 /** Stop every tween on a display object, then destroy it. */
@@ -58,6 +61,10 @@ export class CombatScene extends Container {
   private fxLayer = new Container();
   private hud = new Container();
   private handLayer = new Container();
+  /** The bottom dashboard sits over the hand, so the cards tuck in behind it. */
+  private dash = new Container();
+  /** A dragged or cast card is lifted above the dashboard. */
+  private dragLayer = new Container();
   private frontFx = new Container();
   private overlay = new Container();
   private tipLayer = new Container();
@@ -67,12 +74,12 @@ export class CombatScene extends Container {
   private intent!: IntentView;
   private tooltip!: Tooltip;
   private playerStatus!: StatusRow;
+  private pStatusArea!: Container;
   private hpText!: Text;
-  private hpBar = new Graphics();
   private manaText!: Text;
   private manaGem!: Container;
-  private deckChip!: IconChip;
-  private discardChip!: IconChip;
+  private deckChip!: PileTile;
+  private discardChip!: PileTile;
   private endBtn!: Container;
   private endGlow!: Graphics;
   private portrait!: Container;
@@ -104,7 +111,7 @@ export class CombatScene extends Container {
     this.setup = setup;
     this.onDone = onDone;
     this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics });
-    this.addChild(this.bg, this.world, this.hud, this.handLayer, this.frontFx, this.overlay, this.tipLayer);
+    this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();
     this.eventMode = 'static';
@@ -128,16 +135,16 @@ export class CombatScene extends Container {
 
   // ================================================================ build
   private get footY(): number {
-    return this.H - 300;
+    return this.H - 328;
   }
   private get handY(): number {
-    return this.H - 186;
+    return this.H - 228;
   }
   private get playY(): number {
-    return this.H - 300;
+    return this.H - 342;
   }
   private get portraitPos(): { x: number; y: number } {
-    return { x: 52, y: this.H - 56 };
+    return { x: 48, y: this.H - 54 };
   }
 
   private build(): void {
@@ -219,20 +226,33 @@ export class CombatScene extends Container {
 
   private buildBottom(): void {
     const { W, H } = this;
-    // bottom strip
-    const strip = new Graphics();
-    strip.rect(-this.ext - 10, H - 92, W + this.ext * 2 + 20, 140).fill({ color: 0x0a0605, alpha: 0.92 });
-    strip.rect(-this.ext - 10, H - 94, W + this.ext * 2 + 20, 2).fill({ color: C.gold, alpha: 0.65 });
-    strip.rect(-this.ext - 10, H - 91, W + this.ext * 2 + 20, 1).fill({ color: 0x000000 });
-    this.hud.addChild(strip);
+    // carved wood dashboard (390x110), extended with plain wood on wide screens
+    const dashTop = H - 110;
+    const sides = new Graphics();
+    for (const x of [-this.ext - 10, W]) {
+      sides.rect(x, dashTop + 22, this.ext + 10, 100).fill(0x1a100a);
+      sides.rect(x, dashTop + 22, this.ext + 10, 3).fill(0x6a4c32);
+    }
+    const board = new Sprite(T('dashboard'));
+    board.position.set(0, dashTop);
+    board.width = W;
+    board.height = 110;
+    this.dash.addChild(sides, board);
 
-    // portrait (bottom left)
+    // portrait in a bronze and teal ring (bottom left). The portrait art is a
+    // square image masked to a circle, so real art can replace portrait.svg later.
     const pp = this.portraitPos;
+    const D = 90;
     this.portrait = new Container();
     const por = new Sprite(T('portrait'));
     por.anchor.set(0.5);
-    por.width = por.height = 92;
-    this.portrait.addChild(por);
+    por.width = por.height = D * 0.8;
+    const mask = new Graphics().circle(0, 0, D * 0.37).fill(0xffffff);
+    por.mask = mask;
+    const ring = new Sprite(T('ring_portrait'));
+    ring.anchor.set(0.5);
+    ring.width = ring.height = D;
+    this.portrait.addChild(por, mask, ring);
     this.portrait.position.set(pp.x, pp.y);
     this.portrait.eventMode = 'static';
     this.portrait.on('pointertap', (e) => {
@@ -240,67 +260,67 @@ export class CombatScene extends Container {
       this.tip('You', `${this.combat.player.hp} of ${this.combat.player.maxHp} HP. Block is removed at the start of your turn; Armor stays.`, 'WIZARD', C.gold);
     });
 
-    // HP readout: a red pill over the bottom of the portrait
-    this.hpBar.position.set(pp.x, pp.y + 40);
+    // HP in an iron shield, overlapping the ring's lower right
+    const hpShield = new Sprite(T('hp_shield'));
+    hpShield.anchor.set(0.5);
+    hpShield.width = 36;
+    hpShield.height = 43;
+    hpShield.position.set(pp.x + 50, H - 30);
     this.hpText = numText('', 22);
-    this.hpText.position.set(pp.x, pp.y + 40);
+    this.hpText.position.set(pp.x + 50, H - 32);
 
-    this.pBlock = new IconChip('block', 30, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
-    this.pBlock.position.set(pp.x + 40, pp.y - 40);
+    // all of the hero's statuses (Block and Armor first) sit in two rows just
+    // above the dashboard, between it and the hand, so cards never cover them
+    this.pStatusArea = new Container();
+    this.pStatusArea.position.set(14 + STATUS_SIZE / 2, H - 88 - 4 - STATUS_SIZE / 2);
+    this.pBlock = new IconChip('block', STATUS_SIZE, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
     this.pBlock.visible = false;
-    this.pArmor = new IconChip('armor', 30, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
-    this.pArmor.position.set(pp.x + 4, pp.y - 52);
+    this.pArmor = new IconChip('armor', STATUS_SIZE, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
     this.pArmor.visible = false;
-    // player statuses sit in the bottom strip, under the deck pile
-    this.playerStatus = new StatusRow(22, this.tip, 1);
-    this.playerStatus.position.set(114, H - 14);
+    this.playerStatus = new StatusRow(STATUS_SIZE, this.tip, 1);
+    this.pStatusArea.addChild(this.pBlock, this.pArmor, this.playerStatus);
 
-    // mana gem (bottom centre)
+    // mana medallion in the middle of the slot
     this.manaGem = new Container();
-    const gem = new Sprite(T('mana_gem'));
+    const gem = new Sprite(T('mana_medallion'));
     gem.anchor.set(0.5);
-    gem.width = gem.height = 66;
+    gem.width = gem.height = 50;
     this.manaGem.addChild(gem);
-    this.manaText = numText('', 38);
-    this.manaText.y = 2;
+    this.manaText = numText('', 30);
+    this.manaText.y = 1;
     this.manaGem.addChild(this.manaText);
-    this.manaGem.position.set(W / 2, H - 50);
+    this.manaGem.position.set(204, H - 32);
     this.manaGem.eventMode = 'static';
     this.manaGem.on('pointertap', (e) => {
       e.stopPropagation();
       this.tip('Mana', 'Spend mana to cast cards. You get 2 on turn 1, then 1 more each turn. Unspent mana carries over.', 'RESOURCE', C.mana);
     });
 
-    // draw and discard piles
-    this.deckChip = new IconChip('deck', 34, C.goldDark, () =>
-      this.tip('Draw pile', this.pileText(this.combat.draw, 'Cards left to draw, in random order.'), 'DECK', C.gold),
-    );
-    this.deckChip.position.set(W / 2 - 68, H - 50);
-    this.discardChip = new IconChip('discard', 34, C.goldDark, () =>
+    // discard pile at the slot's right end, draw pile beside the end turn button
+    this.discardChip = new PileTile('pile_discard', 24, () =>
       this.tip('Discard pile', this.pileText(this.combat.discard, 'Shuffled back into your deck when the draw pile is empty.'), 'DECK', C.gold),
     );
-    this.discardChip.position.set(W / 2 + 68, H - 50);
+    this.discardChip.position.set(246, H - 30);
+    this.deckChip = new PileTile('pile_draw', 32, () =>
+      this.tip('Draw pile', this.pileText(this.combat.draw, 'Cards left to draw, in random order.'), 'DECK', C.gold),
+    );
+    this.deckChip.position.set(W - 106, H - 34);
 
-    // end turn (bottom right)
-    this.endBtn = new Container();
-    this.endGlow = new Graphics().circle(0, 0, 50).stroke({ width: 8, color: 0x9affb0, alpha: 0.8 });
+    // end turn: hourglass in a bronze and teal ring (bottom right)
+    this.endBtn = roundButton('btn_end_turn', D, () => this.endTurn());
+    this.endGlow = new Graphics().circle(0, 0, D / 2 + 2).stroke({ width: 8, color: 0x9affd0, alpha: 0.8 });
     this.endGlow.alpha = 0;
-    const eb = new Sprite(T('btn_end_turn'));
-    eb.anchor.set(0.5);
-    eb.width = eb.height = 92;
-    this.endBtn.addChild(this.endGlow, eb);
-    const endLabel = new Text({ text: 'END TURN', style: { fontFamily: FONT_HEAD, fontSize: 14, fill: 0xf0d8a8, letterSpacing: 1.5, stroke: { color: 0, width: 3 } } });
-    endLabel.anchor.set(0.5);
-    endLabel.y = 52;
-    this.endBtn.addChild(endLabel);
-    this.endBtn.position.set(W - 52, H - 60);
-    this.endBtn.eventMode = 'static';
-    this.endBtn.cursor = 'pointer';
-    this.endBtn.on('pointertap', (e) => {
-      e.stopPropagation();
-      this.endTurn();
-    });
-    this.hud.addChild(this.portrait, this.hpBar, this.hpText, this.pBlock, this.pArmor, this.playerStatus, this.manaGem, this.deckChip, this.discardChip, this.endBtn);
+    this.endBtn.addChildAt(this.endGlow, 0);
+    this.endBtn.position.set(W - 48, pp.y);
+
+    this.dash.addChild(this.pStatusArea, this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
+
+    // settings cog, top right (above the enemy bar)
+    const gear = roundButton('btn_gear', 34, () =>
+      this.tip('Settings', 'Sound, display and leaving the run will live here once the main menu is in.', 'MENU', C.gold),
+    );
+    gear.position.set(W - 26, this.top + 20);
+    this.hud.addChild(gear);
   }
 
   private pileText(pile: CardInst[], note: string): string {
@@ -324,7 +344,7 @@ export class CombatScene extends Container {
 
     // entrance: bars slide in, enemy drops in with a squash
     gsap.from(this.topBar, { y: this.topBar.y - 120, duration: 0.5, ease: 'power3.out' });
-    gsap.from(this.hud.children.filter((ch) => ch !== this.topBar), { y: '+=140', duration: 0.5, ease: 'power3.out', stagger: 0.02 });
+    gsap.from(this.dash, { y: '+=140', duration: 0.5, ease: 'power3.out' });
     const e = this.enemy;
     const fy = e.y;
     e.alpha = 0;
@@ -442,14 +462,20 @@ export class CombatScene extends Container {
         burst(this.fxFor(e.target), to.x, to.y, color, 12, 80, 0.2);
         floatText(this.fxFor(e.target), to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
         if (e.target === 'enemy') this.topBar.statuses.set(e.all, e.status);
-        else this.playerStatus.set(e.all, e.status);
+        else {
+          this.playerStatus.set(e.all, e.status);
+          this.layoutPlayerStatus();
+        }
         this.refreshIntent();
         await wait(0.3);
         break;
       }
       case 'statusSync':
         if (e.target === 'enemy') this.topBar.statuses.set(e.all);
-        else this.playerStatus.set(e.all);
+        else {
+          this.playerStatus.set(e.all);
+          this.layoutPlayerStatus();
+        }
         break;
       case 'heal': {
         const p = this.sidePos(e.target);
@@ -543,15 +569,9 @@ export class CombatScene extends Container {
     const prev = this.shown.pHp;
     this.shown.pHp = hp;
     this.shown.pMax = max;
-    this.hpText.text = `${hp}/${max}`;
+    this.hpText.text = String(hp);
     this.hpText.style.fill = hp <= max * 0.3 ? 0xff6a5a : 0xffffff;
-    const g = this.hpBar;
-    const w = 70;
-    g.clear();
-    g.roundRect(-w / 2, -12, w, 24, 12).fill(0x2a0606).stroke({ width: 2, color: 0x0a0402 });
-    g.roundRect(-w / 2 + 2, -10, Math.max(4, ((w - 4) * hp) / max), 20, 10).fill(0xb8202a);
-    g.roundRect(-w / 2 + 2, -10, w - 4, 20, 10).stroke({ width: 1.5, color: C.gold, alpha: 0.8 });
-    if (animate && hp !== prev) gsap.fromTo(this.hpText.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+    if (animate && hp !== prev) gsap.fromTo(this.hpText.scale, { x: 1.5, y: 1.5 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
   }
 
   private setPlayerDefense(block: number, armor: number): void {
@@ -561,6 +581,25 @@ export class CombatScene extends Container {
       chip.setValue(v);
       if (v > 0 && !was) gsap.fromTo(chip.scale, { x: 2, y: 2 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(2.5)' });
     }
+      this.layoutPlayerStatus();
+  }
+
+  /** Block, Armor, then every other status, left to right in two rows (the bottom row first). */
+  private layoutPlayerStatus(): void {
+    const items: Container[] = [this.pBlock, this.pArmor].filter((c) => c.visible);
+    items.push(...(this.playerStatus.children as Container[]));
+    const step = STATUS_SIZE + STATUS_GAP;
+    const perRow = Math.max(1, Math.floor((this.W - 28) / step));
+    items.forEach((c, i) => {
+      // squeeze a third row's worth into the two rows rather than wrap higher
+      const cols = Math.max(perRow, Math.ceil(items.length / 2));
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = col * Math.min(step, (this.W - 28 - STATUS_SIZE) / Math.max(1, cols - 1));
+      const y = -row * step;
+      // chips inside the status row are positioned relative to it (it sits at 0,0)
+      c.position.set(x, y);
+    });
   }
 
   private setMana(v: number, animate: boolean, delta = 0): void {
@@ -615,8 +654,8 @@ export class CombatScene extends Container {
     const mid = (n - 1) / 2;
     this.cards.forEach((cv, i) => {
       const k = i - mid;
-      cv.home = { x: W / 2 + k * spacing, y: this.handY + k * k * 5, rot: k * 0.05, scale };
-      this.handLayer.setChildIndex(cv, Math.min(i, this.handLayer.children.length - 1));
+      cv.home = { x: W / 2 + k * spacing, y: this.handY + k * k * 3, rot: k * 0.05, scale };
+      if (cv.parent === this.handLayer) this.handLayer.setChildIndex(cv, Math.min(i, this.handLayer.children.length - 1));
       if (this.drag?.card === cv) return;
       if (animate) {
         gsap.to(cv, { x: cv.home.x, y: cv.home.y, rotation: cv.home.rot, duration: 0.35, ease: 'power3.out' });
@@ -687,7 +726,7 @@ export class CombatScene extends Container {
       d.moved = true;
       gsap.killTweensOf(d.card);
       gsap.killTweensOf(d.card.scale);
-      this.handLayer.addChild(d.card);
+      this.dragLayer.addChild(d.card);
       gsap.to(d.card.scale, { x: DRAG_SCALE, y: DRAG_SCALE, duration: 0.15 });
       gsap.to(d.card, { rotation: 0, duration: 0.15 });
       gsap.to(this.castZone, { alpha: 1, duration: 0.2 });
@@ -723,6 +762,7 @@ export class CombatScene extends Container {
       }
       this.denied(d.card);
     }
+    this.handLayer.addChild(d.card);
     this.layoutHand(true);
   }
 
@@ -739,7 +779,7 @@ export class CombatScene extends Container {
     this.refreshPlayable();
     this.cards = this.cards.filter((c) => c !== cv);
     this.layoutHand(true);
-    this.handLayer.addChild(cv);
+    this.dragLayer.addChild(cv);
     const cx = this.W / 2;
     const cy = this.H * 0.46;
     await new Promise<void>((r) => {
