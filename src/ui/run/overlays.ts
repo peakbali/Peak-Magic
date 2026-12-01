@@ -24,7 +24,7 @@ function layerFor(s: RunScreen, alpha = 0.95): Container {
   return layer;
 }
 
-function close(layer: Container): void {
+export function close(layer: Container): void {
   layer.eventMode = 'none';
   gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
 }

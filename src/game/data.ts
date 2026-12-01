@@ -9,6 +9,7 @@ import quizJson from '../../data/quiz.json';
 import housesJson from '../../data/houses.json';
 import spellsJson from '../../data/spells.json';
 import grandJson from '../../data/grand_spells.json';
+import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
 import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
 
@@ -17,7 +18,12 @@ export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 export const SPELLS: CardDef[] = (spellsJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
 /** Grand Spells (v6 5.4): cards made from 3 runes. */
 export const GRAND_SPELLS: CardDef[] = (grandJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
-export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS].map((c) => [c.id, c]));
+// Extra house starter cards from the Store (meta.ts). Not in CARDS, so they never show up as random rewards.
+export { HOUSE_CARDS };
+export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS, ...HOUSE_CARDS].map((c) => [c.id, c]));
+
+/** Every house starter card: the four defaults and the Store's extras (they evolve like starters). */
+export const ALL_HOUSE_STARTERS: string[] = [...Object.values((configJson as unknown as GameConfig).house_starters), ...HOUSE_CARDS.map((c) => c.id)];
 
 /**
  * A card by deck id. "001+" is the upgraded Zap: the upgrade row's text,

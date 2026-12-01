@@ -150,7 +150,7 @@ export class CardView extends Container {
       art.position.set(ART.x, ART.y);
       this.addChild(art);
     } else {
-      const art = new Sprite(cardArt(d.id, kind));
+      const art = new Sprite(cardArt(has(`card_${d.id}`) || !d.art_id ? d.id : d.art_id, kind));
       art.position.set(ART.x, ART.y);
       art.width = ART.w;
       art.height = ART.h;

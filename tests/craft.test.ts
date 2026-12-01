@@ -8,8 +8,18 @@ import {
 import {
   actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, visibleChoices,
 } from '../src/game/run';
+import { buyRecipe, endRun, resetMeta } from '../src/game/meta';
 
-beforeEach(() => resetSpellbook());
+beforeEach(() => {
+  resetSpellbook();
+  resetMeta();
+});
+
+function addRecipe(id: string): void {
+  endRun({ floors: 13, fights: 6, elites: 1, recipes: 0, won: true });
+  endRun({ floors: 13, fights: 6, elites: 1, recipes: 0, won: true });
+  expect(buyRecipe(id)).toBe(true);
+}
 
 describe('crafting data', () => {
   it('has the 14 runes and 20 materials from the design doc', () => {
@@ -294,6 +304,8 @@ describe('Grand Spells, duds and clues', () => {
 
   it('the right 3 runes make a Grand Spell and teach its recipe', () => {
     const run = newRun(30);
+    // the recipe comes from the Store
+    addRecipe('gs_sunburst');
     run.runes = { fire: 1, air: 1, light: 1 };
     const res = craftTriple(run, ['light', 'fire', 'air'])!;
     expect('spell' in res && res.spell.name).toBe('Sunburst');

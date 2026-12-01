@@ -29,7 +29,8 @@
     "status": "exposed",
     "amount": 2
    }
-  ]
+  ],
+  "price": 200
  },
  {
   "id": "gs_thunderstorm",
@@ -52,7 +53,8 @@
     "amount": 2,
     "times": 4
    }
-  ]
+  ],
+  "price": 200
  },
  {
   "id": "gs_great_garden",
@@ -79,7 +81,8 @@
     "status": "mend",
     "amount": 3
    }
-  ]
+  ],
+  "price": 200
  },
  {
   "id": "gs_fountain_of_youth",
@@ -118,7 +121,8 @@
      "web"
     ]
    }
-  ]
+  ],
+  "price": 250
  },
  {
   "id": "gs_graveroot",
@@ -146,7 +150,8 @@
     "status": "paralyze",
     "amount": 2
    }
-  ]
+  ],
+  "price": 250
  },
  {
   "id": "gs_twilight_mind",
@@ -178,7 +183,8 @@
     "op": "draw",
     "amount": 1
    }
-  ]
+  ],
+  "price": 250
  },
  {
   "id": "gs_dragonheart",
@@ -210,7 +216,8 @@
     "status": "fury",
     "amount": 1
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_omniscience",
@@ -238,7 +245,8 @@
     "op": "draw",
     "amount": 3
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_tide_of_ages",
@@ -267,7 +275,8 @@
     "status": "barricade",
     "amount": 1
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_meteor",
@@ -291,7 +300,8 @@
     "op": "damage",
     "amount": 10
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_sun_clock",
@@ -321,7 +331,8 @@
      }
     ]
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_haste",
@@ -349,7 +360,8 @@
     "op": "mana",
     "amount": 2
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_phantom_step",
@@ -376,7 +388,8 @@
     "status": "evade",
     "amount": 1
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_nightmare_realm",
@@ -411,7 +424,8 @@
     "status": "cursed",
     "amount": 2
    }
-  ]
+  ],
+  "price": 300
  },
  {
   "id": "gs_forbidden_pact",
@@ -442,7 +456,8 @@
     "status": "bleed",
     "amount": 3
    }
-  ]
+  ],
+  "price": 400
  },
  {
   "id": "gs_ancient_grove",
@@ -470,6 +485,7 @@
     "status": "spirit_mend",
     "amount": 1
    }
-  ]
+  ],
+  "price": 300
  }
 ]

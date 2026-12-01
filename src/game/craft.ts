@@ -12,7 +12,7 @@ import materialsJson from '../../data/materials.json';
 import { GRAND_SPELLS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
-import { wandMod } from './meta';
+import { ownsRecipe, wandMod } from './meta';
 
 export interface RuneDef {
   id: string;
@@ -430,10 +430,19 @@ export function canCombine3(run: RunState, rs: string[]): boolean {
   return Object.entries(need).every(([r, n]) => count(run.runes, r) >= n);
 }
 
-export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean };
+export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean } | { sealed: CardDef };
+
+/**
+ * A Grand Spell can be crafted once its recipe is yours: bought in the Store,
+ * or crafted before the Store existed (older saves).
+ */
+export function knowsRecipe(id: string): boolean {
+  return ownsRecipe(id) || isDiscovered(id);
+}
 
 /**
  * Combines 3 runes. A real recipe makes a Grand Spell (all 3 runes used).
+ * A real recipe you do not own yet is sealed: nothing is used.
  * Anything else is a dud: two runes are used up and one comes back (your
  * house rune if it was in the mix, else the last one), and the mix is saved as
  * a known dud so it is never wasted twice.
@@ -445,6 +454,12 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
     run.runes[r] -= 1;
     if (run.runes[r] <= 0) delete run.runes[r];
   };
+  if (g && !knowsRecipe(g.id)) {
+    // the right mix, but the recipe is not yours yet: nothing is used up, and
+    // you now know which recipe to buy in the Store
+    addClue(g.id, 'recipe');
+    return { sealed: g };
+  }
   if (g) {
     run.triedTriple = true;
     for (const r of rs) use(r);

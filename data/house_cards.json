@@ -1,0 +1,653 @@
+{
+ "_notes": "Store house cards (design doc v7, section 2.2). 5 per house, bought once with COIN in the title-screen Store, then offered with the default house card on the pick screen after the sorting quiz. Card fields match data/cards.json (CardDef); price, tier, why and art are extra. Conditions: \"brave\" (Daring Lunge) is not in engine cond() yet: true when HP <= half max HP. All other ops, conditions and keywords are already handled by src/game/engine.ts.",
+ "defaults": {
+  "griffindale": "101",
+  "ravencrest": "201",
+  "huffleball": "301",
+  "slytherwyn": "401"
+ },
+ "cards": [
+  {
+   "id": "151",
+   "name": "Twin Talons",
+   "house": "griffindale",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Deal 2 damage twice. Fury.",
+   "keywords": [
+    "fury"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 2,
+     "times": 2
+    }
+   ],
+   "upgrade": null,
+   "price": 200,
+   "tier": 1,
+   "why": "4 damage instead of 3, and two hits, so Power, Fury and Exposed count twice.",
+   "art_file": "card_151.png"
+  },
+  {
+   "id": "152",
+   "name": "Crest Bash",
+   "house": "griffindale",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 3 Block. Deal 3 damage. Fury.",
+   "keywords": [
+    "fury"
+   ],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "damage",
+     "amount": 3
+    }
+   ],
+   "upgrade": null,
+   "price": 250,
+   "tier": 2,
+   "why": "Same hit as Brave Strike plus 3 Block, so attacking no longer means dropping your guard.",
+   "art_file": "card_152.png"
+  },
+  {
+   "id": "153",
+   "name": "Daring Lunge",
+   "house": "griffindale",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Deal 4 damage. Brave: deal 7 instead. Fury.",
+   "keywords": [
+    "fury",
+    "brave"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4,
+     "if": "brave",
+     "alt": 7
+    }
+   ],
+   "upgrade": null,
+   "price": 300,
+   "tier": 3,
+   "why": "+1 damage always, and almost a boss-sized hit when you are at half HP or lower. Made for risky runs.",
+   "art_file": "card_153.png"
+  },
+  {
+   "id": "154",
+   "name": "Roaring Charge",
+   "house": "griffindale",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Deal 4 damage. Apply 1 Exposed. Fury.",
+   "keywords": [
+    "fury"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 350,
+   "tier": 4,
+   "why": "+1 damage and Exposed, so every hit after it this turn and next deals 1 more.",
+   "art_file": "card_154.png"
+  },
+  {
+   "id": "155",
+   "name": "Griffin's Pride",
+   "house": "griffindale",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Deal 3 damage. Fury. First Cast: gain 1 Power.",
+   "keywords": [
+    "fury",
+    "first_cast"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "power",
+     "amount": 1,
+     "only": "first_cast"
+    }
+   ],
+   "upgrade": null,
+   "price": 400,
+   "tier": 5,
+   "why": "Same hit as Brave Strike, but leading a turn with it adds 1 Power for the rest of the fight. Grows every time, best for long boss fights.",
+   "art_file": "card_155.png"
+  },
+  {
+   "id": "251",
+   "name": "Comet Note",
+   "house": "ravencrest",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 0,
+   "text": "Apply 2 Burn. Foresight 1. Draw 1 card. Gain 1 mana.",
+   "keywords": [
+    "foresight"
+   ],
+   "effects": [
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 2
+    },
+    {
+     "op": "foresight",
+     "amount": 1
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    },
+    {
+     "op": "mana",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 200,
+   "tier": 1,
+   "why": "Trades 1 Foresight for 2 Burn (3 damage over two turns), so the free card also hurts.",
+   "art_file": "card_251.png"
+  },
+  {
+   "id": "252",
+   "name": "Riddle of Frost",
+   "house": "ravencrest",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 0,
+   "text": "Apply 1 Weak and 1 Frail. Foresight 2. Draw 1 card. Gain 1 mana.",
+   "keywords": [
+    "foresight"
+   ],
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 1
+    },
+    {
+     "op": "apply",
+     "status": "frail",
+     "amount": 1
+    },
+    {
+     "op": "foresight",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    },
+    {
+     "op": "mana",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 250,
+   "tier": 2,
+   "why": "Everything Peek Beyond does, plus Weak (the next enemy hit is 1 smaller) and Frail.",
+   "art_file": "card_252.png"
+  },
+  {
+   "id": "253",
+   "name": "Quill of Plenty",
+   "house": "ravencrest",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 0,
+   "text": "Foresight 2. Draw 1 card. Gain 1 mana. Overflow 3: gain 2 mana instead.",
+   "keywords": [
+    "foresight",
+    "overflow"
+   ],
+   "effects": [
+    {
+     "op": "foresight",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    },
+    {
+     "op": "mana",
+     "amount": 1,
+     "if": "overflow:3",
+     "alt": 2
+    }
+   ],
+   "upgrade": null,
+   "price": 300,
+   "tier": 3,
+   "why": "Rewards saving mana: once you hold 3 or more it pays 2 mana, which sets up big spell turns.",
+   "art_file": "card_253.png"
+  },
+  {
+   "id": "254",
+   "name": "Midnight Study",
+   "house": "ravencrest",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 0,
+   "text": "Foresight 2. Draw 2 cards. Gain 1 mana.",
+   "keywords": [
+    "foresight"
+   ],
+   "effects": [
+    {
+     "op": "foresight",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 2
+    },
+    {
+     "op": "mana",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 350,
+   "tier": 4,
+   "why": "Draws 2 instead of 1. In a thin crafted deck that finds your best spell almost every turn.",
+   "art_file": "card_254.png"
+  },
+  {
+   "id": "255",
+   "name": "Astral Insight",
+   "house": "ravencrest",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 0,
+   "text": "Foresight 2. Draw 1 card. Gain 1 mana. Rebound.",
+   "keywords": [
+    "foresight",
+    "rebound"
+   ],
+   "effects": [
+    {
+     "op": "foresight",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    },
+    {
+     "op": "mana",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 400,
+   "tier": 5,
+   "why": "Rebound: the first play each fight comes back to your hand, so turn 1 is 2 extra mana and 2 extra cards.",
+   "art_file": "card_255.png"
+  },
+  {
+   "id": "351",
+   "name": "Thorny Hedge",
+   "house": "huffleball",
+   "type": "ward",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 3 Block. Mend 1. Apply 1 Poison.",
+   "keywords": [],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    },
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 200,
+   "tier": 1,
+   "why": "Sett Guard plus 1 Poison, which keeps ticking every turn until cleansed. Your defence chips away at them.",
+   "art_file": "card_351.png"
+  },
+  {
+   "id": "352",
+   "name": "Honeyed Ward",
+   "house": "huffleball",
+   "type": "ward",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 4 Block. Mend 2.",
+   "keywords": [],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 4
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 2
+    }
+   ],
+   "upgrade": null,
+   "price": 250,
+   "tier": 2,
+   "why": "+1 Block and Mend 2 (heals 3 over two turns instead of 1). The safest pick for a 10 HP hero.",
+   "art_file": "card_352.png"
+  },
+  {
+   "id": "353",
+   "name": "Hearth Call",
+   "house": "huffleball",
+   "type": "ward",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 3 Block. Mend 1. Bond 1.",
+   "keywords": [
+    "bond"
+   ],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    },
+    {
+     "op": "gain",
+     "status": "bond",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 300,
+   "tier": 3,
+   "why": "Calls the Hearth Spirit for a turn (1 damage and 1 Block next turn) and turns on Together spells.",
+   "art_file": "card_353.png"
+  },
+  {
+   "id": "354",
+   "name": "Burrow Wall",
+   "house": "huffleball",
+   "type": "ward",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 3 Block. Gain 2 armor. Mend 1.",
+   "keywords": [],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "armor",
+     "amount": 2
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 350,
+   "tier": 4,
+   "why": "Adds 2 armor, which stays between turns, so it stacks up over a long fight.",
+   "art_file": "card_354.png"
+  },
+  {
+   "id": "355",
+   "name": "Spirit of the Sett",
+   "house": "huffleball",
+   "type": "ward",
+   "rarity": "starter",
+   "cost": 1,
+   "hp_cost": 0,
+   "text": "Gain 3 Block. Mend 1. Bond 2. Rebound.",
+   "keywords": [
+    "bond",
+    "rebound"
+   ],
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3
+    },
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 1
+    },
+    {
+     "op": "gain",
+     "status": "bond",
+     "amount": 2
+    }
+   ],
+   "upgrade": null,
+   "price": 400,
+   "tier": 5,
+   "why": "Bond 2, and Rebound lets you play it twice on turn 1 or 2: 6 Block, Mend 2 and the Hearth Spirit for 4 turns.",
+   "art_file": "card_355.png"
+  },
+  {
+   "id": "451",
+   "name": "Coiled Pact",
+   "house": "slytherwyn",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 1,
+   "text": "Ritual. Deal 3 damage. Apply 1 Bleed. Gain 1 mana.",
+   "keywords": [
+    "ritual"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    },
+    {
+     "op": "mana",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 200,
+   "tier": 1,
+   "why": "Blood Pact that also gives 1 mana: your HP becomes fuel for your next spell.",
+   "art_file": "card_451.png"
+  },
+  {
+   "id": "452",
+   "name": "Venom Pact",
+   "house": "slytherwyn",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 1,
+   "text": "Ritual. Deal 3 damage. Apply 1 Bleed and 2 Poison.",
+   "keywords": [
+    "ritual"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    },
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 2
+    }
+   ],
+   "upgrade": null,
+   "price": 250,
+   "tier": 2,
+   "why": "Adds 2 Poison, which ticks every turn until cleansed. Best in long fights.",
+   "art_file": "card_452.png"
+  },
+  {
+   "id": "453",
+   "name": "Viper Fang",
+   "house": "slytherwyn",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 1,
+   "text": "Ritual. Deal 4 damage. If the enemy is Bleeding, deal 6 instead. Apply 1 Bleed.",
+   "keywords": [
+    "ritual"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4,
+     "if": "foe_has:bleed",
+     "alt": 6
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 300,
+   "tier": 3,
+   "why": "+1 damage, and 6 when the enemy already bleeds (every play after the first).",
+   "art_file": "card_453.png"
+  },
+  {
+   "id": "454",
+   "name": "Ashcoil's Bargain",
+   "house": "slytherwyn",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 1,
+   "text": "Ritual. Deal 3 damage. Apply 2 Bleed. Draw 1 card.",
+   "keywords": [
+    "ritual"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 3
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 2
+    },
+    {
+     "op": "draw",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 350,
+   "tier": 4,
+   "why": "Twice the Bleed (6 damage over two turns instead of 2) and it replaces itself with a draw.",
+   "art_file": "card_454.png"
+  },
+  {
+   "id": "455",
+   "name": "Emerald Covenant",
+   "house": "slytherwyn",
+   "type": "spell",
+   "rarity": "starter",
+   "cost": 0,
+   "hp_cost": 1,
+   "text": "Ritual. Deal 4 damage. Apply 2 Bleed. Heal 1 HP.",
+   "keywords": [
+    "ritual"
+   ],
+   "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 2
+    },
+    {
+     "op": "heal",
+     "amount": 1
+    }
+   ],
+   "upgrade": null,
+   "price": 400,
+   "tier": 5,
+   "why": "About 10 damage for free: it heals back the 1 HP it costs. Slytherwyn without the HP drain.",
+   "art_file": "card_455.png"
+  }
+ ]
+}

@@ -1,0 +1,306 @@
+// The Store (title screen): COIN from finished runs buys wands, extra house
+// starter cards and Grand Spell recipes. Three tabs.
+
+import { Container, Graphics } from 'pixi.js';
+import { CONFIG, HOUSES, GRAND_SPELLS, cardDef } from '../../game/data';
+import { RUNE_BY_ID, clueFor, clueText, isDiscovered } from '../../game/craft';
+import {
+  HOUSE_CARDS, RECIPE_PRICE, buyHouseCard, buyRecipe, houseCardState, meta, recipeState, type BuyState,
+} from '../../game/meta';
+import { richBody } from '../richText';
+import { C, bodyText, headText } from '../theme';
+import { CARD_SIZE, Btn, SCREEN_BG, cardSprite, vGrad, type Ctx } from './kit';
+import { icon } from './Spellbook';
+import { crest } from './QuizScene';
+import { inspectCard, close as closeLayer } from './overlays';
+import { wandTab } from './WandShop';
+import { PageScreen, ScrollBox, coinBadge, popup, tabRow } from './widgets';
+
+type Tab = 'wands' | 'cards' | 'recipes';
+const TABS: [Tab, string][] = [
+  ['wands', 'Wands'],
+  ['cards', 'House cards'],
+  ['recipes', 'Recipes'],
+];
+const HOUSE_ORDER = ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'];
+
+export class StoreScene extends PageScreen {
+  private tab: Tab = 'wands';
+  private wandSel = { id: meta().wand };
+  private house: string;
+  private recipeScroll = 0;
+
+  constructor(ctx: Ctx, onExit: () => void, tab: Tab = 'wands') {
+    super(ctx, SCREEN_BG.store, onExit, 0.55);
+    this.tab = tab;
+    // the house of your last run first
+    const last = meta().history[0]?.house;
+    this.house = last && HOUSE_ORDER.includes(last) ? last : HOUSE_ORDER[0];
+    this.build();
+  }
+
+  build(): void {
+    this.clear();
+    const y = this.header('Store');
+    const coin = coinBadge(meta().coin, 22);
+    coin.position.set(this.W / 2, y + 14);
+    this.body.addChild(coin);
+    const tabs = tabRow(
+      TABS.map(([, l]) => l),
+      TABS.findIndex(([t]) => t === this.tab),
+      this.W - 24,
+      (i) => {
+        this.tab = TABS[i][0];
+        this.build();
+      },
+    );
+    tabs.position.set(12, y + 34);
+    this.body.addChild(tabs);
+    const y0 = y + 86;
+    if (this.tab === 'wands') wandTab(this, this.body, y0, this.wandSel, () => this.build());
+    else if (this.tab === 'cards') this.cards(y0);
+    else this.recipes(y0);
+  }
+
+  // ---------------------------------------------------------------- house cards
+
+  private cards(y0: number): void {
+    const { W, H } = this;
+    // house picker: four crests
+    const cw = (W - 24) / 4;
+    HOUSE_ORDER.forEach((h, i) => {
+      const c = new Container();
+      const on = h === this.house;
+      const g = new Graphics()
+        .roundRect(4, 0, cw - 8, 64, 10)
+        .fill({ fill: vGrad(on ? [[0, '#3a2a14'], [1, '#1a1006']] : [[0, '#1a1410'], [1, '#0e0a08']]), alpha: 0.95 })
+        .stroke({ width: on ? 2.5 : 1.2, color: on ? C.goldLight : 0x4a3a2a });
+      c.addChild(g);
+      const cr = crest(h, 30);
+      cr.position.set(cw / 2, 26);
+      if (!on) cr.alpha = 0.6;
+      c.addChild(cr);
+      const n = bodyText(HOUSES[h].name.toUpperCase(), 11, on ? 0xfff0d0 : C.textDim, { fontWeight: '600', letterSpacing: 1 });
+      n.anchor.set(0.5);
+      n.position.set(cw / 2, 54);
+      if (n.width > cw - 14) n.scale.set((cw - 14) / n.width);
+      c.addChild(n);
+      c.position.set(12 + i * cw, y0);
+      c.eventMode = 'static';
+      c.cursor = 'pointer';
+      c.on('pointertap', () => {
+        this.house = h;
+        this.build();
+      });
+      this.body.addChild(c);
+    });
+    const note = bodyText('Choose which one to bring after the Sorting. Each beats the free card.', 14, C.textDim, {
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: W - 40,
+    });
+    note.anchor.set(0.5, 0);
+    note.position.set(W / 2, y0 + 72);
+    this.body.addChild(note);
+
+    // the free default and the five to buy, in a 3 x 2 grid
+    const ids = [CONFIG.house_starters[this.house], ...HOUSE_CARDS.filter((c) => c.house === this.house).map((c) => c.id)];
+    const gy = note.y + note.height + 10;
+    const gap = 10;
+    const tagH = 26;
+    const colW = (W - 24 - gap * 2) / 3;
+    const maxRow = (H - gy - 16) / 2;
+    const sc = Math.min(colW / CARD_SIZE.w, (maxRow - tagH - 8) / CARD_SIZE.h);
+    const rowH = CARD_SIZE.h * sc + tagH + 14;
+    const m = meta();
+    ids.forEach((id, i) => {
+      const st: BuyState = i === 0 ? 'owned' : houseCardState(id, m);
+      const t = new Container();
+      const v = cardSprite(id, sc);
+      v.position.set(0, (CARD_SIZE.h * sc) / 2);
+      t.addChild(v);
+      const label = i === 0 ? 'FREE' : st === 'owned' ? 'OWNED' : `${priceOf(id)} COIN`;
+      const color = i === 0 || st === 'owned' ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68;
+      const tag = bodyText(label, 14, color, { fontWeight: '600', letterSpacing: 1 });
+      tag.anchor.set(0.5, 0);
+      tag.position.set(0, CARD_SIZE.h * sc + 4);
+      t.addChild(tag);
+      if (st === 'poor') v.alpha = 0.8;
+      t.position.set(12 + colW / 2 + (i % 3) * (colW + gap), gy + Math.floor(i / 3) * rowH);
+      t.eventMode = 'static';
+      t.cursor = 'pointer';
+      t.on('pointertap', () => this.cardDetail(id, i === 0));
+      this.body.addChild(t);
+    });
+  }
+
+  private cardDetail(id: string, free: boolean): void {
+    const def = HOUSE_CARDS.find((c) => c.id === id);
+    const st = free ? 'owned' : houseCardState(id);
+    inspectCard(this, id, (layer, bottom) => {
+      const why = free ? 'Your house gives you this card for free.' : def?.why ?? '';
+      // Back and Buy share the bottom row; the reason it is stronger goes between
+      const rowY = this.H - 40;
+      const price = priceOf(id);
+      const poor = st === 'poor' ? ` You need ${price - meta().coin} more COIN.` : '';
+      const room = rowY - 32 - (bottom + 10);
+      if (why || poor) {
+        const t = richBody(`${why}${poor}`, 16, C.text, { wordWrapWidth: this.W - 48, align: 'center' });
+        t.pivot.x = (this.W - 48) / 2;
+        if (t.height > room) t.scale.set(room / t.height);
+        t.position.set(this.W / 2, bottom + 10);
+        layer.addChild(t);
+      }
+      const back = new Btn('Back', 130, 50, () => closeLayer(layer));
+      back.position.set(this.W / 2 - 104, rowY);
+      layer.addChild(back);
+      const buy = new Btn(st === 'owned' ? (free ? 'Free' : 'Owned') : `Buy · ${price} COIN`, 200, 50, () => {
+        if (!buyHouseCard(id)) return;
+        closeLayer(layer);
+        this.toast(`${cardDef(id).name} unlocked!`);
+        this.build();
+      }, 'gold');
+      buy.setEnabled(st === 'buy');
+      buy.position.set(this.W / 2 + 69, rowY);
+      layer.addChild(buy);
+    });
+  }
+
+  // ---------------------------------------------------------------- Grand Spell recipes
+
+  private recipes(y0: number): void {
+    const { W, H } = this;
+    const note = bodyText('A Grand Spell is crafted from 3 runes once you own its recipe. Recipes are yours forever.', 14, C.textDim, {
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: W - 40,
+    });
+    note.anchor.set(0.5, 0);
+    note.position.set(W / 2, y0 - 4);
+    this.body.addChild(note);
+    const ly = note.y + note.height + 8;
+    const box = new ScrollBox(W - 32, H - ly - 10);
+    box.position.set(16, ly);
+    this.body.addChild(box);
+    const m = meta();
+    const list = [...GRAND_SPELLS].sort((a, b) => (RECIPE_PRICE[a.id] ?? 0) - (RECIPE_PRICE[b.id] ?? 0));
+    const rowH = 74;
+    list.forEach((g, i) => {
+      const st = recipeState(g.id, isDiscovered(g.id), m);
+      const owned = st === 'owned';
+      const clue = clueFor(g.id);
+      const row = new Container();
+      const w = W - 32;
+      row.addChild(
+        new Graphics()
+          .roundRect(0, 0, w, rowH - 6, 10)
+          .fill({ fill: vGrad(owned ? [[0, '#3a2a10'], [1, '#1a1006']] : [[0, '#1e1712'], [1, '#0e0a08']]) })
+          .stroke({ width: 1.5, color: owned ? C.gold : 0x4a3a2a }),
+      );
+      // rune spots: shown once the recipe is yours or a clue gave them away
+      const shown = owned || clue === 'recipe' ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
+      for (let k = 0; k < 3; k++) {
+        const cx = 22 + k * 28;
+        const cy = (rowH - 6) / 2;
+        if (shown[k]) {
+          const ic = icon(`rune_${shown[k]}`, 26);
+          ic.position.set(cx, cy);
+          row.addChild(ic);
+        } else {
+          row.addChild(new Graphics().circle(cx, cy, 11).fill(0x0e0a08).stroke({ width: 1.5, color: 0x4a3e32 }));
+          const q = headText('?', 15, { fill: 0x5a4a3a });
+          q.position.set(cx, cy + 1);
+          row.addChild(q);
+        }
+      }
+      const tx = 108;
+      const priceW = 74;
+      const name = headText(g.name, 20);
+      name.anchor.set(0, 0);
+      name.position.set(tx, 7);
+      if (name.width > w - tx - priceW) name.scale.set((w - tx - priceW) / name.width);
+      row.addChild(name);
+      const t = richBody(g.text, 13, C.text, { wordWrapWidth: w - tx - priceW });
+      t.position.set(tx, 31);
+      if (t.height > rowH - 38) t.scale.set((rowH - 38) / t.height);
+      row.addChild(t);
+      const tag = bodyText(owned ? 'OWNED' : `${RECIPE_PRICE[g.id]}\nCOIN`, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
+        fontWeight: '600',
+        align: 'center',
+        letterSpacing: 1,
+      });
+      tag.anchor.set(0.5);
+      tag.position.set(w - priceW / 2 + 2, (rowH - 6) / 2);
+      row.addChild(tag);
+      row.position.set(0, i * rowH);
+      row.eventMode = 'static';
+      row.cursor = 'pointer';
+      row.on('pointertap', () => {
+        if (box.dragged()) return;
+        this.recipeScroll = -box.inner.y;
+        this.recipeDetail(g.id);
+      });
+      box.inner.addChild(row);
+    });
+    box.setContentHeight(list.length * rowH);
+    box.scrollTo(this.recipeScroll);
+  }
+
+  private recipeDetail(id: string): void {
+    const g = GRAND_SPELLS.find((x) => x.id === id)!;
+    const st = recipeState(id, isDiscovered(id));
+    const price = RECIPE_PRICE[id];
+    const clue = clueFor(id);
+    popup(
+      this,
+      (box, w) => {
+        const sc = Math.min(0.42, (w * 0.46) / CARD_SIZE.w);
+        const v = cardSprite(id, sc);
+        v.position.set((CARD_SIZE.w * sc) / 2, (CARD_SIZE.h * sc) / 2);
+        box.addChild(v);
+        const x = CARD_SIZE.w * sc + 14;
+        const tw = w - x;
+        const n = headText(g.name, 26);
+        n.anchor.set(0, 0);
+        n.position.set(x, 0);
+        if (n.width > tw) n.scale.set(tw / n.width);
+        box.addChild(n);
+        const runes =
+          st === 'owned' || clue === 'recipe'
+            ? g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')
+            : clue
+              ? `Clue: ${clueText(id)}`
+              : 'The three runes are revealed when you buy it.';
+        const t = bodyText(
+          `${runes}\n\n${st === 'owned' ? 'You own this recipe. Combine its 3 runes in the spellbook during a run.' : st === 'poor' ? `You need ${price - meta().coin} more COIN.` : 'Craftable in every run once bought.'}`,
+          15,
+          C.text,
+          { wordWrap: true, wordWrapWidth: tw, lineHeight: 20 },
+        );
+        t.position.set(x, 38);
+        box.addChild(t);
+        return Math.max(CARD_SIZE.h * sc, t.y + t.height);
+      },
+      st === 'owned'
+        ? [{ label: 'Close' }]
+        : [
+            {
+              label: `Buy for ${price} COIN`,
+              tone: 'gold',
+              enabled: st === 'buy',
+              onTap: () => {
+                if (!buyRecipe(id)) return;
+                this.toast(`${g.name} recipe learned!`);
+                this.build();
+              },
+            },
+            { label: 'Close' },
+          ],
+    );
+  }
+}
+
+function priceOf(id: string): number {
+  return HOUSE_CARDS.find((c) => c.id === id)?.price ?? 0;
+}
+

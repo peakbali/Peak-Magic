@@ -532,6 +532,8 @@ export class Combat {
     if (!c || !ctx) return false;
     if (c.startsWith('foe_has:')) return !!foe && this.st(foe, c.slice(8)) > 0;
     if (c === 'first_cast') return ctx.firstCast;
+    // Brave: at or below half your max HP
+    if (c === 'brave') return this.player.hp * 2 <= this.player.maxHp;
     if (c.startsWith('overflow:')) return this.mana >= Number(c.split(':')[1]);
     return false;
   }

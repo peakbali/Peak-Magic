@@ -8,8 +8,8 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { endRun, meta } from './game/meta';
-import { ROWS, backToMap, battleDeck, enter, fightOver, load, newRun, save, type RunState } from './game/run';
+import { endRun, meta, noteEnemy, noteFound } from './game/meta';
+import { ROWS, backToMap, battleDeck, enter, fightOver, load, newRun, runResult, save, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
@@ -21,6 +21,10 @@ import { EventScene } from './ui/run/EventScene';
 import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
 import { QuizScene } from './ui/run/QuizScene';
+import { StoreScene } from './ui/run/StoreScene';
+import { LibraryScene } from './ui/run/LibraryScene';
+import { BestiaryScene } from './ui/run/BestiaryScene';
+import { WandPickScene } from './ui/run/WandPickScene';
 import { setupPwa } from './pwa';
 
 const DESIGN_W = 390;
@@ -192,15 +196,37 @@ async function main(): Promise<void> {
 
   // ---------------------------------------------------------------- the run
   let run: RunState | null = load();
-  const persist = (): void => save(run);
+  // the Library remembers every material, rune and relic a run has held
+  const persist = (): void => {
+    save(run);
+    if (run) noteFound(Object.keys(run.mats), Object.keys(run.runes), run.relics);
+  };
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
   const title = (): void =>
-    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => {
-      run = newRun(Number(params.get('seed')) || Date.now() % 1e9, meta().wand);
-      persist();
-      route();
+    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickWand(), {
+      store: () => store(),
+      library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
+      bestiary: () => void bestiary(),
     }));
+
+  const store = (back: () => void = title): void => showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back));
+
+  const bestiary = async (): Promise<void> => {
+    // only the foes you have met show their picture
+    await loadEnemyArt(meta().seen.filter((id) => ENEMIES[id]));
+    showWithBg(SCREEN_BG.bestiary, () => new BestiaryScene(ctx(), title));
+  };
+
+  /** New run, step one: pick a wand from the carousel, then the sorting quiz. */
+  const pickWand = (): void =>
+    showWithBg(SCREEN_BG.newRun, () =>
+      new WandPickScene(ctx(), title, (wand) => {
+        run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand);
+        persist();
+        route();
+      }, () => store(pickWand)),
+    );
 
   const toMap = (): void => {
     if (!run) return;
@@ -241,6 +267,7 @@ async function main(): Promise<void> {
         const n = r.map[s.node];
         const id = n.enemy!;
         const def = ENEMIES[id];
+        noteEnemy(id);
         let used: string[] = [];
         void show(async () => {
           const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(combatBgChain(def.act, def.tier))]);
@@ -264,6 +291,7 @@ async function main(): Promise<void> {
               loseButton: 'END RUN',
             },
           }, (win, hp, plays) => {
+            if (win) noteEnemy(id, true);
             fightOver(r, win, hp, plays);
             persist();
             route();
@@ -292,9 +320,8 @@ async function main(): Promise<void> {
       case 'lost':
         // COIN for the upgrade shop, given once per run
         if (r.coin === undefined)
-          r.coin = endRun(r.path.length, r.discovered?.length ?? 0, s.kind === 'won', {
+          r.coin = endRun(runResult(r, s.kind === 'won'), {
             at: Date.now(),
-            fights: r.fights,
             house: r.house,
             wand: r.wand,
             face: r.face,
@@ -308,9 +335,8 @@ async function main(): Promise<void> {
             run = null;
             title();
           }, () => {
-            run = newRun(Date.now() % 1e9, meta().wand);
-            persist();
-            route();
+            run = null;
+            pickWand();
           }),
         );
         break;
@@ -318,6 +344,8 @@ async function main(): Promise<void> {
   };
 
   (window as unknown as { __route: () => void }).__route = route;
+  // for screenshot scripts: open the title-screen pages directly
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
@@ -364,6 +392,8 @@ async function main(): Promise<void> {
     if (glossOpen()) return hideGloss();
     if (closeTopOverlay()) return;
     if (scene instanceof MapScene) void menu();
+    // title-screen pages (Store, Library, Bestiary, wand pick) go back to the title
+    else (scene as { onBackKey?: () => void } | null)?.onBackKey?.();
   });
 
   // ?continue jumps straight back into a saved run
