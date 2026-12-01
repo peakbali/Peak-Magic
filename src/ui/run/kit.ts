@@ -236,11 +236,11 @@ function stat(icon: Texture, value: string, color: number): Container {
   const c = new Container();
   const s = new Sprite(icon);
   s.anchor.set(0.5);
-  s.width = s.height = 24;
+  s.width = s.height = 28;
   c.addChild(s);
   const t = numText(value, 22, color);
   t.anchor.set(0, 0.5);
-  t.position.set(16, 1);
+  t.position.set(18, 1);
   c.addChild(t);
   return c;
 }
@@ -413,10 +413,10 @@ export class RunBar extends Container {
       this.addChild(wood);
     }
     const run = this.run;
-    const hp = stat(RT('icon_heal'), `${run.hp}/${run.maxHp}`, run.hp <= run.maxHp * 0.3 ? 0xff6a5a : 0xffffff);
+    const hp = stat(artT('hud_heart'), `${run.hp}/${run.maxHp}`, run.hp <= run.maxHp * 0.3 ? 0xff6a5a : 0xffffff);
     hp.position.set(22, 23);
     this.tap(hp, 74, () => this.tipFn('Health', `You have ${run.hp} of ${run.maxHp} HP. It carries over between fights. Rest sites heal half your max HP.`));
-    const gold = stat(RT('icon_gold'), String(run.gold), 0xffd86a);
+    const gold = stat(artT('hud_coin'), String(run.gold), 0xffd86a);
     gold.position.set(112, 23);
     this.tap(gold, 64, () => this.tipFn('Gold', 'Earned from fights and events. Spend it in the shop.'));
     // relics: their own row under HP and gold
@@ -457,7 +457,7 @@ export class RunBar extends Container {
         book.addChild(glow);
         gsap.to(glow, { alpha: 0.3, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
       }
-      const bi = new Sprite(RT('icon_spellbook'));
+      const bi = new Sprite(artT('hud_book'));
       bi.anchor.set(0.5);
       bi.width = bi.height = 34;
       book.addChild(bi);
@@ -473,7 +473,7 @@ export class RunBar extends Container {
     }
     // deck
     const deck = new Container();
-    const di = new Sprite(artT('icon_deck'));
+    const di = new Sprite(artT('hud_deck'));
     di.anchor.set(0.5);
     di.width = di.height = 30;
     deck.addChild(di);
@@ -483,7 +483,7 @@ export class RunBar extends Container {
     deck.position.set(this.onMenu ? W - 72 : W - 28, 22);
     this.tap(deck, 40, this.onDeck);
     if (this.onMenu) {
-      const m = new Sprite(artT('icon_gear'));
+      const m = new Sprite(artT('hud_pause'));
       m.anchor.set(0.5);
       m.width = m.height = 30;
       const mc = new Container();
