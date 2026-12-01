@@ -494,7 +494,7 @@ export function turnBanner(layer: Container, W: number, y: number, text: string,
 export { FONT_BODY };
 
 /** The panel the tap-an-icon popup shows (see gloss.ts): icon, name, kind, description. */
-function glossPanel(key: string, w: number): Container {
+export function glossPanel(key: string, w: number, hint = true): Container {
   const g = glossary(key);
   const c = new Container();
   const pad = 14;
@@ -513,10 +513,10 @@ function glossPanel(key: string, w: number): Container {
   tag.position.set(w - pad, pad + 15);
   const body = richBody(g.text, 18, C.text, { wordWrapWidth: w - pad * 2 });
   body.position.set(pad, pad + 38);
-  const hint = bodyText('Tap anywhere to close', 13, C.textDim);
-  hint.anchor.set(1, 0);
-  hint.position.set(w - pad, body.y + body.height + 6);
-  c.addChild(panel(w, hint.y + hint.height + pad - 4, 8, 0.97), ic, t, tag, body, hint);
+  const tip = bodyText(hint ? 'Tap anywhere to close' : '', 13, C.textDim);
+  tip.anchor.set(1, 0);
+  tip.position.set(w - pad, body.y + body.height + (hint ? 6 : 0));
+  c.addChild(panel(w, (hint ? tip.y + tip.height : body.y + body.height) + pad - 4, 8, 0.97), ic, t, tag, body, tip);
   c.eventMode = 'static';
   return c;
 }

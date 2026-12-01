@@ -17,8 +17,15 @@ export interface IconHit {
 const BY_NAME: Record<string, string> = {};
 for (const [k, v] of Object.entries(KEYWORDS)) BY_NAME[v.name.toLowerCase()] = k;
 for (const [k, v] of Object.entries(STATUSES)) BY_NAME[v.name.toLowerCase()] = k;
-const NAMES = Object.keys(BY_NAME).sort((a, b) => b.length - a.length);
-const RE = new RegExp(`\\b(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
+// Names match as written ("Burn", not "burn" in "burn, melt"); armor and block
+// also match in lower case, as card texts write them that way.
+const NAMES = [
+  ...Object.values(KEYWORDS).map((v) => v.name),
+  ...Object.values(STATUSES).map((v) => v.name),
+  'armor',
+  'block',
+].sort((a, b) => b.length - a.length);
+const RE = new RegExp(`\\b(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g');
 
 /** Has a drawn icon (the rest stay as words). */
 function iconKey(name: string): string | null {
@@ -32,6 +39,17 @@ export function glossary(key: string): { name: string; text: string; kind: 'buff
   if (s) return { name: s.name, text: s.text, kind: s.kind === 'debuff' ? 'debuff' : 'buff' };
   const k = KEYWORDS[key];
   return { name: k?.name ?? key, text: k?.text ?? '', kind: 'keyword' };
+}
+
+/** Every status and keyword a card uses: named in its text, its keywords, and the statuses its effects give. */
+export function cardKeys(def: { text: string; keywords: string[]; effects: { op: string; status?: string }[] }): string[] {
+  const keys = textKeys(def.text);
+  for (const k of def.keywords) if (KEYWORDS[k] && has(`icon_${k}`) && !keys.includes(k)) keys.push(k);
+  for (const o of def.effects) {
+    const k = o.op === 'apply' || o.op === 'gain' ? o.status : o.op === 'block' || o.op === 'armor' || o.op === 'foresight' ? o.op : undefined;
+    if (k && (STATUSES[k] || KEYWORDS[k]) && has(`icon_${k}`) && !keys.includes(k)) keys.push(k);
+  }
+  return keys;
 }
 
 /** Status and keyword ids a card text mentions, in order (each once). */
