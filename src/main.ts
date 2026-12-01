@@ -86,31 +86,51 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------- scene switching
   let scene: Container | null = null;
   const fade = new Graphics();
+  // One screen change at a time: a second tap during the fade is ignored, and a
+  // failure while building or tearing down a screen can never leave it black.
+  let switching = false;
   const show = (make: () => Container | Promise<Container>, instant = false): Promise<void> =>
     new Promise((resolve) => {
+      if (switching) return resolve();
+      switching = true;
       const swap = async (): Promise<void> => {
-        const next = await make();
-        const old = scene;
-        scene = next;
-        root.addChild(next);
-        if (old) old.destroy({ children: true });
-        (window as unknown as { __scene: Container }).__scene = next;
+        try {
+          const next = await make();
+          const old = scene;
+          scene = next;
+          root.addChild(next);
+          (window as unknown as { __scene: Container }).__scene = next;
+          if (old) {
+            try {
+              old.destroy({ children: true });
+            } catch (err) {
+              console.error('screen cleanup failed', err);
+            }
+          }
+        } catch (err) {
+          console.error('screen failed to open', err);
+        }
+      };
+      const done = (): void => {
+        switching = false;
+        resolve();
       };
       if (instant || !scene) {
-        void swap().then(resolve);
+        void swap().then(done);
         return;
       }
+      gsap.killTweensOf(fade);
       fade.clear().rect(0, 0, window.innerWidth, window.innerHeight).fill(0x000000);
       fade.alpha = 0;
       app.stage.addChild(fade);
       gsap.to(fade, {
         alpha: 1,
-        duration: 0.3,
+        duration: 0.25,
         onComplete: () => {
           void swap().then(() => {
             app.stage.addChild(fade);
-            gsap.to(fade, { alpha: 0, duration: 0.35, delay: 0.05 });
-            resolve();
+            gsap.to(fade, { alpha: 0, duration: 0.3, delay: 0.05 });
+            done();
           });
         },
       });
