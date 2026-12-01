@@ -1,7 +1,8 @@
 // The Store (title screen): COIN from finished runs buys wands, extra house
 // starter cards and Grand Spell recipes. Three tabs.
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { T as artT } from '../assets';
 import { CONFIG, HOUSES, GRAND_SPELLS, cardDef } from '../../game/data';
 import { RUNE_BY_ID, clueFor, clueText, isDiscovered } from '../../game/craft';
 import {
@@ -260,12 +261,13 @@ export class StoreScene extends PageScreen {
       }
       const tx = 108;
       const priceW = 74;
-      const name = headText(g.name, 20);
+      // the name and what it does stay hidden until the recipe is yours
+      const name = headText(owned ? g.name : 'Unknown Grand Spell', 20, owned ? {} : { fill: 0xb8a890 });
       name.anchor.set(0, 0);
       name.position.set(tx, 7);
       if (name.width > w - tx - priceW) name.scale.set((w - tx - priceW) / name.width);
       row.addChild(name);
-      const t = richBody(g.text, 13, C.text, { wordWrapWidth: w - tx - priceW });
+      const t = richBody(owned ? g.text : clue ? clueText(g.id) : 'Buy the recipe to learn it.', 13, owned ? C.text : C.textDim, { wordWrapWidth: w - tx - priceW });
       t.position.set(tx, 31);
       if (t.height > rowH - 38) t.scale.set((rowH - 38) / t.height);
       row.addChild(t);
@@ -300,12 +302,25 @@ export class StoreScene extends PageScreen {
       this,
       (box, w) => {
         const sc = Math.min(0.42, (w * 0.46) / CARD_SIZE.w);
-        const v = cardSprite(id, sc);
+        const owned = st === 'owned';
+        // an unbought recipe shows a card back: its name and effect stay a secret
+        let v: Container;
+        if (owned) v = cardSprite(id, sc);
+        else {
+          v = new Container();
+          const back = new Sprite(artT('card_back'));
+          back.anchor.set(0.5);
+          back.width = CARD_SIZE.w * sc;
+          back.height = CARD_SIZE.h * sc;
+          v.addChild(back);
+          const q = headText('?', 60, { fill: C.goldLight });
+          v.addChild(q);
+        }
         v.position.set((CARD_SIZE.w * sc) / 2, (CARD_SIZE.h * sc) / 2);
         box.addChild(v);
         const x = CARD_SIZE.w * sc + 14;
         const tw = w - x;
-        const n = headText(g.name, 26);
+        const n = headText(owned ? g.name : 'Unknown Grand Spell', 26);
         n.anchor.set(0, 0);
         n.position.set(x, 0);
         if (n.width > tw) n.scale.set(tw / n.width);
@@ -315,7 +330,7 @@ export class StoreScene extends PageScreen {
             ? g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')
             : clue
               ? `Clue: ${clueText(id)}`
-              : 'The three runes are revealed when you buy it.';
+              : 'Its name, effect and three runes are revealed when you buy it.';
         const t = bodyText(
           `${runes}\n\n${st === 'owned' ? 'You own this recipe. Combine its 3 runes in the spellbook during a run.' : st === 'poor' ? `You need ${price - meta().coin} more COIN.` : 'Craftable in every run once bought.'}`,
           15,
@@ -335,7 +350,7 @@ export class StoreScene extends PageScreen {
               enabled: st === 'buy',
               onTap: () => {
                 if (!buyRecipe(id)) return;
-                this.toast(`${g.name} recipe learned!`);
+                this.toast(`Recipe learned: ${g.name}!`);
                 this.build();
               },
             },
