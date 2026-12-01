@@ -96,22 +96,6 @@ function iconSprite(name: string, size: number): Sprite {
   return s;
 }
 
-/** Rising embers (rest site fire, victory sparkle). */
-function embers(layer: Container, W: number, H: number, color: number, n = 26): void {
-  for (let i = 0; i < n; i++) {
-    const e = new Graphics().circle(0, 0, 1.5 + Math.random() * 2).fill({ color, alpha: 0.9 });
-    layer.addChild(e);
-    const loop = (): void => {
-      if (e.destroyed) return; // the screen was closed
-      e.position.set(Math.random() * W, H + 10);
-      e.alpha = 0;
-      gsap.to(e, { alpha: 0.9, duration: 0.6 });
-      gsap.to(e, { y: H * (0.25 + Math.random() * 0.4), x: e.x + (Math.random() - 0.5) * 80, duration: 4 + Math.random() * 4, ease: 'none', onComplete: loop });
-      gsap.to(e, { alpha: 0, duration: 1, delay: 3 + Math.random() * 2 });
-    };
-    gsap.delayedCall(Math.random() * 5, loop);
-  }
-}
 
 // ------------------------------------------------------------------ rewards
 
@@ -162,7 +146,6 @@ export class RewardScene extends NodeScreen {
     const go = new Btn('Continue', 240, 56, onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
-    embers(this.bg, this.W, this.H, 0xffd070, 18);
   }
 }
 
@@ -176,8 +159,6 @@ export class RestScene extends NodeScreen {
     // warm firelight from below
     const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2055']]) });
     this.bg.addChild(glow);
-    gsap.to(glow, { alpha: 0.6, duration: 1.1, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    embers(this.bg, this.W, this.H, 0xffa040, 30);
     const y = this.heading('Common room', 'A crackling fire and a soft armchair. You can do both, for free.');
     const w = this.W - 32;
     const heal = restHealAmount(run);
@@ -495,6 +476,5 @@ export class EndScene extends RunScreen {
     const tb = new Btn('Title screen', 260, 48, onTitle);
     tb.position.set(this.W / 2, this.H - 60);
     this.content.addChild(nb, tb);
-    if (won) embers(this.bg, this.W, this.H, 0xffd070, 40);
   }
 }

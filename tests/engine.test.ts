@@ -11,11 +11,11 @@ describe('combat rules (workbook v5 section 1)', () => {
     expect(c.player.hp).toBe(10);
   });
 
-  it('carries unused mana and adds 2 per turn', () => {
+  it('carries unused mana and adds 1 per turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 2, deck: ['002', '002', '002', '002', '002'] });
     c.start();
     c.endTurn();
-    expect(c.mana).toBe(4);
+    expect(c.mana).toBe(3);
   });
 
   it('Zap deals 2 and enemy Block absorbs first', () => {
