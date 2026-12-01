@@ -253,15 +253,22 @@ export function tryMap(seed: number): MapNode[] | null {
   const cost = (): number => {
     let c = nodes.some((n) => n.kind === 'shop') ? 0 : 3;
     for (const path of paths) {
-      const k = path.map((id) => nodes[id].kind);
-      const count = (x: NodeKind): number => k.filter((y) => y === x).length;
-      const open = k.slice(0, OPENING_ROWS);
-      if (!open.includes('gather')) c++;
-      if (!open.includes('event')) c++;
-      const g = count('gather');
+      let g = 0, b = 0, ev = 0, shop = 0, openG = false, openE = false;
+      for (let i = 0; i < path.length; i++) {
+        const k = nodes[path[i]].kind;
+        if (k === 'gather') {
+          g++;
+          if (i < OPENING_ROWS) openG = true;
+        } else if (k === 'event') {
+          ev++;
+          if (i < OPENING_ROWS) openE = true;
+        } else if (k === 'fight') b++;
+        else if (k === 'shop') shop++;
+      }
+      if (!openG) c++;
+      if (!openE) c++;
       c += Math.max(0, 2 - g) + Math.max(0, g - 3);
-      const b = count('fight');
-      c += Math.max(0, Math.abs(count('event') - b) - 1) + Math.max(0, 4 - b) + Math.max(0, count('shop') - 1);
+      c += Math.max(0, Math.abs(ev - b) - 1) + Math.max(0, 4 - b) + Math.max(0, shop - 1);
     }
     return c;
   };
@@ -283,7 +290,7 @@ export function tryMap(seed: number): MapNode[] | null {
   for (const n of shuffled) {
     if (placed === 2) break;
     n.kind = 'elite';
-    if (pathsThrough(nodes).some((p) => p.filter((id) => nodes[id].kind === 'elite').length > 1)) n.kind = 'fight';
+    if (paths.some((p) => p.filter((id) => nodes[id].kind === 'elite').length > 1)) n.kind = 'fight';
     else placed++;
   }
   if (placed < 2) return null;
