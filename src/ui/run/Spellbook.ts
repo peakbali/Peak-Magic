@@ -200,25 +200,29 @@ export class Spellbook extends Container {
     g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : 0x3a2e24, alpha: free > 0 ? 0.9 : 1 });
     if (free > 0) for (let i = 1; i <= 3; i++) g.roundRect(-i * 2, -i * 2, w + i * 4, h + i * 4, 10 + i * 2).stroke({ width: 2, color: col, alpha: 0.18 / i });
     t.addChild(g);
-    const iconSize = Math.min(56, h * 0.52);
+    // top to bottom, nothing overlapping: progress pips (or Craft), the rune, its name
+    const stripH = 22;
+    const nameH = 20;
+    const iconSize = Math.min(56, h - stripH - nameH - 4);
     const ic = icon(`rune_${r.id}`, iconSize);
-    ic.position.set(w / 2, 8 + iconSize / 2);
+    ic.position.set(w / 2, stripH + 2 + iconSize / 2);
     if (free <= 0) ic.alpha = 0.55;
     t.addChild(ic);
-    const name = headText(r.name, 18, free > 0 ? {} : { fill: 0xa89878 });
-    name.position.set(w / 2, 14 + iconSize + 2);
+    const name = headText(r.name, 17, free > 0 ? {} : { fill: 0xa89878 });
+    name.position.set(w / 2, h - nameH / 2 - 2);
     t.addChild(name);
     if (free > 0) {
       const b = badge(`×${free}`);
-      b.position.set(w - 16, 14);
+      // bottom right, clear of the pips / Craft strip on top
+      b.position.set(w - 15, h - 14);
       t.addChild(b);
     }
-    // bottom strip: progress pips, or a Craft button
-    const by = h - 13;
+    // top strip: progress pips, or a Craft button
+    const by = stripH / 2 + 2;
     if (ready) {
       const btn = new Container();
-      btn.addChild(new Graphics().roundRect(-34, -11, 68, 22, 11).fill({ fill: vGrad([[0, '#ffe08a'], [1, '#c8902a']]) }).stroke({ width: 2, color: C.ink }));
-      const bt = headText('Craft', 17, { fill: 0x2a1404, stroke: { width: 0, color: 0 } });
+      btn.addChild(new Graphics().roundRect(-30, -9, 60, 18, 9).fill({ fill: vGrad([[0, '#ffe08a'], [1, '#c8902a']]) }).stroke({ width: 2, color: C.ink }));
+      const bt = headText('Craft', 15, { fill: 0x2a1404, stroke: { width: 0, color: 0 } });
       bt.y = 1;
       btn.addChild(bt);
       btn.position.set(w / 2, by);
@@ -239,8 +243,8 @@ export class Spellbook extends Container {
             ? Math.min(2, run.mats[RARE_MAIN[r.id]] ?? 0) + Math.min(1, run.mats[MOONSILVER] ?? 0)
             : Math.min(3, runeMaterialCount(run, r.id));
       for (let i = 0; i < 3; i++) {
-        const p = new Graphics().circle(0, 0, 5).fill(i < have ? col : 0x2a221c).stroke({ width: 1.5, color: i < have ? 0xffffff : 0x4a3e32, alpha: i < have ? 0.6 : 1 });
-        p.position.set(w / 2 + (i - 1) * 15, by);
+        const p = new Graphics().circle(0, 0, 4.5).fill(i < have ? col : 0x2a221c).stroke({ width: 1.5, color: i < have ? 0xffffff : 0x4a3e32, alpha: i < have ? 0.6 : 1 });
+        p.position.set(w / 2 + (i - 1) * 14, by);
         t.addChild(p);
       }
     }

@@ -282,7 +282,17 @@ async function main(): Promise<void> {
       case 'won':
       case 'lost':
         // COIN for the upgrade shop, given once per run
-        if (r.coin === undefined) r.coin = endRun(r.path.length, r.discovered?.length ?? 0, s.kind === 'won');
+        if (r.coin === undefined)
+          r.coin = endRun(r.path.length, r.discovered?.length ?? 0, s.kind === 'won', {
+            at: Date.now(),
+            fights: r.fights,
+            house: r.house,
+            wand: r.wand,
+            face: r.face,
+            relics: [...r.relics],
+            deck: r.deck.length,
+            killedBy: s.kind === 'lost' ? r.map[s.node]?.enemy : undefined,
+          });
         save(null);
         showWithBg(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost, () =>
           new EndScene(ctx(), r, () => {

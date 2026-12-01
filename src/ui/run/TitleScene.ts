@@ -7,6 +7,7 @@ import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
 import { WAND_BY_ID, meta } from '../../game/meta';
 import { openWandShop, wandIcon } from './WandShop';
+import { openRunHistory } from './RunHistory';
 
 declare const __BUILD__: string;
 
@@ -101,6 +102,11 @@ export class TitleScene extends RunScreen {
     ic.position.set(-54, 2);
     b.addChild(ic);
     this.wandRow.addChild(b);
+    // top left: past runs
+    const n = m.history.length;
+    const h = new Btn('History', 150, 56, () => openRunHistory(this), 'dark', n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
+    h.position.set(88, this.top + 42);
+    this.wandRow.addChild(h);
   }
 
   /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */

@@ -69,7 +69,7 @@ export class MapScene extends RunScreen {
     this.onMenu = onMenu;
     this.onChange = onChange;
     this.paintBg(bgTexture(SCREEN_BG.map), 0.5);
-    this.viewTop = this.top + BAR_H;
+    this.viewTop = this.top + BAR_H + RunBar.relicRow(run);
     this.viewH = this.H - this.viewTop;
     this.sheetH = HEAD_H + BOSS_H + (ROWS - 2) * ROW_H + FOOT_H;
     this.sheet.y = this.viewTop;
@@ -117,7 +117,7 @@ export class MapScene extends RunScreen {
     this.legendOpen = false;
     this.content.addChild(this.legend);
     this.drawLegend();
-    this.tip.y = this.top + 52;
+    this.tip.y = this.top + 52 + RunBar.relicRow(run);
     this.peek.y = this.top + 52;
     this.overlay.addChild(this.peek, this.tip);
 

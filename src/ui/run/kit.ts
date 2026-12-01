@@ -298,7 +298,9 @@ export class RunScreen extends Container {
 
 // ------------------------------------------------------------------ run bar
 
-/** Top strip on run screens: HP, gold, relics and the deck button. */
+const RELIC_ROW_H = 36;
+
+/** Top strip on run screens: HP, gold, the spellbook and deck buttons, and a row of relics below. */
 export class RunBar extends Container {
   private run: RunState;
   private W: number;
@@ -317,12 +319,19 @@ export class RunBar extends Container {
     this.tipFn = tip;
     this.refresh();
   }
+  /** Height of the relic row under the main strip. Screens push their content down by it. It is
+   *  always there, so a relic picked up mid-screen never shifts the layout. */
+  static relicRow(_run?: RunState): number {
+    return RELIC_ROW_H;
+  }
   refresh(): void {
     for (const ch of this.removeChildren()) kill(ch as Container);
     const W = this.W;
     const g = new Graphics();
-    g.rect(-40, 0, W + 80, 46).fill({ fill: vGrad([[0, '#1a120ef0'], [1, '#0e0a08e8']]) });
-    g.rect(-40, 45, W + 80, 1.5).fill({ color: C.gold, alpha: 0.7 });
+    const rowH = RunBar.relicRow(this.run);
+    g.rect(-40, 0, W + 80, 46 + rowH).fill({ fill: vGrad([[0, '#1a120ef0'], [1, '#0e0a08e8']]) });
+    if (rowH) g.rect(-40, 46, W + 80, 1).fill({ color: C.gold, alpha: 0.25 });
+    g.rect(-40, 45 + rowH, W + 80, 1.5).fill({ color: C.gold, alpha: 0.7 });
     this.addChild(g);
     const run = this.run;
     const hp = stat(RT('icon_heal'), `${run.hp}/${run.maxHp}`, run.hp <= run.maxHp * 0.3 ? 0xff6a5a : 0xffffff);
@@ -331,9 +340,9 @@ export class RunBar extends Container {
     const gold = stat(RT('icon_gold'), String(run.gold), 0xffd86a);
     gold.position.set(112, 23);
     this.tap(gold, 64, () => this.tipFn('Gold', 'Earned from fights and events. Spend it in the shop.'));
-    // relics
-    let x = 186;
-    const maxRelics = this.onBook ? 2 : 5;
+    // relics: their own row under HP and gold
+    let x = 22;
+    const maxRelics = Math.floor((W - 60) / 34);
     for (const id of run.relics.slice(0, maxRelics)) {
       const r = RELIC_BY_ID[id];
       const s = new Container();
@@ -342,14 +351,21 @@ export class RunBar extends Container {
       ic.anchor.set(0.5);
       ic.width = ic.height = artHas(`relic_${id}`) ? 30 : 24;
       s.addChild(ring, ic);
-      s.position.set(x, 23);
+      s.position.set(x, 46 + RELIC_ROW_H / 2);
       this.tap(s, 30, () => this.tipFn(r?.name ?? id, r?.text ?? ''));
       x += 34;
+    }
+    if (!run.relics.length) {
+      const none = bodyText('No relics yet', 14, C.textDim, { fontStyle: 'italic' });
+      none.anchor.set(0, 0.5);
+      none.position.set(16, 46 + RELIC_ROW_H / 2);
+      none.alpha = 0.7;
+      this.addChild(none);
     }
     if (run.relics.length > maxRelics) {
       const more = numText(`+${run.relics.length - maxRelics}`, 16, C.gold);
       more.anchor.set(0, 0.5);
-      more.position.set(x - 14, 24);
+      more.position.set(x - 14, 46 + RELIC_ROW_H / 2 + 1);
       this.addChild(more);
     }
     // spellbook: glows when a rune or spell can be crafted

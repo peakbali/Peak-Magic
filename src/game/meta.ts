@@ -32,10 +32,32 @@ export interface Meta {
   wands: string[];
   wand: string;
   cleared: Partial<Record<Tier, boolean>>;
+  /** Finished runs, newest first (at most HISTORY_MAX). */
+  history: RunRecord[];
 }
 
+/** One finished run, for the history page. */
+export interface RunRecord {
+  /** When it ended (ms since 1970). */
+  at: number;
+  won: boolean;
+  floors: number;
+  fights: number;
+  recipes: number;
+  coin: number;
+  house?: string;
+  wand?: string;
+  face?: string;
+  relics: string[];
+  deck: number;
+  /** Enemy that ended a lost run. */
+  killedBy?: string;
+}
+
+export const HISTORY_MAX = 30;
+
 const META_KEY = 'peak-magic-meta-v1';
-const fresh = (): Meta => ({ coin: 0, wands: [STARTER_WAND], wand: STARTER_WAND, cleared: {} });
+const fresh = (): Meta => ({ coin: 0, wands: [STARTER_WAND], wand: STARTER_WAND, cleared: {}, history: [] });
 let memoryMeta: Meta = fresh();
 
 export function meta(): Meta {
@@ -46,7 +68,7 @@ export function meta(): Meta {
       const wands = Array.isArray(m.wands) ? m.wands.filter((w) => WAND_BY_ID[w]) : [];
       if (!wands.includes(STARTER_WAND)) wands.unshift(STARTER_WAND);
       const wand = m.wand && wands.includes(m.wand) ? m.wand : STARTER_WAND;
-      return { coin: Math.max(0, Number(m.coin) || 0), wands, wand, cleared: m.cleared ?? {} };
+      return { coin: Math.max(0, Number(m.coin) || 0), wands, wand, cleared: m.cleared ?? {}, history: Array.isArray(m.history) ? m.history : [] };
     }
   } catch {
     /* no storage (tests, private mode): keep it in memory */
@@ -104,10 +126,11 @@ export function coinFor(floors: number, newRecipes: number, won: boolean): numbe
 }
 
 /** Adds a finished run's COIN (and marks Normal cleared on a win). Returns the COIN gained. */
-export function endRun(floors: number, newRecipes: number, won: boolean): number {
+export function endRun(floors: number, newRecipes: number, won: boolean, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin'>): number {
   const m = meta();
   const coin = coinFor(floors, newRecipes, won);
-  saveMeta({ ...m, coin: m.coin + coin, cleared: won ? { ...m.cleared, normal: true } : m.cleared });
+  const history = rec ? [{ ...rec, won, floors, recipes: newRecipes, coin }, ...m.history].slice(0, HISTORY_MAX) : m.history;
+  saveMeta({ ...m, coin: m.coin + coin, cleared: won ? { ...m.cleared, normal: true } : m.cleared, history });
   return coin;
 }
 
