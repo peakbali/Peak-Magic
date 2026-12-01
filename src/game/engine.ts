@@ -43,6 +43,8 @@ export type FxEvent =
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
   | { t: 'spirit'; bond: number }
+  /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
+  | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
 
 export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit';
@@ -101,6 +103,15 @@ export class Combat {
   private rand: () => number;
 
   private fightStartOps: Op[] = [];
+  /** Foresight waiting on the player's pick: the top cards shown, top first. */
+  peek: number[] | null = null;
+  /** A card whose effects stopped at Foresight, finished by foresightPick. */
+  private resume: { ops: Op[]; i: number; ctx: { card: CardDef; firstCast: boolean }; finish: () => void } | null = null;
+  /** True while a Foresight may stop to ask the player (top-level card ops and turn-start powers). */
+  private canPeek = false;
+  private turnStartPeek = false;
+  /** Foresight from turn-start powers, shown once the turn's cards are drawn. */
+  private laterPeek = 0;
 
   constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number; relics?: string[] } = {}) {
     this.rand = rng(opts.seed ?? Date.now());
@@ -172,7 +183,7 @@ export class Combat {
 
   canPlay(c: CardInst): boolean {
     const hp = c.def.hp_cost ?? 0;
-    return !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
+    return !this.over && !this.peek && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
   // ------------------------------------------------------------ flow
@@ -223,7 +234,9 @@ export class Combat {
       if (p.trigger !== 'turn_start') continue;
       if (p.every && (this.turn - 1) % p.every !== 0) continue;
       if ((p as Op & { turn?: number }).turn && (p as Op & { turn?: number }).turn !== this.turn) continue;
+      this.turnStartPeek = true;
       this.runOps(p.ops ?? [], this.player, null);
+      this.turnStartPeek = false;
     }
     if (this.turn === 1) this.drawCards(CONFIG.start_hand);
     else if (this.hand.length >= this.maxHand()) {
@@ -236,6 +249,14 @@ export class Combat {
       delete this.player.status.draw_next;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
       this.drawCards(more);
+    }
+    // a turn-start Foresight looks at the pile after this turn's draw
+    if (this.laterPeek > 0 && !this.over) {
+      const n = this.laterPeek;
+      this.laterPeek = 0;
+      this.canPeek = true;
+      this.foresight(n);
+      this.canPeek = false;
     }
     this.emit({ t: 'intent' });
   }
@@ -265,7 +286,7 @@ export class Combat {
   }
 
   endTurn(): FxEvent[] {
-    if (this.over) return this.flush();
+    if (this.over || this.peek) return this.flush();
     // Fleeting cards vanish, jinxes are discarded; everything else stays in hand.
     for (const c of [...this.hand]) {
       if (c.def.keywords.includes('fleeting')) this.moveOut(c, 'vanish');
@@ -383,7 +404,51 @@ export class Combat {
     // Ritual (Slytherwyn): the card also costs HP
     if (c.def.hp_cost) this.hit(this.player, c.def.hp_cost, 'status', 'ritual');
     const times = c.def.keywords.includes('echo') ? 2 : 1;
-    for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, this.player, { card: c.def, firstCast });
+    const ops: Op[] = [];
+    for (let i = 0; i < times; i++) ops.push(...c.def.effects);
+    this.resume = { ops, i: 0, ctx: { card: c.def, firstCast }, finish: () => this.afterPlay(c) };
+    return this.proceed();
+  }
+
+  /** Runs the rest of the card being played; stops early when a Foresight waits on the player. */
+  private proceed(): FxEvent[] {
+    const r = this.resume;
+    while (r && r.i < r.ops.length && !this.over) {
+      const o = r.ops[r.i++];
+      this.canPeek = true;
+      this.runOps([o], this.player, r.ctx);
+      this.canPeek = false;
+      if (this.peek) return this.flush();
+    }
+    this.resume = null;
+    r?.finish();
+    return this.flush();
+  }
+
+  /**
+   * The player's Foresight pick: these of the shown cards go to the discard
+   * pile, the rest stay on top in the same order. Then the card finishes.
+   */
+  foresightPick(discard: number[]): FxEvent[] {
+    if (!this.peek) return [];
+    const shown = this.peek;
+    this.peek = null;
+    for (const uid of discard) {
+      if (!shown.includes(uid)) continue;
+      const i = this.draw.findIndex((d) => d.uid === uid);
+      if (i < 0) continue;
+      this.discard.push(...this.draw.splice(i, 1));
+    }
+    return this.proceed();
+  }
+
+  /** Top X cards of the draw pile, top first (what Foresight shows). */
+  topCards(n: number): CardInst[] {
+    return this.draw.slice(Math.max(0, this.draw.length - n)).reverse();
+  }
+
+  private afterPlay(c: CardInst): void {
+    const uid = c.uid;
     if (!c.def.effects.some((o) => o.op === 'replay')) this.lastPlayed = c.def;
     // Fury (Griffindale): each Fury card played adds +1 damage to your attacks this turn
     const attacks = c.def.effects.some((o) => o.op === 'damage');
@@ -407,14 +472,32 @@ export class Combat {
       this.discard.push(c);
       this.emit({ t: 'discard', uid });
     }
-    return this.flush();
   }
 
   /**
-   * Foresight X (Ravencrest), first version without its own screen: looks at the
-   * top X cards of the draw pile and sends any Jinx among them to the bottom.
+   * Foresight X (Ravencrest): look at the top X cards of your draw pile and
+   * discard any of them. When the player can't be asked (a replayed card, a
+   * relic), it sends any Jinx among them to the bottom instead.
    */
   private foresight(n: number): void {
+    if (n <= 0) return;
+    if (this.turnStartPeek) {
+      this.laterPeek += n;
+      return;
+    }
+    if (this.draw.length === 0 && this.discard.length > 0) {
+      this.draw = this.discard;
+      this.discard = [];
+      this.shuffle(this.draw);
+      this.emit({ t: 'reshuffle', count: this.draw.length });
+    }
+    if (this.canPeek && !this.peek && this.draw.length > 0) {
+      this.canPeek = false;
+      this.peek = this.topCards(n).map((c) => c.uid);
+      this.emit({ t: 'foresight', uids: this.peek });
+      this.fire('foresight');
+      return;
+    }
     const top = this.draw.splice(Math.max(0, this.draw.length - n));
     const jinx = top.filter((c) => c.def.keywords.includes('jinx'));
     const keep = top.filter((c) => !c.def.keywords.includes('jinx'));

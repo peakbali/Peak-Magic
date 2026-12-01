@@ -33,11 +33,11 @@
  },
  "foresight": {
   "name": "Foresight",
-  "text": "Look at and arrange the top X cards of your deck (Ravencrest)"
+  "text": "Look at the top X cards of your draw pile. Discard any you don't want, the rest stay on top (Ravencrest)"
  },
  "bond": {
   "name": "Bond",
-  "text": "Summon familiar for X turns (Huffleball)"
+  "text": "The Hearth Spirit stays with you for X turns (Huffleball)"
  },
  "ritual": {
   "name": "Ritual",
@@ -57,7 +57,7 @@
  },
  "together": {
   "name": "Together",
-  "text": "Bonus while your familiar is on the field (Huffleball)"
+  "text": "Bonus while the Hearth Spirit is with you (Huffleball)"
  },
  "unstable": {
   "name": "Unstable",

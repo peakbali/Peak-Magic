@@ -388,17 +388,24 @@ export class Tooltip extends Container {
     this.w = width;
     this.visible = false;
   }
-  show(title: string, text: string, tag = '', tagColor = 0x8ae08a): void {
+  show(title: string, text: string, tag = '', tagColor = 0x8ae08a, icon?: string): void {
     this.removeChildren().forEach((c) => c.destroy({ children: true }));
     const pad = 12;
     const t = headText(title, 19, { dropShadow: false });
     t.anchor.set(0, 0);
-    t.position.set(pad, pad - 2);
+    t.position.set(pad + (icon ? 28 : 0), pad - 2);
     const body = bodyText(text, 16, C.text, { wordWrap: true, wordWrapWidth: this.w - pad * 2 });
     body.position.set(pad, pad + 22);
     const h = body.y + body.height + pad;
     this.bg = panel(this.w, h, 6, 0.96);
     this.addChild(this.bg, t, body);
+    if (icon) {
+      const ic = new Sprite(iconFor(icon));
+      ic.anchor.set(0.5);
+      ic.width = ic.height = 24;
+      ic.position.set(pad + 11, pad + 9);
+      this.addChild(ic);
+    }
     if (tag) {
       const tg = new Text({ text: tag, style: { fontFamily: FONT_HEAD, fontSize: 13, fill: tagColor, letterSpacing: 1.5 } });
       tg.anchor.set(1, 0);

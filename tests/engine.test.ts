@@ -72,9 +72,10 @@ describe('combat rules (workbook v5 section 1)', () => {
           played = false;
           const ok = c.hand.filter((h) => c.canPlay(h));
           const card = ok.find((h) => h.def.effects.some((e) => e.op === 'damage')) ?? ok[0];
-          if (card) { c.play(card.uid); played = true; }
+          if (card) { c.play(card.uid); if (c.peek) c.foresightPick([]); played = true; }
         }
         if (!c.over) c.endTurn();
+        if (c.peek) c.foresightPick([]);
       }
       if (c.won) wins++;
       if (!c.over) stalled++;

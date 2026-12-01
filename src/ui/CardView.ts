@@ -3,6 +3,7 @@ import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
 import type { CardDef } from '../game/types';
 import { T, cardArt, has } from './assets';
+import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 
 const ART = { x: 36, y: 36, w: 368, h: 308 };
@@ -99,6 +100,8 @@ export class CardView extends Container {
   readonly glow: Graphics;
   readonly dim: Graphics;
   private costText: Text;
+  /** Status and keyword icons in the card text. */
+  readonly icons: IconHit[];
   /** Where the hand layout wants this card (the card tweens toward it). */
   home = { x: 0, y: 0, rot: 0, scale: 0.3 };
 
@@ -161,25 +164,21 @@ export class CardView extends Container {
     if (title.width > 370) title.scale.set(370 / title.width);
     this.addChild(title);
 
-    const body = new Text({
-      text: d.text,
-      style: {
-        fontFamily: FONT_BODY,
-        fontSize: 40,
-        fontWeight: '600',
-        fill: 0x2a1a0c,
-        align: 'center',
-        wordWrap: true,
-        wordWrapWidth: 300,
-        lineHeight: 44,
-      },
-      resolution: TEXT_RES,
-    });
-    body.anchor.set(0.5);
+    // statuses and keywords show as icons (tap them on the big card to read them)
+    const body = richText(
+      d.text,
+      300,
+      { fontFamily: FONT_BODY, fontSize: 40, fontWeight: '600', fill: 0x2a1a0c, lineHeight: 44 },
+      TEXT_RES,
+    );
+    const bw = 300;
+    const bh = body.height;
+    body.pivot.set(bw / 2, bh / 2);
     // nudged left: in the hand, the next card overlaps this one's right edge
     body.position.set(CARD_W / 2 - 14, 470);
-    if (body.height > 180) body.scale.set(180 / body.height);
+    if (bh > 180) body.scale.set(180 / bh);
     this.addChild(body);
+    this.icons = body.icons;
 
     const type = new Text({
       text: (d.grand ? 'Grand Spell' : TYPE_LABEL[d.type] ?? d.type).toUpperCase(),

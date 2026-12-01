@@ -1,10 +1,11 @@
-import { Container, FederatedPointerEvent, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { KEYWORDS, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
+import { glossary, textKeys } from './richText';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
@@ -485,10 +486,84 @@ export class CombatScene extends Container {
         await wait(0.35);
         break;
       }
+      case 'foresight':
+        await this.foresight(e.uids, cast);
+        break;
       case 'end':
         await this.finish(e.win);
         break;
     }
+  }
+
+  /**
+   * Foresight: the top cards of the draw pile laid out face up. Tap a card to
+   * mark it for the discard pile, then Done; the rest stay on top in order.
+   */
+  private async foresight(uids: number[], cast?: CardView): Promise<void> {
+    const c = this.combat;
+    const insts = uids.map((u) => c.draw.find((d) => d.uid === u)).filter((x): x is CardInst => !!x);
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x05030a, alpha: 0.86 });
+    dim.eventMode = 'static';
+    layer.addChild(dim);
+    const title = headText('FORESIGHT', 46);
+    title.position.set(this.W / 2, this.H * 0.2);
+    const sub = bodyText(
+      `The top ${insts.length > 1 ? `${insts.length} cards` : 'card'} of your draw pile, next draw first. Tap a card to discard it.`,
+      17,
+      C.text,
+      { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 },
+    );
+    sub.anchor.set(0.5, 0);
+    sub.position.set(this.W / 2, title.y + 30);
+    layer.addChild(title, sub);
+    const n = insts.length;
+    const scale = Math.min(0.42, (this.W - 24 - (n - 1) * 8) / n / CARD_W);
+    const cw = CARD_W * scale;
+    const gap = n > 1 ? Math.min(cw + 14, (this.W - 24 - cw) / (n - 1)) : 0;
+    const cy = this.H * 0.47;
+    const picked = new Set<number>();
+    insts.forEach((inst, i) => {
+      const cv = new CardView(inst);
+      cv.scale.set(scale);
+      cv.position.set(this.W / 2 + (i - (n - 1) / 2) * gap, cy);
+      const mark = new Container();
+      const stamp = headText('DISCARD', 64, { fill: 0xff7a6a });
+      stamp.rotation = -0.25;
+      mark.addChild(new Graphics().roundRect(6, 6, CARD_W - 12, 632 - 12, 28).fill({ color: 0x000000, alpha: 0.55 }), stamp);
+      stamp.position.set(CARD_W / 2, 632 / 2);
+      mark.visible = false;
+      cv.addChild(mark);
+      if (i === 0) {
+        const next = headText('NEXT', 22, { fill: 0x9ae07a });
+        next.position.set(cv.x, cy + (632 * scale) / 2 + 18);
+        layer.addChild(next);
+      }
+      cv.eventMode = 'static';
+      cv.cursor = 'pointer';
+      cv.on('pointertap', () => {
+        if (picked.has(inst.uid)) picked.delete(inst.uid);
+        else picked.add(inst.uid);
+        mark.visible = picked.has(inst.uid);
+        gsap.fromTo(cv.scale, { x: scale * 1.06, y: scale * 1.06 }, { x: scale, y: scale, duration: 0.25 });
+      });
+      layer.addChild(cv);
+      gsap.from(cv, { y: cy + 60, alpha: 0, duration: 0.3, delay: i * 0.07, ease: 'back.out(1.6)' });
+    });
+    this.overlay.addChild(layer);
+    gsap.from(dim, { alpha: 0, duration: 0.2 });
+    await new Promise<void>((done) => {
+      const btn = new Button('DONE', 200, 54, () => done());
+      btn.position.set(this.W / 2, Math.min(this.H - 70, cy + (632 * scale) / 2 + 80));
+      layer.addChild(btn);
+    });
+    const out = [...picked];
+    await new Promise<void>((r) => gsap.to(layer, { alpha: 0, duration: 0.18, onComplete: r }));
+    layer.destroy({ children: true });
+    const events = c.foresightPick(out);
+    this.updatePiles();
+    if (out.length) floatText(this.fxLayer, this.discardChip.x, this.H - 90, `${out.length} DISCARDED`, C.gold, 20, 40);
+    await this.playEvents(events, cast);
   }
 
   private async animateHit(e: Extract<FxEvent, { t: 'hit' }>, cast?: CardView): Promise<void> {
@@ -826,31 +901,45 @@ export class CombatScene extends Container {
     view.setPlayable(playable);
     layer.addChild(view);
     src.visible = false;
-    // keyword and status explanations, Dawncaster-style, along the top
-    const tips: [string, string][] = [];
-    for (const k of src.inst.def.keywords) if (KEYWORDS[k]) tips.push([KEYWORDS[k].name, KEYWORDS[k].text]);
-    const seen = new Set<string>();
-    const scan = (ops: { op: string; status?: string; ops?: unknown[] }[]): void => {
-      for (const o of ops) {
-        const key = o.op === 'apply' || o.op === 'gain' ? o.status : o.op === 'block' || o.op === 'armor' ? o.op : undefined;
-        if (key && STATUSES[key] && !seen.has(key)) {
-          seen.add(key);
-          tips.push([STATUSES[key].name, STATUSES[key].text]);
-        }
-        if (o.ops) scan(o.ops as { op: string }[]);
-      }
+    // keyword and status explanations, Dawncaster-style, along the top; tapping
+    // an icon on the card brings its explanation to the front
+    const keys = textKeys(src.inst.def.text);
+    for (const k of src.inst.def.keywords) if (KEYWORDS[k] && !keys.includes(k)) keys.push(k);
+    for (const o of src.inst.def.effects) {
+      const k = o.op === 'apply' || o.op === 'gain' ? o.status : o.op === 'block' || o.op === 'armor' || o.op === 'foresight' ? o.op : undefined;
+      if (k && (STATUSES[k] || KEYWORDS[k]) && !keys.includes(k)) keys.push(k);
+    }
+    const tipFor = (k: string, t: Tooltip): void => {
+      const g = glossary(k);
+      t.show(g.name, g.text, g.kind.toUpperCase(), g.kind === 'debuff' ? 0xff7a6a : g.kind === 'buff' ? 0x8ae08a : C.gold, k);
     };
-    scan(src.inst.def.effects);
     let ty = this.top + 10;
-    for (const [title, text] of tips.slice(0, 3)) {
+    const panels: Record<string, Tooltip> = {};
+    for (const k of keys.slice(0, 4)) {
       const t = new Tooltip(this.W - 24);
       t.x = 12;
       t.baseY = ty;
-      t.show(title, text, 'KEYWORD', C.gold);
+      tipFor(k, t);
       layer.addChild(t);
+      panels[k] = t;
       ty += t.height + 6;
     }
-    const hint = bodyText(playable ? 'Tap the card or swipe it up to cast' : src.inst.def.cost < 0 ? 'This card cannot be played' : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
+    for (const { key, sprite } of view.icons) {
+      sprite.eventMode = 'static';
+      sprite.cursor = 'pointer';
+      sprite.hitArea = new Rectangle(-40, -40, 80, 80);
+      sprite.on('pointerdown', (e) => e.stopPropagation());
+      sprite.on('pointerup', (e) => e.stopPropagation());
+      sprite.on('pointertap', (e) => {
+        e.stopPropagation();
+        const p = panels[key];
+        if (p) {
+          tipFor(key, p);
+          gsap.fromTo(p.scale, { x: 1.04, y: 1.04 }, { x: 1, y: 1, duration: 0.3 });
+        } else tipFor(key, this.tooltip);
+      });
+    }
+    const hint = bodyText(playable ? 'Tap the card to cast it. Tap an icon to read it' : src.inst.def.cost < 0 ? 'This card cannot be played' : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
     hint.anchor.set(0.5);
     hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);
