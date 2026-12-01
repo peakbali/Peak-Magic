@@ -12,3 +12,11 @@ placeholder. No code change is needed: the files are picked up at build time.
 
 PNG, JPG and WebP all work. Keep files under about 300 KB each (resize to
 512 px for runes and materials, 768 px wide for spells).
+
+## Map icons
+
+The map's ink-stamp icons are drawn in code (`src/ui/run/mapIcons.ts`). To use
+real art instead, add `map/map_<kind>.png` where kind is `fight`, `elite`,
+`event`, `gather`, `shop`, `rest` or `boss`. Gathering spots can each have their
+own: `map/map_gather_<spot>.png` (tree, ore, pond, bookshelf). Square, with a
+transparent background, about 128 px.

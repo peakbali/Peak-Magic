@@ -1,54 +1,110 @@
-// The Act 1 map: a painted map with branching paths of node medallions.
-// Start at the bottom, the boss waits at the top. Tap a glowing node to go there.
+// The act map, Slay the Spire style: a tall parchment scroll with ink-stamp
+// nodes and hand-inked dashed paths. Start at the bottom, the boss waits at the
+// top. Drag to scroll. Tap a node to see what it is, then tap Go (or the node
+// again) to travel there. The painted act map shows faintly through the paper.
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { ACT1, COLS, ROWS, choices, currentNode, type MapNode, type NodeKind, type RunState } from '../../game/run';
-import { T as artT, faceTex } from '../assets';
-import { C, bodyText, headText } from '../theme';
-import { Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
+import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
+import { C, FONT_BODY, FONT_HEAD, bodyText, headText } from '../theme';
+import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
 import { SPOTS } from '../../game/craft';
+import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 
 const KIND_INFO: Record<NodeKind, [string, string]> = {
-  fight: ['Fight', 'Battle one Act 1 foe. Win gold and 2 materials for your runes.'],
+  fight: ['Enemy', 'Battle one Act 1 foe. Win gold and 2 materials for your runes.'],
   elite: ['Elite', 'A much tougher foe. Wins more gold, 3 materials, House Thread and a relic.'],
   gather: ['Gather', 'Tap fast for 5 seconds to gather materials. Each spot gives materials for its two runes.'],
-  event: ['Event', 'Something odd is happening in the hall. Make a choice; some give materials.'],
-  shop: ['Shop', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'],
-  rest: ['Rest', 'Heal half your max HP before the boss.'],
+  event: ['Unknown', 'Something odd is happening in the hall. Make a choice; some give materials.'],
+  shop: ['Merchant', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'],
+  rest: ['Rest', 'Heal half your max HP, or evolve spells and craft relics before the boss.'],
   boss: ['Boss: Bobby', 'The Act 1 boss. Beat him to finish Year 1.'],
 };
+const LEGEND: NodeKind[] = ['event', 'gather', 'shop', 'rest', 'fight', 'elite'];
+
+// sheet layout (design px)
+const ROW_H = 84;
+const HEAD_H = 96;
+const BOSS_H = 250;
+const FOOT_H = 150;
+const BAR_H = 46;
+
+/** The intro pan (boss down to the start) plays once per run. */
+let pannedSeed = -1;
+
+type NodeState = 'visited' | 'open' | 'ahead' | 'gone';
 
 export class MapScene extends RunScreen {
   private run: RunState;
   private onEnter: (id: number) => void;
   private onMenu: () => void;
+  private onChange: () => void;
   private nodeViews = new Map<number, Container>();
   private pos = new Map<number, { x: number; y: number }>();
+  private state = new Map<number, NodeState>();
   private tip: TopTip;
+  private peek = new Container();
+  private picked: number | null = null;
+  private pickRing = new Graphics();
   private busy = false;
   private bar: RunBar;
   private token!: Container;
+  private sheet = new Container();
+  private sheetH: number;
+  private viewTop: number;
+  private viewH: number;
+  private legend = new Container();
+  private legendOpen: boolean;
+  private parchment: Sprite;
+  private drag: { y0: number; s0: number; last: number; t: number; v: number } | null = null;
+  private moved = false;
 
-  private onChange: () => void;
   constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}) {
     super(ctx);
-    this.onChange = onChange;
     this.run = run;
     this.onEnter = onEnter;
     this.onMenu = onMenu;
-    this.paintBg(bgTexture(SCREEN_BG.map), 0.12);
-    this.vignette(150, 140);
-    this.tip = new TopTip(this.W);
+    this.onChange = onChange;
+    this.paintBg(bgTexture(SCREEN_BG.map), 0.5);
+    this.viewTop = this.top + BAR_H;
+    this.viewH = this.H - this.viewTop;
+    this.sheetH = HEAD_H + BOSS_H + (ROWS - 2) * ROW_H + FOOT_H;
+    this.sheet.y = this.viewTop;
+    this.content.addChild(this.sheet);
+
+    // parchment with the painted map faintly showing through
+    this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed));
+    this.sheet.addChild(this.parchment);
+    const paint = bgTexture(SCREEN_BG.map);
+    if (paint !== artT('bg_placeholder')) {
+      const ghost = new Sprite(paint);
+      const k = Math.max((this.W - 24) / paint.width, this.sheetH / paint.height);
+      ghost.scale.set(k);
+      ghost.anchor.set(0.5, 0);
+      ghost.position.set(this.W / 2, 0);
+      ghost.alpha = 0.16;
+      ghost.blendMode = 'multiply';
+      const m = new Graphics().rect(12, 0, this.W - 24, this.sheetH).fill(0xffffff);
+      ghost.mask = m;
+      this.sheet.addChild(ghost, m);
+    }
+
     this.layout();
-    this.drawPaths();
-    this.drawNodes();
-    this.drawToken();
+    this.markStates();
     this.drawHeader();
-    this.drawLegend();
+    this.drawPaths();
+    this.drawBoss();
+    this.drawNodes();
+    this.drawStart();
+    this.drawToken();
+    this.sheet.addChild(this.pickRing);
+
+    this.tip = new TopTip(this.W);
     this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.showTip(t, x), () => this.onMenu(), () => {
+      this.hidePeek();
       this.tip.hide();
       openSpellbook(this, run, () => {
         this.onChange();
@@ -57,26 +113,356 @@ export class MapScene extends RunScreen {
     });
     this.bar.y = this.top;
     this.content.addChild(this.bar);
+    this.drawFloorChip();
+    this.legendOpen = false;
+    this.content.addChild(this.legend);
+    this.drawLegend();
     this.tip.y = this.top + 52;
-    this.overlay.addChild(this.tip);
-    this.on('pointertap', () => this.tip.hide());
+    this.peek.y = this.top + 52;
+    this.overlay.addChild(this.peek, this.tip);
+
+    this.setupScroll();
+    this.on('pointertap', () => {
+      if (this.moved) return;
+      this.tip.hide();
+      this.hidePeek();
+    });
+    this.focus();
   }
+
+  // ---------------------------------------------------------------- layout
+
+  private rowY(row: number): number {
+    return this.sheetH - FOOT_H - row * ROW_H;
+  }
+
+  private get bossY(): number {
+    return HEAD_H + BOSS_H / 2 - 6;
+  }
+
+  /** Sheet position for every node: 7 lanes, a little jitter so it looks hand-drawn. */
+  private layout(): void {
+    const margin = 38;
+    const laneW = (this.W - margin * 2) / (COLS - 1);
+    for (const n of this.run.map) {
+      if (n.kind === 'boss') {
+        this.pos.set(n.id, { x: this.W / 2, y: this.bossY });
+        continue;
+      }
+      const x = margin + (n.col + n.jx * 0.6) * laneW;
+      const y = this.rowY(n.row) + n.jy * ROW_H * 0.6;
+      this.pos.set(n.id, { x: Math.max(28, Math.min(this.W - 28, x)), y });
+    }
+  }
+
+  /** Visited, open (reachable now), ahead (reachable later) or gone (no longer reachable). */
+  private markStates(): void {
+    const visited = new Set(this.run.path);
+    const open = new Set(choices(this.run).map((n) => n.id));
+    const ahead = new Set<number>();
+    const walk = (id: number): void => {
+      if (ahead.has(id)) return;
+      ahead.add(id);
+      for (const nx of this.run.map[id].next) walk(nx);
+    };
+    for (const id of open) walk(id);
+    for (const n of this.run.map) {
+      this.state.set(n.id, visited.has(n.id) ? 'visited' : open.has(n.id) ? 'open' : ahead.has(n.id) ? 'ahead' : 'gone');
+    }
+  }
+
+  private size(n: MapNode): number {
+    return n.kind === 'elite' ? 44 : 38;
+  }
+
+  private radius(n: MapNode): number {
+    return n.kind === 'boss' ? 74 : this.size(n) / 2 + 5;
+  }
+
+  // ---------------------------------------------------------------- drawing
+
+  private inkText(text: string, size: number, color = INK.base, head = true): Text {
+    const t = new Text({ text, style: { fontFamily: head ? FONT_HEAD : FONT_BODY, fontSize: size, fill: color, fontWeight: head ? 'normal' : '600', letterSpacing: head ? 1 : 0 } });
+    t.anchor.set(0.5);
+    return t;
+  }
+
+  private drawHeader(): void {
+    const t = this.inkText(ACT1.name.toUpperCase(), 36);
+    t.position.set(this.W / 2, 40);
+    const sub = this.inkText(ACT1.location, 18, 0x5a3e26, false);
+    sub.position.set(this.W / 2, 70);
+    // ink flourishes either side of the title
+    const g = new Graphics();
+    for (const s of [-1, 1]) {
+      const x0 = this.W / 2 + s * (t.width / 2 + 12);
+      g.moveTo(x0, 40).bezierCurveTo(x0 + s * 30, 32, x0 + s * 50, 48, x0 + s * 86, 38).stroke({ width: 2, color: INK.base, alpha: 0.7, cap: 'round' });
+      g.circle(x0 + s * 90, 37, 2.5).fill({ color: INK.base, alpha: 0.7 });
+    }
+    this.sheet.addChild(g, t, sub);
+  }
+
+  private walked(a: number, b: number): boolean {
+    const i = this.run.path.indexOf(a);
+    return i >= 0 && this.run.path[i + 1] === b;
+  }
+
+  /** Hand-inked dashed lines along a gentle curve between nodes. */
+  private drawPaths(): void {
+    const styles = {
+      walked: { segs: [] as number[][], width: 3.4, alpha: 0.95, dash: 7, gap: 5 },
+      open: { segs: [] as number[][], width: 2.8, alpha: 0.9, dash: 5, gap: 6 },
+      ahead: { segs: [] as number[][], width: 2.4, alpha: 0.62, dash: 5, gap: 7 },
+      gone: { segs: [] as number[][], width: 2.2, alpha: 0.2, dash: 5, gap: 7 },
+    };
+    const rnd = drawRng(this.run.seed + 3);
+    const at = currentNode(this.run);
+    for (const n of this.run.map) {
+      for (const nx of n.next) {
+        const sa = this.state.get(n.id)!;
+        const sb = this.state.get(nx)!;
+        const style = this.walked(n.id, nx)
+          ? styles.walked
+          : at?.id === n.id && sb === 'open'
+            ? styles.open
+            : (sa === 'open' || sa === 'ahead') && (sb === 'open' || sb === 'ahead')
+              ? styles.ahead
+              : styles.gone;
+        const a = this.pos.get(n.id)!;
+        const b = this.pos.get(nx)!;
+        // quadratic curve, bowed a little to one side
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const len0 = Math.hypot(b.x - a.x, b.y - a.y);
+        const bow = (rnd() - 0.5) * Math.min(14, len0 * 0.12);
+        const cx = mx + (-(b.y - a.y) / len0) * bow;
+        const cy = my + ((b.x - a.x) / len0) * bow;
+        const pts: [number, number][] = [];
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40;
+          pts.push([(1 - t) ** 2 * a.x + 2 * (1 - t) * t * cx + t * t * b.x, (1 - t) ** 2 * a.y + 2 * (1 - t) * t * cy + t * t * b.y]);
+        }
+        const acc = [0];
+        for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const total = acc[acc.length - 1];
+        const at_ = (d: number): [number, number] => {
+          let i = 1;
+          while (i < acc.length - 1 && acc[i] < d) i++;
+          const f = (d - acc[i - 1]) / (acc[i] - acc[i - 1] || 1);
+          return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+        };
+        const start = this.radius(n) + 3;
+        const end = total - this.radius(this.run.map[nx]) - 3;
+        for (let d = start; d < end; d += style.dash + style.gap) {
+          const [x1, y1] = at_(d);
+          const [x2, y2] = at_(Math.min(end, d + style.dash));
+          style.segs.push([x1, y1, x2, y2]);
+        }
+      }
+    }
+    for (const s of [styles.gone, styles.ahead, styles.open, styles.walked]) {
+      const g = new Graphics();
+      for (const [x1, y1, x2, y2] of s.segs) g.moveTo(x1, y1).lineTo(x2, y2);
+      g.stroke({ width: s.width, color: INK.base, alpha: s.alpha, cap: 'round' });
+      this.sheet.addChild(g);
+    }
+  }
+
+  /** The boss as a big ink silhouette (its painting, inked over), with its name. */
+  private drawBoss(): void {
+    const boss = this.run.map.find((n) => n.kind === 'boss')!;
+    const p = this.pos.get(boss.id)!;
+    const v = new Container();
+    v.position.set(p.x, p.y);
+    const ring = new Graphics();
+    ring.circle(0, 4, 78).fill({ color: 0x5a3a1c, alpha: 0.08 });
+    drawDoubleRing(ring, 78);
+    v.addChild(ring);
+    const holder = new Container();
+    v.addChild(holder);
+    const fallback = mapIcon('boss', 96);
+    holder.addChild(fallback);
+    const ink = (): void => {
+      if (this.destroyed || !artHas(`enemy_${ACT1.boss}`)) return;
+      const s = new Sprite(artT(`enemy_${ACT1.boss}`));
+      s.anchor.set(0.5);
+      const k = Math.min(150 / s.texture.width, 150 / s.texture.height);
+      s.scale.set(k);
+      s.y = 2;
+      s.tint = 0x2b1d14;
+      holder.removeChildren().forEach((c) => c.destroy({ children: true }));
+      holder.addChild(s);
+    };
+    if (artHas(`enemy_${ACT1.boss}`)) ink();
+    else void loadEnemyArt([ACT1.boss]).then(ink);
+    const name = this.inkText('BOSS · BOBBY', 26, INK.elite);
+    name.y = -98;
+    v.addChild(name);
+    this.hookTap(v, boss, 80);
+    this.nodeViews.set(boss.id, v);
+    this.sheet.addChild(v);
+  }
+
+  private drawNodes(): void {
+    for (const n of this.run.map) {
+      if (n.kind === 'boss') continue;
+      const p = this.pos.get(n.id)!;
+      const st = this.state.get(n.id)!;
+      const size = this.size(n);
+      const v = new Container();
+      v.position.set(p.x, p.y);
+      if (st === 'open') {
+        // soft light pool behind reachable nodes (no particles)
+        const pool = new Graphics();
+        for (let i = 0; i < 5; i++) pool.circle(0, 0, size * 0.55 + i * 4).fill({ color: 0xfff6dc, alpha: 0.16 });
+        v.addChild(pool);
+        gsap.to(pool, { alpha: 0.35, duration: 0.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      }
+      const icon = mapIcon(n.kind, size, n.spot);
+      v.addChild(icon);
+      if (st === 'visited') {
+        icon.alpha = 0.7;
+        const ring = new Graphics();
+        drawInkRing(ring, size * 0.62, 1, n.id * 97 + 13, INK.base, 2.2);
+        v.addChild(ring);
+      } else if (st === 'gone') {
+        v.alpha = 0.3;
+      } else if (st === 'ahead') {
+        v.alpha = 0.85;
+      } else {
+        gsap.to(icon.scale, { x: 1.16, y: 1.16, duration: 0.75, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: (n.col % 3) * 0.2 });
+      }
+      this.hookTap(v, n, size / 2 + 10);
+      this.nodeViews.set(n.id, v);
+      this.sheet.addChild(v);
+    }
+  }
+
+  private hookTap(v: Container, n: MapNode, r: number): void {
+    v.eventMode = 'static';
+    v.cursor = 'pointer';
+    v.hitArea = { contains: (x: number, y: number) => x * x + y * y < r * r };
+    v.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (this.moved || this.busy) return;
+      if (this.picked === n.id && this.state.get(n.id) === 'open') this.go(n);
+      else this.showPeek(n);
+    });
+  }
+
+  /** A small ink "start" mark below the first row. */
+  private drawStart(): void {
+    const y = this.rowY(0) + 86;
+    const t = this.inkText('START', 20, INK.base);
+    t.position.set(this.W / 2, y + 34);
+    const g = new Graphics();
+    g.moveTo(this.W / 2 - 60, y + 52).bezierCurveTo(this.W / 2 - 20, y + 46, this.W / 2 + 20, y + 58, this.W / 2 + 60, y + 50).stroke({ width: 2, color: INK.base, alpha: 0.6, cap: 'round' });
+    this.sheet.addChild(g, t);
+  }
+
+  /** The player's portrait sits on the current node (or on the start mark). */
+  private drawToken(): void {
+    const t = new Container();
+    const face = new Sprite(faceTex(this.run.face));
+    face.anchor.set(0.5);
+    face.width = face.height = 30;
+    const mask = new Graphics().circle(0, 0, 13.5).fill(0xffffff);
+    face.mask = mask;
+    const ring = new Sprite(artT('ring_portrait'));
+    ring.anchor.set(0.5);
+    ring.width = ring.height = 36;
+    t.addChild(face, mask, ring);
+    const at = currentNode(this.run);
+    const p = at ? this.pos.get(at.id)! : { x: this.W / 2, y: this.rowY(0) + 92 };
+    t.position.set(p.x + (at ? 16 : 0), p.y - (at ? 16 : 0));
+    this.token = t;
+    this.sheet.addChild(t);
+    gsap.to(t, { y: t.y - 3, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+
+  private drawFloorChip(): void {
+    const c = new Container();
+    const label = this.run.path.length ? `Floor ${this.run.path.length} of ${ROWS}` : 'Choose a path';
+    const t = bodyText(label, 15, C.text);
+    t.anchor.set(0, 0.5);
+    const w = t.width + 24;
+    c.addChild(panel(w, 30, 15, 0.88));
+    t.position.set(12, 15);
+    c.addChild(t);
+    c.position.set(10, this.H - 44);
+    this.content.addChild(c);
+  }
+
+  // ---------------------------------------------------------------- legend
+
+  private drawLegend(): void {
+    for (const ch of this.legend.removeChildren()) kill(ch as Container);
+    const w = this.legendOpen ? 150 : 96;
+    const rowH = 30;
+    const h = this.legendOpen ? 46 + LEGEND.length * rowH + 6 : 34;
+    const c = new Container();
+    const g = new Graphics();
+    g.roundRect(0, 0, w, h, 8).fill(0xe6d4ad).stroke({ width: 2.5, color: 0x5a3a1c });
+    g.roundRect(4, 4, w - 8, h - 8, 6).stroke({ width: 1, color: 0x5a3a1c, alpha: 0.45 });
+    c.addChild(g);
+    const title = this.inkText(this.legendOpen ? 'LEGEND' : 'LEGEND  ▴', this.legendOpen ? 24 : 19);
+    title.position.set(w / 2, this.legendOpen ? 22 : h / 2 + 1);
+    c.addChild(title);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (this.moved) return;
+      this.legendOpen = !this.legendOpen;
+      this.drawLegend();
+    });
+    if (this.legendOpen) {
+      LEGEND.forEach((k, i) => {
+        const row = new Container();
+        row.position.set(0, 46 + i * rowH);
+        const ic = mapIcon(k, 22);
+        ic.position.set(22, rowH / 2);
+        const t = this.inkText(KIND_INFO[k][0], 18, inkFor(k) === INK.base ? 0x3a2818 : inkFor(k), false);
+        t.anchor.set(0, 0.5);
+        t.position.set(42, rowH / 2);
+        row.addChild(ic, t);
+        row.eventMode = 'static';
+        row.cursor = 'pointer';
+        row.hitArea = { contains: (x: number, y: number) => x > 0 && x < w && y > 0 && y < rowH };
+        row.on('pointertap', (e) => {
+          e.stopPropagation();
+          if (!this.moved) this.flashKind(k);
+        });
+        c.addChild(row);
+      });
+    }
+    this.legend.addChild(c);
+    this.legend.position.set(this.W - w - 8, this.H - h - 12);
+  }
+
+  /** Legend tap: ring every node of that kind for a moment. */
+  private flashKind(kind: NodeKind): void {
+    for (const n of this.run.map) {
+      if (n.kind !== kind) continue;
+      const v = this.nodeViews.get(n.id)!;
+      const g = new Graphics();
+      const prog = { t: 0 };
+      v.addChild(g);
+      gsap.to(prog, {
+        t: 1,
+        duration: 0.35,
+        ease: 'power1.out',
+        onUpdate: () => !g.destroyed && drawInkRing(g, this.size(n) * 0.74, prog.t, n.id * 31, 0x9a6a10, 3),
+      });
+      gsap.to(g, { alpha: 0, delay: 1.3, duration: 0.4, onComplete: () => kill(g) });
+    }
+  }
+
+  // ---------------------------------------------------------------- tap preview
 
   private showTip(title: string, text: string): void {
+    this.hidePeek();
     this.tip.show(title, text);
-  }
-
-  /** Screen position for every node (boss at the top, row 0 at the bottom). */
-  private layout(): void {
-    const topY = this.top + 178;
-    const botY = this.H - 110;
-    const rowH = (botY - topY) / (ROWS - 1);
-    const laneW = (this.W - 70) / (COLS - 1);
-    for (const n of this.run.map) {
-      const x = n.kind === 'boss' ? this.W / 2 : 35 + (n.col + n.jx) * laneW;
-      const y = n.kind === 'boss' ? topY - 14 : botY - n.row * rowH + n.jy * rowH;
-      this.pos.set(n.id, { x: Math.max(30, Math.min(this.W - 30, x)), y });
-    }
   }
 
   private info(n: MapNode): [string, string] {
@@ -87,165 +473,158 @@ export class MapScene extends RunScreen {
     return KIND_INFO[n.kind];
   }
 
-  private walked(a: number, b: number): boolean {
-    const i = this.run.path.indexOf(a);
-    return i >= 0 && this.run.path[i + 1] === b;
-  }
-
-  private drawPaths(): void {
-    const dim: number[][] = [];
-    const lit: number[][] = [];
-    for (const n of this.run.map) {
-      for (const nx of n.next) {
-        const a = this.pos.get(n.id)!;
-        const b = this.pos.get(nx)!;
-        const target = this.walked(n.id, nx) ? lit : dim;
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
-        const ux = (b.x - a.x) / len;
-        const uy = (b.y - a.y) / len;
-        const end = len - (this.run.map[nx].kind === 'boss' ? 42 : 24);
-        for (let d = 24; d < end; d += 11) {
-          const e = Math.min(end, d + 6);
-          target.push([a.x + ux * d, a.y + uy * d, a.x + ux * e, a.y + uy * e]);
-        }
-      }
-    }
-    const layer = (segs: number[][], width: number, color: number, alpha: number): Graphics => {
-      const g = new Graphics();
-      for (const [x1, y1, x2, y2] of segs) g.moveTo(x1, y1).lineTo(x2, y2);
-      g.stroke({ width, color, alpha, cap: 'round' });
-      return g;
-    };
-    // ink dashes with a light halo so they read on the painting; walked steps in gold
-    this.content.addChild(
-      layer(dim, 6, 0xf4e2b8, 0.55),
-      layer(dim, 3, 0x2a1608, 0.95),
-      layer(lit, 8, 0x000000, 0.5),
-      layer(lit, 4.5, C.gold, 1),
-    );
-  }
-
-  private drawNodes(): void {
-    const open = new Set(choices(this.run).map((n) => n.id));
-    const visited = new Set(this.run.path);
-    for (const n of this.run.map) {
-      const p = this.pos.get(n.id)!;
-      const v = new Container();
-      v.position.set(p.x, p.y);
-      const size = n.kind === 'boss' ? 80 : n.kind === 'elite' ? 46 : 40;
-      if (open.has(n.id)) {
-        const glow = new Graphics();
-        for (let i = 0; i < 6; i++) glow.circle(0, 0, size / 2 + 3 + i * 3).stroke({ width: 3, color: 0xffe08a, alpha: 0.5 * (1 - i / 6) });
-        v.addChild(glow);
-        gsap.to(glow, { alpha: 0.35, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-        gsap.to(v.scale, { x: 1.1, y: 1.1, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: (n.col % 2) * 0.3 });
-      }
-      const s = new Sprite(RT(n.kind === 'gather' && n.spot ? `node_gather_${n.spot}` : `node_${n.kind}`));
-      s.anchor.set(0.5);
-      s.width = s.height = size;
-      v.addChild(s);
-      if (n.kind === 'boss') {
-        const label = headText('Bobby', 22);
-        label.position.set(0, size / 2 + 8);
-        v.addChild(label);
-      }
-      if (visited.has(n.id)) {
-        s.tint = 0x8a7a6a;
-        const tick = new Graphics().circle(0, 0, 10).fill(0x2a6a3a).stroke({ width: 2.5, color: 0x0a0604 });
-        tick.moveTo(-4.5, 0).lineTo(-1, 4).lineTo(5, -4).stroke({ width: 3, color: 0xffffff, cap: 'round', join: 'round' });
-        tick.position.set(size * 0.32, -size * 0.32);
-        v.addChild(tick);
-      } else if (!open.has(n.id)) {
-        s.alpha = 0.92;
-      }
-      v.eventMode = 'static';
-      v.cursor = 'pointer';
-      v.hitArea = { contains: (x: number, y: number) => x * x + y * y < (size / 2 + 10) ** 2 };
-      v.on('pointertap', (e) => {
-        e.stopPropagation();
-        if (open.has(n.id)) this.go(n);
-        else {
-          const [t, d] = this.info(n);
-          this.showTip(t, visited.has(n.id) ? `${d} (already visited)` : d);
-        }
-      });
-      this.nodeViews.set(n.id, v);
-      this.content.addChild(v);
-    }
-  }
-
-  /** The player's wizard-hat token sits on the current node (or below the map at the start). */
-  private drawToken(): void {
-    const t = new Container();
-    // portrait.svg is a square bust (masked to a circle) inside ring_portrait.svg
-    const face = new Sprite(faceTex(this.run.face));
-    face.anchor.set(0.5);
-    face.width = face.height = 34;
-    const mask = new Graphics().circle(0, 0, 15).fill(0xffffff);
-    face.mask = mask;
-    const ring = new Sprite(artT('ring_portrait'));
-    ring.anchor.set(0.5);
-    ring.width = ring.height = 40;
-    t.addChild(face, mask, ring);
-    const at = currentNode(this.run);
-    const p = at ? this.pos.get(at.id)! : { x: this.W / 2, y: this.H - 52 };
-    t.position.set(p.x + (at ? 26 : 0), p.y + (at ? 18 : 0));
-    this.token = t;
-    this.content.addChild(t);
-    gsap.to(t, { y: t.y - 4, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  }
-
-  private drawHeader(): void {
+  private showPeek(n: MapNode): void {
+    this.tip.hide();
+    this.hidePeek();
+    const st = this.state.get(n.id)!;
+    const [title, text] = this.info(n);
+    const note = st === 'visited' ? 'Already visited.' : st === 'gone' ? 'You can no longer reach this.' : st === 'ahead' ? 'Not reachable yet.' : '';
+    const canGo = st === 'open';
+    const pw = this.W - 16;
+    const btnW = 84;
+    const textW = pw - 74 - (canGo ? btnW + 14 : 14);
+    const body = bodyText(note ? `${text}\n${note}` : text, 16, C.text, { wordWrap: true, wordWrapWidth: textW });
+    const h = Math.max(78, body.height + 44);
     const c = new Container();
-    const w = 250;
-    c.addChild(panel(w, 50, 8, 0.9));
-    const t = headText(`${ACT1.name} · ${ACT1.location}`, 24);
-    t.position.set(w / 2, 19);
-    if (t.width > w - 20) t.scale.set((w - 20) / t.width);
-    c.addChild(t);
-    const sub = bodyText(this.run.path.length ? `Floor ${this.run.path.length} of ${ROWS}` : 'Choose where to start', 14, C.textDim);
-    sub.anchor.set(0.5);
-    sub.position.set(w / 2, 38);
-    c.addChild(sub);
-    c.position.set((this.W - w) / 2, this.top + 54);
-    this.content.addChild(c);
+    c.x = 8;
+    c.addChild(panel(pw, h, 8, 0.97));
+    const disc = new Graphics().circle(34, h / 2, 26).fill(0xe6d4ad).stroke({ width: 2, color: C.gold });
+    const ic = mapIcon(n.kind, n.kind === 'boss' ? 34 : 32, n.spot);
+    ic.position.set(34, h / 2);
+    c.addChild(disc, ic);
+    const t = headText(title, 22);
+    t.anchor.set(0, 0.5);
+    t.position.set(70, 18);
+    body.position.set(70, 32);
+    c.addChild(t, body);
+    if (canGo) {
+      const b = new Btn('GO', btnW, 46, () => this.go(n), 'green');
+      b.position.set(pw - btnW / 2 - 10, h / 2);
+      c.addChild(b);
+    }
+    c.eventMode = 'static';
+    c.on('pointertap', (e) => e.stopPropagation());
+    this.peek.addChild(c);
+    gsap.from(c, { alpha: 0, y: -8, duration: 0.15 });
+    // mark the picked node with a gold ring
+    this.picked = n.id;
+    const p = this.pos.get(n.id)!;
+    this.pickRing.position.set(p.x, p.y);
+    const r = n.kind === 'boss' ? 84 : this.size(n) * 0.78;
+    const prog = { t: 0 };
+    gsap.killTweensOf(this.pickRing);
+    this.pickRing.alpha = 1;
+    gsap.to(prog, { t: 1, duration: 0.3, onUpdate: () => drawInkRing(this.pickRing, r, prog.t, 5, 0xb07a10, 3) });
   }
 
-  private drawLegend(): void {
-    const kinds: NodeKind[] = ['gather', 'fight', 'elite', 'event', 'shop', 'rest'];
-    const c = new Container();
-    const step = (this.W - 20) / kinds.length;
-    kinds.forEach((k, i) => {
-      const s = new Sprite(RT(`node_${k}`));
-      s.anchor.set(0.5);
-      s.width = s.height = 20;
-      s.position.set(8 + step * i + 11, 0);
-      const t: Text = bodyText(KIND_INFO[k][0], 13, C.text);
-      t.anchor.set(0, 0.5);
-      t.position.set(s.x + 13, 0);
-      c.addChild(s, t);
+  private hidePeek(): void {
+    for (const ch of this.peek.removeChildren()) kill(ch as Container);
+    this.picked = null;
+    this.pickRing.clear();
+  }
+
+  // ---------------------------------------------------------------- scrolling
+
+  private get minY(): number {
+    return this.viewTop + Math.min(0, this.viewH - this.sheetH);
+  }
+
+  private clampY(y: number): number {
+    return Math.max(this.minY, Math.min(this.viewTop, y));
+  }
+
+  private setupScroll(): void {
+    const localY = (e: { global: { x: number; y: number } }): number => this.toLocal(e.global).y;
+    this.on('pointerdown', (e) => {
+      gsap.killTweensOf(this.sheet);
+      const y = localY(e);
+      this.drag = { y0: y, s0: this.sheet.y, last: y, t: performance.now(), v: 0 };
+      this.moved = false;
     });
-    c.position.set(0, this.H - 22);
-    this.content.addChild(c);
+    this.on('globalpointermove', (e) => {
+      const d = this.drag;
+      if (!d) return;
+      const y = localY(e);
+      if (Math.abs(y - d.y0) > 8) this.moved = true;
+      if (!this.moved) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - d.t);
+      d.v = 0.8 * ((y - d.last) / dt) + 0.2 * d.v;
+      d.last = y;
+      d.t = now;
+      let ny = d.s0 + (y - d.y0);
+      // rubber band past the ends
+      if (ny > this.viewTop) ny = this.viewTop + (ny - this.viewTop) * 0.35;
+      if (ny < this.minY) ny = this.minY + (ny - this.minY) * 0.35;
+      this.sheet.y = ny;
+    });
+    const release = (): void => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d || !this.moved) return;
+      const target = this.clampY(this.sheet.y + d.v * 260);
+      gsap.to(this.sheet, { y: target, duration: 0.7, ease: 'power3.out' });
+      // let the tap that ends a drag be ignored, then accept taps again
+      setTimeout(() => (this.moved = false), 0);
+    };
+    this.on('pointerup', release);
+    this.on('pointerupoutside', release);
+    this.on('wheel', (e) => {
+      gsap.killTweensOf(this.sheet);
+      this.sheet.y = this.clampY(this.sheet.y - e.deltaY * 0.6);
+    });
   }
+
+  /** Scroll so the current floor sits low on screen; on a new run, pan down from the boss first. */
+  private focus(): void {
+    const at = currentNode(this.run);
+    if (!at) {
+      if (pannedSeed !== this.run.seed) {
+        pannedSeed = this.run.seed;
+        this.sheet.y = this.viewTop;
+        gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
+      } else this.sheet.y = this.minY;
+      return;
+    }
+    const y = this.pos.get(at.id)!.y;
+    this.sheet.y = this.clampY(this.viewTop + this.viewH * 0.66 - y);
+  }
+
+  // ---------------------------------------------------------------- travel
 
   private go(n: MapNode): void {
     if (this.busy) return;
     this.busy = true;
+    this.hidePeek();
     this.tip.hide();
     const p = this.pos.get(n.id)!;
     const v = this.nodeViews.get(n.id)!;
+    for (const ch of v.children) gsap.killTweensOf((ch as Container).scale);
     gsap.killTweensOf(this.token);
-    gsap.killTweensOf(v.scale);
+    const ring = new Graphics();
+    v.addChild(ring);
+    const prog = { t: 0 };
+    const r = n.kind === 'boss' ? 82 : this.size(n) * 0.62;
+    // keep the chosen node in view
+    const want = this.clampY(this.viewTop + this.viewH * 0.55 - p.y);
+    if (Math.abs(want - this.sheet.y) > this.viewH * 0.3) gsap.to(this.sheet, { y: want, duration: 0.4, ease: 'power2.inOut' });
     gsap
       .timeline({ onComplete: () => this.onEnter(n.id) })
-      .to(this.token, { x: p.x + 26, y: p.y + 18, duration: 0.45, ease: 'power2.inOut' })
-      .to(v.scale, { x: 1.35, y: 1.35, duration: 0.18, ease: 'back.out(3)' }, '-=0.1')
-      .to(v.scale, { x: 1.15, y: 1.15, duration: 0.15 });
+      .to(this.token, { x: p.x + (n.kind === 'boss' ? 0 : 16), y: p.y - (n.kind === 'boss' ? 0 : 16), duration: 0.45, ease: 'power2.inOut' })
+      .to(prog, { t: 1, duration: 0.4, ease: 'power1.inOut', onUpdate: () => drawInkRing(ring, r, prog.t, n.id * 97 + 13, INK.base, 2.2) }, '-=0.1')
+      .to({}, { duration: 0.15 });
   }
 
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
     for (const v of this.nodeViews.values()) kill(v);
+    const tex = this.parchment.texture;
     super.destroy(options);
+    tex.destroy(true);
   }
+}
+
+/** Two thin ink circles around the boss emblem. */
+function drawDoubleRing(g: Graphics, r: number): void {
+  g.circle(0, 4, r).stroke({ width: 2.5, color: INK.base, alpha: 0.55 });
+  g.circle(0, 4, r - 6).stroke({ width: 1, color: INK.base, alpha: 0.4 });
 }

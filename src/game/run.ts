@@ -34,7 +34,7 @@ export interface MapNode {
 }
 
 export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss
-export const COLS = 4;
+export const COLS = 7;
 /** Steps 1-3: gathering and events only (row index 0..2). */
 export const OPENING_ROWS = 3;
 const FIRST_FIGHT_ROW = OPENING_ROWS;
@@ -217,8 +217,10 @@ export function tryMap(seed: number): MapNode[] | null {
     // an edge row:a -> row+1:b crosses row:(a+d) -> row+1:(b-d)
     (b > a && edges.has(`${row}:${a + 1}>${b - 1}`)) || (b < a && edges.has(`${row}:${a - 1}>${b + 1}`));
 
-  // 4 walkers; the first two start apart so the opening is a real choice
-  const starts = [0, 3, pick([1, 2]), pick([0, 1, 2, 3])];
+  // 6 walkers across 7 lanes (Slay the Spire style); the first two start
+  // apart so the opening is a real choice
+  const a = Math.floor(r() * 3);
+  const starts = [a, a + 3 + Math.floor(r() * (COLS - 3 - a)), ...Array.from({ length: 4 }, () => Math.floor(r() * COLS))];
   for (const s of starts) {
     let col = s;
     for (let row = 0; row < BOSS_ROW - 1; row++) {
@@ -231,8 +233,8 @@ export function tryMap(seed: number): MapNode[] | null {
       col = to;
     }
   }
-  const boss = node(BOSS_ROW, 1);
-  boss.jx = 0.5;
+  const boss = node(BOSS_ROW, Math.floor(COLS / 2));
+  boss.jx = 0;
   boss.jy = 0;
   boss.kind = 'boss';
   for (const n of nodes) if (n.row === REST_ROW) n.next = [boss.id];
