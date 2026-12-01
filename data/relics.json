@@ -7,6 +7,9 @@
   "pool": "elite",
   "text": "Start each fight with 2 Block.",
   "link": "any",
+  "runes": [
+   "water"
+  ],
   "effects": [
    {
     "op": "power",
@@ -29,6 +32,9 @@
   "pool": "elite",
   "text": "The first 0-cost card you play each fight draws 1 card.",
   "link": "any",
+  "runes": [
+   "mind"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -46,6 +52,9 @@
   "pool": "elite",
   "text": "Whenever you apply Burn, apply 1 more.",
   "link": "ravencrest",
+  "runes": [
+   "fire"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -63,6 +72,9 @@
   "pool": "elite",
   "text": "Familiar summon cooldown is 2 turns instead of 3.",
   "link": "huffleball",
+  "runes": [
+   "loyalty"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -80,6 +92,9 @@
   "pool": "elite",
   "text": "Max hand size +1.",
   "link": "any",
+  "runes": [
+   "time"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -97,6 +112,9 @@
   "pool": "boss",
   "text": "Ritual cards cost 1 less HP (minimum 0).",
   "link": "slytherwyn",
+  "runes": [
+   "ambition"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -114,6 +132,9 @@
   "pool": "boss",
   "text": "Each Fury you gain also gives 1 Block.",
   "link": "griffindale",
+  "runes": [
+   "courage"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -131,6 +152,10 @@
   "pool": "boss",
   "text": "See the enemy's next 2 intents instead of 1.",
   "link": "any",
+  "runes": [
+   "mind",
+   "time"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -148,6 +173,9 @@
   "pool": "elite",
   "text": "Start each fight with 2 armor.",
   "link": "any",
+  "runes": [
+   "earth"
+  ],
   "effects": [
    {
     "op": "power",
@@ -170,6 +198,9 @@
   "pool": "elite",
   "text": "The first time your deck reshuffles each fight, draw 1 card.",
   "link": "any",
+  "runes": [
+   "mind"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -187,6 +218,9 @@
   "pool": "elite",
   "text": "Max HP +2.",
   "link": "any",
+  "runes": [
+   "life"
+  ],
   "effects": [
    {
     "op": "max_hp",
@@ -203,6 +237,9 @@
   "pool": "elite",
   "text": "Your first Spell each fight deals +2 damage.",
   "link": "any",
+  "runes": [
+   "fire"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -220,6 +257,9 @@
   "pool": "elite",
   "text": "Gain 5 extra gold after each fight.",
   "link": "any",
+  "runes": [
+   "light"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -237,6 +277,10 @@
   "pool": "elite",
   "text": "Whenever you drink a potion, gain 2 Block.",
   "link": "any",
+  "runes": [
+   "water",
+   "life"
+  ],
   "effects": [
    {
     "op": "power",
@@ -259,6 +303,9 @@
   "pool": "elite",
   "text": "Rest sites heal 2 more HP.",
   "link": "any",
+  "runes": [
+   "life"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -276,6 +323,9 @@
   "pool": "elite",
   "text": "At the start of turn 2 of each fight, gain 1 mana.",
   "link": "any",
+  "runes": [
+   "mind"
+  ],
   "effects": [
    {
     "op": "power",
@@ -299,6 +349,9 @@
   "pool": "elite",
   "text": "When you pick this up, upgrade 2 random cards.",
   "link": "any",
+  "runes": [
+   "mind"
+  ],
   "effects": [
    {
     "op": "upgrade_random",
@@ -315,6 +368,9 @@
   "pool": "elite",
   "text": "The first Jinx card you draw each fight Vanishes.",
   "link": "any",
+  "runes": [
+   "void"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -332,6 +388,9 @@
   "pool": "elite",
   "text": "On the map, you can see which house or origin each event belongs to.",
   "link": "any",
+  "runes": [
+   "air"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -349,6 +408,9 @@
   "pool": "elite",
   "text": "Card rewards after elites show 4 choices instead of 3.",
   "link": "any",
+  "runes": [
+   "wisdom"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -366,6 +428,10 @@
   "pool": "elite",
   "text": "The first attack you play each turn deals +1 damage.",
   "link": "griffindale",
+  "runes": [
+   "light",
+   "courage"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -383,6 +449,10 @@
   "pool": "elite",
   "text": "Whenever you Foresight, gain 1 Block.",
   "link": "ravencrest",
+  "runes": [
+   "air",
+   "wisdom"
+  ],
   "effects": [
    {
     "op": "power",
@@ -403,8 +473,12 @@
   "rarity": "uncommon",
   "source": "Elite",
   "pool": "elite",
-  "text": "Whenever your familiar is summoned, Mend 2.",
+  "text": "Whenever you gain Bond, Mend 2.",
   "link": "huffleball",
+  "runes": [
+   "life",
+   "loyalty"
+  ],
   "effects": [
    {
     "op": "power",
@@ -428,6 +502,10 @@
   "pool": "elite",
   "text": "Whenever you apply Poison, apply 1 more.",
   "link": "huffleball",
+  "runes": [
+   "life",
+   "shadow"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -445,6 +523,10 @@
   "pool": "elite",
   "text": "Whenever you apply Bleed, apply 1 more.",
   "link": "slytherwyn",
+  "runes": [
+   "shadow",
+   "ambition"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -462,6 +544,10 @@
   "pool": "elite",
   "text": "Every 3rd turn, gain 1 extra mana.",
   "link": "any",
+  "runes": [
+   "earth",
+   "time"
+  ],
   "effects": [
    {
     "op": "power",
@@ -485,6 +571,10 @@
   "pool": "elite",
   "text": "The first time you lose HP each fight, gain 4 Block.",
   "link": "any",
+  "runes": [
+   "light",
+   "water"
+  ],
   "effects": [
    {
     "op": "power",
@@ -508,6 +598,9 @@
   "pool": "elite",
   "text": "Whenever you gain armor, gain 1 more.",
   "link": "any",
+  "runes": [
+   "earth"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -525,6 +618,9 @@
   "pool": "elite",
   "text": "+1 potion slot (3 total).",
   "link": "any",
+  "runes": [
+   "air"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -542,6 +638,10 @@
   "pool": "elite",
   "text": "The first Echo card you play each fight costs 0.",
   "link": "any",
+  "runes": [
+   "air",
+   "time"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -559,6 +659,9 @@
   "pool": "elite",
   "text": "At the start of each fight, apply 1 Weak and 1 Exposed to the enemy.",
   "link": "any",
+  "runes": [
+   "light"
+  ],
   "effects": [
    {
     "op": "power",
@@ -587,6 +690,10 @@
   "pool": "elite",
   "text": "When your hand has fewer than 2 cards at the start of your turn, draw up to 4 instead of 3.",
   "link": "any",
+  "runes": [
+   "mind",
+   "wisdom"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -604,6 +711,9 @@
   "pool": "boss",
   "text": "Start each fight with 1 Power.",
   "link": "griffindale",
+  "runes": [
+   "courage"
+  ],
   "effects": [
    {
     "op": "power",
@@ -627,6 +737,10 @@
   "pool": "elite",
   "text": "Overflow checks count you as having 1 more mana.",
   "link": "ravencrest",
+  "runes": [
+   "time",
+   "wisdom"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -644,6 +758,10 @@
   "pool": "boss",
   "text": "Your familiar starts each fight summoned for 2 turns (Bond 2).",
   "link": "huffleball",
+  "runes": [
+   "loyalty",
+   "earth"
+  ],
   "effects": [
    {
     "op": "power",
@@ -666,6 +784,10 @@
   "pool": "boss",
   "text": "At the start of each fight, apply 1 Cursed to the enemy.",
   "link": "slytherwyn",
+  "runes": [
+   "ambition",
+   "shadow"
+  ],
   "effects": [
    {
     "op": "power",
@@ -689,6 +811,9 @@
   "pool": "boss",
   "text": "Gain 1 extra mana at the start of every turn.",
   "link": "any",
+  "runes": [
+   "time"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -706,6 +831,10 @@
   "pool": "boss",
   "text": "Once per run, when you would drop to 0 HP, heal to half your max HP instead.",
   "link": "any",
+  "runes": [
+   "fire",
+   "life"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -723,6 +852,10 @@
   "pool": "boss",
   "text": "Growth cards cost 1 less (minimum 0).",
   "link": "any",
+  "runes": [
+   "light",
+   "void"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -740,6 +873,10 @@
   "pool": "boss",
   "text": "Whenever you play your 4th card in a turn, draw 1 card and gain 1 mana.",
   "link": "any",
+  "runes": [
+   "mind",
+   "air"
+  ],
   "effects": [
    {
     "op": "power",
@@ -767,6 +904,9 @@
   "pool": "house",
   "text": "Fury does not reset at end of turn.",
   "link": "griffindale",
+  "runes": [
+   "courage"
+  ],
   "effects": [
    {
     "op": "mod",
@@ -784,6 +924,9 @@
   "pool": "house",
   "text": "Foresight 3 at the start of each fight.",
   "link": "ravencrest",
+  "runes": [
+   "wisdom"
+  ],
   "effects": [
    {
     "op": "power",
@@ -806,6 +949,9 @@
   "pool": "house",
   "text": "Start each fight with 3 armor.",
   "link": "huffleball",
+  "runes": [
+   "loyalty"
+  ],
   "effects": [
    {
     "op": "power",
@@ -828,6 +974,9 @@
   "pool": "house",
   "text": "When you pay HP, apply 1 Bleed.",
   "link": "slytherwyn",
+  "runes": [
+   "ambition"
+  ],
   "effects": [
    {
     "op": "power",
@@ -851,6 +1000,7 @@
   "pool": "origin",
   "text": "Gain extra gold from fights.",
   "link": "muggle",
+  "runes": [],
   "effects": [
    {
     "op": "mod",
@@ -868,6 +1018,7 @@
   "pool": "origin",
   "text": "First spell each fight costs 1 less.",
   "link": "pure_blood",
+  "runes": [],
   "effects": [
    {
     "op": "mod",
@@ -885,6 +1036,7 @@
   "pool": "origin",
   "text": "First card reward of each act also includes a Rare.",
   "link": "muggle",
+  "runes": [],
   "effects": [
    {
     "op": "mod",
@@ -902,6 +1054,7 @@
   "pool": "origin",
   "text": "Your first card each fight costs 0.",
   "link": "pure_blood",
+  "runes": [],
   "effects": [
    {
     "op": "mod",

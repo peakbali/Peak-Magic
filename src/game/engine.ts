@@ -84,6 +84,12 @@ export class Combat {
   over = false;
   won = false;
   playedThisTurn = 0;
+  /** Times each card was played this fight, by card id without its evolution (for evolution). */
+  plays: Record<string, number> = {};
+  /** Relic powers that fire on events: foresight, familiar_summon (gaining Bond), lose_hp. */
+  private triggers: Record<string, { ops: Op[]; once: boolean; used: boolean }[]> = {};
+  private attackedThisTurn = false;
+  private rebounded = new Set<number>();
   private enemyStep = 0;
   private enemyTurns = 0;
   private uidSeq = 1;
@@ -110,6 +116,7 @@ export class Combat {
         if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
         else if (e.op === 'power' && e.trigger === 'fight_start') this.fightStartOps.push(...(e.ops ?? []));
         else if (e.op === 'power' && e.trigger === 'turn_start') this.powers.push(e);
+        else if (e.op === 'power' && e.trigger) (this.triggers[e.trigger] ??= []).push({ ops: e.ops ?? [], once: !!e.once, used: false });
       }
     }
   }
@@ -170,6 +177,7 @@ export class Combat {
   private playerTurnStart(): void {
     this.turn++;
     this.playedThisTurn = 0;
+    this.attackedThisTurn = false;
     this.emit({ t: 'turn', who: 'player', n: this.turn });
     if (this.player.block > 0) {
       this.player.block = 0;
@@ -348,7 +356,18 @@ export class Combat {
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
     this.playedThisTurn++;
-    if (c.def.keywords.includes('vanish')) {
+    const base = c.def.id.split('@')[0];
+    this.plays[base] = (this.plays[base] ?? 0) + 1;
+    if (this.over) {
+      this.discard.push(c);
+      this.emit({ t: 'discard', uid });
+    } else if (c.def.keywords.includes('rebound') && !this.rebounded.has(uid)) {
+      // Rebound (evolution 4B): the first time each fight, it comes back to your hand
+      this.rebounded.add(uid);
+      this.emit({ t: 'discard', uid });
+      this.hand.push(c);
+      this.emit({ t: 'draw', uid });
+    } else if (c.def.keywords.includes('vanish')) {
       this.vanished.push(c);
       this.emit({ t: 'vanish', uid });
     } else {
@@ -368,6 +387,16 @@ export class Combat {
     const keep = top.filter((c) => !c.def.keywords.includes('jinx'));
     this.draw.unshift(...jinx);
     this.draw.push(...keep);
+    this.fire('foresight');
+  }
+
+  /** Runs relic powers listening for this event. */
+  private fire(trigger: string): void {
+    for (const t of this.triggers[trigger] ?? []) {
+      if (t.once && t.used) continue;
+      t.used = true;
+      this.runOps(t.ops, this.player, null);
+    }
   }
 
   // ------------------------------------------------------------ ops
@@ -411,6 +440,7 @@ export class Combat {
           this.gainBlock(self, amount, ctx?.card);
           break;
         case 'armor':
+          if (self === this.player) amount += this.mods.extra_armor ?? 0;
           self.armor += amount;
           this.emit({ t: 'armor', target: this.side(self), amount, total: self.armor });
           break;
@@ -492,7 +522,13 @@ export class Combat {
       delete from.status.next_attack;
       this.emit({ t: 'statusSync', target: this.side(from), all: { ...from.status } });
     }
-    this.hit(to, this.attackValue(from, to, base) + bonus, source);
+    // Sun Medallion: the first attack you play each turn deals +1
+    let medal = 0;
+    if (from === this.player && source === 'card' && !this.attackedThisTurn) {
+      this.attackedThisTurn = true;
+      medal = this.mods.first_attack_turn_bonus ?? 0;
+    }
+    this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
     const thorns = this.st(to, 'thorns');
     if (thorns > 0 && !this.over && to === this.player) {
       delete to.status.thorns;
@@ -514,6 +550,8 @@ export class Combat {
 
   private applyStatus(who: Fighter, s: string, n: number): void {
     if (n <= 0) return;
+    // Ember Charm, Toxic Thimble, Snakeskin Pouch: apply 1 more
+    if (who === this.enemy && (s === 'burn' || s === 'poison' || s === 'bleed')) n += this.mods[`extra_${s}`] ?? 0;
     who.status[s] = (who.status[s] ?? 0) + n;
     if (s === 'stun') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);
@@ -524,6 +562,11 @@ export class Combat {
       if (who.hp > who.maxHp) who.hp = who.maxHp;
     }
     this.emit({ t: 'status', target: this.side(who), status: s, amount: n, all: { ...who.status } });
+    if (who === this.player) {
+      // Roaring Medal: each Fury also gives Block
+      if (s === 'fury' && this.mods.fury_block) this.gainBlock(who, n * this.mods.fury_block);
+      if (s === 'bond') this.fire('familiar_summon');
+    }
   }
 
   private heal(who: Fighter, n: number): void {
@@ -545,12 +588,14 @@ export class Combat {
       left -= armorHit;
     }
     who.hp = Math.max(0, who.hp - left);
+    const hurt = left > 0 && who === this.player;
     this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
     if (who.hp <= 0) {
       this.over = true;
       this.won = who === this.enemy;
       this.emit({ t: 'end', win: this.won });
     }
+    if (hurt && !this.over) this.fire('lose_hp');
   }
 
   // ------------------------------------------------------------ intents

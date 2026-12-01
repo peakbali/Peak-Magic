@@ -9,6 +9,7 @@ import quizJson from '../../data/quiz.json';
 import housesJson from '../../data/houses.json';
 import spellsJson from '../../data/spells.json';
 import grandJson from '../../data/grand_spells.json';
+import { evolveCard } from './evolve';
 import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
@@ -24,6 +25,14 @@ export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS,
  */
 const upgradedCache: Record<string, CardDef> = {};
 export function cardDef(id: string): CardDef {
+  if (id.includes('@')) {
+    // an evolved card: "sp_inferno@3a" (see evolve.ts)
+    if (upgradedCache[id]) return upgradedCache[id];
+    const [baseId, tag] = id.split('@');
+    const base = CARD_BY_ID[baseId];
+    if (!base) return base;
+    return (upgradedCache[id] = evolveCard(base, tag, (s) => STATUSES[s]?.name ?? s));
+  }
   if (!id.endsWith('+')) return CARD_BY_ID[id];
   if (upgradedCache[id]) return upgradedCache[id];
   const base = CARD_BY_ID[id.slice(0, -1)];
