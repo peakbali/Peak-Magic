@@ -5,7 +5,7 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
-import { MATERIALS, RUNES } from './game/craft';
+import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { ROWS, backToMap, enter, fightOver, load, newRun, save, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -14,6 +14,7 @@ import { FONT_BODY, FONT_HEAD } from './ui/theme';
 import { SCREEN_BG, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { EndScene, EventScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
+import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
 import { QuizScene } from './ui/run/QuizScene';
 import { setupPwa } from './pwa';
@@ -58,7 +59,7 @@ async function main(): Promise<void> {
     document.fonts.load(`600 20px "${FONT_BODY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
-    loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)]),
+    loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)], Object.keys(SPOTS)),
     // only the title and the map stay loaded; every other painting is loaded
     // just before its screen opens and freed after it closes (see route)
     loadBackgrounds(['bg_title', 'bg_map_act1']),
@@ -271,6 +272,9 @@ async function main(): Promise<void> {
         break;
       case 'event':
         showWithBg(SCREEN_BG.event, () => new EventScene(ctx(), r, persist, toMap));
+        break;
+      case 'gather':
+        showWithBg(SCREEN_BG.gather, () => new GatherScene(ctx(), r, persist, toMap));
         break;
       case 'won':
       case 'lost':

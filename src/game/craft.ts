@@ -171,33 +171,150 @@ export function addMaterials(run: RunState, ids: string[]): void {
   for (const id of ids) run.mats[id] = count(run.mats, id) + 1;
 }
 
+// ------------------------------------------------------------------ season (4.2)
+
+/**
+ * Each run rolls a hidden season from its seed: 2 base runes are plentiful
+ * (2.5x as likely to drop), 2 are scarce (0.4x) and 1 material never drops and
+ * is never sold. The other material of that rune still works, so no rune is
+ * ever locked. House Thread and the rare materials are never affected.
+ */
+export interface Season {
+  plenty: string[];
+  scarce: string[];
+  missing: string;
+}
+
+export const SEASON = { plenty: 2.5, scarce: 0.4 };
+
+export function rollSeason(r: () => number): Season {
+  const runes = BASE_RUNES.map((b) => b.id).sort(() => r() - 0.5);
+  const missingRune = runes[4 + Math.floor(r() * 4)]; // one of the normal runes
+  const kinds = materialsOf(missingRune);
+  return { plenty: runes.slice(0, 2), scarce: runes.slice(2, 4), missing: kinds[Math.floor(r() * kinds.length)].id };
+}
+
+/** How likely a base material is to drop this run (0 = never). */
+export function matWeight(run: RunState, mat: string): number {
+  const s = run.season;
+  const m = MAT_BY_ID[mat];
+  if (!s || !m) return 1;
+  if (mat === s.missing) return 0;
+  if (s.plenty.includes(m.rune)) return SEASON.plenty;
+  if (s.scarce.includes(m.rune)) return SEASON.scarce;
+  return 1;
+}
+
+/** Base materials that can drop this run (from the given runes), with their weights. */
+export function materialPool(run: RunState, runes: string[] = BASE_RUNES.map((b) => b.id)): [string, number][] {
+  const out: [string, number][] = [];
+  for (const rune of runes) for (const m of materialsOf(rune)) {
+    const w = matWeight(run, m.id);
+    if (w > 0) out.push([m.id, w]);
+  }
+  return out;
+}
+
+export function pickWeighted<T>(items: [T, number][], r: () => number): T {
+  const total = items.reduce((n, [, w]) => n + w, 0);
+  let x = r() * total;
+  for (const [it, w] of items) {
+    x -= w;
+    if (x < 0) return it;
+  }
+  return items[items.length - 1][0];
+}
+
 // ------------------------------------------------------------------ drops
 
 /**
- * Rolls n materials. Each drop has a small chance to be House Thread (once you
- * have a house); otherwise it is a base material. Half the base drops go to the
- * rune you are closest to finishing, so a few fights always add up to a rune
- * (bad-luck protection, section 4.4).
+ * Rolls n materials, weighted by the season. Each drop has a small chance to be
+ * House Thread (once you have a house). `runes` limits the drops to those runes
+ * (a gathering spot gives the materials of its 2 runes).
  */
-export function rollMaterials(run: RunState, n: number, r: () => number): string[] {
+export function rollMaterials(run: RunState, n: number, r: () => number, runes?: string[]): string[] {
   const out: string[] = [];
-  const pending: Record<string, number> = {};
-  const total = (rune: string): number => runeMaterialCount(run, rune) + (pending[rune] ?? 0);
+  const pool = materialPool(run, runes);
   for (let i = 0; i < n; i++) {
-    if (run.house && r() < 0.12) {
-      out.push(THREAD);
-      continue;
-    }
-    let rune: string;
-    const started = BASE_RUNES.filter((b) => total(b.id) % RUNE_COST !== 0).sort((a, b) => (total(b.id) % RUNE_COST) - (total(a.id) % RUNE_COST));
-    if (started.length && r() < 0.5) rune = started[0].id;
-    else rune = BASE_RUNES[Math.floor(r() * BASE_RUNES.length)].id;
-    const kinds = materialsOf(rune);
-    const m = kinds[Math.floor(r() * kinds.length)].id;
-    pending[rune] = (pending[rune] ?? 0) + 1;
-    out.push(m);
+    if (!runes && run.house && r() < 0.12) out.push(THREAD);
+    else if (pool.length) out.push(pickWeighted(pool, r));
   }
   return out;
+}
+
+/** The base rune you are closest to finishing (most materials toward the next one). */
+export function closestRune(run: RunState, extra: string[] = []): string {
+  const tally = (rune: string): number => runeMaterialCount(run, rune) + extra.filter((m) => MAT_BY_ID[m]?.rune === rune).length;
+  let best = BASE_RUNES[0].id;
+  let bestN = -1;
+  for (const b of BASE_RUNES) {
+    const n = tally(b.id) % RUNE_COST;
+    // ties go to the more plentiful rune this season
+    const score = n * 10 + (run.season?.plenty.includes(b.id) ? 1 : 0);
+    if (score > bestN) {
+      bestN = score;
+      best = b.id;
+    }
+  }
+  return best;
+}
+
+/** Materials that would finish the given rune, avoiding this season's missing one. */
+export function topUp(run: RunState, rune: string, extra: string[] = []): string[] {
+  const have = runeMaterialCount(run, rune) + extra.filter((m) => MAT_BY_ID[m]?.rune === rune).length;
+  const need = (RUNE_COST - (have % RUNE_COST)) % RUNE_COST || RUNE_COST;
+  const kind = materialsOf(rune).find((m) => matWeight(run, m.id) > 0) ?? materialsOf(rune)[0];
+  return Array.from({ length: need }, () => kind.id);
+}
+
+function canMakeBaseRune(run: RunState, extra: string[]): boolean {
+  return BASE_RUNES.some((b) => runeMaterialCount(run, b.id) + extra.filter((m) => MAT_BY_ID[m]?.rune === b.id).length >= RUNE_COST);
+}
+
+/**
+ * Gives materials from a node and applies the safety nets of section 4.4.
+ * - Dry streak: after 3 nodes in a row that left you unable to craft a base
+ *   rune, this drop also finishes the rune you are closest to.
+ * - Opening guarantee: at the end of step 3 (`opening`), you can always craft
+ *   at least 1 base rune (or already hold one).
+ * Returns every material given, and the rune a top-up went to (if any).
+ */
+export function giveMaterials(run: RunState, mats: string[], opening = false): { mats: string[]; toppedUp?: string } {
+  const out = [...mats];
+  let toppedUp: string | undefined;
+  const holdsBase = BASE_RUNES.some((b) => (run.runes[b.id] ?? 0) > 0);
+  if (!canMakeBaseRune(run, out) && ((run.dry ?? 0) >= 3 || (opening && !holdsBase))) {
+    toppedUp = closestRune(run, out);
+    out.push(...topUp(run, toppedUp, out));
+  }
+  addMaterials(run, out);
+  run.dry = canMakeBaseRune(run, []) ? 0 : (run.dry ?? 0) + 1;
+  return { mats: out, toppedUp };
+}
+
+// ------------------------------------------------------------------ gathering (4.3)
+
+export interface SpotDef {
+  id: string;
+  runes: [string, string];
+  verb: string;
+  /** Act 1 (kitchen) skin. */
+  name: string;
+  flavor: string;
+}
+
+export const SPOTS: Record<string, SpotDef> = {
+  tree: { id: 'tree', runes: ['life', 'air'], verb: 'Chop', name: 'Kitchen Apple Tree', flavor: 'An old apple tree grows right up through the kitchen floor.' },
+  ore: { id: 'ore', runes: ['earth', 'fire'], verb: 'Mine', name: 'Coal Hearth', flavor: 'Glowing coal and iron seams poke out of the sooty bricks.' },
+  pond: { id: 'pond', runes: ['water', 'shadow'], verb: 'Fish', name: 'Washing-up Sink', flavor: 'Something splashes in the dark, soapy water.' },
+  bookshelf: { id: 'bookshelf', runes: ['mind', 'light'], verb: 'Search', name: 'Recipe Shelf', flavor: 'Old recipe books, jars and a honey pot that glows.' },
+};
+
+/** Gathering yield in Act 1: 2 to 4. Half a bar adds 1, a full bar adds 2. */
+export const GATHER = { base: 2, taps: 24, seconds: 5, sparkle: 3 };
+
+export function gatherYield(fill: number): number {
+  return GATHER.base + (fill >= 0.5 ? 1 : 0) + (fill >= 1 ? 1 : 0);
 }
 
 // ------------------------------------------------------------------ spellbook

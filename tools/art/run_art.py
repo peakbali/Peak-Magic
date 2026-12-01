@@ -18,10 +18,11 @@ NODE_BG = {
     "shop": ("#7a5a1a", "#241606"),
     "rest": ("#7a3a10", "#200c04"),
     "boss": ("#5a0a3a", "#14020c"),
+    "gather": ("#2a6a3a", "#08200e"),
 }
 
 
-def medallion(kind, glyph, size=128):
+def medallion(kind, glyph, size=128, name=None):
     top, bottom = NODE_BG[kind]
     c = size / 2
     defs = (lin("ring", GOLD) + rad("in", [(0, top), (1, bottom)], 0.5, 0.35, 0.7) + grain("g", 0.16, 1.1, 5))
@@ -29,7 +30,30 @@ def medallion(kind, glyph, size=128):
          f'<circle cx="{c}" cy="{c}" r="{c - 14}" fill="url(#in)" stroke="{INK}" stroke-width="4"/>'
          f'<circle cx="{c}" cy="{c}" r="{c - 18}" fill="none" stroke="#000" stroke-width="5" opacity="0.4"/>'
          f'<g transform="translate({c - 64} {c - 64})">{glyph}</g>')
-    write(f"node_{kind}.svg", svg(size, size, f'<g filter="url(#g)">{b}</g>', defs))
+    write(f"node_{name or kind}.svg", svg(size, size, f'<g filter="url(#g)">{b}</g>', defs))
+
+
+def gather_glyphs():
+    """The 4 gathering spots (v6 4.3): the map icon shows which runes you can aim for."""
+    light = "#f6e6c0"
+    tree = (f'<path d="M58,104 L60,70 L68,70 L70,104Z" fill="#8a5a2a" stroke="{INK}" stroke-width="5"/>'
+            f'<path d="M64,20 C86,20 100,36 98,54 C104,66 92,80 76,76 C70,84 56,84 50,76 C34,80 24,66 30,54 C28,36 42,20 64,20Z" fill="#4aa84a" stroke="{INK}" stroke-width="5"/>'
+            f'<circle cx="50" cy="48" r="7" fill="#e0302a" stroke="{INK}" stroke-width="3"/><circle cx="78" cy="56" r="7" fill="#e0302a" stroke="{INK}" stroke-width="3"/>')
+    ore = (f'<path d="M24,96 L34,52 L62,34 L96,46 L104,96Z" fill="#6a6a72" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+           f'<path d="M44,66 L56,58 L60,72Z M72,54 L86,58 L80,70Z" fill="#ff8a2a" stroke="{INK}" stroke-width="3"/>'
+           f'<path d="M30,30 L60,60" stroke="{INK}" stroke-width="12" stroke-linecap="round"/><path d="M30,30 L60,60" stroke="#c89a5a" stroke-width="6" stroke-linecap="round"/>'
+           f'<path d="M16,40 Q30,14 46,22 Q34,26 30,44Z" fill="#c8d0dc" stroke="{INK}" stroke-width="4"/>')
+    pond = (f'<ellipse cx="64" cy="78" rx="42" ry="22" fill="#2a5aa8" stroke="{INK}" stroke-width="5"/>'
+            f'<ellipse cx="64" cy="74" rx="30" ry="12" fill="#4a8ad8" opacity="0.7"/>'
+            f'<path d="M76,64 C86,50 98,52 100,40 C92,46 84,44 78,52 Z" fill="{light}" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M40,20 L40,72" stroke="{INK}" stroke-width="5"/><path d="M40,20 Q60,30 58,60" fill="none" stroke="{light}" stroke-width="2.5"/>')
+    shelf = (f'<rect x="24" y="24" width="80" height="84" rx="4" fill="#6a3a1a" stroke="{INK}" stroke-width="5"/>'
+             f'<path d="M24,66 L104,66" stroke="{INK}" stroke-width="5"/>'
+             f'<rect x="32" y="32" width="10" height="32" fill="#c83a3a" stroke="{INK}" stroke-width="3"/><rect x="44" y="36" width="10" height="28" fill="#3a6ac8" stroke="{INK}" stroke-width="3"/>'
+             f'<rect x="58" y="30" width="12" height="34" fill="#3aa85a" stroke="{INK}" stroke-width="3"/>'
+             f'<path d="M80,64 Q76,46 88,44 Q100,46 96,64Z" fill="#ffc21a" stroke="{INK}" stroke-width="3"/>'
+             f'<rect x="34" y="74" width="12" height="30" fill="#d8b04a" stroke="{INK}" stroke-width="3"/><rect x="50" y="78" width="26" height="26" rx="5" fill="#8ad0ff" stroke="{INK}" stroke-width="3" opacity="0.9"/>')
+    return {"tree": tree, "ore": ore, "pond": pond, "bookshelf": shelf}
 
 
 def glyphs():
@@ -129,6 +153,9 @@ def app_icon():
 def main():
     for kind, g in glyphs().items():
         medallion(kind, g)
+    for spot, g in gather_glyphs().items():
+        medallion("gather", g, name=f"gather_{spot}")
+    medallion("gather", gather_glyphs()["tree"])
     gold_icon()
     relic_icon()
     app_icon()
@@ -136,3 +163,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def gather_spots():
+    """Big tappable objects for the gathering minigame (placeholders for art/gathering/gather_<spot>_act1)."""
+    (OUT / "gathering").mkdir(parents=True, exist_ok=True)
+    for spot, g in gather_glyphs().items():
+        defs = rad("sh", [(0, "#000", 0.55), (1, "#000", 0)]) + grain("g", 0.16, 1.0, 9)
+        b = (f'<ellipse cx="128" cy="232" rx="96" ry="18" fill="url(#sh)"/>'
+             f'<g filter="url(#g)" transform="translate(0 4) scale(2)">{g}</g>')
+        write(f"gathering/gather_{spot}_act1.svg", svg(256, 256, b, defs))
+
+
+if __name__ == "__main__":
+    gather_spots()

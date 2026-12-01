@@ -3,9 +3,9 @@ import { Combat, rng } from '../src/game/engine';
 import { SPELLS, cardDef, isSupported } from '../src/game/data';
 import {
   BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, canCombine, canCraftAnything, canCraftRune, craftRune,
-  craftSpell, isDiscovered, resetSpellbook, rollMaterials, runRunes, spellFor, spellbook,
+  craftSpell, gatherYield, giveMaterials, isDiscovered, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
-import { newRun, sortInto } from '../src/game/run';
+import { finishGather, newRun, sortInto } from '../src/game/run';
 
 beforeEach(() => resetSpellbook());
 
@@ -88,17 +88,72 @@ describe('crafting runes and spells', () => {
     expect(craftSpell(run, 'water', 'water')?.spell.name).toBe('Tidal Wall');
   });
 
-  it('drops lean toward finishing a rune', () => {
-    let finished = 0;
+  it('the dry-streak safety net: 4 drops in, every run can craft a base rune', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const run = newRun(seed);
       sortInto(run, 'ravencrest');
       const r = rng(seed);
-      for (let f = 0; f < 3; f++) addMaterials(run, rollMaterials(run, 2, r));
-      if (BASE_RUNES.some((b) => canCraftRune(run, b.id))) finished++;
+      for (let f = 0; f < 4; f++) giveMaterials(run, rollMaterials(run, 2, r));
+      expect(BASE_RUNES.some((b) => canCraftRune(run, b.id)), `seed ${seed}`).toBe(true);
     }
-    // after 3 fights (6 materials) most runs can craft a base rune
-    expect(finished).toBeGreaterThan(150);
+  });
+
+  it('the opening guarantee tops up the rune you are closest to', () => {
+    const run = newRun(5);
+    addMaterials(run, ['ember_coal', 'ember_coal']);
+    const g = giveMaterials(run, ['dew_pearl'], true);
+    expect(g.toppedUp).toBe('fire');
+    expect(canCraftRune(run, 'fire')).toBe(true);
+    // holding a base rune already means no top-up
+    const run2 = newRun(6);
+    run2.runes.water = 1;
+    expect(giveMaterials(run2, ['dew_pearl'], true).toppedUp).toBeUndefined();
+  });
+});
+
+describe('season', () => {
+  it('each run has 2 plentiful runes, 2 scarce runes and 1 missing material', () => {
+    const run = newRun(11);
+    const s = run.season!;
+    expect(s.plenty.length).toBe(2);
+    expect(s.scarce.length).toBe(2);
+    expect(new Set([...s.plenty, ...s.scarce]).size).toBe(4);
+    const r = rng(1);
+    const drops = Array.from({ length: 50 }, () => rollMaterials(run, 10, r)).flat();
+    expect(drops).not.toContain(s.missing);
+    const count = (runes: string[]): number => drops.filter((m) => runes.includes(MATERIALS.find((x) => x.id === m)?.rune ?? '')).length;
+    expect(count(s.plenty)).toBeGreaterThan(count(s.scarce) * 3);
+  });
+
+  it('a top-up never uses the missing material', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const run = newRun(seed);
+      const g = giveMaterials(run, [], true);
+      expect(g.mats).not.toContain(run.season!.missing);
+    }
+  });
+});
+
+describe('gathering', () => {
+  it('yields 2, 3 at half a bar and 4 at a full bar', () => {
+    expect(gatherYield(0)).toBe(2);
+    expect(gatherYield(0.5)).toBe(3);
+    expect(gatherYield(1)).toBe(4);
+  });
+
+  it('a gathering spot gives materials of its 2 runes only', () => {
+    const run = newRun(21);
+    const g = run.map.find((n) => n.kind === 'gather')!;
+    run.screen = { kind: 'gather', node: g.id, spot: g.spot! };
+    const mats = finishGather(run, 1);
+    expect(mats.length).toBeGreaterThanOrEqual(4);
+    const runes = SPOTS[g.spot!].runes;
+    // a top-up (opening guarantee) may add another rune's materials
+    if (run.screen.kind === 'gather' && !run.screen.done?.toppedUp) {
+      for (const m of mats) expect(runes).toContain(MATERIALS.find((x) => x.id === m)!.rune);
+    }
+    // finishing twice gives nothing extra
+    expect(finishGather(run, 1)).toEqual(mats);
   });
 });
 

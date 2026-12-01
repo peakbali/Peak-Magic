@@ -31,7 +31,7 @@ function matUse(id: string, run: RunState): string {
  * A row of material icons with names, popping in one by one. Used on the
  * spoils screen and after an event.
  */
-function matStrip(mats: string[], run: RunState, w: number, delay = 0.2): Container {
+export function matStrip(mats: string[], run: RunState, w: number, delay = 0.2): Container {
   const c = new Container();
   // same materials grouped: "Ember Coal x2"
   const groups: [string, number][] = [];
@@ -65,7 +65,7 @@ function matStrip(mats: string[], run: RunState, w: number, delay = 0.2): Contai
 }
 
 /** Common frame for node screens: background, run bar, heading. */
-class NodeScreen extends RunScreen {
+export class NodeScreen extends RunScreen {
   protected run: RunState;
   protected bar: RunBar;
   protected tip: TopTip;
