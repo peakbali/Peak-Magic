@@ -6,9 +6,9 @@
 // The engine is pure logic. Every change is pushed to `events`, and the UI
 // plays those events back as animations.
 
-import { CONFIG, ENEMIES, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
+import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
 import type { CardDef, EnemyAction, EnemyDef, Op } from './types';
-import { WAND_BY_ID } from './meta';
+import { WAND_BY_ID, tierDmg, tierHp, type Tier } from './meta';
 
 export type Side = 'player' | 'enemy';
 
@@ -113,19 +113,30 @@ export class Combat {
   /** Foresight from turn-start powers, shown once the turn's cards are drawn. */
   private laterPeek = 0;
 
-  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number; relics?: string[] } = {}) {
+  /** Difficulty tier: scales the enemy's HP and attack damage (Normal = base). */
+  readonly tier: Tier;
+  /** Wing-dust Pouch: set once the first card that costs mana is played. */
+  private firstSpellDone = false;
+  /** Muggle origin: set once the first attack of the fight lands. */
+  private firstAttackDone = false;
+
+  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number; relics?: string[]; tier?: Tier; origin?: string } = {}) {
     this.rand = rng(opts.seed ?? Date.now());
     this.enemyId = enemyId;
     this.enemyDef = ENEMIES[enemyId];
     if (!this.enemyDef) throw new Error(`Unknown enemy ${enemyId}`);
     const maxHp = opts.playerMaxHp ?? CONFIG.start_hp;
     this.player = { hp: opts.playerHp ?? maxHp, maxHp, block: 0, armor: 0, status: {} };
-    this.enemy = { hp: this.enemyDef.hp, maxHp: this.enemyDef.hp, block: 0, armor: 0, status: {} };
+    this.tier = opts.tier ?? 'normal';
+    const ehp = tierHp(this.enemyDef.hp, this.tier);
+    this.enemy = { hp: ehp, maxHp: ehp, block: 0, armor: 0, status: {} };
     const deck = opts.deck ?? Combat.startingDeck(this.rand);
     this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
     this.shuffle(this.draw);
     // Relics (and the wand, passed in the same list): fight-start effects,
     // start-of-turn powers and rule mods (max hand).
+    // the origin's passive works like a relic's rule mod (Muggle, Pure blood)
+    for (const e of ORIGINS[opts.origin ?? '']?.effects ?? []) if (e.op === 'mod' && e.key) this.mods[e.key] = (this.mods[e.key] ?? 0) + (e.value ?? 0);
     for (const rid of opts.relics ?? []) {
       for (const e of (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? []) {
         if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
@@ -178,7 +189,10 @@ export class Combat {
 
   /** Mana a card costs right now (Tailwind makes the next spell 1 cheaper). */
   costOf(c: CardInst): number {
-    return Math.max(0, c.def.cost - (c.def.cost > 0 ? this.st(this.player, 'discount') : 0));
+    if (c.def.cost <= 0) return c.def.cost;
+    // Wing-dust Pouch: the first card that costs mana each fight is 1 cheaper
+    const pouch = this.firstSpellDone ? 0 : this.mods.first_spell_discount ?? 0;
+    return Math.max(0, c.def.cost - this.st(this.player, 'discount') - pouch);
   }
 
   canPlay(c: CardInst): boolean {
@@ -238,7 +252,7 @@ export class Combat {
       this.runOps(p.ops ?? [], this.player, null);
       this.turnStartPeek = false;
     }
-    if (this.turn === 1) this.drawCards(CONFIG.start_hand);
+    if (this.turn === 1) this.drawCards(CONFIG.start_hand + (this.mods.extra_start_card ?? 0));
     else if (this.hand.length >= this.maxHand()) {
       /* full hand skips the draw */
     } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
@@ -393,6 +407,7 @@ export class Combat {
     if (!c || !this.canPlay(c)) return [];
     const firstCast = this.playedThisTurn === 0;
     const cost = this.costOf(c);
+    if (c.def.cost > 0) this.firstSpellDone = true;
     if (c.def.cost > 0 && this.st(this.player, 'discount') > 0) {
       delete this.player.status.discount;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
@@ -619,7 +634,7 @@ export class Combat {
       const amount = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          for (let i = 0; i < this.num(o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, amount, 'attack');
+          for (let i = 0; i < this.num(o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier), 'attack');
           break;
         case 'block':
           this.gainBlock(this.enemy, amount);
@@ -674,6 +689,11 @@ export class Combat {
     if (from === this.player && source === 'card' && !this.attackedThisTurn) {
       this.attackedThisTurn = true;
       medal = this.mods.first_attack_turn_bonus ?? 0;
+    }
+    // Muggle origin: the first attack you play each fight deals +1
+    if (from === this.player && source === 'card' && !this.firstAttackDone) {
+      this.firstAttackDone = true;
+      medal += this.mods.first_attack_fight_bonus ?? 0;
     }
     if (pierce) {
       // ignores Block: set it aside for this hit
@@ -758,7 +778,7 @@ export class Combat {
       const v = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, v), times: this.num(o.times ?? 1) });
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier)), times: this.num(o.times ?? 1) });
           break;
         case 'block':
           parts.push({ kind: 'block', value: v });

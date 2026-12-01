@@ -9,6 +9,7 @@ import quizJson from '../../data/quiz.json';
 import housesJson from '../../data/houses.json';
 import spellsJson from '../../data/spells.json';
 import grandJson from '../../data/grand_spells.json';
+import originsJson from '../../data/origins.json';
 import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
 import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
@@ -80,6 +81,25 @@ export interface HouseDef {
 export const HOUSES: Record<string, HouseDef> = Object.fromEntries(
   Object.entries(housesJson as unknown as Record<string, HouseDef>).filter(([k]) => k !== 'neutral' && !k.startsWith('_')),
 );
+/** Where the student comes from (picked before the wand): a stat tweak, a passive and a starting relic. */
+export interface OriginDef {
+  id: string;
+  name: string;
+  alt_name_idea?: string;
+  concept: string;
+  max_hp: number;
+  stat_text: string;
+  passive_text: string;
+  effects: { op: string; key?: string; value?: number }[];
+  relic: string;
+  /** Portrait ids (src/art/players/player_<face>). */
+  faces: string[];
+}
+export const ORIGINS: Record<string, OriginDef> = Object.fromEntries(
+  Object.entries(originsJson as unknown as Record<string, Omit<OriginDef, 'id'>>).map(([id, o]) => [id, { ...o, id }]),
+);
+export const ORIGIN_ORDER = Object.keys(ORIGINS);
+
 export const EVENTS: EventDef[] = (eventsJson as unknown as { events: EventDef[] }).events;
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(

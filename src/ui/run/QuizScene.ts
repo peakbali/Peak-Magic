@@ -187,7 +187,7 @@ export class QuizScene extends RunScreen {
         this.content.addChild(more);
       }
     }
-    const go = new Btn('Begin Year 1', 260, 56, this.onDone, 'green');
+    const go = new Btn('Next: difficulty', 260, 56, this.onDone, 'green');
     go.position.set(this.W / 2, btnY);
     this.content.addChild(go);
     if (animate) {
