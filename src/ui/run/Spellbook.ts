@@ -212,30 +212,32 @@ export class Spellbook extends Container {
     const ready = runeMissing(run, r.id) === 0;
     const col = hex(r.color);
     const g = new Graphics();
+    // each box is tinted faintly in its rune's colour, so the grid reads at a glance
+    const tint = (base: string, amt: number): string => mixHex(base, r.color, amt);
     // a rune you hold sits on the glowing painted tile, ringed in its colour
     const lit = free > 0 ? slice('rune_tile_selected', w, h, 12 / 76) : null;
-    if (!lit) g.roundRect(0, 0, w, h, 10).fill({ fill: vGrad(free > 0 ? [[0, '#2e2218'], [1, '#140e0a']] : [[0, '#1a1410'], [1, '#0e0a08']]) });
-    g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : 0x3a2e24, alpha: free > 0 ? (lit ? 0.5 : 0.9) : 1 });
+    if (!lit) g.roundRect(0, 0, w, h, 10).fill({ fill: vGrad(free > 0 ? [[0, tint('#2e2218', 0.1)], [1, tint('#140e0a', 0.05)]] : [[0, tint('#1a1410', 0.1)], [1, tint('#0e0a08', 0.04)]]) });
+    else g.roundRect(4, 4, w - 8, h - 8, 8).fill({ color: col, alpha: 0.12 });
+    g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : hex(tint('#3a2e24', 0.18)), alpha: free > 0 ? (lit ? 0.5 : 0.9) : 1 });
     if (free > 0) for (let i = 1; i <= 3; i++) g.roundRect(-i * 2, -i * 2, w + i * 4, h + i * 4, 10 + i * 2).stroke({ width: 2, color: col, alpha: 0.18 / i });
     if (lit) t.addChild(lit);
     t.addChild(g);
-    // the rune fills the tile above its name; progress pips stand in a column on
-    // the left, and a ready rune gets a Craft tab on the tile's top edge
-    const nameH = 20;
+    // the rune fills the tile, its name sits over the rune's lower edge, progress
+    // pips stand in a column centred on the left, and a ready rune gets a Craft
+    // tab on the tile's top edge
     const pipX = lit ? 14 : 12;
-    const iconSize = Math.max(24, Math.min(h - nameH - 8, w - 2 * (pipX + 10)));
-    const iconY = 5 + (h - nameH - 5) / 2;
+    const iconSize = Math.max(28, Math.min(h - 4, w - 2 * (pipX + 12)));
     const ic = icon(`rune_${r.id}`, iconSize);
-    ic.position.set(w / 2, iconY);
-    if (free <= 0) ic.alpha = 0.55;
+    ic.position.set(w / 2, h / 2 - 3);
+    if (free <= 0) ic.alpha = 0.6;
     t.addChild(ic);
-    const name = headText(r.name, 17, free > 0 ? {} : { fill: 0xa89878 });
-    name.position.set(w / 2, h - nameH / 2 - (lit ? 5 : 2));
+    const name = headText(r.name, 14, free > 0 ? {} : { fill: 0xb8a888 });
+    name.position.set(w / 2, h - 10 - (lit ? 3 : 0));
     t.addChild(name);
     if (free > 0) {
       const b = badge(`×${free}`);
-      // bottom right, beside the name
-      b.position.set(w - (lit ? 19 : 15), h - (lit ? 18 : 14));
+      // right side, mirroring the pips on the left
+      b.position.set(w - (lit ? 19 : 15), h / 2);
       t.addChild(b);
     }
     if (ready) {
@@ -264,7 +266,7 @@ export class Spellbook extends Container {
       for (let i = 0; i < 3; i++) {
         const p = new Graphics().circle(0, 0, 4.5).fill(i < have ? col : 0x2a221c).stroke({ width: 1.5, color: i < have ? 0xffffff : 0x4a3e32, alpha: i < have ? 0.6 : 1 });
         // bottom pip first, so the column fills upward
-        p.position.set(pipX, iconY + (1 - i) * 13);
+        p.position.set(pipX, h / 2 + (1 - i) * Math.min(13, (h - 14) / 2));
         t.addChild(p);
       }
     }
@@ -920,4 +922,12 @@ export class Spellbook extends Container {
 /** Opens the spellbook over a run screen. */
 export function openSpellbook(s: RunScreen, run: RunState, onChange: () => void, tab: Tab = 'craft'): Spellbook {
   return new Spellbook(s, run, onChange, tab);
+}
+
+/** Blends two '#rrggbb' colours: t = 0 gives a, t = 1 gives b. */
+function mixHex(a: string, b: string, t: number): string {
+  const x = hex(a);
+  const y = hex(b);
+  const ch = (sh: number): number => Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
+  return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
 }
