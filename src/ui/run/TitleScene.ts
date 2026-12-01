@@ -4,7 +4,7 @@ import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText } from '../theme';
-import { Btn, Ctx, RunScreen, bgTexture } from './kit';
+import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
 
 declare const __BUILD__: string;
 
@@ -19,8 +19,8 @@ export class TitleScene extends RunScreen {
     this.hasSave = hasSave;
     this.onContinue = onContinue;
     this.onNew = onNew;
-    this.paintBg(bgTexture(['bg_title', 'bg_map_act1']), 0.45, 'top');
-    this.vignette(220, 380);
+    this.paintBg(bgTexture(SCREEN_BG.title), 0.25, 'top');
+    this.vignette(90, 380);
     this.sparkles();
     this.logo();
     this.buttons();
@@ -34,7 +34,8 @@ export class TitleScene extends RunScreen {
   }
 
   private logo(): void {
-    const cy = this.top + this.H * 0.2;
+    // below the castle in bg_title, which fills the top third of the painting
+    const cy = this.top + this.H * 0.43;
     const glow = new Graphics();
     for (let i = 0; i < 30; i++) glow.circle(0, 0, 30 + i * 6).fill({ color: 0xffc860, alpha: 0.018 });
     glow.position.set(this.W / 2, cy + 20);
