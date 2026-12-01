@@ -35,16 +35,48 @@ export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells:
 
 export class LibraryScene extends PageScreen {
   private tab: Tab = 'mats';
-  private scroll: Partial<Record<Tab, number>> = {};
 
   constructor(ctx: Ctx, onExit: () => void) {
     super(ctx, SCREEN_BG.library, onExit, 0.6);
     this.build();
   }
 
+  private headY = 0;
+
   build(): void {
     this.clear();
-    const y = this.header('Library');
+    this.headY = this.header('Library');
+    this.show();
+    // the other tabs are built in the background so switching is instant
+    this.warmLater(
+      TABS.flatMap(([t], i): [string, string, (c: Container) => void][] => [
+        ['tabs', t, (c) => this.tabs(c, i)],
+        ['tab', t, (c) => this.tabBody(c, t)],
+      ]),
+    );
+  }
+
+  private show(): void {
+    this.pane('tabs', this.tab, (c) => this.tabs(c, TABS.findIndex(([t]) => t === this.tab)));
+    this.pane('tab', this.tab, (c) => this.tabBody(c, this.tab));
+  }
+
+  private tabs(c: Container, active: number): void {
+    const row = tabRow(
+      TABS.map(([, l]) => l),
+      active,
+      this.W - 24,
+      (i) => {
+        this.tab = TABS[i][0];
+        this.show();
+      },
+    );
+    row.position.set(12, this.headY + 6);
+    c.addChild(row);
+  }
+
+  private tabBody(c: Container, tab: Tab): void {
+    const y = this.headY;
     const f = libraryFound();
     const lists: Record<Tab, string[]> = {
       mats: MATERIALS.map((m) => m.id),
@@ -53,37 +85,24 @@ export class LibraryScene extends PageScreen {
       relics: [...new Set([...SUPPORTED_RELICS, ...f.relics])].filter((id) => RELIC_BY_ID[id]),
     };
     const have: Record<Tab, Set<string>> = { mats: f.mats, runes: f.runes, spells: f.spells, relics: f.relics };
-    const tabs = tabRow(
-      TABS.map(([, l]) => l),
-      TABS.findIndex(([t]) => t === this.tab),
-      this.W - 24,
-      (i) => {
-        this.tab = TABS[i][0];
-        this.build();
-      },
-    );
-    tabs.position.set(12, y + 6);
-    this.body.addChild(tabs);
-    const ids = lists[this.tab];
-    const got = ids.filter((id) => have[this.tab].has(id)).length;
+    const ids = lists[tab];
+    const got = ids.filter((id) => have[tab].has(id)).length;
     const line = bodyText(`${got} / ${ids.length} found`, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
     line.anchor.set(0.5);
     line.position.set(this.W / 2, y + 62);
-    this.body.addChild(line);
+    c.addChild(line);
     const ly = y + 76;
     const box = new ScrollBox(this.W - 24, this.H - ly - 8);
     box.position.set(12, ly);
-    this.body.addChild(box);
+    c.addChild(box);
     // found first, then the rest in their usual order
-    const sorted = [...ids.filter((id) => have[this.tab].has(id)), ...ids.filter((id) => !have[this.tab].has(id))];
-    const total = this.tab === 'spells' ? this.spellGrid(box, sorted, have.spells) : this.iconGrid(box, sorted, have[this.tab]);
+    const sorted = [...ids.filter((id) => have[tab].has(id)), ...ids.filter((id) => !have[tab].has(id))];
+    const total = tab === 'spells' ? this.spellGrid(box, sorted, have.spells) : this.iconGrid(box, sorted, have[tab], tab);
     box.setContentHeight(total);
-    box.scrollTo(this.scroll[this.tab] ?? 0);
-    box.on('pointerup', () => (this.scroll[this.tab] = -box.inner.y));
   }
 
   /** Materials, runes and relics: 4 framed tiles per row. */
-  private iconGrid(box: ScrollBox, ids: string[], have: Set<string>): number {
+  private iconGrid(box: ScrollBox, ids: string[], have: Set<string>, tab: Tab): number {
     const cols = 4;
     const gap = 6;
     const w = this.W - 24;
@@ -93,11 +112,11 @@ export class LibraryScene extends PageScreen {
       const found = have.has(id);
       const t = new Container();
       t.addChild(paintedPanel(tw, th, 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-      const pic = this.pic(id, 50);
+      const pic = this.pic(id, 50, tab);
       pic.position.set(tw / 2, 40);
       if (!found) silhouette(pic);
       t.addChild(pic);
-      const name = bodyText(found ? this.nameOf(id) : '???', 14, found ? 0xfff0d0 : 0x8a7a68, {
+      const name = bodyText(found ? this.nameOf(id, tab) : '???', 14, found ? 0xfff0d0 : 0x8a7a68, {
         fontWeight: '600',
         align: 'center',
         wordWrap: true,
@@ -112,7 +131,7 @@ export class LibraryScene extends PageScreen {
       t.eventMode = 'static';
       t.cursor = 'pointer';
       t.on('pointertap', () => {
-        if (!box.dragged()) this.detail(id, found);
+        if (!box.dragged()) this.detail(id, found, tab);
       });
       box.inner.addChild(t);
     });
@@ -155,18 +174,18 @@ export class LibraryScene extends PageScreen {
     return Math.ceil(ids.length / cols) * (ch + gap);
   }
 
-  private pic(id: string, size: number): Container {
-    if (this.tab === 'mats') return matIcon(id, size);
-    if (this.tab === 'runes') return icon(`rune_${id}`, size);
+  private pic(id: string, size: number, tab: Tab = this.tab): Container {
+    if (tab === 'mats') return matIcon(id, size);
+    if (tab === 'runes') return icon(`rune_${id}`, size);
     const s = new Sprite(relicTex(id));
     s.anchor.set(0.5);
     s.width = s.height = size;
     return s;
   }
 
-  private nameOf(id: string): string {
-    if (this.tab === 'mats') return MAT_BY_ID[id]?.name ?? id;
-    if (this.tab === 'runes') return RUNE_BY_ID[id]?.name ?? id;
+  private nameOf(id: string, tab: Tab = this.tab): string {
+    if (tab === 'mats') return MAT_BY_ID[id]?.name ?? id;
+    if (tab === 'runes') return RUNE_BY_ID[id]?.name ?? id;
     return RELIC_BY_ID[id]?.name ?? id;
   }
 
@@ -189,30 +208,30 @@ export class LibraryScene extends PageScreen {
     return b.y + b.height;
   }
 
-  private detail(id: string, found: boolean): void {
-    const pic = this.pic(id, 72);
+  private detail(id: string, found: boolean, tab: Tab = this.tab): void {
+    const pic = this.pic(id, 72, tab);
     if (!found) {
       silhouette(pic);
       const how =
-        this.tab === 'mats'
+        tab === 'mats'
           ? 'Gather it at a gathering spot or win it in a fight to add it here.'
-          : this.tab === 'runes'
+          : tab === 'runes'
             ? 'Craft it from materials in the spellbook during a run to add it here.'
             : 'Win it from an elite or boss, or craft it at a rest site, to add it here.';
       popup(this, (b, w) => this.textBlock(b, w, 'Not found yet', how, pic), [{ label: 'Close' }]);
       return;
     }
     let text = '';
-    if (this.tab === 'mats') {
+    if (tab === 'mats') {
       const m = MAT_BY_ID[id];
       const r = RUNE_BY_ID[m.rune];
       text = `${m.look}.\n${r ? `Crafts the ${r.name} rune.` : id === 'house_thread' ? 'Two of it and any base material craft your house rune.' : id === 'moonsilver' ? 'Needed for the rare Time and Void runes.' : ''}`;
-    } else if (this.tab === 'runes') text = runeText(RUNE_BY_ID[id]);
+    } else if (tab === 'runes') text = runeText(RUNE_BY_ID[id]);
     else {
       const r = RELIC_BY_ID[id];
       text = `${r.text}\n\n${r.rarity[0].toUpperCase()}${r.rarity.slice(1)} relic`;
     }
-    popup(this, (b, w) => this.textBlock(b, w, this.nameOf(id), text, pic), [{ label: 'Close' }]);
+    popup(this, (b, w) => this.textBlock(b, w, this.nameOf(id, tab), text, pic), [{ label: 'Close' }]);
   }
 
   /** A spell with its evolutions (the spell upgrades it earns by being used). */

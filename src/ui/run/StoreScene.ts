@@ -39,33 +39,70 @@ export class StoreScene extends PageScreen {
     this.build();
   }
 
+  /** Redraws the whole page (after a purchase: COIN and price tags change). */
   build(): void {
     this.clear();
     const y = this.header('Store');
     const coin = coinBadge(meta().coin, 22);
     coin.position.set(this.W / 2, y + 14);
     this.body.addChild(coin);
-    const tabs = tabRow(
+    this.coinAtBuild = meta().coin;
+    this.tabsY = y + 34;
+    this.y0 = y + 86;
+    this.show();
+    // the other tabs get built in the background so switching is instant
+    this.warmLater([
+      ...TABS.map(([t], i): [string, string, (c: Container) => void] => ['tabs', t, (c) => this.tabs(c, i)]),
+      ['tab', 'wands', (c) => this.wands(c)],
+      ['tab', 'cards', (c) => this.cards(c)],
+      ['tab', 'recipes', (c) => this.recipes(c)],
+      ...HOUSE_ORDER.map((h): [string, string, (c: Container) => void] => ['house', h, (c) => this.houseCards(c, h)]),
+    ]);
+  }
+
+  private tabsY = 0;
+  private y0 = 0;
+
+  /** Shows the current tab (and house). */
+  private show(): void {
+    const i = TABS.findIndex(([t]) => t === this.tab);
+    this.pane('tabs', this.tab, (c) => this.tabs(c, i));
+    this.pane('tab', this.tab, (c) => (this.tab === 'wands' ? this.wands(c) : this.tab === 'cards' ? this.cards(c) : this.recipes(c)));
+    if (this.tab === 'cards') this.pane('house', this.house, (c) => this.houseCards(c, this.house));
+    else this.pane('house', '', () => {});
+  }
+
+  private tabs(c: Container, active: number): void {
+    const row = tabRow(
       TABS.map(([, l]) => l),
-      TABS.findIndex(([t]) => t === this.tab),
+      active,
       this.W - 24,
       (i) => {
         this.tab = TABS[i][0];
-        this.build();
+        this.show();
       },
     );
-    tabs.position.set(12, y + 34);
-    this.body.addChild(tabs);
-    const y0 = y + 86;
-    if (this.tab === 'wands') wandTab(this, this.body, y0, this.wandSel, () => this.build());
-    else if (this.tab === 'cards') this.cards(y0);
-    else this.recipes(y0);
+    row.position.set(12, this.tabsY);
+    c.addChild(row);
   }
+
+  private wands(c: Container): void {
+    wandTab(this, c, this.y0, this.wandSel, () => {
+      // picking a wand only redraws this tab; buying one changes COIN too
+      if (meta().coin !== this.coinAtBuild) return this.build();
+      this.dropPanes('tab:wands');
+      this.show();
+    });
+  }
+
+  private coinAtBuild = 0;
 
   // ---------------------------------------------------------------- house cards
 
-  private cards(y0: number): void {
-    const { W, H } = this;
+  /** The house picker: four crests (the cards themselves are a pane per house). */
+  private cards(p: Container): void {
+    const { W } = this;
+    const y0 = this.y0;
     // house picker: four crests
     const cw = (W - 24) / 4;
     HOUSE_ORDER.forEach((h, i) => {
@@ -89,10 +126,12 @@ export class StoreScene extends PageScreen {
       c.eventMode = 'static';
       c.cursor = 'pointer';
       c.on('pointertap', () => {
+        if (this.house === h) return;
         this.house = h;
-        this.build();
+        this.dropPanes('tab:cards');
+        this.show();
       });
-      this.body.addChild(c);
+      p.addChild(c);
     });
     const note = bodyText('Choose which one to bring after the Sorting. Each beats the free card.', 14, C.textDim, {
       align: 'center',
@@ -101,11 +140,16 @@ export class StoreScene extends PageScreen {
     });
     note.anchor.set(0.5, 0);
     note.position.set(W / 2, y0 + 72);
-    this.body.addChild(note);
+    p.addChild(note);
+  }
+
+  /** One house's free card and the five to buy, in a 3 x 2 grid. */
+  private houseCards(p: Container, house: string): void {
+    const { W, H } = this;
+    const gy = this.y0 + 72 + 18 + 10;
 
     // the free default and the five to buy, in a 3 x 2 grid
-    const ids = [CONFIG.house_starters[this.house], ...HOUSE_CARDS.filter((c) => c.house === this.house).map((c) => c.id)];
-    const gy = note.y + note.height + 10;
+    const ids = [CONFIG.house_starters[house], ...HOUSE_CARDS.filter((c) => c.house === house).map((c) => c.id)];
     const gap = 10;
     const tagH = 26;
     const colW = (W - 24 - gap * 2) / 3;
@@ -130,7 +174,7 @@ export class StoreScene extends PageScreen {
       t.eventMode = 'static';
       t.cursor = 'pointer';
       t.on('pointertap', () => this.cardDetail(id, i === 0));
-      this.body.addChild(t);
+      p.addChild(t);
     });
   }
 
@@ -168,8 +212,9 @@ export class StoreScene extends PageScreen {
 
   // ---------------------------------------------------------------- Grand Spell recipes
 
-  private recipes(y0: number): void {
+  private recipes(p: Container): void {
     const { W, H } = this;
+    const y0 = this.y0;
     const note = bodyText('A Grand Spell is crafted from 3 runes once you own its recipe. Recipes are yours forever.', 14, C.textDim, {
       align: 'center',
       wordWrap: true,
@@ -177,11 +222,11 @@ export class StoreScene extends PageScreen {
     });
     note.anchor.set(0.5, 0);
     note.position.set(W / 2, y0 - 4);
-    this.body.addChild(note);
+    p.addChild(note);
     const ly = note.y + note.height + 8;
     const box = new ScrollBox(W - 32, H - ly - 10);
     box.position.set(16, ly);
-    this.body.addChild(box);
+    p.addChild(box);
     const m = meta();
     const list = [...GRAND_SPELLS].sort((a, b) => (RECIPE_PRICE[a.id] ?? 0) - (RECIPE_PRICE[b.id] ?? 0));
     const rowH = 74;
