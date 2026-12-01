@@ -1,11 +1,11 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
-import { KEYWORDS, STATUSES } from '../game/data';
+import { STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
-import { glossary, richBody, textKeys } from './richText';
+import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
@@ -903,12 +903,7 @@ export class CombatScene extends Container {
     src.visible = false;
     // keyword and status explanations, Dawncaster-style, along the top; tapping
     // an icon on the card brings its explanation to the front
-    const keys = textKeys(src.inst.def.text);
-    for (const k of src.inst.def.keywords) if (KEYWORDS[k] && !keys.includes(k)) keys.push(k);
-    for (const o of src.inst.def.effects) {
-      const k = o.op === 'apply' || o.op === 'gain' ? o.status : o.op === 'block' || o.op === 'armor' || o.op === 'foresight' ? o.op : undefined;
-      if (k && (STATUSES[k] || KEYWORDS[k]) && !keys.includes(k)) keys.push(k);
-    }
+    const keys = cardKeys(src.inst.def);
     const tipFor = (k: string, t: Tooltip): void => {
       const g = glossary(k);
       t.show(g.name, g.text, g.kind.toUpperCase(), g.kind === 'debuff' ? 0xff7a6a : g.kind === 'buff' ? 0x8ae08a : C.gold, k);

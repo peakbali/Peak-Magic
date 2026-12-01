@@ -2,6 +2,7 @@
 // (one per house). The answer picks your house and adds its starter card.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { richBody } from '../richText';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { CONFIG, HOUSES, QUIZ } from '../../game/data';
@@ -140,7 +141,7 @@ export class QuizScene extends RunScreen {
 
     const pw = this.W - 32;
     const info = new Container();
-    const lines = bodyText(`House power: ${h.mechanic ?? ''}\nHead of house: ${h.head ?? ''}`, 16, C.text, { wordWrap: true, wordWrapWidth: pw - 28, lineHeight: 21 });
+    const lines = richBody(`House power: ${h.mechanic ?? ''}\nHead of house: ${h.head ?? ''}`, 16, C.text, { wordWrapWidth: pw - 28, lineHeight: 21 });
     info.addChild(panel(pw, lines.height + 22, 10, 0.9));
     lines.position.set(14, 11);
     info.addChild(lines);

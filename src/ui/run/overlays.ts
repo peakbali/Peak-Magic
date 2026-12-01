@@ -1,9 +1,13 @@
 // Full-screen overlays shared by the run screens: deck view, pick a card from
 // the deck (remove / upgrade), choose 1 of N new cards, inspect one card.
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Rectangle } from 'pixi.js';
 import gsap from 'gsap';
-import { canUpgrade } from '../../game/data';
+import { canUpgrade, cardDef } from '../../game/data';
+import { CardView } from '../CardView';
+import { showGloss } from '../gloss';
+import { glossPanel } from '../hud';
+import { cardKeys } from '../richText';
 import { battleDeck, type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from './kit';
@@ -42,17 +46,45 @@ function title(layer: Container, s: RunScreen, text: string, sub?: string): numb
   return y + 18;
 }
 
-/** One card shown large. Tap anywhere to close. */
+/**
+ * One card shown large, with every status and keyword on it explained above
+ * it (tap an icon on the card to bring its explanation forward). Tap anywhere
+ * else to close.
+ */
 export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container, bottom: number) => void): Container {
-  const layer = layerFor(s, 0.82);
-  const scale = Math.min((s.W - 60) / CARD_SIZE.w, (s.H * 0.62) / CARD_SIZE.h);
-  const v = cardSprite(id, scale);
-  v.position.set(s.W / 2, s.H * 0.44);
+  const layer = layerFor(s, 0.86);
+  const def = cardDef(id);
+  const panels: Record<string, Container> = {};
+  let y = s.top + 10;
+  for (const k of cardKeys(def).slice(0, 4)) {
+    const p = glossPanel(k, s.W - 24, false);
+    p.position.set(12, y);
+    p.eventMode = 'none';
+    layer.addChild(p);
+    panels[k] = p;
+    y += p.height + 6;
+  }
+  const bottom = extra ? s.H * 0.8 : s.H - 60;
+  const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
+  const v = new CardView({ uid: -1, def }, false);
+  v.scale.set(scale);
+  v.position.set(s.W / 2, Math.max(y + 10 + (CARD_SIZE.h * scale) / 2, Math.min(s.H * 0.44, bottom - (CARD_SIZE.h * scale) / 2)));
   layer.addChild(v);
   gsap.from(v.scale, { x: scale * 0.6, y: scale * 0.6, duration: 0.25, ease: 'back.out(1.8)' });
+  for (const { key, sprite } of v.icons) {
+    sprite.eventMode = 'static';
+    sprite.cursor = 'pointer';
+    sprite.hitArea = new Rectangle(-48, -48, 96, 96);
+    sprite.on('pointertap', (e) => {
+      e.stopPropagation();
+      const p = panels[key];
+      if (p) gsap.fromTo(p.scale, { x: 1.04, y: 1.04 }, { x: 1, y: 1, duration: 0.3 });
+      else showGloss(key);
+    });
+  }
   if (extra) extra(layer, v.y + (CARD_SIZE.h * scale) / 2);
   else {
-    const hint = bodyText('Tap anywhere to close', 15, C.textDim);
+    const hint = bodyText(v.icons.length ? 'Tap an icon to find it above. Tap anywhere to close' : 'Tap anywhere to close', 15, C.textDim);
     hint.anchor.set(0.5);
     hint.position.set(s.W / 2, s.H - 40);
     layer.addChild(hint);

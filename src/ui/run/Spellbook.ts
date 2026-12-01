@@ -19,6 +19,7 @@ import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
+import { inspectCard } from './overlays';
 
 type Tab = 'craft' | 'book' | 'grand';
 
@@ -405,9 +406,10 @@ export class Spellbook extends Container {
       v.position.set(rx, cy);
       this.body.addChild(v);
       v.eventMode = 'static';
+      v.cursor = 'pointer';
       v.on('pointertap', (e) => {
         e.stopPropagation();
-        this.tip.show(spell.name, spell.text);
+        inspectCard(this.s, spell.id);
       });
     };
     if (f.length === 2) {
@@ -837,6 +839,12 @@ export class Spellbook extends Container {
     const sc = Math.min(avail / CARD_H, 0.36);
     const v = cardSprite(id, sc);
     v.position.set(W * 0.3, y + (CARD_H * sc) / 2);
+    v.eventMode = 'static';
+    v.cursor = 'pointer';
+    v.on('pointertap', (e) => {
+      e.stopPropagation();
+      inspectCard(this.s, id);
+    });
     this.recipeArea.addChild(v);
     gsap.from(v, { alpha: 0, duration: 0.2 });
     const tx = W * 0.3 + (CARD_W * sc) / 2 + 14;
