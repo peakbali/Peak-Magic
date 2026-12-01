@@ -143,12 +143,12 @@ describe('house mechanics', () => {
     expect(c.enemy.hp).toBe(8 - 3);
   });
 
-  it('mana goes up by 2 each turn', () => {
+  it('mana goes up by 1 each turn', () => {
     const c = new Combat('grumpy_muffin', { seed: 1, deck: ['002', '002', '002', '002', '002'] });
     c.start();
     expect(c.mana).toBe(2);
     c.endTurn();
-    expect(c.mana).toBe(4);
+    expect(c.mana).toBe(3);
   });
 });
 

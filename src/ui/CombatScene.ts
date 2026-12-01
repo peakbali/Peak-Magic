@@ -5,7 +5,7 @@ import { KEYWORDS, STATUSES } from '../game/data';
 import { combatBg, T } from './assets';
 import { CARD_W, CardView } from './CardView';
 import { EnemyView } from './EnemyView';
-import { burst, flashAt, glowTexture, floatText, lightning, projectile, shake, slash, wait } from './fx';
+import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
 
@@ -39,12 +39,6 @@ function kill(o: Container): void {
 
 const TYPE_COLOR: Record<string, number> = { spell: 0xffa040, ward: 0x6ab4ff, growth: 0x7ee07a, jinx: 0xc07aff };
 
-const EMBERS: Record<number, [number, number]> = {
-  1: [0xffa040, 0xffd890],
-  2: [0x7fe0ff, 0xc8f4ff],
-  3: [0xb8ff60, 0x70ffc0],
-  4: [0xb080ff, 0xffc0f0],
-};
 
 /** One fight, drawn and animated. Owns its own layers and input. */
 export class CombatScene extends Container {
@@ -157,7 +151,6 @@ export class CombatScene extends Container {
     bg.scale.set(s);
     bg.position.set(W / 2, this.footY);
     this.bg.addChild(bg);
-    this.startEmbers();
 
     // cast zone hint (shown while dragging)
     this.castZone = new Graphics();
@@ -199,29 +192,6 @@ export class CombatScene extends Container {
     this.tooltip.x = 12;
     this.tooltip.baseY = this.top + 8;
     this.tipLayer.addChild(this.tooltip);
-  }
-
-  /** Slow warm embers drifting up through the hall, for a bit of life. */
-  private startEmbers(): void {
-    const spawn = (): void => {
-      if (this.destroyed) return;
-      const e = new Sprite(glowTexture());
-      e.anchor.set(0.5);
-      // warm embers in the hall, ghostly dust in the library, fireflies in the forest, violet sparks in the office
-      const [c1, c2] = EMBERS[Math.min(4, this.combat.enemyDef.act)] ?? EMBERS[1];
-      e.tint = Math.random() < 0.7 ? c1 : c2;
-      e.blendMode = 'add';
-      e.scale.set(0.04 + Math.random() * 0.06);
-      e.alpha = 0;
-      e.position.set(-this.ext + Math.random() * (this.W + this.ext * 2), this.H * (0.55 + Math.random() * 0.35));
-      this.bg.addChild(e);
-      const d = 5 + Math.random() * 5;
-      gsap.to(e, { alpha: 0.4 + Math.random() * 0.5, duration: 1.2 });
-      gsap.to(e, { y: e.y - 260 - Math.random() * 260, x: e.x + (Math.random() - 0.5) * 120, duration: d, ease: 'sine.inOut' });
-      gsap.to(e, { alpha: 0, duration: 1.5, delay: d - 1.5, onComplete: () => kill(e) });
-      gsap.delayedCall(0.25 + Math.random() * 0.4, spawn);
-    };
-    for (let i = 0; i < 6; i++) gsap.delayedCall(i * 0.3, spawn);
   }
 
   private buildBottom(): void {
