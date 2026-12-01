@@ -149,7 +149,7 @@ export class CombatScene extends Container {
     return this.H - 342;
   }
   private get portraitPos(): { x: number; y: number } {
-    return { x: 48, y: this.H - 54 };
+    return { x: 54, y: this.H - 54 };
   }
 
   private build(): void {
@@ -215,9 +215,9 @@ export class CombatScene extends Container {
       sides.rect(x, dashTop + 22, this.ext + 10, 3).fill(0x6a4c32);
     }
     const board = new Sprite(T('dashboard'));
-    // the painted dashboard's slot sits higher and its planks stop short of the bottom
-    // edge, so it is lowered to put the slot around the mana gem
-    board.position.set(0, dashTop + (painted('dashboard') ? 28 : 0));
+    // the painted dashboard's slot is 38% to 71% down the art: lowered 18 units,
+    // its middle lands on H - 32, the line the mana gem and piles sit on
+    board.position.set(0, dashTop + (painted('dashboard') ? 18 : 0));
     board.width = W;
     board.height = 110;
     this.dash.addChild(sides, board);
@@ -248,9 +248,12 @@ export class CombatScene extends Container {
     hpShield.anchor.set(0.5);
     hpShield.width = 36;
     hpShield.height = 43;
-    hpShield.position.set(pp.x + 50, H - 30);
+    // The painted dashboard's dark slot runs from 29% to 71% of its width (measured
+    // on the art); HP, mana and the two piles sit inside it, mana in the middle.
+    const slotX = (f: number): number => W * f;
+    hpShield.position.set(slotX(0.36), H - 30);
     this.hpText = numText('', 22);
-    this.hpText.position.set(pp.x + 50, H - 32);
+    this.hpText.position.set(slotX(0.36), H - 32);
 
     // all of the hero's statuses (Block and Armor first) sit in two rows just
     // above the dashboard, between it and the hand, so cards never cover them
@@ -272,7 +275,7 @@ export class CombatScene extends Container {
     this.manaText = numText('', 30);
     this.manaText.y = 1;
     this.manaGem.addChild(this.manaText);
-    this.manaGem.position.set(204, H - 32);
+    this.manaGem.position.set(slotX(0.5), H - 32);
     this.manaGem.eventMode = 'static';
     this.manaGem.on('pointertap', (e) => {
       e.stopPropagation();
@@ -283,18 +286,18 @@ export class CombatScene extends Container {
     this.discardChip = new PileTile('pile_discard', 24, () =>
       this.tip('Discard pile', this.pileText(this.combat.discard, 'Shuffled back into your deck when the draw pile is empty.'), 'DECK', C.gold),
     );
-    this.discardChip.position.set(246, H - 30);
+    this.discardChip.position.set(slotX(0.605), H - 30);
     this.deckChip = new PileTile('pile_draw', 32, () =>
       this.tip('Draw pile', this.pileText(this.combat.draw, 'Cards left to draw, in random order.'), 'DECK', C.gold),
     );
-    this.deckChip.position.set(W - 106, H - 34);
+    this.deckChip.position.set(slotX(0.68), H - 32);
 
     // end turn: hourglass in a bronze and teal ring (bottom right)
     this.endBtn = roundButton('btn_end_turn', D, () => this.endTurn());
     this.endGlow = new Graphics().circle(0, 0, D / 2 + 2).stroke({ width: 8, color: 0x9affd0, alpha: 0.8 });
     this.endGlow.alpha = 0;
     this.endBtn.addChildAt(this.endGlow, 0);
-    this.endBtn.position.set(W - 48, pp.y);
+    this.endBtn.position.set(W - pp.x, pp.y);
 
     this.dash.addChild(this.pStatusArea, this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
 

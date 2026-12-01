@@ -78,7 +78,7 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
     const cols = 4;
     const gap = 6;
     const tw = (W - 24 - gap * (cols - 1)) / cols;
-    const th = 92;
+    const th = 96;
     const gy = sub.y + sub.height + 12;
     WANDS.forEach((w, i) => {
       const st = wandState(w.id, m);
@@ -92,13 +92,14 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
         g.roundRect(2.5, 2.5, tw - 5, th - 5, 6).stroke({ width: picked ? 2.5 : 1.2, color: picked ? C.goldLight : C.gold, alpha: picked ? 1 : 0.5 });
         t.addChild(g);
       }
-      const pic = wandIcon(w, 50);
+      // picture, name and tag kept inside the frame's inner edge (about 12 units)
+      const pic = wandIcon(w, 46);
       pic.position.set(tw / 2, 32);
       if (st === 'locked' || st === 'soon') pic.alpha = 0.35;
       t.addChild(pic);
       const name = bodyText(w.name.replace(' Wand', ''), 15, 0xfff0d0, { fontWeight: '600' });
       name.anchor.set(0.5, 0);
-      name.position.set(tw / 2, 58);
+      name.position.set(tw / 2, 52);
       t.addChild(name);
       const tag =
         st === 'owned'
@@ -110,7 +111,7 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
             : [st === 'soon' ? 'SOON' : 'LOCKED', 0x8a7a68];
       const tg = bodyText(tag[0] as string, 12, tag[1] as number, { fontWeight: '600', letterSpacing: 1 });
       tg.anchor.set(0.5, 0);
-      tg.position.set(tw / 2, 75);
+      tg.position.set(tw / 2, 69);
       t.addChild(tg);
       t.position.set(12 + (i % cols) * (tw + gap), gy + Math.floor(i / cols) * (th + gap));
       t.eventMode = 'static';
