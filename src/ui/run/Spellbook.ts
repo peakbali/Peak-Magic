@@ -184,16 +184,19 @@ export class Spellbook extends Container {
     const runes = runRunes(this.run);
     this.sectionLabel('Runes', y0, 'Tap a rune to combine it, or Craft to make one');
     const gap = 8;
+    // a little more room between rows: a ready rune's Craft tab sits on its top edge
+    const rowGap = 12;
+    const top = y0 + 22;
     const tw = (W - 32 - gap * 2) / 3;
     const rowsN = Math.ceil(runes.length / 3);
     const th = Math.min(104, (H - y0 - 400) / rowsN);
     runes.forEach((r, i) => {
       const t = this.runeTile(r, tw, th);
-      t.position.set(16 + (i % 3) * (tw + gap), y0 + 16 + Math.floor(i / 3) * (th + gap));
+      t.position.set(16 + (i % 3) * (tw + gap), top + Math.floor(i / 3) * (th + rowGap));
       this.body.addChild(t);
       this.tileViews.set(r.id, t);
     });
-    const gridBottom = y0 + 16 + Math.ceil(runes.length / 3) * (th + gap);
+    const gridBottom = top + rowsN * (th + rowGap) - 4;
     this.buildCombine(gridBottom + 18);
     // many kinds of material wrap onto a second row, so the pouch moves up a little
     const kinds = Object.values(this.run.mats).filter((n) => n > 0).length;
@@ -216,12 +219,14 @@ export class Spellbook extends Container {
     if (free > 0) for (let i = 1; i <= 3; i++) g.roundRect(-i * 2, -i * 2, w + i * 4, h + i * 4, 10 + i * 2).stroke({ width: 2, color: col, alpha: 0.18 / i });
     if (lit) t.addChild(lit);
     t.addChild(g);
-    // top to bottom, nothing overlapping: progress pips (or Craft), the rune, its name
-    const stripH = 22;
+    // the rune fills the tile above its name; progress pips stand in a column on
+    // the left, and a ready rune gets a Craft tab on the tile's top edge
     const nameH = 20;
-    const iconSize = Math.min(56, h - stripH - nameH - 4);
+    const pipX = lit ? 14 : 12;
+    const iconSize = Math.max(24, Math.min(h - nameH - 8, w - 2 * (pipX + 10)));
+    const iconY = 5 + (h - nameH - 5) / 2;
     const ic = icon(`rune_${r.id}`, iconSize);
-    ic.position.set(w / 2, stripH + 2 + iconSize / 2);
+    ic.position.set(w / 2, iconY);
     if (free <= 0) ic.alpha = 0.55;
     t.addChild(ic);
     const name = headText(r.name, 17, free > 0 ? {} : { fill: 0xa89878 });
@@ -229,19 +234,17 @@ export class Spellbook extends Container {
     t.addChild(name);
     if (free > 0) {
       const b = badge(`×${free}`);
-      // bottom right, clear of the pips / Craft strip on top
+      // bottom right, beside the name
       b.position.set(w - (lit ? 19 : 15), h - (lit ? 18 : 14));
       t.addChild(b);
     }
-    // top strip: progress pips, or a Craft button
-    const by = stripH / 2 + 2;
     if (ready) {
       const btn = new Container();
       btn.addChild(new Graphics().roundRect(-30, -9, 60, 18, 9).fill({ fill: vGrad([[0, '#ffe08a'], [1, '#c8902a']]) }).stroke({ width: 2, color: C.ink }));
       const bt = headText('Craft', 15, { fill: 0x2a1404, stroke: { width: 0, color: 0 } });
       bt.y = 1;
       btn.addChild(bt);
-      btn.position.set(w / 2, by);
+      btn.position.set(w / 2, 1);
       btn.eventMode = 'static';
       btn.cursor = 'pointer';
       btn.hitArea = { contains: (px: number, py: number) => Math.abs(px) < 44 && Math.abs(py) < 18 };
@@ -260,7 +263,8 @@ export class Spellbook extends Container {
             : Math.min(3, runeMaterialCount(run, r.id));
       for (let i = 0; i < 3; i++) {
         const p = new Graphics().circle(0, 0, 4.5).fill(i < have ? col : 0x2a221c).stroke({ width: 1.5, color: i < have ? 0xffffff : 0x4a3e32, alpha: i < have ? 0.6 : 1 });
-        p.position.set(w / 2 + (i - 1) * 14, by);
+        // bottom pip first, so the column fills upward
+        p.position.set(pipX, iconY + (1 - i) * 13);
         t.addChild(p);
       }
     }
