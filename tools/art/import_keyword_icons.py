@@ -47,7 +47,13 @@ SOURCES = {
     'ritual': ('ritual.jpg', 'slytherwyn'),
     'vanish': ('vanish.jpg', 'rule'),
     'ready': ('Gemini_Generated_Image_uohmuduohmuduohm (3).jpg', 'rule'),
+    # second batch: painted on their own dark background, which becomes the tile's face
+    'together': ('Gemini_Generated_Image_9hr97y9hr97y9hr9 (1).jpg', 'huffleball'),
+    'brave': ('Gemini_Generated_Image_9hr97y9hr97y9hr9 (2).jpg', 'griffindale'),
+    'overflow': ('Gemini_Generated_Image_9hr97y9hr97y9hr9 (3).jpg', 'ravencrest'),
+    'unstable': ('Gemini_Generated_Image_9hr97y9hr97y9hr9.jpg', 'bad'),
 }
+DARK_BG = {'together', 'brave', 'overflow', 'unstable'}
 
 
 def cutout(path: str) -> Image.Image:
@@ -113,6 +119,23 @@ def tile(family: str) -> Image.Image:
     return im
 
 
+def on_face(path: str, family: str) -> Image.Image:
+    """Emblem painted on a dark background: crop to the emblem and use the painting as the tile face."""
+    t = tile(family)
+    src = Image.open(path).convert('RGB')
+    w, h = src.size
+    c = int(min(w, h) * 0.86)  # trim the empty vignette edge so the emblem fills the tile
+    src = src.crop(((w - c) // 2, (h - c) // 2, (w + c) // 2, (h + c) // 2))
+    s = WORK
+    inset = s // 64 + s // 26
+    r = s // 7
+    face = src.resize((s - 2 * inset, s - 2 * inset), Image.LANCZOS).convert('RGBA')
+    m = Image.new('L', face.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, face.width - 1, face.height - 1), r - inset // 2, fill=255)
+    t.paste(face, (inset, inset), m)
+    return t.resize((SIZE, SIZE), Image.LANCZOS)
+
+
 def compose(emblem: Image.Image, family: str) -> Image.Image:
     t = tile(family)
     box = int(WORK * 0.78)
@@ -132,7 +155,8 @@ def main() -> None:
     out = sys.argv[2] if len(sys.argv) > 2 else OUT
     os.makedirs(out, exist_ok=True)
     for key, (fname, family) in SOURCES.items():
-        im = compose(cutout(os.path.join(src, fname)), family)
+        path = os.path.join(src, fname)
+        im = on_face(path, family) if key in DARK_BG else compose(cutout(path), family)
         p = os.path.join(out, f'icon_{key}.webp')
         im.save(p, 'WEBP', quality=90)
         print(p)
