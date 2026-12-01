@@ -147,7 +147,7 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
     ...spots.map((sp): [string, string, number] => [`gather_${sp}_act1`, `${BASE}gathering/gather_${sp}_act1.svg`, 1.6]),
     ...Object.keys(REAL_BY_NAME)
-      .filter((n) => n.startsWith('spell_') || n.startsWith('spirit_') || n.startsWith('wand_'))
+      .filter((n) => /^(spell|spirit|wand|player|crest|relic)_/.test(n))
       .map((n): [string, string, number] => [n, '', 1]),
   ];
   await Promise.all(
@@ -170,6 +170,11 @@ export function T(name: string): Texture {
 
 export function has(name: string): boolean {
   return !!tex[name];
+}
+
+/** The run's wizard portrait (src/art/players), or the drawn placeholder. */
+export function faceTex(face?: string): Texture {
+  return (face && tex[`player_${face}`]) || tex['portrait'] || Texture.WHITE;
 }
 
 export function cardArt(id: string, type: string): Texture {

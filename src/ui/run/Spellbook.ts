@@ -182,7 +182,9 @@ export class Spellbook extends Container {
     });
     const gridBottom = y0 + 16 + Math.ceil(runes.length / 3) * (th + gap);
     this.buildCombine(gridBottom + 18);
-    this.buildPouch(H - 86);
+    // many kinds of material wrap onto a second row, so the pouch moves up a little
+    const kinds = Object.values(this.run.mats).filter((n) => n > 0).length;
+    this.buildPouch(kinds * 48 > this.s.W - 44 ? H - 100 : H - 86);
   }
 
   private runeTile(r: RuneDef, w: number, h: number): Container {
@@ -632,7 +634,9 @@ export class Spellbook extends Container {
     const ids = Object.keys(this.run.mats).filter((m) => (this.run.mats[m] ?? 0) > 0);
     const total = ids.reduce((n, m) => n + this.run.mats[m], 0);
     this.sectionLabel('Pouch', y, total ? `${total} material${total === 1 ? '' : 's'}` : '');
-    const p = panel(W - 24, 60, 10, 0.75);
+    const n0 = Object.keys(this.run.mats).filter((m) => (this.run.mats[m] ?? 0) > 0).length;
+    const two = n0 * 48 > W - 44;
+    const p = panel(W - 24, two ? 78 : 60, 10, 0.75);
     p.position.set(12, y + 12);
     this.body.addChild(p);
     if (!ids.length) {
@@ -648,15 +652,18 @@ export class Spellbook extends Container {
       return r === 'house' ? 99 : r === 'rare' ? 100 : runRunes(this.run).findIndex((x) => x.id === r);
     };
     ids.sort((a, b) => order(a) - order(b));
-    const step = Math.min(52, (W - 44) / ids.length);
+    const perRow = two ? Math.ceil(ids.length / 2) : ids.length;
+    const step = Math.min(52, (W - 44) / perRow);
     ids.forEach((m, i) => {
       const c = new Container();
-      const ic = matIcon(m, 40, this.run.house);
+      const ic = matIcon(m, two ? Math.min(34, step + 2) : 40, this.run.house);
       c.addChild(ic);
-      const n = numText(String(this.run.mats[m]), 17);
-      n.position.set(13, 13);
+      const n = numText(String(this.run.mats[m]), two ? 15 : 17);
+      n.position.set(two ? 9 : 13, two ? 8 : 13);
       c.addChild(n);
-      c.position.set(22 + step / 2 + i * step, y + 42);
+      const col = i % perRow;
+      const row = Math.floor(i / perRow);
+      c.position.set(22 + step / 2 + col * step, two ? y + 32 + row * 36 : y + 42);
       c.eventMode = 'static';
       c.cursor = 'pointer';
       c.on('pointertap', (e) => {

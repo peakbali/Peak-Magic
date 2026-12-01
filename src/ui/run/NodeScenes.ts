@@ -11,7 +11,7 @@ import {
   restHealAmount, takeRelic, type RunState, type ShopItem,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
-import { Btn, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
+import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
@@ -148,6 +148,13 @@ class Row extends Container {
   }
 }
 
+function relicSprite(id: string, size: number): Sprite {
+  const s = new Sprite(relicTex(id));
+  s.anchor.set(0.5);
+  s.width = s.height = size;
+  return s;
+}
+
 function iconSprite(name: string, size: number): Sprite {
   const s = new Sprite(RT(name));
   s.anchor.set(0.5);
@@ -183,7 +190,7 @@ export class RewardScene extends NodeScreen {
     rows.push(gold);
     if (s.relic) {
       const r = RELIC_BY_ID[s.relic];
-      const row = new Row(w, iconSprite('icon_relic', 42), r.name, r.text, () => {
+      const row = new Row(w, relicSprite(s.relic, 42), r.name, r.text, () => {
         takeRelic(run, s.relic!);
         row.setState('✓', true);
         this.changed();
@@ -352,7 +359,7 @@ export class RestScene extends NodeScreen {
     s.offers.forEach((id, i) => {
       const d = RELIC_BY_ID[id];
       const tags = new Container();
-      tags.addChild(iconSprite('icon_relic', 42));
+      tags.addChild(relicSprite(id, 42));
       (d.runes ?? []).forEach((r, k) => {
         const ic = icon(`rune_${r}`, 20);
         ic.position.set(-14 + k * 18, 22);

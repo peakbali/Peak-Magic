@@ -170,7 +170,12 @@ export interface RunState {
   triedTriple?: boolean;
   /** COIN this run earned, set when it ends. */
   coin?: number;
+  /** Player portrait id (src/art/players/player_<face>). */
+  face?: string;
 }
+
+/** Player portraits (design/player-portrait-prompts.md): 3 Muggle-born, 3 pure-blood. */
+export const FACES = ['muggle_1', 'muggle_2', 'muggle_3', 'pure_blood_1', 'pure_blood_2', 'pure_blood_3'];
 
 // ------------------------------------------------------------------ map
 
@@ -355,6 +360,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND): RunState {
     runes: {},
     season: rollSeason(rng(hash(seed, 21))),
     wand,
+    face: FACES[Math.floor(rng(hash(seed, 29))() * FACES.length)],
   };
   const r = rng(hash(seed, 23));
   // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready

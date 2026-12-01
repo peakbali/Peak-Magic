@@ -28,6 +28,11 @@ export function RT(name: string): Texture {
   return tex[name] ?? artT(name);
 }
 
+/** A relic's painted icon (src/art/relics/relic_<id>) or the generic relic icon. */
+export function relicTex(id: string): Texture {
+  return artHas(`relic_${id}`) ? artT(`relic_${id}`) : RT('icon_relic');
+}
+
 /**
  * The painting each run screen uses, best first. main.ts loads a screen's list
  * just before opening it and frees the rest afterwards. Ready for screens that
@@ -333,9 +338,9 @@ export class RunBar extends Container {
       const r = RELIC_BY_ID[id];
       const s = new Container();
       const ring = new Graphics().circle(0, 0, 15).fill(0x1a120e).stroke({ width: 2, color: C.gold });
-      const ic = new Sprite(RT('icon_relic'));
+      const ic = new Sprite(relicTex(id));
       ic.anchor.set(0.5);
-      ic.width = ic.height = 24;
+      ic.width = ic.height = artHas(`relic_${id}`) ? 30 : 24;
       s.addChild(ring, ic);
       s.position.set(x, 23);
       this.tap(s, 30, () => this.tipFn(r?.name ?? id, r?.text ?? ''));

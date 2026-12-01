@@ -4,7 +4,7 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { ACT1, COLS, ROWS, choices, currentNode, type MapNode, type NodeKind, type RunState } from '../../game/run';
-import { T as artT } from '../assets';
+import { T as artT, faceTex } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
@@ -178,7 +178,7 @@ export class MapScene extends RunScreen {
   private drawToken(): void {
     const t = new Container();
     // portrait.svg is a square bust (masked to a circle) inside ring_portrait.svg
-    const face = new Sprite(artT('portrait'));
+    const face = new Sprite(faceTex(this.run.face));
     face.anchor.set(0.5);
     face.width = face.height = 34;
     const mask = new Graphics().circle(0, 0, 15).fill(0xffffff);
