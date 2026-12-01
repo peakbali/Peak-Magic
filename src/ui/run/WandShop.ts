@@ -127,7 +127,7 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
     const st = wandState(sel, m);
     const dy = gy + Math.ceil(WANDS.length / cols) * (th + gap) + 4;
     const pw = W - 24;
-    const ph = 112;
+    const ph = 122;
     const box = new Container();
     box.addChild(panel(pw, ph, 10, 0.95));
     const big = wandIcon(w, 74);
@@ -135,10 +135,10 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
     box.addChild(big);
     const nm = headText(w.name, 26);
     nm.anchor.set(0, 0.5);
-    nm.position.set(86, 22);
+    nm.position.set(86, 30);
     box.addChild(nm);
     const tx = richBody(w.text, 16, C.text, { wordWrapWidth: pw - 100 });
-    tx.position.set(86, 38);
+    tx.position.set(86, 48);
     box.addChild(tx);
     const why =
       st === 'soon' ? w.soon ?? 'Coming in a later update.' : st === 'locked' ? NEEDS[w.needs ?? 'normal'] : st === 'poor' ? `You need ${w.price - m.coin} more COIN.` : '';

@@ -19,7 +19,7 @@ import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
-import { hslice, piece, slice } from '../uiArt';
+import { face, hslice, piece, slice } from '../uiArt';
 import { inspectCard } from './overlays';
 
 type Tab = 'craft' | 'book' | 'grand';
@@ -139,7 +139,9 @@ export class Spellbook extends Container {
       );
       const l = headText(label, 20, on ? (tabArt ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 });
       l.position.set(tw / 2, 20);
-      if (l.width > tw - 12) l.scale.set((tw - 12) / l.width);
+      // keep the label on the tab's plain face, clear of its rounded ends
+      const room = tw - (tabArt ? face(on ? 'tab_on' : 'tab_off', 40).cap * 2 : 12) - 4;
+      if (l.width > room) l.scale.set(room / l.width);
       t.addChild(l);
       t.position.set(20 + i * tw, top + 66);
       t.eventMode = 'static';
@@ -203,7 +205,7 @@ export class Spellbook extends Container {
     const col = hex(r.color);
     const g = new Graphics();
     // a rune you hold sits on the glowing painted tile, ringed in its colour
-    const lit = free > 0 ? slice('rune_tile_selected', w, h, 16 / 80) : null;
+    const lit = free > 0 ? slice('rune_tile_selected', w, h, 12 / 76) : null;
     if (!lit) g.roundRect(0, 0, w, h, 10).fill({ fill: vGrad(free > 0 ? [[0, '#2e2218'], [1, '#140e0a']] : [[0, '#1a1410'], [1, '#0e0a08']]) });
     g.roundRect(0, 0, w, h, 10).stroke({ width: 2, color: free > 0 ? col : 0x3a2e24, alpha: free > 0 ? (lit ? 0.5 : 0.9) : 1 });
     if (free > 0) for (let i = 1; i <= 3; i++) g.roundRect(-i * 2, -i * 2, w + i * 4, h + i * 4, 10 + i * 2).stroke({ width: 2, color: col, alpha: 0.18 / i });
@@ -218,12 +220,12 @@ export class Spellbook extends Container {
     if (free <= 0) ic.alpha = 0.55;
     t.addChild(ic);
     const name = headText(r.name, 17, free > 0 ? {} : { fill: 0xa89878 });
-    name.position.set(w / 2, h - nameH / 2 - 2);
+    name.position.set(w / 2, h - nameH / 2 - (lit ? 5 : 2));
     t.addChild(name);
     if (free > 0) {
       const b = badge(`×${free}`);
       // bottom right, clear of the pips / Craft strip on top
-      b.position.set(w - 15, h - 14);
+      b.position.set(w - (lit ? 19 : 15), h - (lit ? 18 : 14));
       t.addChild(b);
     }
     // top strip: progress pips, or a Craft button
