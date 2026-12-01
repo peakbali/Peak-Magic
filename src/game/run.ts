@@ -8,7 +8,7 @@
 // any single path. Each act starts from exactly 2 points and every step
 // holds at most 3 nodes (2-3, except the rest step can narrow to 1).
 
-import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
   BASE_RUNES, GATHER, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
@@ -16,7 +16,7 @@ import {
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { HOUSE_CARD_BY_ID, STARTER_WAND, meta, wandMod, type RunResult } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, tierUnlocked, wandMod, type RunResult, type Tier } from './meta';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -173,6 +173,8 @@ export function dropsFor(act: number, kind: 'combat' | 'elite' | 'boss', r: () =
 
 export type Screen =
   | { kind: 'quiz'; q: number; order: string[] }
+  /** Difficulty pick, right after the house card (before the first map step). */
+  | { kind: 'tier' }
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
   | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean }
@@ -261,6 +263,10 @@ export interface RunState {
   coin?: number;
   /** Player portrait id (src/art/players/player_<face>). */
   face?: string;
+  /** Origin picked before the wand (data/origins.json). */
+  origin?: string;
+  /** Difficulty picked after the house card. Older saves have none: Normal. */
+  tier?: Tier;
   /** The year you are in: 1-3, then 4 for Graduation (missing on old saves = 1). */
   act?: number;
   /** Floors climbed in the years already finished. */
@@ -502,7 +508,8 @@ export function mapProblems(nodes: MapNode[]): string[] {
 
 // ------------------------------------------------------------------ run
 
-export function newRun(seed: number, wand: string = STARTER_WAND): RunState {
+export function newRun(seed: number, wand: string = STARTER_WAND, origin?: string, face?: string): RunState {
+  const o = origin ? ORIGINS[origin] : undefined;
   const run: RunState = {
     v: 2,
     seed,
@@ -522,10 +529,17 @@ export function newRun(seed: number, wand: string = STARTER_WAND): RunState {
     runes: {},
     season: rollSeason(rng(hash(seed, 21))),
     wand,
-    face: FACES[Math.floor(rng(hash(seed, 29))() * FACES.length)],
+    face: face ?? (o ? o.faces[Math.floor(rng(hash(seed, 29))() * o.faces.length)] : FACES[Math.floor(rng(hash(seed, 29))() * FACES.length)]),
     act: 1,
     done: 0,
   };
+  // the origin's HP tweak and starting relic
+  if (o) {
+    run.origin = o.id;
+    run.maxHp = Math.max(1, run.maxHp + o.max_hp);
+    run.hp = run.maxHp;
+    if (RELIC_BY_ID[o.relic]) takeRelic(run, o.relic);
+  }
   const r = rng(hash(seed, 23));
   // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready
   const mats = wandMod(run, 'start_mats');
@@ -584,7 +598,25 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, act: actOf(run) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run) };
+}
+
+/** The run's difficulty (Normal for runs started before tiers existed). */
+export function tierOf(run: RunState): Tier {
+  return run.tier ?? 'normal';
+}
+
+/** After the house card: the difficulty pick comes next (once). */
+export function toTierPick(run: RunState): void {
+  run.screen = run.tier ? { kind: 'map' } : { kind: 'tier' };
+}
+
+/** Sets the run's difficulty (only tiers you have unlocked) and opens the map. */
+export function chooseTier(run: RunState, t: Tier): boolean {
+  if (run.tier || run.path.length || !TIERS[t] || !tierUnlocked(t)) return false;
+  run.tier = t;
+  run.screen = { kind: 'map' };
+  return true;
 }
 
 export function currentNode(run: RunState): MapNode | undefined {
@@ -602,6 +634,13 @@ function mod(run: RunState, key: string): number {
   let v = 0;
   for (const id of run.relics) for (const e of RELIC_BY_ID[id]?.effects ?? []) if (e.op === 'mod' && e.key === key) v += e.value ?? 0;
   return v + wandMod(run, key);
+}
+
+/** A rule mod from the run's origin (data/origins.json). */
+function originMod(run: RunState, key: string): number {
+  let v = 0;
+  for (const e of ORIGINS[run.origin ?? '']?.effects ?? []) if (e.op === 'mod' && e.key === key) v += e.value ?? 0;
+  return v;
 }
 
 /** Walk to a node and open its screen. */
@@ -895,8 +934,10 @@ export function finishGather(run: RunState, fill: number): string[] {
   const spot = SPOTS[s.spot];
   const r = rng(hash(run.seed, s.node, 13));
   const f = Math.max(0, Math.min(1, fill));
-  const bonus = mod(run, 'gather_bonus');
-  const rolled = rollMaterials(run, gatherYield(f, actOf(run)) + bonus, r, spot.runes);
+  // Muggle origin: +1 at every gathering spot in Year 1
+  const year = actOf(run);
+  const bonus = mod(run, 'gather_bonus') + (year === 1 ? originMod(run, 'gather_bonus_year1') : 0);
+  const rolled = rollMaterials(run, gatherYield(f, year) + bonus, r, spot.runes);
   const g = giveMaterials(run, rolled, run.map[s.node]?.row === OPENING_ROWS - 1);
   s.done = { fill: f, mats: g.mats, toppedUp: g.toppedUp };
   return g.mats;

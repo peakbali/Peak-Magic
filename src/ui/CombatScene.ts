@@ -1,6 +1,7 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
+import type { Tier } from '../game/meta';
 import { STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
@@ -27,6 +28,9 @@ export interface FightSetup {
   /** Boss bonus picks (extra_mana, extra_draw, max_hand) and your house (for Cleverdore). */
   mods?: Record<string, number>;
   house?: string;
+  /** Difficulty (scales enemy HP and damage) and origin (its passive). */
+  tier?: Tier;
+  origin?: string;
   banner?: string;
   result?: { winText: string; winButton: string; loseText: string; loseButton: string };
 }
@@ -119,7 +123,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, mods: setup.mods, house: setup.house });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();

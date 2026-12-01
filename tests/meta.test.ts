@@ -74,7 +74,7 @@ describe('wands and COIN', () => {
     expect(coinFor(win)).toBeLessThanOrEqual(220);
     expect(coinFor(loss(6))).toBeLessThan(80);
     expect(coinFor({ ...win, tier: 'hard' })).toBeGreaterThan(coinFor(win));
-    expect(coinFor({ ...win, tier: 'extreme' })).toBeGreaterThan(coinFor({ ...win, tier: 'hard' }));
+    expect(coinFor({ ...win, tier: 'nightmare' })).toBeGreaterThan(coinFor({ ...win, tier: 'hard' }));
   });
 
   it('earns COIN at the end of a run and buys a wand with it', () => {

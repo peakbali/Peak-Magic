@@ -6,10 +6,10 @@ import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
-import { meta } from '../../game/meta';
+import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
-  heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, type BonusId, type RunState,
+  heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, tierOf, type BonusId, type RunState,
   type ShopItem,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
@@ -636,15 +636,20 @@ export class EndScene extends RunScreen {
     this.content.addChild(t);
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
-    const story = won
+    let story = won
       ? ENEMIES[ACTS[FINAL_ACT].boss]?.outro ?? 'The headmaster is beaten. You graduate!'
       : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you in ${actDef(run).name}, on floor ${run.path.length} of ${rowsOf(run)}.`;
+    // a win opens the next difficulty
+    const tier = tierOf(run);
+    const next = TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
+    if (won && next) story += `\n${TIERS[next].name} difficulty is now open.`;
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);
     this.content.addChild(sub);
     // stats
     const stats: [string, string][] = [
+      ['Difficulty', TIERS[tierOf(run)].name],
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Floors climbed', String(floorsClimbed(run))],
       ['Fights won', String(run.fights)],

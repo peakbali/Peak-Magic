@@ -4,11 +4,11 @@
   "concept": "From a non-magical family, adaptable.",
   "look": "Plain patched robes, hand-me-down bag, curious grin.",
   "max_hp": 1,
-  "stat_text": "Max HP +1. +1 damage on your first attack each fight.",
-  "passive_text": "First card reward each act shows 4 choices instead of 3.",
-  "effects": [{"op": "mod", "key": "first_attack_fight_bonus", "value": 1}, {"op": "mod", "key": "first_reward_choices", "value": 1}],
+  "stat_text": "Max HP +1. Your first attack each fight deals +1 damage.",
+  "passive_text": "Gathering spots yield +1 material in Year 1.",
+  "effects": [{"op": "mod", "key": "first_attack_fight_bonus", "value": 1}, {"op": "mod", "key": "gather_bonus_year1", "value": 1}],
   "relic": "lucky_charm",
-  "portrait": "res://assets/art/heroes/muggle.svg"
+  "faces": ["muggle_1", "muggle_2", "muggle_3"]
  },
  "pure_blood": {
   "name": "Pure blood", "alt_name_idea": "Highborn",
@@ -16,9 +16,9 @@
   "look": "Fine embroidered robes, family crest, heirloom brooch.",
   "max_hp": -1,
   "stat_text": "Max HP -1.",
-  "passive_text": "Start turn 1 with 4 cards.",
+  "passive_text": "Start each fight with 4 cards in hand instead of 3.",
   "effects": [{"op": "mod", "key": "extra_start_card", "value": 1}],
   "relic": "wing_dust_pouch",
-  "portrait": "res://assets/art/heroes/pure_blood.svg"
+  "faces": ["pure_blood_1", "pure_blood_2", "pure_blood_3"]
  }
 }

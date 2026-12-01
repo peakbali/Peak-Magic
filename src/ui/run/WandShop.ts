@@ -10,7 +10,7 @@ import { C, bodyText, headText, hex } from '../theme';
 import { Btn, RunScreen, panel } from './kit';
 import { paintedPanel } from '../uiArt';
 
-const NEEDS: Record<string, string> = { normal: 'Graduate (win a run) to unlock', hard: 'Clear Hard to unlock (coming later)', extreme: 'Clear Extreme to unlock (coming later)' };
+const NEEDS: Record<string, string> = { easy: 'Win a run on Easy to unlock', normal: 'Win a run on Normal to unlock', hard: 'Win a run on Hard to unlock', nightmare: 'Win a run on Nightmare to unlock' };
 
 /** The wand's picture: real art if it is in src/art/wands, else a drawn stick with a glowing tip. */
 export function wandIcon(w: WandDef, size: number): Container {

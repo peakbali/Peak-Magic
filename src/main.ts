@@ -9,7 +9,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
-import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, rowsOf, runResult, save, type RunState } from './game/run';
+import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
@@ -25,6 +25,8 @@ import { StoreScene } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
 import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
+import { OriginScene } from './ui/run/OriginScene';
+import { DifficultyScene } from './ui/run/DifficultyScene';
 import { setupPwa } from './pwa';
 
 const DESIGN_W = 390;
@@ -204,7 +206,7 @@ async function main(): Promise<void> {
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
   const title = (): void =>
-    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickWand(), {
+    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickOrigin(), {
       store: () => store(),
       library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
       bestiary: () => void bestiary(),
@@ -218,15 +220,29 @@ async function main(): Promise<void> {
     showWithBg(SCREEN_BG.bestiary, () => new BestiaryScene(ctx(), title));
   };
 
-  /** New run, step one: pick a wand from the carousel, then the sorting quiz. */
-  const pickWand = (): void =>
+  /**
+   * New run: origin and portrait, then a wand from the carousel, then the
+   * sorting quiz, the house card and the difficulty.
+   */
+  let chosen: { origin: string; face: string } | null = null;
+  const pickOrigin = (): void =>
     showWithBg(SCREEN_BG.newRun, () =>
-      new WandPickScene(ctx(), title, (wand) => {
-        run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand);
+      new OriginScene(ctx(), title, (origin, face) => {
+        chosen = { origin, face };
+        pickWand();
+      }, chosen),
+    );
+  const pickWand = (): void => {
+    const c = chosen;
+    if (!c) return pickOrigin();
+    showWithBg(SCREEN_BG.newRun, () =>
+      new WandPickScene(ctx(), pickOrigin, (wand) => {
+        run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand, c.origin, c.face);
         persist();
         route();
       }, () => store(pickWand)),
     );
+  };
 
   const toMap = (): void => {
     if (!run) return;
@@ -255,7 +271,17 @@ async function main(): Promise<void> {
     const bgOf = (chain: string[]): string[] => actBg(chain, act);
     switch (s.kind) {
       case 'quiz':
-        showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, toMap));
+        showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, () => {
+          toTierPick(r);
+          persist();
+          route();
+        }));
+        break;
+      case 'tier':
+        showWithBg(SCREEN_BG.quiz, () => new DifficultyScene(ctx(), r, () => {
+          persist();
+          route();
+        }));
         break;
       case 'map':
         showWithBg(bgOf(SCREEN_BG.map), () =>
@@ -288,6 +314,8 @@ async function main(): Promise<void> {
             face: r.face,
             mods: combatMods(r),
             house: r.house,
+            tier: tierOf(r),
+            origin: r.origin,
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,
@@ -339,6 +367,7 @@ async function main(): Promise<void> {
             house: r.house,
             wand: r.wand,
             face: r.face,
+            origin: r.origin,
             relics: [...r.relics],
             deck: r.deck.length,
             killedBy: s.kind === 'lost' ? r.map[s.node]?.enemy : undefined,
@@ -351,7 +380,7 @@ async function main(): Promise<void> {
             title();
           }, () => {
             run = null;
-            pickWand();
+            pickOrigin();
           }),
         );
         break;
@@ -360,7 +389,7 @@ async function main(): Promise<void> {
 
   (window as unknown as { __route: () => void }).__route = route;
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
