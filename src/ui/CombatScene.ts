@@ -303,7 +303,7 @@ export class CombatScene extends Container {
     this.dash.addChild(this.pStatusArea, this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
 
     // settings cog, top right (above the enemy bar)
-    const gear = roundButton('btn_gear', 34, () =>
+    const gear = roundButton('hud_gear', 32, () =>
       this.tip('Settings', 'Sound, display and leaving the run will live here once the main menu is in.', 'MENU', C.gold),
     );
     gear.position.set(W - 26, this.top + 20);

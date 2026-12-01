@@ -8,6 +8,7 @@ import { C, bodyText, headText, numText } from '../theme';
 import { face, hslice } from '../uiArt';
 import { Btn, RunScreen, bgTexture, kill, panel, titleRibbon, vGrad, type Ctx, type Tone } from './kit';
 import { onBack } from '../back';
+import { T as artT } from '../assets';
 
 /**
  * A box that scrolls its `inner` container up and down by dragging or the
@@ -114,9 +115,10 @@ export function tabRow(labels: string[], active: number, w: number, onPick: (i: 
 /** A gold coin and "N COIN", centred on (0, 0). */
 export function coinBadge(amount: number, size = 22): Container {
   const c = new Container();
-  const r = size * 0.5;
-  const ic = new Graphics().circle(0, 0, r).fill(0xf0c040).stroke({ width: 2.5, color: 0x050302 });
-  ic.circle(0, 0, r * 0.55).stroke({ width: 1.5, color: 0x8a6010 });
+  const r = size * 0.58;
+  const ic = new Sprite(artT('hud_coin'));
+  ic.anchor.set(0.5);
+  ic.width = ic.height = size * 1.15;
   const n = numText(`${amount} COIN`, size, C.goldLight);
   n.anchor.set(0, 0.5);
   n.position.set(r + 7, 1);

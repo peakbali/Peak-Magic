@@ -186,7 +186,7 @@ export class RewardScene extends NodeScreen {
     strip.position.set(10, 46);
     mp.addChild(strip);
     const rows: Container[] = [mp];
-    const gold = new Row(w, iconSprite('icon_gold', 40), `${s.gold} gold`, 'Added to your purse.', () => {});
+    const gold = new Row(w, iconSprite('hud_coin', 40), `${s.gold} gold`, 'Added to your purse.', () => {});
     gold.setState('✓', true);
     gold.alpha = 1;
     rows.push(gold);
@@ -422,7 +422,7 @@ export class ShopScene extends NodeScreen {
       c.addChild(name);
       const tag = new Container();
       const tg = new Graphics().roundRect(-34, -12, 68, 24, 12).fill(0x140e0b).stroke({ width: 1.5, color: afford ? C.gold : 0x6a5a4a });
-      const coin = iconSprite('icon_gold', 18);
+      const coin = iconSprite('hud_coin', 18);
       coin.x = -18;
       const pt = numText(item.price, 18, afford ? 0xffe08a : 0xb07a6a);
       pt.x = 8;
