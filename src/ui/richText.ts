@@ -25,11 +25,15 @@ const NAMES = [
   'armor',
   'block',
 ].sort((a, b) => b.length - a.length);
-const RE = new RegExp(`\\b(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g');
+// two-word names ("First Cast") also match with a no-break space, which richText puts in so they stay one token
+const RE = new RegExp(
+  `\\b(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ \\u00a0]')).join('|')})\\b`,
+  'g',
+);
 
 /** Has a drawn icon (the rest stay as words). */
 function iconKey(name: string): string | null {
-  const k = BY_NAME[name.toLowerCase()];
+  const k = BY_NAME[name.toLowerCase().replace(/\u00a0/g, ' ')];
   return k && has(`icon_${k}`) ? k : null;
 }
 
@@ -89,7 +93,7 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
   const measure = (s: string): number => CanvasTextMetrics.measureText(s, st).width;
   let y = 0;
 
-  for (const para of text.split('\n')) {
+  for (const para of text.replace(RE, (m) => m.replace(/ /g, '\u00a0')).split('\n')) {
     // words and icons; punctuation right after a name sticks to its icon
     const tokens: Item[][] = [];
     for (const part of para.split(/[ \t]+/).filter(Boolean)) {
