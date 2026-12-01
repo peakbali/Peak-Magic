@@ -147,7 +147,7 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
     ...spots.map((sp): [string, string, number] => [`gather_${sp}_act1`, `${BASE}gathering/gather_${sp}_act1.svg`, 1.6]),
     ...Object.keys(REAL_BY_NAME)
-      .filter((n) => n.startsWith('spell_') || n.startsWith('spirit_'))
+      .filter((n) => n.startsWith('spell_') || n.startsWith('spirit_') || n.startsWith('wand_'))
       .map((n): [string, string, number] => [n, '', 1]),
   ];
   await Promise.all(

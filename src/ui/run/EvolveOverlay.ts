@@ -75,7 +75,7 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
     page.addChild(after);
     await new Promise<void>((res) => gsap.to(after.scale, { x: sc, duration: 0.3, ease: 'back.out(2)', onComplete: res }));
     const baseId = id.split('@')[0];
-    const steps = evoSteps(baseId);
+    const steps = evoSteps(baseId, run);
     const stage = def.evo?.stage ?? 2;
     const used = run.uses?.[baseId] ?? 0;
     const next = !steps || stage >= 4 ? '' : used >= steps[stage - 1] ? ' It is ready to evolve again: choose its path next.' : ` Next stage at ${steps[stage - 1]} uses.`;

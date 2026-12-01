@@ -106,8 +106,7 @@ def bond(n):
 
 # ------------------------------------------------------------------ spells (5.1, 5.2)
 # (number, rune a, rune b, name, cost, text, effects, keywords, hp_cost)
-# Only spells whose effects the engine runs are listed here. The rest of the
-# 105 (Time, Void and cross-house) are added with the rare runes.
+# All 105 two-rune spells of the design doc (sections 5.1 to 5.3).
 S = []
 
 
@@ -199,10 +198,55 @@ sp(96, "ambition", "life", "Leeching Bite", 1, "Deal 2 damage. Apply 1 Bleed. He
 sp(97, "ambition", "mind", "Silver Tongue", 0, "Ritual. Apply 1 Weak. Draw 2 cards.", [ap("weak", 1), draw(2)], ["ritual"], hp=1)
 
 
+# Time and Void (rare runes) and the cross-house spells (5.3)
+def pierce(n):
+    return {"op": "damage", "amount": n, "pierce": True}
+
+
+def strip(armor=False):
+    return {"op": "strip", "status": "armor"} if armor else {"op": "strip"}
+
+
+sp(9, "time", "time", "Time Stop", 2, "Stun the enemy. Vanish.", [ap("stun", 1)], ["vanish"])
+sp(10, "void", "void", "Oblivion", 2, "Deal 7 damage, ignoring Block. Vanish.", [pierce(7)], ["vanish"])
+sp(18, "fire", "time", "Ember Clock", 1, "Apply 2 Burn. At the start of your next turn, apply 2 Burn again.", [ap("burn", 2), gain("ember_clock", 2)])
+sp(19, "fire", "void", "Ash to Dust", 2, "Deal 4 damage. If the enemy has Burn, deal 4 more and remove its Burn.",
+   [dmg(4), dmg(4, only="foe_has:burn"), {"op": "remove", "status": "burn"}])
+sp(26, "water", "time", "Ebb and Flow", 1, "Gain 3 Block. Next turn, gain 1 mana.", [blk(3), gain("mana_next", 1)])
+sp(27, "water", "void", "Drown", 2, "Deal 3 damage. Apply 2 Weak and 1 Paralyze.", [dmg(3), ap("weak", 2), ap("paralyze", 1)])
+sp(33, "earth", "time", "Fossil Ward", 1, "Gain 3 Block. This Block does not disappear next turn.", [blk(3), gain("retain", 1)])
+sp(34, "earth", "void", "Sinkhole", 2, "Remove all enemy Block and armor. Deal 4 damage.", [strip(True), dmg(4)])
+sp(39, "air", "time", "Tailwind", 1, "Draw 2 cards. Your next spell this turn costs 1 less.", [draw(2), gain("discount", 1)])
+sp(40, "air", "void", "Vacuum", 1, "Remove all enemy Block. Deal 2 damage. Draw 1 card.", [strip(), dmg(2), draw(1)])
+sp(44, "light", "time", "Dawn Again", 2, "Heal 3. Next turn, gain 1 mana.", [heal(3), gain("mana_next", 1)])
+sp(45, "light", "void", "Eclipse", 1, "Apply 3 Exposed and 1 Weak.", [ap("exposed", 3), ap("weak", 1)])
+sp(48, "shadow", "time", "Withering Hour", 2, "Apply 2 Cursed.", [ap("cursed", 2)])
+sp(49, "shadow", "void", "Hollow Cut", 2, "Deal 3 damage. Apply 3 Bleed.", [dmg(3), ap("bleed", 3)])
+sp(51, "life", "time", "Regrowth", 1, "Heal 1. Mend 2.", [heal(1), gain("mend", 2)])
+sp(52, "life", "void", "Life Drain", 2, "Deal 3 damage. Heal 3.", [dmg(3), heal(3)])
+sp(53, "mind", "time", "Precognition", 1, "Foresight 3. Next turn, gain 1 mana.", [fs(3), gain("mana_next", 1)])
+sp(54, "mind", "void", "Mindbreak", 1, "Apply 2 Frail and 2 Weak.", [ap("frail", 2), ap("weak", 2)])
+sp(55, "time", "void", "Paradox", 2, "Play the last spell you played this turn again, for free.", [{"op": "replay"}])
+sp(65, "courage", "time", "Charge Again", 1, "Deal 2 damage twice. Fury.", [dmg(2, 2)], ["fury"])
+sp(66, "courage", "void", "Reckless Smite", 2, "Deal 6 damage, ignoring Block. Fury.", [pierce(6)], ["fury"])
+sp(76, "wisdom", "time", "Prophecy", 1, "Foresight 4. Next turn, draw 1 extra card.", [fs(4), gain("draw_next", 1)])
+sp(77, "wisdom", "void", "Forbidden Text", 2, "Deal 2 damage for each card in your hand. Vanish.", [dmg("hand_x2")], ["vanish"])
+sp(87, "loyalty", "time", "Old Friends", 1, "Add 2 turns to your Bond. Next turn, gain 1 mana.", [bond(2), gain("mana_next", 1)])
+sp(88, "loyalty", "void", "Unbreakable", 2, "Gain 6 Block. This Block does not disappear next turn.", [blk(6), gain("retain", 1)])
+sp(98, "ambition", "time", "Borrowed Time", 0, "Ritual. Gain 3 mana. Vanish.", [mana(3)], ["ritual", "vanish"], hp=2)
+sp(99, "ambition", "void", "Soul Bargain", 0, "Ritual. Deal 9 damage. Vanish.", [dmg(9)], ["ritual", "vanish"], hp=3)
+sp(100, "courage", "wisdom", "Scholar Knight", 1, "Deal 3 damage. Foresight 2. Fury.", [dmg(3), fs(2)], ["fury"])
+sp(101, "courage", "loyalty", "Shield Brothers", 1, "Gain 4 Block. Bond 1. Fury.", [blk(4), bond(1)], ["fury"])
+sp(102, "courage", "ambition", "Glory Hound", 0, "Ritual. Deal 5 damage. Gain 1 Power.", [dmg(5), gain("power", 1)], ["ritual"], hp=1)
+sp(103, "wisdom", "loyalty", "Study Group", 1, "Draw 2 cards. Bond 1.", [draw(2), bond(1)])
+sp(104, "wisdom", "ambition", "Cunning Plan", 1, "Foresight 3. Apply 2 Bleed.", [fs(3), ap("bleed", 2)])
+sp(105, "loyalty", "ambition", "Friendly Rivalry", 1, "Gain 4 Block. Apply 2 Bleed.", [blk(4), ap("bleed", 2)])
+
+
 # ------------------------------------------------------------------ Grand Spells (5.4)
 # (runes, name, cost, text, effects, keywords, hp_cost). Three runes each.
-# Only the ones the engine runs and a normal Act 1 run can reach are listed;
-# the Time and Void ones come with the rare runes.
+# All 16 Grand Spells of the design doc (5.4). The Time and Void ones need
+# rare runes; Forbidden Pact needs Ambition.
 G = []
 BAD = ["burn", "poison", "bleed", "cursed", "weak", "exposed", "frail", "stun", "paralyze", "web"]
 
@@ -220,6 +264,17 @@ grand(["earth", "shadow", "life"], "Graveroot", 3, "Apply 4 Poison and 2 Paralyz
 grand(["light", "shadow", "mind"], "Twilight Mind", 3, "Apply 3 Exposed and 3 Weak. Draw 1 card.", [ap("exposed", 3), ap("weak", 3), draw(1)])
 grand(["courage", "fire", "earth"], "Dragonheart", 3, "Gain 2 Power. Deal 4 damage. Fury.", [gain("power", 2), dmg(4), gain("fury", 1)])
 grand(["wisdom", "mind", "light"], "Omniscience", 3, "Foresight 5. Draw 3 cards. Vanish.", [fs(5), draw(3)], ["vanish"])
+grand(["water", "mind", "time"], "Tide of Ages", 3, "Gain 6 Block. Your Block does not disappear for the rest of this fight. Vanish.",
+      [blk(6), gain("barricade", 1)], ["vanish"])
+grand(["fire", "earth", "void"], "Meteor", 3, "Deal 10 damage. Vanish.", [dmg(10)], ["vanish"])
+grand(["earth", "light", "time"], "Sun Clock", 3, "For the rest of this fight, gain 1 extra mana each turn. Vanish.",
+      [{"op": "power", "trigger": "turn_start", "ops": [mana(1)]}], ["vanish"])
+grand(["air", "mind", "time"], "Haste", 3, "Draw 3 cards. Gain 2 mana. Vanish.", [draw(3), mana(2)], ["vanish"])
+grand(["air", "shadow", "void"], "Phantom Step", 2, "Gain 8 Block. The enemy's next attack misses.", [blk(8), gain("evade", 1)])
+grand(["shadow", "mind", "void"], "Nightmare Realm", 3, "Stun the enemy. Apply 3 Weak and 2 Cursed. Vanish.",
+      [ap("stun", 1), ap("weak", 3), ap("cursed", 2)], ["vanish"])
+grand(["ambition", "shadow", "void"], "Forbidden Pact", 0, "Ritual. Apply 3 Cursed and 3 Bleed. Vanish.",
+      [ap("cursed", 3), ap("bleed", 3)], ["ritual", "vanish"], hp=3)
 grand(["loyalty", "life", "earth"], "Ancient Grove", 3, "Bond 5. While the Hearth Spirit is here, it also Mends 1 each turn.",
       [bond(5), gain("spirit_mend", 1)])
 
@@ -254,7 +309,7 @@ def main():
                       "battle": battle, "event": event, "recipe": recipe})
     mats = [{"id": i, "name": n, "rune": r, "look": l} for i, n, r, l in MATERIALS]
     spells = []
-    for no, a, b, name, cost, text, effects, kw, hp in S:
+    for no, a, b, name, cost, text, effects, kw, hp in sorted(S, key=lambda x: x[0]):
         house = rune_by[a][3] or rune_by[b][3] or "neutral"
         spells.append({
             "id": f"sp_{slug(name)}", "no": no, "name": name, "runes": [a, b], "house": house,

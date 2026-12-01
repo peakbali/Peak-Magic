@@ -5,6 +5,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
+import { meta } from '../../game/meta';
 import {
   RELIC_RUNES, ROWS, buy, buyRemove, canCraftRelic, craftRelic, enemyName, heldRuneKinds, pickCraftedRelic, removePrice, rest,
   restHealAmount, takeRelic, type RunState, type ShopItem,
@@ -25,6 +26,7 @@ function matUse(id: string, run: RunState): string {
   const m = MAT_BY_ID[id];
   if (!m) return '';
   if (id === THREAD) return `For your ${houseRune(run.house)?.name ?? 'house'} rune`;
+  if (id === 'moonsilver') return 'For the Time and Void runes';
   return `For the ${RUNE_BY_ID[m.rune]?.name ?? m.rune} rune`;
 }
 
@@ -504,6 +506,8 @@ export class EndScene extends RunScreen {
       ['Gold', String(run.gold)],
       ['Deck', `${run.deck.length} cards`],
       ['Relics', run.relics.length ? run.relics.map((r) => RELIC_BY_ID[r]?.name ?? r).join(', ') : 'none'],
+      ['New recipes', String(run.discovered?.length ?? 0)],
+      ['COIN earned', `+${run.coin ?? 0}  (${meta().coin} total)`],
     ];
     const pw = this.W - 48;
     const p = new Container();

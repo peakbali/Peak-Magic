@@ -194,6 +194,54 @@
   ]
  },
  {
+  "id": "sp_time_stop",
+  "no": 9,
+  "name": "Time Stop",
+  "runes": [
+   "time",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_oblivion",
+  "no": 10,
+  "name": "Oblivion",
+  "runes": [
+   "void",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 7 damage, ignoring Block. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 7,
+    "pierce": true
+   }
+  ]
+ },
+ {
   "id": "sp_steam_burst",
   "no": 11,
   "name": "Steam Burst",
@@ -371,6 +419,63 @@
   ]
  },
  {
+  "id": "sp_ember_clock",
+  "no": 18,
+  "name": "Ember Clock",
+  "runes": [
+   "fire",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Burn. At the start of your next turn, apply 2 Burn again.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "ember_clock",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_ash_to_dust",
+  "no": 19,
+  "name": "Ash to Dust",
+  "runes": [
+   "fire",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. If the enemy has Burn, deal 4 more and remove its Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "damage",
+    "amount": 4,
+    "only": "foe_has:burn"
+   },
+   {
+    "op": "remove",
+    "status": "burn"
+   }
+  ]
+ },
+ {
   "id": "sp_mud_wall",
   "no": 20,
   "name": "Mud Wall",
@@ -526,6 +631,63 @@
   ]
  },
  {
+  "id": "sp_ebb_and_flow",
+  "no": 26,
+  "name": "Ebb and Flow",
+  "runes": [
+   "water",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_drown",
+  "no": 27,
+  "name": "Drown",
+  "runes": [
+   "water",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 2 Weak and 1 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   }
+  ]
+ },
+ {
   "id": "sp_dust_devil",
   "no": 28,
   "name": "Dust Devil",
@@ -655,6 +817,57 @@
   ]
  },
  {
+  "id": "sp_fossil_ward",
+  "no": 33,
+  "name": "Fossil Ward",
+  "runes": [
+   "earth",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. This Block does not disappear next turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_sinkhole",
+  "no": 34,
+  "name": "Sinkhole",
+  "runes": [
+   "earth",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Remove all enemy Block and armor. Deal 4 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "strip",
+    "status": "armor"
+   },
+   {
+    "op": "damage",
+    "amount": 4
+   }
+  ]
+ },
+ {
   "id": "sp_dawn_breeze",
   "no": 35,
   "name": "Dawn Breeze",
@@ -760,6 +973,60 @@
   ]
  },
  {
+  "id": "sp_tailwind",
+  "no": 39,
+  "name": "Tailwind",
+  "runes": [
+   "air",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Your next spell this turn costs 1 less.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "discount",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_vacuum",
+  "no": 40,
+  "name": "Vacuum",
+  "runes": [
+   "air",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Remove all enemy Block. Deal 2 damage. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "strip"
+   },
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
   "id": "sp_twilight",
   "no": 41,
   "name": "Twilight",
@@ -842,6 +1109,59 @@
   ]
  },
  {
+  "id": "sp_dawn_again",
+  "no": 44,
+  "name": "Dawn Again",
+  "runes": [
+   "light",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Heal 3. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_eclipse",
+  "no": 45,
+  "name": "Eclipse",
+  "runes": [
+   "light",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 3 Exposed and 1 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ]
+ },
+ {
   "id": "sp_rot",
   "no": 46,
   "name": "Rot",
@@ -891,6 +1211,54 @@
   ]
  },
  {
+  "id": "sp_withering_hour",
+  "no": 48,
+  "name": "Withering Hour",
+  "runes": [
+   "shadow",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Cursed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_hollow_cut",
+  "no": 49,
+  "name": "Hollow Cut",
+  "runes": [
+   "shadow",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 3 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   }
+  ]
+ },
+ {
   "id": "sp_calm_mind",
   "no": 50,
   "name": "Calm Mind",
@@ -913,6 +1281,130 @@
    {
     "op": "foresight",
     "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_regrowth",
+  "no": 51,
+  "name": "Regrowth",
+  "runes": [
+   "life",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Heal 1. Mend 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_life_drain",
+  "no": 52,
+  "name": "Life Drain",
+  "runes": [
+   "life",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Heal 3.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "heal",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_precognition",
+  "no": 53,
+  "name": "Precognition",
+  "runes": [
+   "mind",
+   "time"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 3. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_mindbreak",
+  "no": 54,
+  "name": "Mindbreak",
+  "runes": [
+   "mind",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Frail and 2 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_paradox",
+  "no": 55,
+  "name": "Paradox",
+  "runes": [
+   "time",
+   "void"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Play the last spell you played this turn again, for free.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "replay"
    }
   ]
  },
@@ -1157,6 +1649,54 @@
   ]
  },
  {
+  "id": "sp_charge_again",
+  "no": 65,
+  "name": "Charge Again",
+  "runes": [
+   "courage",
+   "time"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage twice. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_reckless_smite",
+  "no": 66,
+  "name": "Reckless Smite",
+  "runes": [
+   "courage",
+   "void"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 6 damage, ignoring Block. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 6,
+    "pierce": true
+   }
+  ]
+ },
+ {
   "id": "sp_grand_library",
   "no": 67,
   "name": "Grand Library",
@@ -1390,6 +1930,55 @@
     "op": "gain",
     "status": "mana_next",
     "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_prophecy",
+  "no": 76,
+  "name": "Prophecy",
+  "runes": [
+   "wisdom",
+   "time"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 4. Next turn, draw 1 extra card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_forbidden_text",
+  "no": 77,
+  "name": "Forbidden Text",
+  "runes": [
+   "wisdom",
+   "void"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage for each card in your hand. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "hand_x2"
    }
   ]
  },
@@ -1632,6 +2221,59 @@
   ]
  },
  {
+  "id": "sp_old_friends",
+  "no": 87,
+  "name": "Old Friends",
+  "runes": [
+   "loyalty",
+   "time"
+  ],
+  "house": "huffleball",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Add 2 turns to your Bond. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_unbreakable",
+  "no": 88,
+  "name": "Unbreakable",
+  "runes": [
+   "loyalty",
+   "void"
+  ],
+  "house": "huffleball",
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 6 Block. This Block does not disappear next turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 6
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1
+   }
+  ]
+ },
+ {
   "id": "sp_grand_ambition",
   "no": 89,
   "name": "Grand Ambition",
@@ -1869,6 +2511,215 @@
    },
    {
     "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_borrowed_time",
+  "no": 98,
+  "name": "Borrowed Time",
+  "runes": [
+   "ambition",
+   "time"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Gain 3 mana. Vanish.",
+  "keywords": [
+   "ritual",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_soul_bargain",
+  "no": 99,
+  "name": "Soul Bargain",
+  "runes": [
+   "ambition",
+   "void"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 3,
+  "text": "Ritual. Deal 9 damage. Vanish.",
+  "keywords": [
+   "ritual",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 9
+   }
+  ]
+ },
+ {
+  "id": "sp_scholar_knight",
+  "no": 100,
+  "name": "Scholar Knight",
+  "runes": [
+   "courage",
+   "wisdom"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Foresight 2. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_shield_brothers",
+  "no": 101,
+  "name": "Shield Brothers",
+  "runes": [
+   "courage",
+   "loyalty"
+  ],
+  "house": "griffindale",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 4 Block. Bond 1. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_glory_hound",
+  "no": 102,
+  "name": "Glory Hound",
+  "runes": [
+   "courage",
+   "ambition"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Ritual. Deal 5 damage. Gain 1 Power.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_study_group",
+  "no": 103,
+  "name": "Study Group",
+  "runes": [
+   "wisdom",
+   "loyalty"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_cunning_plan",
+  "no": 104,
+  "name": "Cunning Plan",
+  "runes": [
+   "wisdom",
+   "ambition"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 3. Apply 2 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_friendly_rivalry",
+  "no": 105,
+  "name": "Friendly Rivalry",
+  "runes": [
+   "loyalty",
+   "ambition"
+  ],
+  "house": "huffleball",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 4 Block. Apply 2 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
     "amount": 2
    }
   ]

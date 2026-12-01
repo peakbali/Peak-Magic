@@ -241,6 +241,210 @@
   ]
  },
  {
+  "id": "gs_tide_of_ages",
+  "name": "Tide of Ages",
+  "runes": [
+   "water",
+   "mind",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 6 Block. Your Block does not disappear for the rest of this fight. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 6
+   },
+   {
+    "op": "gain",
+    "status": "barricade",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gs_meteor",
+  "name": "Meteor",
+  "runes": [
+   "fire",
+   "earth",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 10 damage. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 10
+   }
+  ]
+ },
+ {
+  "id": "gs_sun_clock",
+  "name": "Sun Clock",
+  "runes": [
+   "earth",
+   "light",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "For the rest of this fight, gain 1 extra mana each turn. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "ops": [
+     {
+      "op": "mana",
+      "amount": 1
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gs_haste",
+  "name": "Haste",
+  "runes": [
+   "air",
+   "mind",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Draw 3 cards. Gain 2 mana. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 3
+   },
+   {
+    "op": "mana",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "gs_phantom_step",
+  "name": "Phantom Step",
+  "runes": [
+   "air",
+   "shadow",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 8 Block. The enemy's next attack misses.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 8
+   },
+   {
+    "op": "gain",
+    "status": "evade",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gs_nightmare_realm",
+  "name": "Nightmare Realm",
+  "runes": [
+   "shadow",
+   "mind",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Apply 3 Weak and 2 Cursed. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "gs_forbidden_pact",
+  "name": "Forbidden Pact",
+  "runes": [
+   "ambition",
+   "shadow",
+   "void"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 3,
+  "text": "Ritual. Apply 3 Cursed and 3 Bleed. Vanish.",
+  "keywords": [
+   "ritual",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   }
+  ]
+ },
+ {
   "id": "gs_ancient_grove",
   "name": "Ancient Grove",
   "runes": [

@@ -5,11 +5,14 @@ import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
+import { WAND_BY_ID, meta } from '../../game/meta';
+import { openWandShop, wandIcon } from './WandShop';
 
 declare const __BUILD__: string;
 
 export class TitleScene extends RunScreen {
   private installRow = new Container();
+  private wandRow = new Container();
   private hasSave: boolean;
   private onContinue: () => void;
   private onNew: () => void;
@@ -24,6 +27,8 @@ export class TitleScene extends RunScreen {
     this.sparkles();
     this.logo();
     this.buttons();
+    this.content.addChild(this.wandRow);
+    this.drawWandRow();
     this.content.addChild(this.installRow);
     this.drawInstallRow();
     onInstallChange(() => !this.destroyed && this.drawInstallRow());
@@ -83,6 +88,19 @@ export class TitleScene extends RunScreen {
       this.content.addChild(n);
       gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
     }
+  }
+
+  /** Top right: the wand you carry and your COIN; opens the wand workshop. */
+  private drawWandRow(): void {
+    for (const ch of this.wandRow.removeChildren()) ch.destroy({ children: true });
+    const m = meta();
+    const w = WAND_BY_ID[m.wand];
+    const b = new Btn('Wands', 150, 56, () => void openWandShop(this, () => this.drawWandRow()), 'gold', `${m.coin} COIN`);
+    b.position.set(this.W - 88, this.top + 42);
+    const ic = wandIcon(w, 40);
+    ic.position.set(-54, 2);
+    b.addChild(ic);
+    this.wandRow.addChild(b);
   }
 
   /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */
