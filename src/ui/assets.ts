@@ -83,7 +83,7 @@ const ICON_RES = 4;
 /** Painted header icons (heart, coin, deck, book, pause, gear...) are 192 px, 32 units (tools/art/import_header_icons.py). */
 const HUD_RES = 6;
 const UI_RES: Record<string, number> = {
-  card_frame_spell: 2, card_frame_ward: 2, card_frame_growth: 2, card_frame_jinx: 2, card_frame_grand: 2, card_back: 2, cost_orb: 2, dashboard: 2,
+  card_frame_spell: 2, card_frame_ward: 2, card_frame_growth: 2, card_frame_jinx: 2, card_frame_grand: 2, card_frame_evo2: 2, card_frame_power: 2, card_frame_flow: 2, card_back: 2, cost_orb: 2, dashboard: 2,
   ring_portrait: 3, btn_end_turn: 3, hp_crest: 3,
   mana_medallion: 6, hp_shield: 6, pile_draw: 6, pile_discard: 6, btn_gear: 6,
 };
