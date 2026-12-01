@@ -16,8 +16,8 @@ beforeEach(() => {
 });
 
 function addRecipe(id: string): void {
-  endRun({ floors: 13, fights: 6, elites: 1, recipes: 0, won: true });
-  endRun({ floors: 13, fights: 6, elites: 1, recipes: 0, won: true });
+  endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true });
+  endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true });
   expect(buyRecipe(id)).toBe(true);
 }
 

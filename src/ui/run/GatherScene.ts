@@ -1,11 +1,11 @@
 // Gathering node (v6 design 4.3): a 5-second tapping minigame. Tap the spot to
 // fill the bar; sparkles that pop up on it count as 3 taps. Half a bar adds 1
-// material, a full bar adds 2 (Act 1 yield: 2 to 4).
+// material, a full bar adds 2 (Year 1 yield: 2 to 4, +1 per later year).
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
-import { GATHER, MAT_BY_ID, RUNE_BY_ID, SPOTS, gatherYield } from '../../game/craft';
-import { finishGather, type RunState } from '../../game/run';
+import { GATHER, MAT_BY_ID, RUNE_BY_ID, gatherYield, spotIn } from '../../game/craft';
+import { actOf, finishGather, type RunState } from '../../game/run';
 import { T, has } from '../assets';
 import { hslice } from '../uiArt';
 import { burst, flashAt, floatText, wait } from '../fx';
@@ -36,7 +36,8 @@ export class GatherScene extends NodeScreen {
     this.onDone = onDone;
     const s = run.screen;
     if (s.kind !== 'gather') return;
-    const spot = SPOTS[s.spot];
+    const act = actOf(run);
+    const spot = spotIn(s.spot, act);
     this.colors = spot.runes.map((r) => hex(RUNE_BY_ID[r].color));
     const y = this.heading(spot.name, `${spot.flavor} ${spot.verb} fast for ${GATHER.seconds} seconds. Sparkles count triple!`);
     // what it yields
@@ -60,7 +61,8 @@ export class GatherScene extends NodeScreen {
       for (let k = 6; k >= 1; k--) glow.circle(this.center.x + (i ? 30 : -30), this.center.y, 30 + k * 20).fill({ color: c, alpha: 0.045 });
     });
     this.objLayer.addChild(glow);
-    this.obj = new Sprite(T(`gather_${s.spot}_act1`));
+    // each year reskins the spot; Year 1's look until a year's painting is in
+    this.obj = new Sprite(T(has(`gather_${s.spot}_act${act}`) ? `gather_${s.spot}_act${act}` : `gather_${s.spot}_act1`));
     this.obj.anchor.set(0.5, 0.55);
     this.obj.width = this.obj.height = Math.min(260, this.W * 0.66);
     this.obj.position.copyFrom(this.center);
@@ -110,10 +112,10 @@ export class GatherScene extends NodeScreen {
       t.position.set(Math.min(x, W - 24), by - 30);
       this.hud.addChild(mk, t);
     }
-    this.yieldText = headText(`Yield: ${gatherYield(0)} materials`, 26);
+    this.yieldText = headText(`Yield: ${gatherYield(0, actOf(this.run))} materials`, 26);
     this.yieldText.position.set(W / 2, by + 38);
     this.hud.addChild(this.yieldText);
-    this.hint = bodyText(`Tap the ${SPOTS[(this.run.screen as { spot: string }).spot].name.toLowerCase()} to start!`, 20, C.goldLight, { fontWeight: '600' });
+    this.hint = bodyText(`Tap the ${spotIn((this.run.screen as { spot: string }).spot, actOf(this.run)).name.toLowerCase()} to start!`, 20, C.goldLight, { fontWeight: '600' });
     this.hint.anchor.set(0.5);
     this.hint.position.set(W / 2, this.H * 0.68);
     this.hud.addChild(this.hint);
@@ -137,13 +139,13 @@ export class GatherScene extends NodeScreen {
       g.roundRect(0, 0, Math.max(bh, this.barW * f), bh, bh / 2).fill(fill);
       g.roundRect(4, 3, Math.max(14, this.barW * f - 8), bh * 0.27, 3).fill({ color: 0xffffff, alpha: 0.3 });
     }
-    if (this.yieldText) this.yieldText.text = `YIELD: ${gatherYield(f)} MATERIALS`;
+    if (this.yieldText) this.yieldText.text = `YIELD: ${gatherYield(f, actOf(this.run))} MATERIALS`;
   }
 
   private tap(n: number, at: { x: number; y: number }): void {
     if (this.over) return;
     if (!this.started) this.start();
-    const before = gatherYield(this.fill());
+    const before = gatherYield(this.fill(), actOf(this.run));
     this.taps += n;
     this.drawBar();
     const color = this.colors[Math.floor(Math.random() * this.colors.length)];
@@ -152,7 +154,7 @@ export class GatherScene extends NodeScreen {
     this.objLayer.pivot.set(this.center.x, this.center.y);
     this.objLayer.position.set(this.center.x, this.center.y);
     gsap.fromTo(this.objLayer.scale, { x: 1.06, y: 0.92 }, { x: 1, y: 1, duration: 0.18, ease: 'back.out(3)' });
-    const after = gatherYield(this.fill());
+    const after = gatherYield(this.fill(), actOf(this.run));
     if (after > before) {
       flashAt(this.content, this.W / 2, this.H * 0.76, C.gold, 2.4);
       floatText(this.overlay, this.W / 2, this.H * 0.7, `+1 MATERIAL`, C.goldLight, 30, 40);

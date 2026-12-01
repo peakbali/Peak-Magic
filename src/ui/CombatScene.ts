@@ -24,6 +24,9 @@ export interface FightSetup {
   relics?: string[];
   /** Player portrait id (run.face). */
   face?: string;
+  /** Boss bonus picks (extra_mana, extra_draw, max_hand) and your house (for Cleverdore). */
+  mods?: Record<string, number>;
+  house?: string;
   banner?: string;
   result?: { winText: string; winButton: string; loseText: string; loseButton: string };
 }
@@ -116,7 +119,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, mods: setup.mods, house: setup.house });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();
@@ -351,9 +354,23 @@ export class CombatScene extends Container {
     });
     const label = this.setup.banner ?? (this.setup.total > 1 ? `FOE ${this.setup.index + 1} OF ${this.setup.total}` : 'BATTLE');
     await turnBanner(this.overlay, this.W, this.H * 0.42, label, 'gold');
+    // bosses say their piece before the fight
+    if (c.enemyDef.tier === 'boss' && c.enemyDef.intro) await this.sayLine(c.enemyDef.intro);
     await this.playEvents(c.start());
     this.busy = false;
     this.refreshPlayable();
+  }
+
+  /** A boss's line in a red-rimmed box over the fight (intro, phase change). */
+  private async sayLine(text: string): Promise<void> {
+    const t = bodyText(text, 20, 0xffe2b0, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60, fontWeight: '600', stroke: { color: 0x000000, width: 4 } });
+    t.anchor.set(0.5);
+    const box = new Container();
+    box.addChild(new Graphics().roundRect(-t.width / 2 - 16, -t.height / 2 - 10, t.width + 32, t.height + 20, 12).fill({ color: 0x120808, alpha: 0.85 }).stroke({ width: 2, color: 0xff5a4a, alpha: 0.7 }), t);
+    box.position.set(this.W / 2, this.H * 0.5);
+    this.overlay.addChild(box);
+    gsap.timeline({ onComplete: () => box.destroy({ children: true }) }).from(box, { alpha: 0, y: box.y + 16, duration: 0.25 }).to(box, { alpha: 0, y: box.y - 20, duration: 0.4, delay: 1.8 });
+    await wait(1.2);
   }
 
   // ================================================================ events
@@ -504,12 +521,7 @@ export class CombatScene extends Container {
         shake(this.world, 10, 0.35);
         await turnBanner(this.overlay, this.W, this.H * 0.42, e.name.toUpperCase(), 'red');
         if (e.text) {
-          const t = bodyText(e.text, 20, 0xffe2b0, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60, fontWeight: '600', stroke: { color: 0x000000, width: 4 } });
-          t.anchor.set(0.5);
-          t.position.set(this.W / 2, this.H * 0.42);
-          this.overlay.addChild(t);
-          gsap.timeline({ onComplete: () => t.destroy() }).from(t, { alpha: 0, y: t.y + 16, duration: 0.25 }).to(t, { alpha: 0, y: t.y - 20, duration: 0.4, delay: 1.6 });
-          await wait(1.2);
+          await this.sayLine(e.text);
         }
         this.topBar.statuses.set({ ...c.enemy.status });
         break;

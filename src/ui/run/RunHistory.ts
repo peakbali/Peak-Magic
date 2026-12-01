@@ -5,7 +5,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { HOUSES } from '../../game/data';
 import { WAND_BY_ID, meta, type RunRecord } from '../../game/meta';
-import { ROWS, enemyName } from '../../game/run';
+import { ACTS, enemyName } from '../../game/run';
 import { T, faceTex, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, RunScreen, kill, panel, relicTex } from './kit';
@@ -42,7 +42,7 @@ function row(r: RunRecord, w: number): Container {
     c.addChild(cr);
   }
   // headline
-  const title = r.won ? 'Year 1 complete' : `Lost on floor ${r.floors}`;
+  const title = r.won ? (r.act ? 'Graduated!' : 'Year 1 complete') : `Lost in ${ACTS[r.act ?? 1]?.name ?? 'Year 1'}`;
   const t = headText(title, 23, r.won ? { fill: 0x9ae07a } : {});
   t.anchor.set(0, 0.5);
   t.position.set(88, 20);
@@ -53,7 +53,7 @@ function row(r: RunRecord, w: number): Container {
   c.addChild(st);
   // stats line
   const wand = WAND_BY_ID[r.wand ?? '']?.name.replace(' Wand', '') ?? 'Willow';
-  const stats = bodyText(`${r.floors}/${ROWS} floors · ${r.fights} fights · ${r.recipes} new recipes · ${wand} wand`, 14, C.text);
+  const stats = bodyText(`${r.floors} floors · ${r.fights} fights · ${r.recipes} new recipes · ${wand} wand`, 14, C.text);
   stats.position.set(88, 52);
   c.addChild(stats);
   // relics and COIN
@@ -92,7 +92,7 @@ export function openRunHistory(s: RunScreen): void {
   const wins = runs.filter((r) => r.won).length;
   const best = runs.reduce((b, r) => Math.max(b, r.floors), 0);
   const summary = runs.length
-    ? `${runs.length} run${runs.length === 1 ? '' : 's'} · ${wins} won · best ${best}/${ROWS} floors · ${m.coin} COIN to spend`
+    ? `${runs.length} run${runs.length === 1 ? '' : 's'} · ${wins} won · best ${best} floors · ${m.coin} COIN to spend`
     : 'No finished runs yet. Your runs show up here when they end.';
   const sum = bodyText(summary, 16, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40 });
   sum.anchor.set(0.5, 0);

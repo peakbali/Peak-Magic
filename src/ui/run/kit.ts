@@ -59,6 +59,24 @@ export const SCREEN_BG = {
   newRun: ['bg_new_run', 'bg_title'],
 } satisfies Record<string, string[]>;
 
+/**
+ * The same list for another year: Year 1 paintings become Year 2/3 ones
+ * (bg_act1 -> bg_act2, bg_map_act1 -> bg_map_act2...), Graduation uses the
+ * finale paintings. The Year 1 painting stays as the fallback.
+ */
+export function actBg(chain: string[], act: number): string[] {
+  if (act <= 1) return chain;
+  const out: string[] = [];
+  for (const n of chain) {
+    if (n.includes('act1')) {
+      const v = act >= 4 ? n.replace('bg_boss_act1', 'bg_finale').replace(/act1$/, 'finale') : n.replace('act1', `act${act}`);
+      if (!out.includes(v)) out.push(v);
+    }
+    if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
 /** First background in the list that has art, else the drawn hall. */
 export function bgTexture(names: string[]): Texture {
   for (const n of names) if (artHas(n)) return artT(n);

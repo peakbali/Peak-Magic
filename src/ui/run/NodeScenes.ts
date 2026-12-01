@@ -1,18 +1,19 @@
 // Screens for the non-map nodes: rewards after a fight, rest site, shop,
-// events, and the end of the run (Act 1 cleared or defeated).
+// events, the end of each year, and the end of the run (graduated or defeated).
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { RELIC_BY_ID, cardDef } from '../../game/data';
+import { ENEMIES, RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
 import { meta } from '../../game/meta';
 import {
-  RELIC_RUNES, ROWS, buy, buyRemove, canCraftRelic, craftRelic, enemyName, heldRuneKinds, pickCraftedRelic, removePrice, rest,
-  restHealAmount, takeRelic, type RunState, type ShopItem,
+  ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
+  heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, type BonusId, type RunState,
+  type ShopItem,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
-import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
+import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
@@ -78,7 +79,7 @@ export class NodeScreen extends RunScreen {
     super(ctx);
     this.run = run;
     this.save = save;
-    this.paintBg(bgTexture(bg), dim);
+    this.paintBg(bgTexture(actBg(bg, actOf(run))), dim);
     this.vignette(170, 200);
     this.tip = new TopTip(this.W);
     this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.tip.show(t, x), undefined, () => this.openBook());
@@ -150,7 +151,7 @@ class Row extends Container {
   }
 }
 
-function relicSprite(id: string, size: number): Sprite {
+export function relicSprite(id: string, size: number): Sprite {
   const s = new Sprite(relicTex(id));
   s.anchor.set(0.5);
   s.width = s.height = size;
@@ -485,32 +486,167 @@ export class ShopScene extends NodeScreen {
   }
 }
 
+// ------------------------------------------------------------------ end of a year
+
+/**
+ * After a year's boss (design doc 7): the boss's spoils, one bonus pick
+ * (+1 mana, +1 draw or +1 hand size, each at most twice) and 1 of 3 relics.
+ * Then a full heal and on to the next year.
+ */
+export class ActEndScene extends NodeScreen {
+  private onNext: () => void;
+  constructor(ctx: Ctx, run: RunState, save: () => void, onNext: () => void) {
+    super(ctx, run, save, SCREEN_BG.rewardBoss, 0.55);
+    this.onNext = onNext;
+    this.build(true);
+  }
+
+  private build(first = false): void {
+    for (const ch of this.content.removeChildren()) if (ch !== this.bar) kill(ch as Container);
+    this.content.addChild(this.bar);
+    const run = this.run;
+    const s = run.screen;
+    if (s.kind !== 'actEnd') return;
+    const A = actDef(run);
+    const next = ACTS[actOf(run) + 1];
+    const boss = ENEMIES[A.boss];
+    let y = this.heading(`${A.name} complete!`, boss?.outro ?? `${boss?.name} is beaten.`);
+    const w = this.W - 32;
+    const anim = (c: Container, i: number): void => {
+      if (first) gsap.from(c, { alpha: 0, y: c.y + 16, duration: 0.3, delay: 0.1 + i * 0.08 });
+    };
+    // spoils: materials and gold in one panel
+    const sp = new Container();
+    const sh = 118;
+    sp.addChild(panel(w, sh, 12, 0.92));
+    const st = headText(`Spoils · +${s.gold} gold`, 22);
+    st.position.set(w / 2, 18);
+    sp.addChild(st);
+    const strip = matStrip(s.mats, run, w - 20, first ? 0.2 : 0);
+    strip.scale.set(0.86);
+    strip.position.set(10 + ((w - 20) * 0.14) / 2, 34);
+    sp.addChild(strip);
+    sp.position.set(16, y);
+    this.content.addChild(sp);
+    anim(sp, 0);
+    y += sh + 14;
+
+    // bonus pick
+    const options = s.bonus ? [s.bonus] : bonusChoices(run);
+    if (options.length) {
+      const bt = headText(s.bonus ? 'Blessing taken' : 'Choose a blessing', 22);
+      bt.position.set(this.W / 2, y + 10);
+      this.content.addChild(bt);
+      y += 26;
+      const tw = (w - 16) / 3;
+      const all = Object.keys(BONUSES) as BonusId[];
+      all.forEach((id, i) => {
+        const b = BONUSES[id];
+        const can = options.includes(id);
+        const taken = s.bonus === id;
+        const tile = new Container();
+        const g = new Graphics().roundRect(0, 0, tw, 92, 10).fill({ color: taken ? 0x2a3a1a : 0x15100c, alpha: 0.92 }).stroke({ width: taken ? 3 : 2, color: taken ? 0x9ad050 : C.gold, alpha: can ? 0.9 : 0.3 });
+        tile.addChild(g);
+        const ic = iconSprite(id === 'mana' ? 'hud_mana' : id === 'draw' ? 'hud_deck' : 'hud_book', 34);
+        ic.position.set(tw / 2, 24);
+        tile.addChild(ic);
+        const n = headText(b.name, 19, can ? {} : { fill: 0x8a7a60 });
+        n.position.set(tw / 2, 54);
+        if (n.width > tw - 8) n.scale.set((tw - 8) / n.width);
+        tile.addChild(n);
+        const have = run.bonus?.[id] ?? 0;
+        const d = bodyText(can || taken ? `${have} of 2 taken` : 'Maxed out', 13, C.textDim);
+        d.anchor.set(0.5, 0);
+        d.position.set(tw / 2, 68);
+        tile.addChild(d);
+        tile.position.set(16 + i * (tw + 8), y);
+        tile.alpha = can || taken ? 1 : 0.5;
+        if (can && !s.bonus) {
+          tile.eventMode = 'static';
+          tile.cursor = 'pointer';
+          tile.on('pointertap', (e) => {
+            e.stopPropagation();
+            void this.takeBonus(id);
+          });
+        }
+        this.content.addChild(tile);
+        anim(tile, 1 + i);
+      });
+      y += 92 + 14;
+    }
+
+    // relic pick
+    if (s.relics.length) {
+      const rt = headText(s.relic ? 'Relic taken' : 'Choose a relic', 22);
+      rt.position.set(this.W / 2, y + 10);
+      this.content.addChild(rt);
+      y += 26;
+      for (const [i, id] of s.relics.entries()) {
+        const d = RELIC_BY_ID[id];
+        if (!d) continue;
+        const row = new Row(w, relicSprite(id, 42), d.name, d.text, () => {
+          if (!pickBossRelic(run, id)) return;
+          this.changed();
+          this.toast(`${d.name} found!`);
+          this.build();
+        });
+        if (s.relic) row.setState(s.relic === id ? '✓' : '', true);
+        if (s.relic && s.relic !== id) row.alpha = 0.35;
+        row.position.set(16, y);
+        this.content.addChild(row);
+        anim(row, 4 + i);
+        y += 70 + 8;
+      }
+    }
+
+    const ready = (!!s.bonus || !bonusChoices(run).length) && (!!s.relic || !s.relics.length);
+    const label = next ? (next.act >= FINAL_ACT ? 'On to Graduation' : `Begin ${next.name}`) : 'Continue';
+    const go = new Btn(label, 260, 56, () => {
+      if (ready) this.onNext();
+      else this.toast(s.bonus ? 'Choose a relic first' : 'Choose a blessing first');
+    }, ready ? 'green' : 'dark', ready ? 'Full heal over the summer' : undefined);
+    go.position.set(this.W / 2, Math.max(y + 40, this.H - 56));
+    this.content.addChild(go);
+    if (ready && first) gsap.from(go, { alpha: 0, duration: 0.3, delay: 0.4 });
+  }
+
+  private async takeBonus(id: BonusId): Promise<void> {
+    const b = BONUSES[id];
+    const pick = await this.modal(b.name, `${b.text}\nFor the rest of this run.`, [{ label: 'Take it', tone: 'green' }, { label: 'Not this one' }]);
+    if (pick !== 0 || !pickBonus(this.run, id)) return;
+    this.changed();
+    this.toast(`${b.name} for the rest of the run`);
+    this.build();
+  }
+}
+
 // ------------------------------------------------------------------ end of run
 
 export class EndScene extends RunScreen {
   constructor(ctx: Ctx, run: RunState, onTitle: () => void, onNew: () => void) {
     super(ctx);
     const won = run.screen.kind === 'won';
-    this.paintBg(bgTexture(won ? SCREEN_BG.won : SCREEN_BG.lost), 0.3);
+    this.paintBg(bgTexture(actBg(won ? SCREEN_BG.won : SCREEN_BG.lost, actOf(run))), 0.3);
     this.vignette(200, 300);
     if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x3a0000, alpha: 0.25 }));
     const cy = this.H * 0.26;
-    const t = headText(won ? 'Year 1 complete' : 'Run over', won ? 58 : 70, won ? {} : { fill: 0xff5a4a });
+    const t = headText(won ? 'You graduated!' : 'Run over', won ? 58 : 70, won ? {} : { fill: 0xff5a4a });
     t.position.set(this.W / 2, cy);
     if (t.width > this.W - 30) t.scale.set((this.W - 30) / t.width);
     this.content.addChild(t);
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
     const story = won
-      ? 'Bobby drops his mop, sniffs, and slips you a crumpled note: "The Forbidden Wing is not as empty as they say." Act 2 is still being built.'
-      : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you on floor ${run.path.length} of ${ROWS}.`;
+      ? ENEMIES[ACTS[FINAL_ACT].boss]?.outro ?? 'The headmaster is beaten. You graduate!'
+      : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you in ${actDef(run).name}, on floor ${run.path.length} of ${rowsOf(run)}.`;
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);
     this.content.addChild(sub);
     // stats
     const stats: [string, string][] = [
-      ['Floors climbed', `${run.path.length} / ${ROWS}`],
+      ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
+      ['Floors climbed', String(floorsClimbed(run))],
       ['Fights won', String(run.fights)],
       ['Gold', String(run.gold)],
       ['Deck', `${run.deck.length} cards`],

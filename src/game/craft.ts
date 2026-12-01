@@ -333,11 +333,36 @@ export const SPOTS: Record<string, SpotDef> = {
   bookshelf: { id: 'bookshelf', runes: ['mind', 'light'], verb: 'Search', name: 'Recipe Shelf', flavor: 'Old recipe books, jars and a honey pot that glows.' },
 };
 
-/** Gathering yield in Act 1: 2 to 4. Half a bar adds 1, a full bar adds 2. */
+/**
+ * Each year reskins the 4 spots (design doc 4.3): Year 1 kitchen, Year 2
+ * library (Forbidden Wing), Year 3 forest. Same runes, new name and look.
+ */
+export const SPOT_SKINS: Record<number, Record<string, { name: string; flavor: string }>> = {
+  2: {
+    tree: { name: 'Pressed-Flower Atlas', flavor: 'A giant herbarium whose dried leaves still rustle in a breeze nobody feels.' },
+    ore: { name: 'Sealing-Wax Furnace', flavor: 'A little stove for melting wax seals, its bricks crusted with glowing drips.' },
+    pond: { name: 'Spilled Inkwell', flavor: 'A pool of ink as deep as a well. Something blinks back from inside.' },
+    bookshelf: { name: 'Restricted Shelf', flavor: 'Chained books mutter in their sleep. Some of them glow.' },
+  },
+  3: {
+    tree: { name: 'Whispering Oak', flavor: 'An ancient oak with a face in its bark. Acorns fall when you knock.' },
+    ore: { name: 'Glowstone Outcrop', flavor: 'Warm red stones push up through the moss, humming softly.' },
+    pond: { name: 'Moonlit Pool', flavor: 'A still forest pool. Shadows swim under the reflection of the moon.' },
+    bookshelf: { name: 'Hermit\'s Hollow Log', flavor: 'A fallen log stuffed with mouldy books and candle stubs.' },
+  },
+};
+
+/** A spot as it looks in a given year. */
+export function spotIn(id: string, act = 1): SpotDef {
+  const base = SPOTS[id] ?? SPOTS.tree;
+  return { ...base, ...(SPOT_SKINS[act]?.[id] ?? {}) };
+}
+
+/** Gathering yield: Year 1 2 to 4, Year 2 3 to 5, Year 3 4 to 6. Half a bar adds 1, a full bar adds 2. */
 export const GATHER = { base: 2, taps: 24, seconds: 5, sparkle: 3 };
 
-export function gatherYield(fill: number): number {
-  return GATHER.base + (fill >= 0.5 ? 1 : 0) + (fill >= 1 ? 1 : 0);
+export function gatherYield(fill: number, act = 1): number {
+  return GATHER.base + Math.max(0, Math.min(3, act) - 1) + (fill >= 0.5 ? 1 : 0) + (fill >= 1 ? 1 : 0);
 }
 
 // ------------------------------------------------------------------ spellbook
