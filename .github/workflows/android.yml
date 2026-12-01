@@ -7,6 +7,7 @@ name: Android APK
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -33,8 +34,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
+      # GitHub's Ubuntu runners already have the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
       - name: Install
         run: npm ci
 
