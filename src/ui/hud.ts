@@ -1,8 +1,9 @@
-import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
-import { T, iconFor } from './assets';
+import { T, has, iconFor } from './assets';
+import { hslice, paintedPanel, piece } from './uiArt';
 import { setGlossMaker } from './gloss';
 import { glossary, richBody } from './richText';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
@@ -20,7 +21,12 @@ function vGrad(stops: [number, string][]): FillGradient {
 }
 
 /** Near-black panel with a dark rim and a thin bronze hairline (the Dawncaster-style frame). */
-export function panel(w: number, h: number, r = 6, alpha = 0.95): Graphics {
+export function panel(w: number, h: number, r = 6, alpha = 0.95): Container {
+  const art = paintedPanel(w, h, 'dark', 22);
+  if (art) {
+    art.alpha = Math.max(alpha, 0.92);
+    return art;
+  }
   const g = new Graphics();
   g.roundRect(0, 0, w, h, r).fill({ fill: vGrad([[0, '#1c1512'], [1, '#0c0907']]), alpha });
   g.roundRect(0, 0, w, h, r).stroke({ width: 3, color: 0x030202 });
@@ -34,14 +40,19 @@ export type TipFn = (title: string, text: string, tag?: string, tagColor?: numbe
 export class IconChip extends Container {
   private num: Text;
   private icon: Sprite;
-  constructor(tex: string, size: number, frameColor: number, onTap?: () => void) {
+  /** skin: the painted chip frame to use (buff, debuff or enemy intent), when its art is in. */
+  constructor(tex: string, size: number, frameColor: number, onTap?: () => void, skin: 'buff' | 'debuff' | 'intent' = 'buff') {
     super();
     const g = new Graphics();
     const hw = size * 0.44;
     const hh = size / 2;
-    g.roundRect(-hw, -hh, hw * 2, hh * 2, 3).fill({ fill: vGrad([[0, '#2a1a16'], [1, '#0a0605']]) }).stroke({ width: 2.5, color: 0x050302 });
-    g.roundRect(-hw + 2, -hh + 2, hw * 2 - 4, hh * 2 - 4, 2).stroke({ width: 1.5, color: frameColor, alpha: 0.9 });
-    this.addChild(g);
+    const frame = piece(`chip_${skin}`, size * 1.04, size * 1.04);
+    if (frame) this.addChild(frame);
+    else {
+      g.roundRect(-hw, -hh, hw * 2, hh * 2, 3).fill({ fill: vGrad([[0, '#2a1a16'], [1, '#0a0605']]) }).stroke({ width: 2.5, color: 0x050302 });
+      g.roundRect(-hw + 2, -hh + 2, hw * 2 - 4, hh * 2 - 4, 2).stroke({ width: 1.5, color: frameColor, alpha: 0.9 });
+      this.addChild(g);
+    }
     this.icon = new Sprite(iconFor(tex));
     this.icon.anchor.set(0.5);
     this.icon.width = this.icon.height = size * 0.78;
@@ -84,8 +95,12 @@ export class StatusRow extends Container {
     keys.forEach((k, i) => {
       const def = STATUSES[k];
       const color = def ? hex(def.color) : C.gold;
-      const chip = new IconChip(k, this.size, color, () =>
-        this.tip(def?.name ?? k, def?.text ?? '', def?.kind === 'debuff' ? 'DEBUFF' : 'BUFF', def?.kind === 'debuff' ? 0xff7a6a : 0x8ae08a),
+      const chip = new IconChip(
+        k,
+        this.size,
+        color,
+        () => this.tip(def?.name ?? k, def?.text ?? '', def?.kind === 'debuff' ? 'DEBUFF' : 'BUFF', def?.kind === 'debuff' ? 0xff7a6a : 0x8ae08a),
+        def?.kind === 'debuff' ? 'debuff' : 'buff',
       );
       chip.setValue(all[k]);
       const step = keys.length > 1 ? Math.min(this.size + 6, (this.maxW - this.size) / (keys.length - 1)) : 0;
@@ -145,18 +160,42 @@ export class TopBar extends Container {
     const h = BAR_H;
 
     // spiked iron end caps
-    const caps = new Graphics();
+    const caps = new Container();
+    const capArt = has('bar_cap_left');
     for (const [x, d] of [[bx, -1], [bx + bw, 1]] as [number, number][]) {
-      caps
-        .poly([x, barY - 7, x + d * 12, barY - 3, x + d * 18, barY + h / 2, x + d * 12, barY + h + 3, x, barY + h + 7, x - d * 6, barY + h / 2])
-        .fill({ fill: vGrad([[0, '#6a6664'], [0.5, '#3a3836'], [1, '#161514']]) })
-        .stroke({ width: 2.5, color: 0x050403, join: 'round' });
+      if (capArt) {
+        // painted spiked cap, mirrored for the right end
+        const cap = new Sprite(T('bar_cap_left'));
+        cap.anchor.set(0.72, 0.5);
+        cap.width = cap.height = h + 26;
+        if (d > 0) cap.scale.x *= -1;
+        cap.position.set(x + d * 2, barY + h / 2);
+        caps.addChild(cap);
+        continue;
+      }
+      caps.addChild(
+        new Graphics()
+          .poly([x, barY - 7, x + d * 12, barY - 3, x + d * 18, barY + h / 2, x + d * 12, barY + h + 3, x, barY + h + 7, x - d * 6, barY + h / 2])
+          .fill({ fill: vGrad([[0, '#6a6664'], [0.5, '#3a3836'], [1, '#161514']]) })
+          .stroke({ width: 2.5, color: 0x050403, join: 'round' }),
+      );
     }
     // iron frame and dark track
-    const track = new Graphics();
-    track.roundRect(bx - 4, barY - 5, bw + 8, h + 10, 3).fill({ fill: vGrad([[0, '#5a5654'], [0.5, '#2a2826'], [1, '#121110']]) }).stroke({ width: 2.5, color: 0x050403 });
-    track.rect(bx, barY, bw, h).fill(0x1a0404);
-    this.addChild(caps, track);
+    const track = new Container();
+    const frame = hslice('bar_frame', bw + 16, h + 14);
+    if (frame) {
+      frame.position.set(bx - 8, barY - 7);
+      track.addChild(new Graphics().rect(bx, barY, bw, h).fill(0x1a0404), frame);
+    } else
+      track.addChild(
+        new Graphics()
+          .roundRect(bx - 4, barY - 5, bw + 8, h + 10, 3)
+          .fill({ fill: vGrad([[0, '#5a5654'], [0.5, '#2a2826'], [1, '#121110']]) })
+          .stroke({ width: 2.5, color: 0x050403 })
+          .rect(bx, barY, bw, h)
+          .fill(0x1a0404),
+      );
+    this.addChild(track, caps);
     this.hpGhost.position.set(bx, barY);
     this.hpFill.position.set(bx, barY);
     this.addChild(this.hpGhost, this.hpFill);
@@ -208,15 +247,15 @@ export class TopBar extends Container {
     }
   }
 
-  private drawBar(g: Graphics, frac: number, color: FillGradient | number): void {
+  private drawBar(g: Graphics, frac: number, color: FillGradient | number | Texture): void {
     g.clear();
     if (frac <= 0) return;
-    g.rect(0, 0, Math.max(3, this.barW * frac), BAR_H).fill(color);
+    g.rect(0, 0, Math.max(3, this.barW * frac), BAR_H).fill(color instanceof Texture ? { texture: color, textureSpace: 'local' } : color);
   }
 
   setHp(hp: number, max: number, animate = true): void {
     this.maxHp = max;
-    const red = vGrad([[0, '#ff4a3a'], [0.45, '#e01e24'], [1, '#7a0a0e']]);
+    const red = has('bar_fill_hp') ? T('bar_fill_hp') : vGrad([[0, '#ff4a3a'], [0.45, '#e01e24'], [1, '#7a0a0e']]);
     const prev = this.shown.hp;
     this.shown.hp = hp;
     this.hpText.text = String(hp);
@@ -361,7 +400,7 @@ export class IntentView extends Container {
     const n = parts.length;
     parts.forEach((p, i) => {
       const color = p.kind === 'attack' ? 0xe0383a : p.kind === 'debuff' ? 0x9ad050 : p.kind === 'heal' ? 0x6ee07a : p.kind === 'block' ? C.block : C.gold;
-      const chip = new IconChip(INTENT_ICON[p.kind], size, color);
+      const chip = new IconChip(INTENT_ICON[p.kind], size, color, undefined, 'intent');
       chip.setValue(p.kind === 'attack' && p.times && p.times > 1 ? `${p.value}x${p.times}` : p.value);
       chip.x = (i - (n - 1) / 2) * (size + 8);
       this.tiles.addChild(chip);
@@ -382,7 +421,7 @@ export class IntentView extends Container {
 // ------------------------------------------------------------------ tooltip
 
 export class Tooltip extends Container {
-  private bg: Graphics | null = null;
+  private bg: Container | null = null;
   private w: number;
   private hideCall: gsap.core.Tween | null = null;
   constructor(width: number) {
@@ -437,12 +476,17 @@ export class Tooltip extends Container {
 export class Button extends Container {
   constructor(label: string, w: number, h: number, onTap: () => void, tone: 'green' | 'red' = 'green') {
     super();
+    const art = hslice(`btn_${tone}`, w, h);
+    if (art) art.position.set(-w / 2, -h / 2);
     const g = new Graphics();
     const fill = tone === 'green' ? vGrad([[0, '#2f6a3a'], [1, '#0e2a14']]) : vGrad([[0, '#7a1e1e'], [1, '#2a0606']]);
-    g.roundRect(-w / 2, -h / 2, w, h, 8).fill(fill).stroke({ width: 3, color: 0x050302 });
-    g.roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 6).stroke({ width: 2, color: C.gold });
-    g.roundRect(-w / 2 + 6, -h / 2 + 5, w - 12, h * 0.35, 4).fill({ color: 0xffffff, alpha: 0.08 });
-    this.addChild(g);
+    if (art) this.addChild(art);
+    else {
+      g.roundRect(-w / 2, -h / 2, w, h, 8).fill(fill).stroke({ width: 3, color: 0x050302 });
+      g.roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 6).stroke({ width: 2, color: C.gold });
+      g.roundRect(-w / 2 + 6, -h / 2 + 5, w - 12, h * 0.35, 4).fill({ color: 0xffffff, alpha: 0.08 });
+      this.addChild(g);
+    }
     const t = headText(label, h * 0.5);
     t.y = 1;
     this.addChild(t);

@@ -2,7 +2,7 @@
 // into very useful (gold), useful (silver) and no effect (grey) for this event
 // (design doc section 8). Casting a spell does not use it up.
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
@@ -13,7 +13,8 @@ import {
 import type { EventChoice, EventDef } from '../../game/types';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex } from '../theme';
-import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, vGrad } from './kit';
+import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, titleRibbon, vGrad } from './kit';
+import { T, has } from '../assets';
 import { pickFromDeck } from './overlays';
 import { NodeScreen, matStrip } from './NodeScenes';
 import { icon } from './Spellbook';
@@ -57,16 +58,47 @@ export class EventScene extends NodeScreen {
       if (ev.spells) parts.push(this.spellSection(ev, iw));
       for (const c of visibleChoices(ev)) parts.push(this.choiceRow(c.choice, c.ready, iw, () => void this.choose(c.index)));
     } else parts.push(this.outcome(ev, iw));
-    let h = 64 + body.height + 22;
+    // the event's painting across the top of the panel, while there is room for it
+    const artKey = `event_${ev.id}`;
+    let artH = 0;
+    if (has(artKey)) {
+      let rest = 64 + body.height + 32;
+      for (const p of parts) rest += p.height + 10;
+      const room = this.H - (this.top + 56 + RunBar.relicRow(this.run)) - (s.chosen !== undefined ? 96 : 16) - rest;
+      artH = Math.min(Math.round((w - 20) * 0.48), room);
+      if (artH < 90) artH = 0;
+    }
+    const y0 = artH ? artH + 10 : 0;
+    let h = y0 + 64 + body.height + 22;
     for (const p of parts) h += p.height + 10;
     h += 10;
     box.addChild(panel(w, h, 12, 0.95));
-    title.position.set(w / 2, 32);
-    if (title.width > w - 30) title.scale.set((w - 30) / title.width);
-    body.position.set(18, 58);
+    if (artH) {
+      const tex = T(artKey);
+      const pic = new Sprite(tex);
+      const aw = w - 20;
+      // cover the window, cropping the painting's sides or top and bottom
+      const k = Math.max(aw / tex.width, artH / tex.height);
+      pic.scale.set(k);
+      pic.anchor.set(0.5);
+      pic.position.set(w / 2, 10 + artH / 2);
+      const mask = new Graphics().roundRect(10, 10, aw, artH, 8).fill(0xffffff);
+      const rim = new Graphics().roundRect(10, 10, aw, artH, 8).stroke({ width: 2, color: C.gold, alpha: 0.7 });
+      pic.mask = mask;
+      box.addChild(pic, mask, rim);
+    }
+    title.position.set(w / 2, y0 + 32);
+    if (title.width > w - 120) title.scale.set((w - 120) / title.width);
+    const ribbon = titleRibbon(Math.min(w - 16, title.width + 150), 54);
+    if (ribbon) {
+      ribbon.position.x += w / 2;
+      ribbon.position.y += y0 + 32;
+      box.addChild(ribbon);
+    }
+    body.position.set(18, y0 + 58);
     box.addChild(title, body);
     const d = divider(w - 60);
-    d.position.set(w / 2, 58 + body.height + 12);
+    d.position.set(w / 2, y0 + 58 + body.height + 12);
     box.addChild(d);
     let y = d.y + 14;
     for (const p of parts) {

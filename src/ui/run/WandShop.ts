@@ -9,6 +9,7 @@ import { WANDS, WAND_BY_ID, buyWand, meta, selectWand, wandState, type WandDef }
 import { T, has } from '../assets';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, kill, panel } from './kit';
+import { paintedPanel } from '../uiArt';
 
 const NEEDS: Record<string, string> = { normal: 'Beat Year 1 to unlock', hard: 'Clear Hard to unlock (coming later)', extreme: 'Clear Extreme to unlock (coming later)' };
 
@@ -83,10 +84,14 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
       const st = wandState(w.id, m);
       const t = new Container();
       const picked = w.id === sel;
-      const g = new Graphics();
-      g.roundRect(0, 0, tw, th, 8).fill({ color: picked ? 0x3a2a14 : 0x1a1410, alpha: 0.95 }).stroke({ width: 2.5, color: 0x050302 });
-      g.roundRect(2.5, 2.5, tw - 5, th - 5, 6).stroke({ width: picked ? 2.5 : 1.2, color: picked ? C.goldLight : C.gold, alpha: picked ? 1 : 0.5 });
-      t.addChild(g);
+      const art = paintedPanel(tw, th, picked ? 'highlight' : 'dark', 16);
+      if (art) t.addChild(art);
+      else {
+        const g = new Graphics();
+        g.roundRect(0, 0, tw, th, 8).fill({ color: picked ? 0x3a2a14 : 0x1a1410, alpha: 0.95 }).stroke({ width: 2.5, color: 0x050302 });
+        g.roundRect(2.5, 2.5, tw - 5, th - 5, 6).stroke({ width: picked ? 2.5 : 1.2, color: picked ? C.goldLight : C.gold, alpha: picked ? 1 : 0.5 });
+        t.addChild(g);
+      }
       const pic = wandIcon(w, 50);
       pic.position.set(tw / 2, 32);
       if (st === 'locked' || st === 'soon') pic.alpha = 0.35;

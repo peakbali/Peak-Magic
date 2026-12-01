@@ -10,6 +10,7 @@ import { canCraftAnything } from '../../game/craft';
 import { T as artT, has as artHas } from '../assets';
 import { CARD_H, CARD_W, CardView } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
+import { hslice, paintedPanel, piece, strip } from '../uiArt';
 
 // ------------------------------------------------------------------ art
 
@@ -82,8 +83,17 @@ export function kill(o: Container): void {
   o.destroy({ children: true });
 }
 
-/** Dark panel with a double gold border (same frame as the combat HUD). */
-export function panel(w: number, h: number, r = 10, alpha = 0.94): Graphics {
+/** Dark panel: the painted panel art (slim rows use the choice-row frame), else a drawn double gold border. */
+export function panel(w: number, h: number, r = 10, alpha = 0.94): Container {
+  const art = paintedPanel(w, h);
+  if (art) {
+    art.alpha = Math.max(alpha, 0.9);
+    return art;
+  }
+  return drawnPanel(w, h, r, alpha);
+}
+
+export function drawnPanel(w: number, h: number, r = 10, alpha = 0.94): Graphics {
   const g = new Graphics();
   g.roundRect(0, 0, w, h, r).fill({ fill: vGrad([[0, '#241a14'], [1, '#100b08']]), alpha });
   g.roundRect(0, 0, w, h, r).stroke({ width: 3, color: 0x050302 });
@@ -92,12 +102,26 @@ export function panel(w: number, h: number, r = 10, alpha = 0.94): Graphics {
 }
 
 /** Thin gold rule with a diamond in the middle (section divider). */
-export function divider(w: number): Graphics {
+export function divider(w: number): Container {
+  const orn = piece('divider', 54, 22);
   const g = new Graphics();
-  g.moveTo(-w / 2, 0).lineTo(-10, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
-  g.moveTo(10, 0).lineTo(w / 2, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
-  g.poly([0, -5, 6, 0, 0, 5, -6, 0]).fill(C.gold);
-  return g;
+  const gap = orn ? 24 : 10;
+  g.moveTo(-w / 2, 0).lineTo(-gap, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
+  g.moveTo(gap, 0).lineTo(w / 2, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
+  if (!orn) {
+    g.poly([0, -5, 6, 0, 0, 5, -6, 0]).fill(C.gold);
+    return g;
+  }
+  const c = new Container();
+  c.addChild(g, orn);
+  return c;
+}
+
+/** The crimson title ribbon behind a heading, centred on (0, 0). Null without the art. */
+export function titleRibbon(w: number, h: number): Container | null {
+  const r = hslice('title_banner', w, h);
+  if (r) r.position.set(-w / 2, -h / 2);
+  return r;
 }
 
 export type Tone = 'green' | 'red' | 'dark' | 'gold';
@@ -105,6 +129,7 @@ export type Tone = 'green' | 'red' | 'dark' | 'gold';
 /** Framed button. `setEnabled(false)` greys it out. */
 export class Btn extends Container {
   private g = new Graphics();
+  private art: Container | null = null;
   private labelText: Text;
   private sub?: Text;
   private enabled = true;
@@ -147,6 +172,15 @@ export class Btn extends Container {
       gold: [[0, '#6a4a18'], [1, '#2a1a06']],
     };
     g.clear();
+    this.art?.destroy();
+    this.art = hslice(this.enabled ? `btn_${this.tone}` : 'btn_disabled', w, h);
+    if (this.art) {
+      this.art.position.set(-w / 2, -h / 2);
+      this.addChildAt(this.art, 0);
+      this.labelText.alpha = this.enabled ? 1 : 0.45;
+      if (this.sub) this.sub.alpha = this.enabled ? 1 : 0.5;
+      return;
+    }
     g.roundRect(-w / 2, -h / 2, w, h, 8).fill(vGrad(this.enabled ? fills[this.tone] : [[0, '#2a2622'], [1, '#141210']])).stroke({ width: 3, color: 0x050302 });
     g.roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 6).stroke({ width: 1.5, color: this.enabled ? C.gold : 0x5a5048 });
     g.roundRect(-w / 2 + 6, -h / 2 + 5, w - 12, h * 0.35, 4).fill({ color: 0xffffff, alpha: 0.06 });
@@ -334,6 +368,12 @@ export class RunBar extends Container {
     if (rowH) g.rect(-40, 46, W + 80, 1).fill({ color: C.gold, alpha: 0.25 });
     g.rect(-40, 45 + rowH, W + 80, 1.5).fill({ color: C.gold, alpha: 0.7 });
     this.addChild(g);
+    // the painted carved-wood strip behind HP, gold and the buttons
+    const wood = strip('top_bar', W + 80, 48);
+    if (wood) {
+      wood.position.set(-40, 0);
+      this.addChild(wood);
+    }
     const run = this.run;
     const hp = stat(RT('icon_heal'), `${run.hp}/${run.maxHp}`, run.hp <= run.maxHp * 0.3 ? 0xff6a5a : 0xffffff);
     hp.position.set(22, 23);

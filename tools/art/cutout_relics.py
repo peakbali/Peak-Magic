@@ -13,6 +13,8 @@ import cutout_materials as cm  # noqa: E402
 cm.PEEL_HUE.update({'bent_spoon': 15, 'chalk_stub': 20, 'echo_bell': 85, 'owl_feather_pen': 85, 'spare_quill': 15, 'sugar_quill': 15, 'stained_glass_shard': 110})
 cm.PEEL_SAT.update({k: 110 for k in ('bent_spoon', 'chalk_stub', 'spare_quill', 'sugar_quill', 'echo_bell')})
 
+cm.HOLE_SEEDS.update({'lucky_horseshoe': [(0.5, 0.4, 0.07), (0.5, 0.25, 0.05), (0.5, 0.55, 0.04)]})
+
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'relics')
 
 # Uploaded file (Gemini_Generated_Image_ prefix dropped) -> relic id, matched by looking at each image
@@ -59,6 +61,13 @@ SOURCES = {
     'wos746wos746wos7 (8)': 'chalk_stub',
     'wos746wos746wos7 (9)': 'sugar_quill',
     'wos746wos746wos7': 'spare_quill',
+    'cfb8g5cfb8g5cfb8': 'lion_s_banner',
+    'cfb8g5cfb8g5cfb8 (1)': 'burrow_stone',
+    'cfb8g5cfb8g5cfb8 (2)': 'serpent_fang',
+    'cfb8g5cfb8g5cfb8 (3)': 'lucky_charm',
+    'cfb8g5cfb8g5cfb8 (4)': 'wing_dust_pouch',
+    'cfb8g5cfb8g5cfb8 (5)': 'lucky_horseshoe',
+    'cfb8g5cfb8g5cfb8 (6)': 'heirloom_ring',
 }
 
 
