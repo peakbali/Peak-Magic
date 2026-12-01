@@ -14,5 +14,5 @@
   {"id": "sunwood", "name": "Sunwood Wand", "text": "Start each fight with 1 extra mana.", "price": 300, "needs": "hard", "effects": [{"op": "power", "trigger": "fight_start", "ops": [{"op": "mana", "amount": 1}]}], "wood": "#c89a3a", "glow": "#fff07a"},
   {"id": "driftwood", "name": "Driftwood Wand", "text": "+1 max hand size.", "price": 300, "needs": "hard", "effects": [{"op": "mod", "key": "max_hand", "value": 1}], "wood": "#9aa0a0", "glow": "#7ad0ff"},
   {"id": "glass", "name": "Glass Wand", "text": "Event rewards are one tier better when you use a useful spell.", "price": 300, "needs": "hard", "effects": [{"op": "mod", "key": "glass", "value": 1}], "wood": "#bfe8f0", "glow": "#ffffff"},
-  {"id": "ebony", "name": "Ebony Wand", "text": "Start the run with 1 random base rune already crafted.", "price": 400, "needs": "extreme", "effects": [{"op": "mod", "key": "start_rune", "value": 1}], "wood": "#1e1a1a", "glow": "#b07aff"}
+  {"id": "ebony", "name": "Ebony Wand", "text": "Start the run with 1 random base rune already crafted.", "price": 400, "needs": "nightmare", "effects": [{"op": "mod", "key": "start_rune", "value": 1}], "wood": "#1e1a1a", "glow": "#b07aff"}
 ]

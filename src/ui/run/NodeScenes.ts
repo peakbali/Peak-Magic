@@ -6,10 +6,11 @@ import { richBody } from '../richText';
 import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
-import { meta } from '../../game/meta';
+import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
   RELIC_RUNES, ROWS, buy, buyRemove, canCraftRelic, craftRelic, enemyName, heldRuneKinds, pickCraftedRelic, removePrice, rest,
   restHealAmount, takeRelic, type RunState, type ShopItem,
+  tierOf,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
@@ -501,15 +502,20 @@ export class EndScene extends RunScreen {
     this.content.addChild(t);
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
-    const story = won
+    let story = won
       ? 'Bobby drops his mop, sniffs, and slips you a crumpled note: "The Forbidden Wing is not as empty as they say." Act 2 is still being built.'
       : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you on floor ${run.path.length} of ${ROWS}.`;
+    // a win opens the next difficulty
+    const tier = tierOf(run);
+    const next = TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
+    if (won && next) story += `\n${TIERS[next].name} difficulty is now open.`;
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);
     this.content.addChild(sub);
     // stats
     const stats: [string, string][] = [
+      ['Difficulty', TIERS[tierOf(run)].name],
       ['Floors climbed', `${run.path.length} / ${ROWS}`],
       ['Fights won', String(run.fights)],
       ['Gold', String(run.gold)],

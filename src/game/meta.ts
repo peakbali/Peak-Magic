@@ -8,7 +8,54 @@ import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
 import type { CardDef, Op } from './types';
 
-export type Tier = 'normal' | 'hard' | 'extreme';
+/** Difficulty tiers, easiest first. Normal is the base game. */
+export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
+export const TIER_ORDER: Tier[] = ['easy', 'normal', 'hard', 'nightmare'];
+
+export interface TierDef {
+  id: Tier;
+  name: string;
+  /** Multipliers on every enemy's base HP and attack damage (elites and bosses too). */
+  hp: number;
+  dmg: number;
+  /** COIN multiplier for the run (a full Normal win pays about 200). */
+  coin: number;
+  blurb: string;
+}
+
+/**
+ * Difficulty (Khen, 2026-12-01): Easy is open from the start; winning a tier
+ * opens the next one. Normal is the game as balanced, the others scale every
+ * enemy's HP and damage, so new acts and enemies are covered automatically.
+ */
+export const TIERS: Record<Tier, TierDef> = {
+  easy: { id: 'easy', name: 'Easy', hp: 0.8, dmg: 0.75, coin: 0.6, blurb: 'Gentler foes for learning the ropes.' },
+  normal: { id: 'normal', name: 'Normal', hp: 1, dmg: 1, coin: 1, blurb: 'The school year as it was meant to be.' },
+  hard: { id: 'hard', name: 'Hard', hp: 1.25, dmg: 1.25, coin: 1.5, blurb: 'Tougher foes that hit harder.' },
+  nightmare: { id: 'nightmare', name: 'Nightmare', hp: 1.5, dmg: 1.5, coin: 2, blurb: 'Only the boldest wizards survive.' },
+};
+
+/** Enemy HP on a tier (never below 1). */
+export function tierHp(base: number, tier: Tier = 'normal'): number {
+  return Math.max(1, Math.round(base * TIERS[tier].hp));
+}
+/** Enemy attack damage on a tier (an attack of 1 or more stays at least 1). */
+export function tierDmg(base: number, tier: Tier = 'normal'): number {
+  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].dmg));
+}
+
+/** Tiers you can pick: Easy, plus the one after each tier you have won. */
+export function tierUnlocked(t: Tier, m: Meta = meta()): boolean {
+  const i = TIER_ORDER.indexOf(t);
+  return i === 0 || !!m.cleared[TIER_ORDER[i - 1]];
+}
+
+/** The hardest tier you can pick right now. */
+export function topTier(m: Meta = meta()): Tier {
+  let best: Tier = 'easy';
+  for (const t of TIER_ORDER) if (tierUnlocked(t, m)) best = t;
+  return best;
+}
 
 export interface WandDef {
   id: string;
@@ -76,7 +123,11 @@ export interface Meta {
   beaten: string[];
   /** Materials, runes and relics ever held (Library). */
   found: Found;
+  /** Tiers won with each origin and house, keyed "origin:house" (Achievements). */
+  wins: Record<string, Tier[]>;
 }
+
+export const winKey = (origin: string, house: string): string => `${origin}:${house}`;
 
 /** One finished run, for the history page. */
 export interface RunRecord {
@@ -90,6 +141,8 @@ export interface RunRecord {
   house?: string;
   wand?: string;
   face?: string;
+  origin?: string;
+  tier?: Tier;
   relics: string[];
   deck: number;
   /** Enemy that ended a lost run. */
@@ -110,6 +163,7 @@ const fresh = (): Meta => ({
   seen: [],
   beaten: [],
   found: { mats: [], runes: [], relics: [] },
+  wins: {},
 });
 let memoryMeta: Meta = fresh();
 
@@ -130,11 +184,22 @@ export function migrateMeta(m: Partial<Meta>): Meta {
   for (const r of history) if (r.killedBy && !seen.includes(r.killedBy)) seen.push(r.killedBy);
   const relics = strs(f.relics);
   for (const r of history) for (const id of r.relics ?? []) if (!relics.includes(id)) relics.push(id);
+  // the old top tier was called Extreme
+  const old = (m.cleared ?? {}) as Partial<Record<Tier | 'extreme', boolean>>;
+  const cleared: Partial<Record<Tier, boolean>> = {};
+  for (const t of TIER_ORDER) if (old[t]) cleared[t] = true;
+  if (old.extreme) cleared.nightmare = true;
+  const wins: Record<string, Tier[]> = {};
+  for (const [k, v] of Object.entries(m.wins ?? {})) {
+    const list = strs(v).filter((t): t is Tier => (TIER_ORDER as string[]).includes(t));
+    if (list.length) wins[k] = list;
+  }
   return {
     coin: Math.max(0, Number(m.coin) || 0),
     wands,
     wand,
-    cleared: m.cleared ?? {},
+    cleared,
+    wins,
     history,
     houseCards: strs(m.houseCards).filter((id) => HOUSE_CARD_BY_ID[id]),
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
@@ -215,21 +280,27 @@ export interface RunResult {
  * lost halfway about 60. Higher difficulties multiply it.
  */
 export const COIN = { floor: 4, fight: 6, elite: 10, recipe: 3, win: 80 };
-export const TIER_COIN: Record<Tier, number> = { normal: 1, hard: 1.5, extreme: 2 };
 
 export function coinFor(r: RunResult): number {
   const base = r.floors * COIN.floor + r.fights * COIN.fight + r.elites * COIN.elite + r.recipes * COIN.recipe + (r.won ? COIN.win : 0);
-  return Math.round(base * TIER_COIN[r.tier ?? 'normal']);
+  return Math.round(base * TIERS[r.tier ?? 'normal'].coin);
 }
 
 /** Adds a finished run's COIN (and marks its difficulty cleared on a win). Returns the COIN gained. */
-export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin' | 'fights'>): number {
+export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin' | 'fights' | 'tier'>): number {
   const m = meta();
   const coin = coinFor(r);
   const history = rec
-    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin }, ...m.history].slice(0, HISTORY_MAX)
+    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: r.tier ?? 'normal' }, ...m.history].slice(0, HISTORY_MAX)
     : m.history;
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [r.tier ?? 'normal']: true } : m.cleared, history });
+  const tier = r.tier ?? 'normal';
+  let wins = m.wins;
+  if (r.won && rec?.origin && rec.house) {
+    const k = winKey(rec.origin, rec.house);
+    const had = wins[k] ?? [];
+    if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
+  }
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins });
   return coin;
 }
 
