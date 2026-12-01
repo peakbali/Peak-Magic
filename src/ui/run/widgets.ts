@@ -314,7 +314,55 @@ export abstract class PageScreen extends RunScreen {
     return y + 30;
   }
   protected clear(): void {
+    this.panes.clear();
     for (const ch of this.body.removeChildren()) kill(ch as Container);
+  }
+
+  // Tabs and their contents are built once and then only shown or hidden, so
+  // switching tabs is instant (building dozens of texts and cards took up to
+  // a second on a phone). A purchase drops the panes it changed.
+  private panes = new Map<string, Container>();
+
+  /** Shows the pane `key` of group `group` (building it the first time) and hides the group's others. */
+  protected pane(group: string, key: string, make: (c: Container) => void): void {
+    for (const [k, c] of this.panes) if (k.startsWith(`${group}:`)) c.visible = k === `${group}:${key}`;
+    if (!this.panes.has(`${group}:${key}`)) this.panes.set(`${group}:${key}`, this.makePane(make));
+  }
+
+  /** Builds a pane now but keeps it hidden, so its first showing is instant too. */
+  protected warm(group: string, key: string, make: (c: Container) => void): void {
+    if (this.destroyed || this.panes.has(`${group}:${key}`)) return;
+    const c = this.makePane(make);
+    c.visible = false;
+    this.panes.set(`${group}:${key}`, c);
+  }
+
+  /** Builds the given panes one per frame after the page is up. */
+  protected warmLater(list: [string, string, (c: Container) => void][]): void {
+    let i = 0;
+    const next = (): void => {
+      if (this.destroyed || i >= list.length) return;
+      const [g, k, make] = list[i++];
+      this.warm(g, k, make);
+      requestAnimationFrame(next);
+    };
+    setTimeout(() => requestAnimationFrame(next), 350);
+  }
+
+  /** Forgets panes (all, one group, or one "group:key") so they are built again with fresh data. */
+  protected dropPanes(group?: string): void {
+    for (const [k, c] of [...this.panes]) {
+      if (group && k !== group && !k.startsWith(`${group}:`)) continue;
+      kill(c);
+      this.panes.delete(k);
+    }
+  }
+
+  private makePane(make: (c: Container) => void): Container {
+    const c = new Container();
+    make(c);
+    this.body.addChild(c);
+    return c;
   }
 }
 

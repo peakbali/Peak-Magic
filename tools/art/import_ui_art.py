@@ -137,6 +137,20 @@ def convert(path: str, kind: str, w: int, h: int, box=None) -> Image.Image:
     return im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
 
 
+# Pieces whose right end was cut off in the source sheet (the next tab
+# overlaps it): the right half is rebuilt as a mirror of the left half.
+MIRROR_LEFT = {'tab_off'}
+
+
+def mirror_left(im: Image.Image) -> Image.Image:
+    half = im.width // 2
+    left = im.crop((0, 0, half, im.height))
+    out = Image.new('RGBA', (half * 2, im.height))
+    out.paste(left, (0, 0))
+    out.paste(left.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (half, 0))
+    return out
+
+
 def main() -> None:
     src = sys.argv[1]
     out_dir = sys.argv[2] if len(sys.argv) > 2 else OUT
@@ -147,6 +161,8 @@ def main() -> None:
         if only and name not in only:
             continue
         im = convert(find(src, stem), kind, w, h, spec[4] if len(spec) > 4 else None)
+        if name in MIRROR_LEFT:
+            im = mirror_left(im)
         dst = os.path.join(out_dir, f'{name}.webp')
         im.save(dst, 'WEBP', quality=88, method=6, alpha_quality=90)
         print(f'{name:20s} {im.width}x{im.height} {os.path.getsize(dst) // 1024:4d} KB')
