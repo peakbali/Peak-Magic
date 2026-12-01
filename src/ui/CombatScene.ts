@@ -2,7 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Sprite, Text } from 'pixi.j
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { KEYWORDS, STATUSES } from '../game/data';
-import { combatBg, iconFor, T } from './assets';
+import { combatBg, faceTex, iconFor, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
 import { EnemyView } from './EnemyView';
@@ -20,6 +20,8 @@ export interface FightSetup {
   seed?: number;
   /** Run mode: relics in play, the opening banner and the result screen's words. */
   relics?: string[];
+  /** Player portrait id (run.face). */
+  face?: string;
   banner?: string;
   result?: { winText: string; winButton: string; loseText: string; loseButton: string };
 }
@@ -222,7 +224,7 @@ export class CombatScene extends Container {
     const pp = this.portraitPos;
     const D = 90;
     this.portrait = new Container();
-    const por = new Sprite(T('portrait'));
+    const por = new Sprite(faceTex(this.setup.face));
     por.anchor.set(0.5);
     por.width = por.height = D * 0.8;
     const mask = new Graphics().circle(0, 0, D * 0.37).fill(0xffffff);

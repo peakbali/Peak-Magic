@@ -246,6 +246,7 @@ async function main(): Promise<void> {
             total: ROWS,
             seed: r.seed + s.node * 101,
             relics: r.wand ? [...r.relics, r.wand] : r.relics,
+            face: r.face,
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,

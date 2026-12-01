@@ -1,7 +1,8 @@
 // The sorting quiz at the start of a run: one question, four obvious answers
 // (one per house). The answer picks your house and adds its starter card.
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { T, has } from '../assets';
 import gsap from 'gsap';
 import { CONFIG, HOUSES, QUIZ } from '../../game/data';
 import { sortInto, type RunState } from '../../game/run';
@@ -12,6 +13,14 @@ import { Btn, CARD_SIZE, Ctx, RunScreen, SCREEN_BG, bgTexture, cardSprite, divid
 function crest(house: string, size: number): Container {
   const h = HOUSES[house];
   const c = new Container();
+  // the painted crest from src/art/crests when it is there
+  if (has(`crest_${house}`)) {
+    const s = new Sprite(T(`crest_${house}`));
+    s.anchor.set(0.5);
+    s.width = s.height = size * 1.3;
+    c.addChild(s);
+    return c;
+  }
   const w = size;
   const ht = size * 1.15;
   const shape = (g: Graphics): Graphics =>
