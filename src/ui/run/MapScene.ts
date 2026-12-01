@@ -141,10 +141,11 @@ export class MapScene extends RunScreen {
     return HEAD_H + BOSS_H / 2 - 6;
   }
 
-  /** Sheet position for every node: 7 lanes, a little jitter so it looks hand-drawn. */
+  /** Sheet position for every node: 5 lanes (7 on older saves), a little jitter so it looks hand-drawn. */
   private layout(): void {
-    const margin = 38;
-    const laneW = (this.W - margin * 2) / (COLS - 1);
+    const margin = 48;
+    const lanes = Math.max(COLS, ...this.run.map.map((n) => n.col + 1));
+    const laneW = (this.W - margin * 2) / (lanes - 1);
     for (const n of this.run.map) {
       if (n.kind === 'boss') {
         this.pos.set(n.id, { x: this.W / 2, y: this.bossY });

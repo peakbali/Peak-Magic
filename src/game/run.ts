@@ -5,7 +5,8 @@
 // and events only, step 4 is always a battle, steps 5-11 are mixed, step 12 is
 // a rest site and step 13 the boss. Every path has 2-3 gathering spots and as
 // many events as battles (give or take 1). Elites: 2 on the map, at most 1 on
-// any single path.
+// any single path. Each act starts from exactly 2 points and every step
+// holds at most 3 nodes (2-3, except the rest step can narrow to 1).
 
 import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
@@ -34,7 +35,9 @@ export interface MapNode {
 }
 
 export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss
-export const COLS = 7;
+export const COLS = 5;
+/** Most choices on one step of the map (Khen, 2026-12-01: 2 starts, 2-3 per step). */
+export const MAX_PER_ROW = 3;
 /** Steps 1-3: gathering and events only (row index 0..2). */
 export const OPENING_ROWS = 3;
 const FIRST_FIGHT_ROW = OPENING_ROWS;
@@ -217,16 +220,25 @@ export function tryMap(seed: number): MapNode[] | null {
     // an edge row:a -> row+1:b crosses row:(a+d) -> row+1:(b-d)
     (b > a && edges.has(`${row}:${a + 1}>${b - 1}`)) || (b < a && edges.has(`${row}:${a - 1}>${b + 1}`));
 
-  // 6 walkers across 7 lanes (Slay the Spire style); the first two start
-  // apart so the opening is a real choice
-  const a = Math.floor(r() * 3);
-  const starts = [a, a + 3 + Math.floor(r() * (COLS - 3 - a)), ...Array.from({ length: 4 }, () => Math.floor(r() * COLS))];
+  // 4 walkers across 5 lanes from exactly 2 starting points, far enough apart
+  // that the opening is a real choice. Each step holds at most 3 nodes.
+  const a = Math.floor(r() * 2);
+  const b = a + 2 + Math.floor(r() * (COLS - 2 - a));
+  const starts = [a, b, pick([a, b]), pick([a, b])];
+  const rowCols = (row: number): number[] => grid[row].flatMap((id, c) => (id === undefined ? [] : [c]));
   for (const s of starts) {
     let col = s;
+    node(0, col);
     for (let row = 0; row < BOSS_ROW - 1; row++) {
       const from = node(row, col);
-      const options = [col - 1, col, col + 1].filter((c) => c >= 0 && c < COLS && !crosses(row, col, c));
-      const to = pick(options);
+      const taken = rowCols(row + 1);
+      const options = [col - 1, col, col + 1].filter(
+        (c) => c >= 0 && c < COLS && !crosses(row, col, c) && (taken.includes(c) || taken.length < MAX_PER_ROW),
+      );
+      if (!options.length) return null;
+      // later walkers prefer fresh lanes so steps rarely shrink to a single node
+      const fresh = options.filter((c) => !taken.includes(c));
+      const to = pick(fresh.length && taken.length < 2 ? fresh : options);
       edges.add(`${row}:${col}>${to}`);
       const n = node(row + 1, to);
       if (!from.next.includes(n.id)) from.next.push(n.id);
@@ -326,7 +338,12 @@ export function pathsThrough(nodes: MapNode[]): number[][] {
 export function mapProblems(nodes: MapNode[]): string[] {
   const p: string[] = [];
   const paths = pathsThrough(nodes);
-  if (nodes.filter((n) => n.row === 0).length < 2) p.push('fewer than 2 starting choices');
+  if (nodes.filter((n) => n.row === 0).length !== 2) p.push('not exactly 2 starting points');
+  for (let row = 1; row < ROWS - 1; row++) {
+    const count = nodes.filter((n) => n.row === row).length;
+    if (count > MAX_PER_ROW) p.push(`step ${row + 1} has more than ${MAX_PER_ROW} nodes`);
+    if (count < 2 && row !== ROWS - 2) p.push(`step ${row + 1} has only one node`);
+  }
   if (nodes.filter((n) => n.kind === 'elite').length !== 2) p.push('not exactly 2 elites');
   if (!nodes.some((n) => n.kind === 'shop')) p.push('no shop');
   for (const path of paths) {

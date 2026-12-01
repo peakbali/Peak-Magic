@@ -14,6 +14,8 @@ describe('Act 1 map', () => {
       expect(m.filter((n) => n.kind === 'boss').map((n) => n.enemy)).toEqual(['bobby']);
       for (const n of m) if (n.kind === 'fight' || n.kind === 'elite') expect(n.enemy).toBeTruthy();
       expect(pathsThrough(m).length).toBeGreaterThan(1);
+      expect(m.filter((n) => n.row === 0).length).toBe(2);
+      for (let row = 0; row < ROWS; row++) expect(m.filter((n) => n.row === row).length).toBeLessThanOrEqual(3);
     }
   });
 
