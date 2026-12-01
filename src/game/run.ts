@@ -34,7 +34,7 @@ export interface MapNode {
 }
 
 export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss
-export const COLS = 4;
+export const COLS = 7;
 /** Steps 1-3: gathering and events only (row index 0..2). */
 export const OPENING_ROWS = 3;
 const FIRST_FIGHT_ROW = OPENING_ROWS;
@@ -217,8 +217,10 @@ export function tryMap(seed: number): MapNode[] | null {
     // an edge row:a -> row+1:b crosses row:(a+d) -> row+1:(b-d)
     (b > a && edges.has(`${row}:${a + 1}>${b - 1}`)) || (b < a && edges.has(`${row}:${a - 1}>${b + 1}`));
 
-  // 4 walkers; the first two start apart so the opening is a real choice
-  const starts = [0, 3, pick([1, 2]), pick([0, 1, 2, 3])];
+  // 6 walkers across 7 lanes (Slay the Spire style); the first two start
+  // apart so the opening is a real choice
+  const a = Math.floor(r() * 3);
+  const starts = [a, a + 3 + Math.floor(r() * (COLS - 3 - a)), ...Array.from({ length: 4 }, () => Math.floor(r() * COLS))];
   for (const s of starts) {
     let col = s;
     for (let row = 0; row < BOSS_ROW - 1; row++) {
@@ -231,8 +233,8 @@ export function tryMap(seed: number): MapNode[] | null {
       col = to;
     }
   }
-  const boss = node(BOSS_ROW, 1);
-  boss.jx = 0.5;
+  const boss = node(BOSS_ROW, Math.floor(COLS / 2));
+  boss.jx = 0;
   boss.jy = 0;
   boss.kind = 'boss';
   for (const n of nodes) if (n.row === REST_ROW) n.next = [boss.id];
@@ -251,15 +253,22 @@ export function tryMap(seed: number): MapNode[] | null {
   const cost = (): number => {
     let c = nodes.some((n) => n.kind === 'shop') ? 0 : 3;
     for (const path of paths) {
-      const k = path.map((id) => nodes[id].kind);
-      const count = (x: NodeKind): number => k.filter((y) => y === x).length;
-      const open = k.slice(0, OPENING_ROWS);
-      if (!open.includes('gather')) c++;
-      if (!open.includes('event')) c++;
-      const g = count('gather');
+      let g = 0, b = 0, ev = 0, shop = 0, openG = false, openE = false;
+      for (let i = 0; i < path.length; i++) {
+        const k = nodes[path[i]].kind;
+        if (k === 'gather') {
+          g++;
+          if (i < OPENING_ROWS) openG = true;
+        } else if (k === 'event') {
+          ev++;
+          if (i < OPENING_ROWS) openE = true;
+        } else if (k === 'fight') b++;
+        else if (k === 'shop') shop++;
+      }
+      if (!openG) c++;
+      if (!openE) c++;
       c += Math.max(0, 2 - g) + Math.max(0, g - 3);
-      const b = count('fight');
-      c += Math.max(0, Math.abs(count('event') - b) - 1) + Math.max(0, 4 - b) + Math.max(0, count('shop') - 1);
+      c += Math.max(0, Math.abs(ev - b) - 1) + Math.max(0, 4 - b) + Math.max(0, shop - 1);
     }
     return c;
   };
@@ -281,7 +290,7 @@ export function tryMap(seed: number): MapNode[] | null {
   for (const n of shuffled) {
     if (placed === 2) break;
     n.kind = 'elite';
-    if (pathsThrough(nodes).some((p) => p.filter((id) => nodes[id].kind === 'elite').length > 1)) n.kind = 'fight';
+    if (paths.some((p) => p.filter((id) => nodes[id].kind === 'elite').length > 1)) n.kind = 'fight';
     else placed++;
   }
   if (placed < 2) return null;
