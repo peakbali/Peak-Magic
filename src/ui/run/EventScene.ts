@@ -10,12 +10,13 @@ import {
   castInEvent, chooseEvent, eventById, eventSpells, removeCard, visibleChoices, type Pick, type RunState,
 } from '../../game/run';
 import type { EventChoice, EventDef } from '../../game/types';
-import { burst, flashAt } from '../fx';
+import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex } from '../theme';
 import { Btn, Ctx, SCREEN_BG, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck } from './overlays';
 import { NodeScreen, matStrip } from './NodeScenes';
 import { icon } from './Spellbook';
+import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 
 type Fit = 'very' | 'useful' | 'none';
 
@@ -35,6 +36,7 @@ export class EventScene extends NodeScreen {
     const s = run.screen;
     // a reload in the middle of a pick resumes it
     if (s.kind === 'event' && s.chosen !== undefined && s.pick) void this.resolvePick(s.pick);
+    else if (hasEvolutions(run)) void showEvolutions(this, run, () => this.changed());
   }
 
   private build(first = false): void {
@@ -217,6 +219,10 @@ export class EventScene extends NodeScreen {
     this.busy = false;
     this.build();
     if (pick) await this.resolvePick(pick);
+    if (hasEvolutions(this.run)) {
+      await wait(0.6);
+      await showEvolutions(this, this.run, () => this.changed());
+    }
   }
 
   private busy = false;

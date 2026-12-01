@@ -19,6 +19,10 @@
   "name": "Echo",
   "text": "Plays twice"
  },
+ "rebound": {
+  "name": "Rebound",
+  "text": "The first time you play it each fight, it comes back to your hand"
+ },
  "channel": {
   "name": "Channel",
   "text": "Bigger effect if you keep it in hand for a turn"

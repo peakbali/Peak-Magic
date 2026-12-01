@@ -4,7 +4,7 @@
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { canUpgrade } from '../../game/data';
-import type { RunState } from '../../game/run';
+import { battleDeck, type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from './kit';
 
@@ -66,7 +66,8 @@ export function showDeck(s: RunScreen, run: RunState): void {
   const layer = layerFor(s);
   const y = title(layer, s, `Your deck (${run.deck.length})`);
   const gridH = s.H - y - 90;
-  const grid = new CardGrid(run.deck, s.W - 32, gridH, (i) => inspectCard(s, run.deck[i]));
+  const deck = battleDeck(run);
+  const grid = new CardGrid(deck, s.W - 32, gridH, (i) => inspectCard(s, deck[i]));
   grid.position.set(16, y);
   layer.addChild(grid);
   const b = new Btn('Close', 200, 50, () => close(layer));
@@ -85,7 +86,7 @@ export function pickFromDeck(s: RunScreen, run: RunState, mode: 'remove' | 'upgr
     const y = title(layer, s, heading, sub);
     const ok = (i: number): boolean => mode === 'remove' || canUpgrade(run.deck[i]);
     const grid = new CardGrid(
-      run.deck,
+      battleDeck(run),
       s.W - 32,
       s.H - y - (cancel ? 90 : 20),
       (i) => confirm(i),

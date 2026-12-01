@@ -38,6 +38,8 @@ export interface CardDef {
   runes?: string[];
   /** A Grand Spell (3 runes). */
   grand?: boolean;
+  /** Evolution stage (design doc 6), on evolved cards only. */
+  evo?: { stage: number; branch?: 'a' | 'b' };
 }
 
 export interface CardUpgrade {
@@ -56,6 +58,8 @@ export interface RelicDef {
   pool: string;
   text: string;
   link?: string;
+  /** Runes this relic is linked to (v6 relic crafting). */
+  runes?: string[];
   effects: (Op & { turn?: number; once?: boolean })[];
 }
 

@@ -4,14 +4,16 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
-import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune } from '../../game/craft';
+import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
 import {
-  ROWS, buy, buyRemove, enemyName, removePrice, rest, restHealAmount, takeRelic, type RunState, type ShopItem,
+  RELIC_RUNES, ROWS, buy, buyRemove, canCraftRelic, craftRelic, enemyName, heldRuneKinds, pickCraftedRelic, removePrice, rest,
+  restHealAmount, takeRelic, type RunState, type ShopItem,
 } from '../../game/run';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
 import { icon, matIcon, openSpellbook } from './Spellbook';
+import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 
 /** Display name of a material (House Thread in your house's name). */
 function matName(id: string): string {
@@ -205,41 +207,169 @@ export class RewardScene extends NodeScreen {
     const go = new Btn('Continue', 240, 56, onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
+    // spells that evolved in this fight glow up on top of the spoils
+    if (hasEvolutions(run)) gsap.delayedCall(0.7, () => void showEvolutions(this, run, () => this.changed()));
   }
 }
 
 // ------------------------------------------------------------------ rest
 
 export class RestScene extends NodeScreen {
+  private onDone: () => void;
+  private picked = new Set<string>();
+  private firstBuild = true;
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     super(ctx, run, save, SCREEN_BG.rest, 0.3);
-    const s = run.screen;
-    if (s.kind !== 'rest') return;
+    this.onDone = onDone;
     // warm firelight from below
     const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2030']]) });
     this.bg.addChild(glow);
-    const y = this.heading('Common room', 'A crackling fire and a soft armchair. Rest a while before the boss.');
+    const kinds = heldRuneKinds(run);
+    if (kinds.length === RELIC_RUNES) kinds.forEach((k) => this.picked.add(k));
+    this.build();
+  }
+
+  private build(): void {
+    for (const ch of this.content.removeChildren()) if (ch !== this.bar) kill(ch as Container);
+    this.content.addChild(this.bar);
+    const run = this.run;
+    const s = run.screen;
+    if (s.kind !== 'rest') return;
+    const first = this.firstBuild;
+    this.firstBuild = false;
+    const y = this.heading('Common room', 'Rest by the fire, or craft a relic from 6 different runes. Pick one.');
     const w = this.W - 32;
     const heal = restHealAmount(run);
-    const oy = Math.max(y, (y + this.H - 100) / 2 - 100);
-    const restBtn = new Btn('Rest', w, 78, () => {
+    const restBtn = new Btn('Rest', w, 74, () => {
       const got = rest(run);
-      restBtn.setEnabled(false);
-      restBtn.setSub(`Healed ${got} HP`);
       this.changed();
       this.toast(`+${got} HP`, 0x8af08a);
+      this.build();
     }, 'gold', `Heal ${heal} HP (${run.hp} → ${Math.min(run.maxHp, run.hp + heal)} of ${run.maxHp})`);
-    restBtn.position.set(this.W / 2, oy + 50);
-    if (s.healed || run.hp >= run.maxHp) {
-      restBtn.setEnabled(false);
-      if (s.healed) restBtn.setSub('Done');
-      else restBtn.setSub('Already at full HP');
-    }
-    restBtn.position.set(this.W / 2, oy + 90);
+    restBtn.position.set(this.W / 2, y + 44);
+    if (s.healed) restBtn.setSub(`Rested`);
+    else if (s.offers) restBtn.setSub('You chose to craft a relic');
+    else if (run.hp >= run.maxHp) restBtn.setSub('Already at full HP');
+    restBtn.setEnabled(!s.healed && !s.offers && run.hp < run.maxHp);
     this.content.addChild(restBtn);
-    const go = new Btn('Continue', 240, 56, onDone, 'green');
+    const or = bodyText('or', 18, C.textDim);
+    or.anchor.set(0.5);
+    or.position.set(this.W / 2, y + 100);
+    this.content.addChild(or);
+    const box = s.offers ? this.offersPanel(w) : this.craftPanel(w);
+    box.position.set(16, y + 118);
+    this.content.addChild(box);
+    if (first) gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
+    const go = new Btn('Continue', 240, 56, this.onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
+  }
+
+  /** Pick 6 different runes, then craft. */
+  private craftPanel(w: number): Container {
+    const run = this.run;
+    const s = run.screen;
+    const c = new Container();
+    const kinds = runRunes(run).map((r) => r.id).filter((id) => (run.runes[id] ?? 0) > 0);
+    const blocked = s.kind === 'rest' && !!s.healed;
+    const all = runRunes(run);
+    const perRow = 5;
+    const rowsN = Math.ceil(all.length / perRow);
+    const step = Math.min(60, (w - 20) / perRow);
+    const h = 150 + rowsN * step + 40;
+    c.addChild(panel(w, h, 12, 0.92));
+    const t = headText('Craft a relic', 28);
+    t.position.set(w / 2, 26);
+    c.addChild(t);
+    const sub = bodyText(
+      blocked
+        ? 'You rested instead this time.'
+        : kinds.length < RELIC_RUNES
+          ? `Needs 6 different runes. You hold ${kinds.length}. Craft runes in your spellbook, then come back.`
+          : `Pick 6 different runes (${this.picked.size} of 6). You choose 1 of 3 relics linked to them.`,
+      15,
+      C.textDim,
+      { align: 'center', wordWrap: true, wordWrapWidth: w - 30 },
+    );
+    sub.anchor.set(0.5, 0);
+    sub.position.set(w / 2, 46);
+    c.addChild(sub);
+    // every rune of this run, lit if you hold it
+    all.forEach((r, i) => {
+      const held = kinds.includes(r.id);
+      const on = this.picked.has(r.id);
+      const it = new Container();
+      if (on) it.addChild(new Graphics().circle(0, 0, step / 2 - 2).fill({ color: hex(r.color), alpha: 0.35 }).stroke({ width: 2.5, color: hex(r.color) }));
+      const ic = icon(`rune_${r.id}`, step - 10);
+      if (!held) ic.alpha = 0.25;
+      it.addChild(ic);
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, all.length - row * perRow);
+      it.position.set(w / 2 + (i % perRow - (inRow - 1) / 2) * step, 100 + step / 2 + row * step);
+      if (held && !blocked) {
+        it.eventMode = 'static';
+        it.cursor = 'pointer';
+        it.on('pointertap', (e) => {
+          e.stopPropagation();
+          if (on) this.picked.delete(r.id);
+          else if (this.picked.size < RELIC_RUNES) this.picked.add(r.id);
+          this.build();
+        });
+      }
+      c.addChild(it);
+    });
+    const ok = !blocked && this.picked.size === RELIC_RUNES && canCraftRelic(run);
+    const btn = new Btn('Craft relic', 220, 50, () => {
+      const offers = craftRelic(run, [...this.picked]);
+      if (!offers) return;
+      this.changed();
+      this.build();
+    }, 'gold', ok ? 'Uses the 6 runes' : undefined);
+    btn.position.set(w / 2, h - 44);
+    btn.setEnabled(ok);
+    c.addChild(btn);
+    if (blocked) c.alpha = 0.6;
+    return c;
+  }
+
+  /** The 3 relics on offer, or the one you took. */
+  private offersPanel(w: number): Container {
+    const run = this.run;
+    const s = run.screen;
+    const c = new Container();
+    if (s.kind !== 'rest' || !s.offers) return c;
+    const t = headText(s.crafted ? 'Relic crafted' : 'Choose a relic', 28);
+    t.position.set(w / 2, 14);
+    c.addChild(t);
+    let y = 36;
+    if (!s.offers.length) {
+      const n = bodyText('No relic fits those runes. Your runes are gone, sorry.', 16, C.textDim);
+      n.position.set(0, y);
+      c.addChild(n);
+    }
+    s.offers.forEach((id, i) => {
+      const d = RELIC_BY_ID[id];
+      const tags = new Container();
+      tags.addChild(iconSprite('icon_relic', 42));
+      (d.runes ?? []).forEach((r, k) => {
+        const ic = icon(`rune_${r}`, 20);
+        ic.position.set(-14 + k * 18, 22);
+        tags.addChild(ic);
+      });
+      const row = new Row(w, tags, d.name, d.text, () => {
+        if (!pickCraftedRelic(run, id)) return;
+        this.changed();
+        this.toast(`${d.name} crafted!`);
+        this.build();
+      });
+      if (s.crafted) row.setState(s.crafted === id ? '✓' : '', true);
+      if (s.crafted && s.crafted !== id) row.alpha = 0.35;
+      row.position.set(0, y);
+      c.addChild(row);
+      gsap.from(row, { alpha: 0, x: 30, duration: 0.3, delay: 0.08 * i });
+      y += 80;
+    });
+    return c;
   }
 }
 

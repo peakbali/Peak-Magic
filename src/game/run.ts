@@ -14,6 +14,7 @@ import {
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
+import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -58,7 +59,21 @@ export const SUPPORTED_RELICS = [
   'gold_button',
   'soft_slippers',
   'chalk_stub',
+  'ember_charm',
+  'toxic_thimble',
+  'snakeskin_pouch',
+  'gargoyle_bookend',
+  'mirror_shard',
+  'honey_jar',
+  'sun_medallion',
+  'owl_feather_pen',
+  'roaring_medal',
+  'lion_s_banner',
+  'serpent_eye',
 ];
+
+/** Runes a crafted relic takes: 6, all different (design doc 9). */
+export const RELIC_RUNES = 6;
 
 /** Event outcome ops this build understands. Choices using others show as "coming soon". */
 const EVENT_OPS = new Set([
@@ -98,7 +113,7 @@ export type Screen =
     }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
   | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
-  | { kind: 'rest'; node: number; healed?: boolean }
+  | { kind: 'rest'; node: number; healed?: boolean; offers?: string[]; crafted?: string }
   | { kind: 'won' }
   | { kind: 'lost'; node: number };
 
@@ -143,6 +158,11 @@ export interface RunState {
   house?: string;
   /** Times each spell was used this run, in battle or events (for evolution). */
   uses?: Record<string, number>;
+  /** Evolution stage of each card (all copies share it). */
+  evo?: Record<string, Evo>;
+  /** Evolutions not shown yet ("sp_inferno@2"), and cards waiting for their stage 3 choice. */
+  evoNew?: string[];
+  evoChoice?: string[];
 }
 
 // ------------------------------------------------------------------ map
@@ -400,9 +420,10 @@ export function enter(run: RunState, id: number): void {
 }
 
 /** Called when a fight ends. */
-export function fightOver(run: RunState, win: boolean, hp: number): void {
+export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}): void {
   const s = run.screen;
   if (s.kind !== 'fight') return;
+  if (win) recordPlays(run, plays);
   const n = run.map[s.node];
   if (!win) {
     run.hp = 0;
@@ -461,7 +482,64 @@ export function restHealAmount(run: RunState): number {
   return Math.ceil((run.maxHp * CONFIG.rest_heal_pct) / 100) + mod(run, 'rest_heal');
 }
 
+/** Rune kinds you hold (each counts once). */
+export function heldRuneKinds(run: RunState): string[] {
+  return Object.keys(run.runes).filter((r) => (run.runes[r] ?? 0) > 0);
+}
+
+export function canCraftRelic(run: RunState): boolean {
+  const s = run.screen;
+  return s.kind === 'rest' && !s.healed && !s.offers && heldRuneKinds(run).length >= RELIC_RUNES;
+}
+
+/**
+ * The 3 relics offered for 6 runes: relics linked to your runes, a relic
+ * linked to 2 of them twice as likely. Common and uncommon only (a rare rune
+ * would allow rare); your house relic can come up too.
+ */
+export function relicOffers(run: RunState, runes: string[], r: () => number): string[] {
+  const owned = new Set(run.relics);
+  const house = houseRune(run.house)?.id;
+  const pool = SUPPORTED_RELICS.map((id) => RELIC_BY_ID[id]).filter(
+    (d) => d && !owned.has(d.id) && (d.rarity === 'common' || d.rarity === 'uncommon' || (d.rarity === 'house' && d.runes?.includes(house ?? ''))),
+  );
+  const weighted = pool.map((d): [string, number] => [d.id, (d.runes ?? []).filter((x) => runes.includes(x)).length]);
+  const out: string[] = [];
+  for (const need of [true, false]) {
+    while (out.length < 3) {
+      const left = weighted.filter(([id, w]) => !out.includes(id) && (need ? w > 0 : true));
+      if (!left.length) break;
+      out.push(pickWeighted(left.map(([id, w]): [string, number] => [id, need ? w : 1]), r));
+    }
+  }
+  return out;
+}
+
+/** Rest site, second choice: spend 6 different runes for 1 of 3 linked relics. */
+export function craftRelic(run: RunState, runes: string[]): string[] | null {
+  const s = run.screen;
+  const kinds = new Set(runes);
+  if (s.kind !== 'rest' || !canCraftRelic(run) || runes.length !== RELIC_RUNES || kinds.size !== RELIC_RUNES) return null;
+  if (runes.some((x) => (run.runes[x] ?? 0) < 1)) return null;
+  for (const x of runes) {
+    run.runes[x] -= 1;
+    if (run.runes[x] <= 0) delete run.runes[x];
+  }
+  s.offers = relicOffers(run, runes, rng(hash(run.seed, s.node, 17)));
+  return s.offers;
+}
+
+export function pickCraftedRelic(run: RunState, id: string): boolean {
+  const s = run.screen;
+  if (s.kind !== 'rest' || !s.offers?.includes(id) || s.crafted) return false;
+  s.crafted = id;
+  takeRelic(run, id);
+  return true;
+}
+
 export function rest(run: RunState): number {
+  const s0 = run.screen;
+  if (s0.kind === 'rest' && s0.offers) return 0;
   const before = run.hp;
   run.hp = Math.min(run.maxHp, run.hp + restHealAmount(run));
   const s = run.screen;
@@ -599,11 +677,69 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   s.chosen = -1;
   s.cast = { spell: spellId, fit };
   addUse(run, spellId);
+  checkEvolutions(run);
   return applyOutcome(run, (fit === 'very' ? ev.spells.best : ev.spells.good).ops);
 }
 
 export function addUse(run: RunState, spellId: string, n = 1): void {
   run.uses = { ...(run.uses ?? {}), [spellId]: (run.uses?.[spellId] ?? 0) + n };
+}
+
+// ------------------------------------------------------------------ evolution (design doc 6)
+
+/** The deck id of a card with its current evolution ("sp_inferno@3a"). */
+export function evolvedId(run: RunState, id: string): string {
+  const tag = evoTag(run.evo?.[id]);
+  return tag ? `${id}@${tag}` : id;
+}
+
+/** Your deck as it plays in battle, with every evolution applied. */
+export function battleDeck(run: RunState): string[] {
+  return run.deck.map((id) => evolvedId(run, id));
+}
+
+export function evoSteps(id: string): number[] | null {
+  const d = cardDef(id);
+  return d ? stepsFor(d, Object.values(CONFIG.house_starters)) : null;
+}
+
+/**
+ * Moves cards up a stage when their uses pass a step. Stage 3 waits for your
+ * choice (evoChoice); once chosen, enough uses go straight on to stage 4.
+ * New stages are queued in evoNew to be shown on the next screen.
+ */
+export function checkEvolutions(run: RunState): void {
+  for (const id of new Set(run.deck)) {
+    const steps = evoSteps(id);
+    if (!steps) continue;
+    const uses = run.uses?.[id] ?? 0;
+    const cur: Evo = run.evo?.[id] ?? { stage: 1 };
+    let next = cur.stage;
+    while (next < 4 && uses >= steps[next - 1]) {
+      if (next === 2 && !cur.branch) break;
+      next++;
+    }
+    if (next === 2 && uses >= steps[1] && !cur.branch && !run.evoChoice?.includes(id)) run.evoChoice = [...(run.evoChoice ?? []), id];
+    if (next > cur.stage) {
+      const e: Evo = { stage: next as Evo['stage'], branch: cur.branch };
+      run.evo = { ...(run.evo ?? {}), [id]: e };
+      run.evoNew = [...(run.evoNew ?? []), `${id}@${evoTag(e)}`];
+    }
+  }
+}
+
+/** The stage 3 choice: Power (a) or Flow (b). */
+export function chooseBranch(run: RunState, id: string, branch: Branch): void {
+  if (!run.evoChoice?.includes(id)) return;
+  run.evoChoice = run.evoChoice.filter((x) => x !== id);
+  run.evo = { ...(run.evo ?? {}), [id]: { stage: 2, branch } };
+  checkEvolutions(run);
+}
+
+/** Counts a fight's plays toward evolution (copies share one counter). */
+export function recordPlays(run: RunState, plays: Record<string, number>): void {
+  for (const [id, n] of Object.entries(plays)) if (run.deck.includes(id)) addUse(run, id, n);
+  checkEvolutions(run);
 }
 
 function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined {

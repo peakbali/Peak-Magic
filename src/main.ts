@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { ROWS, backToMap, enter, fightOver, load, newRun, save, type RunState } from './game/run';
+import { ROWS, backToMap, battleDeck, enter, fightOver, load, newRun, save, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
@@ -238,7 +238,7 @@ async function main(): Promise<void> {
           const c = ctx();
           const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
             enemyId: id,
-            deck: r.deck,
+            deck: battleDeck(r),
             hp: r.hp,
             maxHp: r.maxHp,
             index: r.path.length - 1,
@@ -252,8 +252,8 @@ async function main(): Promise<void> {
               loseText: `The ${def.name} got the better of you. This run is over.`,
               loseButton: 'END RUN',
             },
-          }, (win, hp) => {
-            fightOver(r, win, hp);
+          }, (win, hp, plays) => {
+            fightOver(r, win, hp, plays);
             persist();
             route();
           });
