@@ -21,6 +21,7 @@ import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
 import { face, hslice, piece, slice } from '../uiArt';
 import { inspectCard } from './overlays';
+import { onBack } from '../back';
 
 type Tab = 'craft' | 'book' | 'grand';
 
@@ -87,6 +88,7 @@ export class Spellbook extends Container {
     bg.on('pointertap', () => this.tip.hide());
     s.overlay.addChild(this);
     gsap.from(this, { alpha: 0, duration: 0.2 });
+    onBack(this, () => this.close());
     this.build();
   }
 

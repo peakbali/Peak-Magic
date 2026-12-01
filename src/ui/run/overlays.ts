@@ -11,6 +11,7 @@ import { cardKeys } from '../richText';
 import { battleDeck, type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from './kit';
+import { onBack } from '../back';
 
 function layerFor(s: RunScreen, alpha = 0.95): Container {
   const layer = new Container();
@@ -90,6 +91,7 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
     layer.addChild(hint);
     layer.on('pointertap', () => close(layer));
   }
+  onBack(layer, () => close(layer));
   return layer;
 }
 
@@ -105,6 +107,7 @@ export function showDeck(s: RunScreen, run: RunState): void {
   const b = new Btn('Close', 200, 50, () => close(layer));
   b.position.set(s.W / 2, s.H - 45);
   layer.addChild(b);
+  onBack(layer, () => close(layer));
 }
 
 /**
@@ -126,6 +129,11 @@ export function pickFromDeck(s: RunScreen, run: RunState, mode: 'remove' | 'upgr
     );
     grid.position.set(16, y);
     layer.addChild(grid);
+    onBack(layer, () => {
+      if (!cancel) return;
+      close(layer);
+      resolve(null);
+    });
     if (cancel) {
       const b = new Btn('Cancel', 200, 50, () => {
         close(layer);
@@ -168,6 +176,7 @@ export function pickFromDeck(s: RunScreen, run: RunState, mode: 'remove' | 'upgr
       }, mode === 'remove' ? 'red' : 'green');
       yes.position.set(s.W / 2, s.H - 120);
       const no = new Btn('Back', 220, 46, () => close(c));
+      onBack(c, () => close(c));
       no.position.set(s.W / 2, s.H - 60);
       c.addChild(yes, no);
     };
@@ -181,6 +190,8 @@ export function pickFromDeck(s: RunScreen, run: RunState, mode: 'remove' | 'upgr
 export function chooseCard(s: RunScreen, ids: string[], heading: string, canSkip = true, intoLayer?: Container): Promise<string | null> {
   return new Promise((resolve) => {
     const layer = intoLayer ?? layerFor(s);
+    // a choice: back does nothing here (Skip is a button of its own)
+    onBack(layer, () => undefined);
     const y = title(layer, s, heading, 'Tap a card to look at it, then add it to your deck.');
     const rowScale = Math.min(((s.W - 40) / ids.length - 10) / CARD_SIZE.w, 0.26);
     const rowY = s.H - 150 - (CARD_SIZE.h * rowScale) / 2;
