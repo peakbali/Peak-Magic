@@ -17,6 +17,10 @@ export interface FightSetup {
   index: number;
   total: number;
   seed?: number;
+  /** Run mode: relics in play, the opening banner and the result screen's words. */
+  relics?: string[];
+  banner?: string;
+  result?: { winText: string; winButton: string; loseText: string; loseButton: string };
 }
 
 const HAND_SCALE = 0.27;
@@ -99,7 +103,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();
@@ -336,7 +340,7 @@ export class CombatScene extends Container {
         })
         .fromTo(e.body.scale, { x: 1.3, y: 0.7 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
     });
-    const label = this.setup.total > 1 ? `FOE ${this.setup.index + 1} OF ${this.setup.total}` : 'BATTLE';
+    const label = this.setup.banner ?? (this.setup.total > 1 ? `FOE ${this.setup.index + 1} OF ${this.setup.total}` : 'BATTLE');
     await turnBanner(this.overlay, this.W, this.H * 0.42, label, 'gold');
     await this.playEvents(c.start());
     this.busy = false;
@@ -950,8 +954,13 @@ export class CombatScene extends Container {
     const title = headText(win ? 'VICTORY' : 'DEFEATED', 84, win ? {} : { fill: 0xff5a4a });
     title.position.set(this.W / 2, cy);
     layer.addChild(title);
+    const res = this.setup.result;
     const sub = bodyText(
-      win
+      res
+        ? win
+          ? res.winText
+          : res.loseText
+        : win
         ? last
           ? 'All three Act 1 foes are beaten. That is the whole combat slice for now.'
           : `The ${this.combat.enemyDef.name} is beaten. You keep your HP (${this.combat.player.hp}/${this.combat.player.maxHp}) for the next fight.`
@@ -963,7 +972,7 @@ export class CombatScene extends Container {
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 56);
     layer.addChild(sub);
-    const label = win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
+    const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
     const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp), win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);

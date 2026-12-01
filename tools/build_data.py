@@ -383,6 +383,10 @@ def upgrade_text(cid, base, up):
     return up
 
 
+# Cost changes decided after the workbook was written (cid -> mana cost).
+# Study costs 1 (2026-12-01): at 0 it looped forever with Feather Shield.
+COST_OVERRIDES = {"003": 1}
+
 # Card extras: on_draw ops, cost modifiers, x cost
 EXTRA = {
     "039": {"on_draw": [mana(-1)]},
@@ -489,6 +493,7 @@ def main(path):
                 mana_cost = -1
             else:
                 mana_cost = int(cost)
+            mana_cost = COST_OVERRIDES.get(cid, mana_cost)
             ctype_l = ctype.lower()
             eff_ops, upg = M[cid]
             card = {

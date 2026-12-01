@@ -1,0 +1,71 @@
+name: Android APK
+
+# Builds the Capacitor Android app from the web build.
+# On main it also publishes the APK to the "android-latest" release, which the
+# title screen's "Android APK" button downloads:
+# https://github.com/peakbali/Peak-Magic/releases/download/android-latest/peak-magic.apk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # GitHub's Ubuntu runners already have the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
+      - name: Install
+        run: npm ci
+
+      - name: Web build
+        run: npm run build
+        env:
+          BUILD_ID: '#${{ github.run_number }} (app)'
+
+      - name: Copy the web build into the Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../peak-magic.apk
+
+      - name: Upload APK (download from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: peak-magic-apk
+          path: peak-magic.apk
+
+      - name: Publish to the android-latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest peak-magic.apk \
+            --title "Android test build" \
+            --notes "Latest test build of Peak Magic from main (${GITHUB_SHA::7}). Install: download peak-magic.apk on your Android phone, open it, and allow installing from your browser when asked." \
+            --target "$GITHUB_SHA" --prerelease

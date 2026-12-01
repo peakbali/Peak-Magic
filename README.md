@@ -4,8 +4,9 @@ A wizard-school roguelike deckbuilder for phones (portrait, touch first).
 Built as a web app with **TypeScript + Vite**, rendered with **PixiJS** and animated with **GSAP**,
 so it can be wrapped into an Android app with **Capacitor** later.
 
-Current state: a **combat vertical slice**. Three Act 1 fights in a row (Grumpy Muffin, Sour Lemon Tart,
-Jelly Wobbler) using the real rules and data from the design doc.
+Current state: a **full Act 1 run**. Title screen, a branching Act 1 map (fights, 2 elites, events, shop,
+rest site) ending in the Bobby boss, with gold, card rewards, relics from elites, card upgrades and removal.
+The run saves after every step, so you can close the page and Continue later.
 
 ## Play it
 
@@ -19,7 +20,7 @@ npm run dev
 
 Open the address it prints (it also prints a network address you can open on your phone on the same Wi-Fi).
 
-Handy URL options: `?fight=1` starts at the Sour Lemon Tart, `?fight=2` at the Jelly Wobbler, `?seed=7` makes the deck and shuffles repeatable.
+Handy URL options: `?seed=7` makes a new run's map, deck and shuffles repeatable. `?continue` skips the title screen into a saved run.
 `?enemy=acro` fights any one of the 20 enemies (ids are the keys in `data/enemies.json`).
 `?gallery` opens the enemy gallery: flip through all 20 and play each one's attack and hurt animations (`?gallery=rick` starts at one).
 
@@ -52,11 +53,23 @@ To replace any piece with real illustrated art, save your file over the one in `
 name. SVG works directly; for PNG/JPG, change the extension in `src/ui/assets.ts`. Re-running the
 generator scripts overwrites `public/art/`, so stop using them for a file once it has real art.
 
-## Android (later)
+## On your phone
 
-The build is Capacitor-ready: relative asset paths (`base: './'`), no server, fonts bundled offline,
-safe-area aware. Adding Capacitor is roughly `npm i @capacitor/core @capacitor/cli @capacitor/android`,
-`npx cap init`, `npx cap add android`, then `npm run build && npx cap sync`.
+- **Install app (any phone):** the web build is an installable app (PWA). The title screen's *Install app* button
+  adds it to the home screen; it then opens full screen and works offline (`public/manifest.webmanifest`, `public/sw.js`).
+- **Android APK:** `android/` is the Capacitor project (package `com.peakbali.peakmagic`). The *Android APK*
+  workflow builds it on every push; on `main` it publishes `peak-magic.apk` to the
+  [android-latest release](https://github.com/peakbali/Peak-Magic/releases/tag/android-latest), which the title
+  screen's *Android APK* button downloads. Test builds are signed with the checked-in debug key
+  (`android/app/debug.keystore`) so new versions install over old ones; the Play Store build will need its own secret key.
+- Build it yourself (Node 24 + Android Studio): `npm run build && npx cap sync android`, then open `android/` in Android Studio.
+- App icon: `tools/art/run_art.py` draws `public/icons/app_icon.svg`; `node tools/art/rasterize_icons.mjs` makes the PNGs and Android launcher icons.
+
+## Run screens and missing paintings
+
+`src/game/run.ts` holds the run rules (map generation, rewards, shop, rest, events). `src/ui/run/` draws the screens.
+Backgrounds `bg_title`, `bg_shop`, `bg_rest` and `bg_event` are used automatically once their paintings are added
+with `tools/art/prepare_backgrounds.py`; until then the title uses the Act 1 map and the others the Act 1 hall.
 
 ## Tests
 
