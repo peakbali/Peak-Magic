@@ -1,0 +1,1876 @@
+[
+ {
+  "id": "sp_inferno",
+  "no": 1,
+  "name": "Inferno",
+  "runes": [
+   "fire",
+   "fire"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 3 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_tidal_wall",
+  "no": 2,
+  "name": "Tidal Wall",
+  "runes": [
+   "water",
+   "water"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 5 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   }
+  ]
+ },
+ {
+  "id": "sp_bedrock",
+  "no": 3,
+  "name": "Bedrock",
+  "runes": [
+   "earth",
+   "earth"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 5 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 5
+   }
+  ]
+ },
+ {
+  "id": "sp_gale",
+  "no": 4,
+  "name": "Gale",
+  "runes": [
+   "air",
+   "air"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage twice. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_radiance",
+  "no": 5,
+  "name": "Radiance",
+  "runes": [
+   "light",
+   "light"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Heal 2. Apply 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_nightfall",
+  "no": 6,
+  "name": "Nightfall",
+  "runes": [
+   "shadow",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Bleed and 1 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_bloom",
+  "no": 7,
+  "name": "Bloom",
+  "runes": [
+   "life",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Mend 3.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_clarity",
+  "no": 8,
+  "name": "Clarity",
+  "runes": [
+   "mind",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 2. Draw 2 cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_steam_burst",
+  "no": 11,
+  "name": "Steam Burst",
+  "runes": [
+   "fire",
+   "water"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 1 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_magma_fist",
+  "no": 12,
+  "name": "Magma Fist",
+  "runes": [
+   "fire",
+   "earth"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 5 damage. Gain 2 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 5
+   },
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_fire_whirl",
+  "no": 13,
+  "name": "Fire Whirl",
+  "runes": [
+   "fire",
+   "air"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage three times.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_sunflare",
+  "no": 14,
+  "name": "Sunflare",
+  "runes": [
+   "fire",
+   "light"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 1 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_black_flame",
+  "no": 15,
+  "name": "Black Flame",
+  "runes": [
+   "fire",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Burn and 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_phoenix_spark",
+  "no": 16,
+  "name": "Phoenix Spark",
+  "runes": [
+   "fire",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Heal 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "heal",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_focused_flare",
+  "no": 17,
+  "name": "Focused Flare",
+  "runes": [
+   "fire",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. If the enemy has Burn, draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1,
+    "only": "foe_has:burn"
+   }
+  ]
+ },
+ {
+  "id": "sp_mud_wall",
+  "no": 20,
+  "name": "Mud Wall",
+  "runes": [
+   "water",
+   "earth"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block and 1 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "armor",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_rain_squall",
+  "no": 21,
+  "name": "Rain Squall",
+  "runes": [
+   "water",
+   "air"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 Block. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_healing_spring",
+  "no": 22,
+  "name": "Healing Spring",
+  "runes": [
+   "water",
+   "light"
+  ],
+  "house": "neutral",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Heal 2. Remove your Poison and Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "cleanse",
+    "statuses": [
+     "poison",
+     "bleed"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sp_undertow",
+  "no": 23,
+  "name": "Undertow",
+  "runes": [
+   "water",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak. Gain 1 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_dewfall",
+  "no": 24,
+  "name": "Dewfall",
+  "runes": [
+   "water",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Mend 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_mirror_pool",
+  "no": 25,
+  "name": "Mirror Pool",
+  "runes": [
+   "water",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Foresight 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_dust_devil",
+  "no": 28,
+  "name": "Dust Devil",
+  "runes": [
+   "earth",
+   "air"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_crystal_shield",
+  "no": 29,
+  "name": "Crystal Shield",
+  "runes": [
+   "earth",
+   "light"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block and 2 armor.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "armor",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_grave_grasp",
+  "no": 30,
+  "name": "Grave Grasp",
+  "runes": [
+   "earth",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Paralyze and 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_ironbark",
+  "no": 31,
+  "name": "Ironbark",
+  "runes": [
+   "earth",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 armor. Mend 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_rune_wall",
+  "no": 32,
+  "name": "Rune Wall",
+  "runes": [
+   "earth",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 2 armor. Foresight 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_dawn_breeze",
+  "no": 35,
+  "name": "Dawn Breeze",
+  "runes": [
+   "air",
+   "light"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Draw 1 card. Heal 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   },
+   {
+    "op": "heal",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_whisperwind",
+  "no": 36,
+  "name": "Whisperwind",
+  "runes": [
+   "air",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak and 1 Exposed. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_pollen_gust",
+  "no": 37,
+  "name": "Pollen Gust",
+  "runes": [
+   "air",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Poison. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_swift_thought",
+  "no": 38,
+  "name": "Swift Thought",
+  "runes": [
+   "air",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_twilight",
+  "no": 41,
+  "name": "Twilight",
+  "runes": [
+   "light",
+   "shadow"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 1 Bleed. Heal 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   },
+   {
+    "op": "heal",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_blessing",
+  "no": 42,
+  "name": "Blessing",
+  "runes": [
+   "light",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Heal 2. Mend 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_insight",
+  "no": 43,
+  "name": "Insight",
+  "runes": [
+   "light",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 2. Apply 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_rot",
+  "no": 46,
+  "name": "Rot",
+  "runes": [
+   "shadow",
+   "life"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 3 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_nightmare",
+  "no": 47,
+  "name": "Nightmare",
+  "runes": [
+   "shadow",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak and 1 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_calm_mind",
+  "no": 50,
+  "name": "Calm Mind",
+  "runes": [
+   "life",
+   "mind"
+  ],
+  "house": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Mend 2. Foresight 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_lionheart",
+  "no": 56,
+  "name": "Lionheart",
+  "runes": [
+   "courage",
+   "courage"
+  ],
+  "house": "griffindale",
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 2 Power. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_brave_blaze",
+  "no": 57,
+  "name": "Brave Blaze",
+  "runes": [
+   "courage",
+   "fire"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 1 Burn. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_valiant_tide",
+  "no": 58,
+  "name": "Valiant Tide",
+  "runes": [
+   "courage",
+   "water"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Gain 3 Block. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   },
+   {
+    "op": "block",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_shield_charge",
+  "no": 59,
+  "name": "Shield Charge",
+  "runes": [
+   "courage",
+   "earth"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Gain 3 armor. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "armor",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_battle_cry",
+  "no": 60,
+  "name": "Battle Cry",
+  "runes": [
+   "courage",
+   "air"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Draw 1 card. Your next attack this turn deals +2 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_righteous_strike",
+  "no": 61,
+  "name": "Righteous Strike",
+  "runes": [
+   "courage",
+   "light"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Apply 1 Exposed. If it was already Exposed, deal 2 more.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3,
+    "if": "foe_has:exposed",
+    "alt": 5
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_daring_feint",
+  "no": 62,
+  "name": "Daring Feint",
+  "runes": [
+   "courage",
+   "shadow"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 2 Weak. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_second_wind",
+  "no": 63,
+  "name": "Second Wind",
+  "runes": [
+   "courage",
+   "life"
+  ],
+  "house": "griffindale",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Heal 2. Your next attack this turn deals +2 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_battle_plan",
+  "no": 64,
+  "name": "Battle Plan",
+  "runes": [
+   "courage",
+   "mind"
+  ],
+  "house": "griffindale",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 2. Your attacks this turn gain Fury.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "battle_plan",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_grand_library",
+  "no": 67,
+  "name": "Grand Library",
+  "runes": [
+   "wisdom",
+   "wisdom"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Foresight 3. Draw 2 cards. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_starfire",
+  "no": 68,
+  "name": "Starfire",
+  "runes": [
+   "wisdom",
+   "fire"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 2 Burn. Foresight 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_frostbind",
+  "no": 69,
+  "name": "Frostbind",
+  "runes": [
+   "wisdom",
+   "water"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_tome_wall",
+  "no": 70,
+  "name": "Tome Wall",
+  "runes": [
+   "wisdom",
+   "earth"
+  ],
+  "house": "ravencrest",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 1 armor for each card in your hand (max 4).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": "hand_max4"
+   }
+  ]
+ },
+ {
+  "id": "sp_page_storm",
+  "no": 71,
+  "name": "Page Storm",
+  "runes": [
+   "wisdom",
+   "air"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Deal 1 damage for each card in your hand.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": "hand"
+   }
+  ]
+ },
+ {
+  "id": "sp_revelation",
+  "no": 72,
+  "name": "Revelation",
+  "runes": [
+   "wisdom",
+   "light"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Exposed. Foresight 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_doubt_charm",
+  "no": 73,
+  "name": "Doubt Charm",
+  "runes": [
+   "wisdom",
+   "shadow"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Weak and 1 Frail. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_herbology",
+  "no": 74,
+  "name": "Herbology",
+  "runes": [
+   "wisdom",
+   "life"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Mend 2. Foresight 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_eureka",
+  "no": 75,
+  "name": "Eureka",
+  "runes": [
+   "wisdom",
+   "mind"
+  ],
+  "house": "ravencrest",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_loyal_bond",
+  "no": 78,
+  "name": "Loyal Bond",
+  "runes": [
+   "loyalty",
+   "loyalty"
+  ],
+  "house": "huffleball",
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Bond 3.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   }
+  ]
+ },
+ {
+  "id": "sp_hearthfire",
+  "no": 79,
+  "name": "Hearthfire",
+  "runes": [
+   "loyalty",
+   "fire"
+  ],
+  "house": "huffleball",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Bond 2. While the Hearth Spirit is here, it also applies 1 Burn each turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "spirit_burn",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_sett_spring",
+  "no": 80,
+  "name": "Sett Spring",
+  "runes": [
+   "loyalty",
+   "water"
+  ],
+  "house": "huffleball",
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_burrow_down",
+  "no": 81,
+  "name": "Burrow Down",
+  "runes": [
+   "loyalty",
+   "earth"
+  ],
+  "house": "huffleball",
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 armor. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_kindred_breeze",
+  "no": 82,
+  "name": "Kindred Breeze",
+  "runes": [
+   "loyalty",
+   "air"
+  ],
+  "house": "huffleball",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Bond 1. Draw 2 cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_warm_lantern",
+  "no": 83,
+  "name": "Warm Lantern",
+  "runes": [
+   "loyalty",
+   "light"
+  ],
+  "house": "huffleball",
+  "type": "growth",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Heal 2. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_kept_secret",
+  "no": 84,
+  "name": "Kept Secret",
+  "runes": [
+   "loyalty",
+   "shadow"
+  ],
+  "house": "huffleball",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_garden_friends",
+  "no": 85,
+  "name": "Garden Friends",
+  "runes": [
+   "loyalty",
+   "life"
+  ],
+  "house": "huffleball",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Poison. Mend 1. Bond 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_kind_words",
+  "no": 86,
+  "name": "Kind Words",
+  "runes": [
+   "loyalty",
+   "mind"
+  ],
+  "house": "huffleball",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Bond 1. Foresight 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 1
+   },
+   {
+    "op": "foresight",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_grand_ambition",
+  "no": 89,
+  "name": "Grand Ambition",
+  "runes": [
+   "ambition",
+   "ambition"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Gain 2 mana. Draw 2 cards.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_blood_flame",
+  "no": 90,
+  "name": "Blood Flame",
+  "runes": [
+   "ambition",
+   "fire"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Ritual. Deal 4 damage. Apply 2 Burn.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_poisoned_chalice",
+  "no": 91,
+  "name": "Poisoned Chalice",
+  "runes": [
+   "ambition",
+   "water"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Bleed. Gain 2 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_shed_skin",
+  "no": 92,
+  "name": "Shed Skin",
+  "runes": [
+   "ambition",
+   "earth"
+  ],
+  "house": "slytherwyn",
+  "type": "ward",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Gain 5 armor.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 5
+   }
+  ]
+ },
+ {
+  "id": "sp_coil",
+  "no": 93,
+  "name": "Coil",
+  "runes": [
+   "ambition",
+   "air"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 1 Paralyze. If the enemy has Bleed, draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1,
+    "only": "foe_has:bleed"
+   }
+  ]
+ },
+ {
+  "id": "sp_gilded_fang",
+  "no": 94,
+  "name": "Gilded Fang",
+  "runes": [
+   "ambition",
+   "light"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 1 Exposed and 1 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_withering_curse",
+  "no": 95,
+  "name": "Withering Curse",
+  "runes": [
+   "ambition",
+   "shadow"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Cursed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "sp_leeching_bite",
+  "no": 96,
+  "name": "Leeching Bite",
+  "runes": [
+   "ambition",
+   "life"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Apply 1 Bleed. Heal 1.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
+   },
+   {
+    "op": "heal",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "sp_silver_tongue",
+  "no": 97,
+  "name": "Silver Tongue",
+  "runes": [
+   "ambition",
+   "mind"
+  ],
+  "house": "slytherwyn",
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Ritual. Apply 1 Weak. Draw 2 cards.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ]
+ }
+]

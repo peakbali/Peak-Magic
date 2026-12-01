@@ -2,7 +2,8 @@ import { Container, FederatedPointerEvent, Graphics, Sprite, Text } from 'pixi.j
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import { KEYWORDS, STATUSES } from '../game/data';
-import { combatBg, T } from './assets';
+import { combatBg, iconFor, T } from './assets';
+import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
@@ -38,6 +39,13 @@ function kill(o: Container): void {
 }
 
 const TYPE_COLOR: Record<string, number> = { spell: 0xffa040, ward: 0x6ab4ff, growth: 0x7ee07a, jinx: 0xc07aff };
+
+/** Crafted spells fly in their (attacking) rune's colour; other cards by type. */
+function castColor(def: CardInst['def'] | undefined): number {
+  const rune = def?.runes?.find((r) => RUNE_BY_ID[r]?.group === 'base') ?? def?.runes?.[0];
+  if (rune && RUNE_BY_ID[rune]) return parseInt(RUNE_BY_ID[rune].color.slice(1), 16);
+  return TYPE_COLOR[def?.type ?? 'spell'] ?? 0xffa040;
+}
 
 
 /** One fight, drawn and animated. Owns its own layers and input. */
@@ -461,6 +469,20 @@ export class CombatScene extends Container {
       case 'intent':
         this.refreshIntent(true);
         break;
+      case 'spirit': {
+        // Bond: the Hearth Spirit wakes beside your portrait and acts
+        const p = this.sidePos('player');
+        const sp = new Sprite(iconFor('bond'));
+        sp.anchor.set(0.5);
+        sp.width = sp.height = 64;
+        sp.position.set(p.x + 70, p.y - 50);
+        this.frontFx.addChild(sp);
+        gsap.from(sp, { alpha: 0, y: sp.y + 20, duration: 0.3, ease: 'back.out(2)' });
+        gsap.to(sp, { alpha: 0, y: sp.y - 30, delay: 0.9, duration: 0.35, onComplete: () => sp.destroy() });
+        floatText(this.frontFx, p.x + 70, p.y - 100, 'HEARTH SPIRIT', 0xffc21a, 24, 30);
+        await wait(0.35);
+        break;
+      }
       case 'end':
         await this.finish(e.win);
         break;
@@ -471,13 +493,16 @@ export class CombatScene extends Container {
     const c = this.combat;
     const to = this.sidePos(e.target);
     if (e.target === 'enemy') {
-      if (e.source === 'card') {
+      if (e.source === 'spirit') {
+        const p = this.sidePos('player');
+        await projectile(this.fxLayer, { x: p.x + 70, y: p.y - 50 }, to, 0xffc21a, 0.3);
+      } else if (e.source === 'card') {
         const from = { x: this.W / 2, y: this.H * 0.46 };
         const id = cast?.inst.def.id ?? '';
         if (id === '001' || id === '021') {
           lightning(this.fxLayer, { x: from.x, y: from.y - 60 }, to);
           await wait(0.06);
-        } else await projectile(this.fxLayer, from, to, TYPE_COLOR[cast?.inst.def.type ?? 'spell'] ?? 0xffa040, 0.26);
+        } else await projectile(this.fxLayer, from, to, castColor(cast?.inst.def), 0.26);
       }
       this.enemy.hurt(Math.min(2, 0.6 + e.dmg * 0.3));
       slash(this.fxLayer, to.x, to.y);
@@ -758,7 +783,7 @@ export class CombatScene extends Container {
         .to(cv.scale, { x: 0.44, y: 0.44, duration: 0.2, ease: 'power3.out' }, '<')
         .to(cv.scale, { x: 0.47, y: 0.47, duration: 0.12, ease: 'power2.out' });
     });
-    flashAt(this.fxLayer, cx, cy, TYPE_COLOR[cv.inst.def.type] ?? 0xffffff, 3.2);
+    flashAt(this.fxLayer, cx, cy, castColor(cv.inst.def), 3.2);
     gsap.to(cv, { alpha: 0.0, duration: 0.3, delay: 0.1 });
     const events = this.combat.play(cv.inst.uid);
     await this.playEvents(events, cv);

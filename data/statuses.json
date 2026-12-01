@@ -111,7 +111,7 @@
   "name": "Rally",
   "kind": "buff",
   "color": "#ffd23b",
-  "text": "Your next attack this turn deals this much extra damage."
+  "text": "Your next attack this turn deals this much more damage."
  },
  "next_turn_attack": {
   "name": "Dueling Stance",
@@ -136,5 +136,33 @@
   "kind": "debuff",
   "color": "#dddddd",
   "text": "Max hand size is lower by this much until your next turn ends."
+ },
+ "bond": {
+  "name": "Bond",
+  "kind": "buff",
+  "color": "#ffc21a",
+  "text": "The Hearth Spirit is with you for this many turns. At the start of each of your turns it deals 1 damage and gives you 1 Block.",
+  "houses": "Huffleball"
+ },
+ "spirit_burn": {
+  "name": "Hearthfire",
+  "kind": "buff",
+  "color": "#ff8a3a",
+  "text": "While the Hearth Spirit is here, it also applies 1 Burn each turn.",
+  "houses": "Huffleball"
+ },
+ "battle_plan": {
+  "name": "Battle Plan",
+  "kind": "buff",
+  "color": "#ff6a4a",
+  "text": "Your attacks this turn gain Fury.",
+  "houses": "Griffindale"
+ },
+ "mana_next": {
+  "name": "Mana Next Turn",
+  "kind": "buff",
+  "color": "#5ab8ff",
+  "text": "Gain this much extra mana at the start of your next turn.",
+  "houses": ""
  }
 }

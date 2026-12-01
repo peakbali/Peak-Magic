@@ -3,7 +3,7 @@ import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import {
   actEvents, buy, buyRemove, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
-  pathsThrough, rest, rewardPool, sortInto, takeRelic, upgradable, upgradeCard, visibleChoices,
+  pathsThrough, rest, sortInto, takeRelic, visibleChoices,
 } from '../src/game/run';
 
 describe('Act 1 map', () => {
@@ -32,7 +32,7 @@ describe('run flow', () => {
       if (s.kind === 'fight') {
         fightOver(run, true, run.hp);
         if (run.screen.kind === 'reward') {
-          expect(run.screen.cards.length).toBe(3);
+          expect(run.screen.mats.length).toBeGreaterThanOrEqual(2);
           run.screen = { kind: 'map' };
         }
       } else run.screen = { kind: 'map' };
@@ -47,17 +47,19 @@ describe('run flow', () => {
     expect(run.screen.kind).toBe('lost');
   });
 
-  it('rest heals half max HP, shop sells cards for gold', () => {
+  it('rest heals half max HP, shop sells materials and runes for gold', () => {
     const run = newRun(9);
     run.hp = 3;
     run.screen = { kind: 'rest', node: 0 };
     expect(rest(run)).toBe(5);
     run.gold = 100;
-    run.screen = { kind: 'shop', node: 0, stock: [{ card: '005', price: 30 }] };
+    run.screen = { kind: 'shop', node: 0, stock: [{ kind: 'mat', id: 'ember_coal', price: 15 }, { kind: 'rune', id: 'water', price: 45 }] };
     expect(buy(run, 0)).toBe(true);
-    expect(run.gold).toBe(70);
-    expect(run.deck).toContain('005');
+    expect(run.gold).toBe(85);
+    expect(run.mats.ember_coal).toBe(1);
     expect(buy(run, 0)).toBe(false);
+    expect(buy(run, 1)).toBe(true);
+    expect(run.runes.water).toBe(1);
     const n = run.deck.length;
     expect(buyRemove(run, 0)).toBe(true);
     expect(run.deck.length).toBe(n - 1);
@@ -71,25 +73,19 @@ describe('run flow', () => {
 });
 
 describe('cards', () => {
-  it('Study costs 0', () => {
-    expect(cardDef('003').cost).toBe(0);
-  });
-
-  it('upgraded cards use the upgrade row and still play', () => {
-    const z = cardDef('001+');
-    expect(z.name).toBe('Zap+');
-    const c = new Combat('grumpy_muffin', { seed: 1, deck: ['001+', '001+', '001+'] });
-    c.start();
-    c.play(c.hand[0].uid);
-    expect(c.enemy.hp).toBe(2);
+  it('the v6 starter kit: Basic Attack, Zap and 2 Ward', () => {
     const run = newRun(3);
-    const i = upgradable(run)[0];
-    upgradeCard(run, i);
-    expect(run.deck[i].endsWith('+')).toBe(true);
+    expect(run.deck).toEqual(['000', '001', '002', '002']);
+    expect(cardDef('000').cost).toBe(0);
+    expect(cardDef('002').name).toBe('Ward');
   });
 
-  it('every reward card is playable', () => {
-    expect(rewardPool().length).toBeGreaterThan(10);
+  it('Peek Beyond now also gains 1 mana', () => {
+    const c = new Combat('grumpy_muffin', { seed: 1, deck: ['201', '002', '002', '002'] });
+    c.start();
+    const before = c.mana;
+    c.play(c.hand.find((h) => h.def.id === '201')!.uid);
+    expect(c.mana).toBe(before + 1);
   });
 });
 
@@ -98,12 +94,14 @@ describe('events', () => {
     for (const e of actEvents()) expect(visibleChoices(e).some((c) => c.ready)).toBe(true);
   });
 
-  it('a card choice asks for a pick', () => {
+  it('events give materials instead of cards', () => {
     const run = newRun(4);
     run.screen = { kind: 'event', node: 0, event: 'moving_staircase' };
     const pick = chooseEvent(run, 0);
-    expect(pick?.what).toBe('add');
+    expect(pick).toBeUndefined();
     expect(run.hp).toBe(9);
+    expect(Object.values(run.mats).reduce((a, b) => a + b, 0)).toBe(3);
+    if (run.screen.kind === 'event') expect(run.screen.gained?.length).toBe(3);
   });
 });
 
@@ -117,6 +115,7 @@ describe('sorting quiz', () => {
     expect(run.house).toBe('huffleball');
     expect(run.deck.length).toBe(n + 1);
     expect(run.deck).toContain('301');
+    expect(run.runes.loyalty).toBe(1);
     sortInto(run, 'slytherwyn');
     expect(run.house).toBe('huffleball');
   });

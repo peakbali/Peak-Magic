@@ -5,6 +5,7 @@ import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprit
 import gsap from 'gsap';
 import { cardDef, RELIC_BY_ID } from '../../game/data';
 import type { RunState } from '../../game/run';
+import { canCraftAnything } from '../../game/craft';
 import { T as artT, has as artHas } from '../assets';
 import { CARD_H, CARD_W, CardView } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
@@ -12,7 +13,7 @@ import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 // ------------------------------------------------------------------ art
 
 const BASE = `${import.meta.env.BASE_URL}art/`;
-const RUN_ART = ['node_fight', 'node_elite', 'node_event', 'node_shop', 'node_rest', 'node_boss', 'icon_gold', 'icon_relic'];
+const RUN_ART = ['node_fight', 'node_elite', 'node_event', 'node_shop', 'node_rest', 'node_boss', 'icon_gold', 'icon_relic', 'icon_spellbook'];
 const tex: Record<string, Texture> = {};
 
 export async function loadRunArt(): Promise<void> {
@@ -298,12 +299,15 @@ export class RunBar extends Container {
   private onDeck: () => void;
   private onMenu?: () => void;
   private tipFn: (title: string, text: string) => void;
-  constructor(W: number, run: RunState, onDeck: () => void, tip: (title: string, text: string) => void, onMenu?: () => void) {
+  /** Opens the spellbook (crafting). Set by the screen after construction. */
+  onBook?: () => void;
+  constructor(W: number, run: RunState, onDeck: () => void, tip: (title: string, text: string) => void, onMenu?: () => void, onBook?: () => void) {
     super();
     this.W = W;
     this.run = run;
     this.onDeck = onDeck;
     this.onMenu = onMenu;
+    this.onBook = onBook;
     this.tipFn = tip;
     this.refresh();
   }
@@ -323,7 +327,8 @@ export class RunBar extends Container {
     this.tap(gold, 64, () => this.tipFn('Gold', 'Earned from fights and events. Spend it in the shop.'));
     // relics
     let x = 186;
-    for (const id of run.relics.slice(0, 5)) {
+    const maxRelics = this.onBook ? 2 : 5;
+    for (const id of run.relics.slice(0, maxRelics)) {
       const r = RELIC_BY_ID[id];
       const s = new Container();
       const ring = new Graphics().circle(0, 0, 15).fill(0x1a120e).stroke({ width: 2, color: C.gold });
@@ -334,6 +339,36 @@ export class RunBar extends Container {
       s.position.set(x, 23);
       this.tap(s, 30, () => this.tipFn(r?.name ?? id, r?.text ?? ''));
       x += 34;
+    }
+    if (run.relics.length > maxRelics) {
+      const more = numText(`+${run.relics.length - maxRelics}`, 16, C.gold);
+      more.anchor.set(0, 0.5);
+      more.position.set(x - 14, 24);
+      this.addChild(more);
+    }
+    // spellbook: glows when a rune or spell can be crafted
+    if (this.onBook) {
+      const book = new Container();
+      const ready = canCraftAnything(run);
+      if (ready) {
+        const glow = new Graphics();
+        for (let i = 0; i < 5; i++) glow.circle(0, 0, 17 + i * 3).stroke({ width: 3, color: 0xffd060, alpha: 0.45 * (1 - i / 5) });
+        book.addChild(glow);
+        gsap.to(glow, { alpha: 0.3, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      }
+      const bi = new Sprite(RT('icon_spellbook'));
+      bi.anchor.set(0.5);
+      bi.width = bi.height = 34;
+      book.addChild(bi);
+      if (ready) {
+        const dot = new Graphics().circle(0, 0, 8).fill(0xff3a2a).stroke({ width: 2, color: C.ink });
+        dot.position.set(13, -11);
+        const ex = numText('!', 13);
+        ex.position.set(13, -10);
+        book.addChild(dot, ex);
+      }
+      book.position.set(W - 118, 22);
+      this.tap(book, 40, this.onBook);
     }
     // deck
     const deck = new Container();

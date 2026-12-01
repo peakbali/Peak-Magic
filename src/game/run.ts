@@ -6,9 +6,10 @@
 // Elites: 2 on the map, at most 1 on any single path. A rest site is
 // guaranteed right before the boss.
 
-import { CARDS, CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, canUpgrade, cardDef, isSupported } from './data';
-import { Combat, rng } from './engine';
-import type { CardDef, EventChoice, EventDef } from './types';
+import { CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { rng } from './engine';
+import { BASE_RUNES, THREAD, addMaterials, houseRune, materialsOf, rollMaterials } from './craft';
+import type { EventChoice, EventDef } from './types';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
 
@@ -56,37 +57,39 @@ const EVENT_OPS = new Set([
   'lose_hp',
   'gold',
   'max_hp',
-  'card',
-  'card_random',
-  'card_choice',
-  'upgrade_choose',
-  'upgrade_random',
   'remove_choose',
   'add_card',
+  'materials',
+  'thread',
 ]);
+
+/** Materials per node in Act 1 (design doc 4.4). Elites also give House Thread until rare materials arrive. */
+export const DROPS = { combat: 2, elite: 3, eliteThread: 1, eventMin: 1, eventMax: 3 };
 
 export type Screen =
   | { kind: 'quiz'; q: number; order: string[] }
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
-  | { kind: 'reward'; node: number; gold: number; cards: string[]; relic?: string; relicTaken?: boolean; cardTaken?: boolean }
-  | { kind: 'event'; node: number; event: string; chosen?: number; pick?: Pick }
-  | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean; upgraded?: boolean }
-  | { kind: 'rest'; node: number; healed?: boolean; upgraded?: boolean }
+  | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean }
+  | { kind: 'event'; node: number; event: string; chosen?: number; pick?: Pick; gained?: string[] }
+  | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
+  | { kind: 'rest'; node: number; healed?: boolean }
   | { kind: 'won' }
   | { kind: 'lost'; node: number };
 
-/** A follow-up choice an event or shop asks for (pick a card to add/remove/upgrade). */
-export type Pick = { what: 'add'; cards: string[] } | { what: 'remove' } | { what: 'upgrade' };
+/** A follow-up choice an event asks for (pick a card to remove). */
+export type Pick = { what: 'remove' };
 
+/** The shop sells materials and, sometimes, a ready-made base rune (no cards in v6). */
 export interface ShopItem {
-  card: string;
+  kind: 'mat' | 'rune';
+  id: string;
   price: number;
   sold?: boolean;
 }
 
 export interface RunState {
-  v: 1;
+  v: 2;
   seed: number;
   hp: number;
   maxHp: number;
@@ -99,8 +102,14 @@ export interface RunState {
   screen: Screen;
   seenEvents: string[];
   removes: number;
-  upgrades: number;
   fights: number;
+  /** Materials in your pouch, by material id. */
+  mats: Record<string, number>;
+  /** Crafted runes waiting to be combined, by rune id. */
+  runes: Record<string, number>;
+  /** Spells crafted this run, and the ones that were new to the spellbook. */
+  crafted?: number;
+  discovered?: string[];
   /** Set by the sorting quiz at the start of the run. */
   house?: string;
 }
@@ -234,20 +243,22 @@ export function mapProblems(nodes: MapNode[]): string[] {
 
 export function newRun(seed: number): RunState {
   return {
-    v: 1,
+    v: 2,
     seed,
     hp: CONFIG.start_hp,
     maxHp: CONFIG.start_hp,
     gold: CONFIG.gold.start,
-    deck: Combat.startingDeck(rng(hash(seed, 1))),
+    // Basic Attack, Zap, 2 Ward; the house card joins after the sorting quiz
+    deck: [...CONFIG.starting_deck],
     relics: [],
     map: generateMap(seed),
     path: [],
     screen: sortingQuestion(seed),
     seenEvents: [],
     removes: 0,
-    upgrades: 0,
     fights: 0,
+    mats: {},
+    runes: {},
   };
 }
 
@@ -261,12 +272,14 @@ export function sortingQuestion(seed: number): Screen {
   return { kind: 'quiz', q, order };
 }
 
-/** The quiz answer sorts you: you join that house and its starter card joins your deck. */
+/** The quiz answer sorts you: you join that house, its starter card joins your deck and you get its rune. */
 export function sortInto(run: RunState, house: string): void {
   if (run.house || !HOUSES[house]) return;
   run.house = house;
   const starter = CONFIG.house_starters[house];
   if (starter) run.deck.push(starter);
+  const rune = houseRune(house);
+  if (rune) run.runes[rune.id] = (run.runes[rune.id] ?? 0) + 1;
 }
 
 export function currentNode(run: RunState): MapNode | undefined {
@@ -335,57 +348,23 @@ export function fightOver(run: RunState, win: boolean, hp: number): void {
   const [lo, hi] = n.kind === 'elite' ? CONFIG.gold.elite : CONFIG.gold.combat;
   const gold = lo + Math.floor(r() * (hi - lo + 1)) + mod(run, 'gold_bonus');
   run.gold += gold;
-  const cards = rewardCards(n.kind === 'elite' ? 'elite' : 'combat', 3, r);
+  // monsters drop materials, not cards (design doc 4.4)
+  const mats = rollMaterials(run, n.kind === 'elite' ? DROPS.elite : DROPS.combat, r);
+  if (n.kind === 'elite' && run.house) for (let i = 0; i < DROPS.eliteThread; i++) mats.push(THREAD);
+  addMaterials(run, mats);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
-  run.screen = { kind: 'reward', node: s.node, gold, cards, relic };
+  run.screen = { kind: 'reward', node: s.node, gold, mats, relic };
 }
 
 export function backToMap(run: RunState): void {
   run.screen = { kind: 'map' };
 }
 
-// ------------------------------------------------------------------ cards
-
-/** Neutral cards the game can play, by rarity (house cards come with the sorting quiz). */
-export function rewardPool(): CardDef[] {
-  return CARDS.filter(
-    (c) => c.house === 'neutral' && c.type !== 'jinx' && c.rarity !== 'mythic' && isSupported(c) && !CONFIG.starting_deck.includes(c.id),
-  );
-}
-
-function rollRarity(odds: Record<string, number>, r: () => number): string {
-  const total = Object.values(odds).reduce((a, b) => a + b, 0);
-  let x = r() * total;
-  for (const [k, v] of Object.entries(odds)) {
-    x -= v;
-    if (x < 0) return k;
-  }
-  return Object.keys(odds)[0];
-}
-
-export function rewardCards(kind: 'combat' | 'elite' | 'boss', count: number, r: () => number): string[] {
-  const pool = rewardPool();
-  const out: string[] = [];
-  for (let guard = 0; out.length < count && guard < 100; guard++) {
-    const rarity = rollRarity(CONFIG.reward_odds[kind], r);
-    const options = pool.filter((c) => c.rarity === rarity && !out.includes(c.id));
-    const any = pool.filter((c) => !out.includes(c.id));
-    const from = options.length ? options : any;
-    if (!from.length) break;
-    out.push(from[Math.floor(r() * from.length)].id);
-  }
-  return out;
-}
+// ------------------------------------------------------------------ relics
 
 function relicReward(run: RunState, r: () => number): string | undefined {
   const left = SUPPORTED_RELICS.filter((id) => !run.relics.includes(id) && RELIC_BY_ID[id]);
   return left.length ? left[Math.floor(r() * left.length)] : undefined;
-}
-
-export function takeCard(run: RunState, id: string): void {
-  run.deck.push(id);
-  const s = run.screen;
-  if (s.kind === 'reward') s.cardTaken = true;
 }
 
 export function takeRelic(run: RunState, id: string): void {
@@ -405,15 +384,6 @@ export function removeCard(run: RunState, index: number): void {
   run.deck.splice(index, 1);
 }
 
-export function upgradeCard(run: RunState, index: number): void {
-  if (canUpgrade(run.deck[index])) run.deck[index] = `${run.deck[index]}+`;
-}
-
-/** Deck positions that can still be upgraded. */
-export function upgradable(run: RunState): number[] {
-  return run.deck.map((id, i) => (canUpgrade(id) ? i : -1)).filter((i) => i >= 0);
-}
-
 // ------------------------------------------------------------------ rest
 
 export function restHealAmount(run: RunState): number {
@@ -430,27 +400,23 @@ export function rest(run: RunState): number {
 
 // ------------------------------------------------------------------ shop
 
+/** 4 season materials (~15 gold), House Thread (20) and sometimes a ready-made base rune (45). */
 function shopStock(run: RunState, r: () => number): ShopItem[] {
-  const pool = rewardPool();
-  const want = ['common', 'common', 'common', 'uncommon', 'uncommon', 'rare'];
+  const P = CONFIG.prices;
+  const jitter = (base: number): number => Math.round(base * (0.9 + r() * 0.2));
   const items: ShopItem[] = [];
-  for (const rarity of want) {
-    const options = pool.filter((c) => c.rarity === rarity && !items.some((i) => i.card === c.id));
-    if (!options.length) continue;
-    const c = options[Math.floor(r() * options.length)];
-    const base = CONFIG.prices.card[rarity] ?? 50;
-    items.push({ card: c.id, price: Math.round((base * (0.9 + r() * 0.2)) / 5) * 5 });
+  const runes = [...BASE_RUNES].sort(() => r() - 0.5);
+  for (const rune of runes.slice(0, 4)) {
+    const kinds = materialsOf(rune.id);
+    items.push({ kind: 'mat', id: kinds[Math.floor(r() * kinds.length)].id, price: jitter(P.material) });
   }
-  void run;
+  if (run.house) items.push({ kind: 'mat', id: THREAD, price: P.thread });
+  if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: P.rune });
   return items;
 }
 
 export function removePrice(run: RunState): number {
   return CONFIG.prices.remove + CONFIG.prices.remove_step * run.removes;
-}
-
-export function upgradePrice(run: RunState): number {
-  return CONFIG.prices.upgrade + CONFIG.prices.upgrade_step * run.upgrades;
 }
 
 export function buy(run: RunState, i: number): boolean {
@@ -460,7 +426,8 @@ export function buy(run: RunState, i: number): boolean {
   if (!item || item.sold || run.gold < item.price) return false;
   run.gold -= item.price;
   item.sold = true;
-  run.deck.push(item.card);
+  if (item.kind === 'mat') addMaterials(run, [item.id]);
+  else run.runes[item.id] = (run.runes[item.id] ?? 0) + 1;
   return true;
 }
 
@@ -472,17 +439,6 @@ export function buyRemove(run: RunState, index: number): boolean {
   run.removes++;
   s.removed = true;
   removeCard(run, index);
-  return true;
-}
-
-export function buyUpgrade(run: RunState, index: number): boolean {
-  const s = run.screen;
-  const price = upgradePrice(run);
-  if (s.kind !== 'shop' || s.upgraded || run.gold < price || !canUpgrade(run.deck[index])) return false;
-  run.gold -= price;
-  run.upgrades++;
-  s.upgraded = true;
-  upgradeCard(run, index);
   return true;
 }
 
@@ -513,6 +469,7 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
   s.chosen = index;
   const r = rng(hash(run.seed, s.node, 9));
   let pick: Pick | undefined;
+  const gained: string[] = [];
   for (const o of ch.ops) {
     const n = Number(o.amount ?? 0);
     switch (o.op) {
@@ -533,34 +490,26 @@ export function chooseEvent(run: RunState, index: number): Pick | undefined {
       case 'add_card':
         run.deck.push(o.id!);
         break;
-      case 'card_random': {
-        const pool = rewardPool().filter((c) => !o.rarity || c.rarity === o.rarity);
-        if (pool.length) run.deck.push(pool[Math.floor(r() * pool.length)].id);
+      case 'materials':
+        gained.push(...rollMaterials(run, n || 1, r));
         break;
-      }
-      case 'card_choice':
-        pick = { what: 'add', cards: rewardCards('combat', o.count ?? 3, r) };
-        break;
-      case 'upgrade_random': {
-        const up = upgradable(run);
-        if (up.length) upgradeCard(run, up[Math.floor(r() * up.length)]);
-        break;
-      }
-      case 'upgrade_choose':
-        if (upgradable(run).length) pick = { what: 'upgrade' };
+      case 'thread':
+        for (let i = 0; i < (n || 1); i++) gained.push(THREAD);
         break;
       case 'remove_choose':
         if (run.deck.length > 1) pick = { what: 'remove' };
         break;
     }
   }
+  addMaterials(run, gained);
+  if (gained.length) s.gained = gained;
   s.pick = pick;
   return pick;
 }
 
 // ------------------------------------------------------------------ save
 
-const KEY = 'peak-magic-run-v1';
+const KEY = 'peak-magic-run-v2';
 
 export function save(run: RunState | null): void {
   try {
@@ -576,7 +525,7 @@ export function load(): RunState | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const run = JSON.parse(raw) as RunState;
-    if (run.v !== 1 || !Array.isArray(run.map) || !Array.isArray(run.deck)) return null;
+    if (run.v !== 2 || !Array.isArray(run.map) || !Array.isArray(run.deck)) return null;
     if (run.screen.kind === 'won' || run.screen.kind === 'lost') return null;
     // drop cards that no longer exist in the data
     run.deck = run.deck.filter((id) => !!cardDef(id));

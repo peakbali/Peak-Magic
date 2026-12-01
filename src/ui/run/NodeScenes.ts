@@ -4,13 +4,65 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
+import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune } from '../../game/craft';
 import {
-  ROWS, buy, buyRemove, buyUpgrade, chooseEvent, enemyName, eventById, removeCard, removePrice, rest, restHealAmount,
-  takeCard, takeRelic, upgradable, upgradeCard, upgradePrice, visibleChoices, type Pick, type RunState,
+  ROWS, buy, buyRemove, chooseEvent, enemyName, eventById, removeCard, removePrice, rest, restHealAmount,
+  takeRelic, visibleChoices, type Pick, type RunState, type ShopItem,
 } from '../../game/run';
-import { C, bodyText, headText, numText } from '../theme';
-import { Btn, CARD_SIZE, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
-import { chooseCard, inspectCard, pickFromDeck, showDeck } from './overlays';
+import { C, bodyText, headText, hex, numText } from '../theme';
+import { Btn, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, vGrad } from './kit';
+import { pickFromDeck, showDeck } from './overlays';
+import { icon, matIcon, openSpellbook } from './Spellbook';
+
+/** Display name of a material (House Thread in your house's name). */
+function matName(id: string): string {
+  return MAT_BY_ID[id]?.name ?? id;
+}
+
+/** What a material is for, in a few words. */
+function matUse(id: string, run: RunState): string {
+  const m = MAT_BY_ID[id];
+  if (!m) return '';
+  if (id === THREAD) return `For your ${houseRune(run.house)?.name ?? 'house'} rune`;
+  return `For the ${RUNE_BY_ID[m.rune]?.name ?? m.rune} rune`;
+}
+
+/**
+ * A row of material icons with names, popping in one by one. Used on the
+ * spoils screen and after an event.
+ */
+function matStrip(mats: string[], run: RunState, w: number, delay = 0.2): Container {
+  const c = new Container();
+  // same materials grouped: "Ember Coal x2"
+  const groups: [string, number][] = [];
+  for (const m of mats) {
+    const g = groups.find(([id]) => id === m);
+    if (g) g[1]++;
+    else groups.push([m, 1]);
+  }
+  const step = Math.min(92, w / Math.max(1, groups.length));
+  groups.forEach(([m, n], i) => {
+    const it = new Container();
+    const halo = new Graphics();
+    const col = hex(RUNE_BY_ID[MAT_BY_ID[m]?.rune]?.color ?? '#e0b25a');
+    for (let k = 4; k >= 1; k--) halo.circle(0, 0, 16 + k * 5).fill({ color: col, alpha: 0.07 });
+    it.addChild(halo);
+    it.addChild(matIcon(m, 52, run.house));
+    if (n > 1) {
+      const t = numText(`×${n}`, 20);
+      t.position.set(22, 20);
+      it.addChild(t);
+    }
+    const name = bodyText(matName(m), 14, C.text, { align: 'center', wordWrap: true, wordWrapWidth: step - 6, fontWeight: '600' });
+    name.anchor.set(0.5, 0);
+    name.y = 32;
+    it.addChild(name);
+    it.position.set(w / 2 + (i - (groups.length - 1) / 2) * step, 30);
+    c.addChild(it);
+    gsap.from(it, { alpha: 0, y: it.y - 24, duration: 0.35, delay: delay + i * 0.12, ease: 'back.out(2)' });
+  });
+  return c;
+}
 
 /** Common frame for node screens: background, run bar, heading. */
 class NodeScreen extends RunScreen {
@@ -25,7 +77,7 @@ class NodeScreen extends RunScreen {
     this.paintBg(bgTexture(bg), dim);
     this.vignette(170, 200);
     this.tip = new TopTip(this.W);
-    this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.tip.show(t, x));
+    this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.tip.show(t, x), undefined, () => this.openBook());
     this.bar.y = this.top;
     this.content.addChild(this.bar);
     this.tip.y = this.top + 52;
@@ -35,6 +87,10 @@ class NodeScreen extends RunScreen {
   protected changed(): void {
     this.save();
     this.bar.refresh();
+  }
+  protected openBook(): void {
+    this.tip.hide();
+    openSpellbook(this, this.run, () => this.changed());
   }
   /** Big gold heading with a subtitle; returns the y below it. */
   protected heading(title: string, sub: string, y = this.top + 92): number {
@@ -105,9 +161,19 @@ export class RewardScene extends NodeScreen {
     const node = s.kind === 'reward' ? run.map[s.node] : undefined;
     super(ctx, run, save, node?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, 0.55);
     if (s.kind !== 'reward') return;
-    const y = this.heading('Spoils', `${enemyName(node?.enemy)} is beaten. Take what you want, then head back to the map.`);
+    const y = this.heading('Spoils', `${enemyName(node?.enemy)} is beaten. Monsters drop materials: craft them into runes and spells.`);
     const w = this.W - 32;
-    const rows: Row[] = [];
+    // materials panel
+    const mp = new Container();
+    const ph = 150;
+    mp.addChild(panel(w, ph, 12, 0.92));
+    const mt = headText(`${s.mats.length} materials`, 26);
+    mt.position.set(w / 2, 24);
+    mp.addChild(mt);
+    const strip = matStrip(s.mats, run, w - 20);
+    strip.position.set(10, 46);
+    mp.addChild(strip);
+    const rows: Container[] = [mp];
     const gold = new Row(w, iconSprite('icon_gold', 40), `${s.gold} gold`, 'Added to your purse.', () => {});
     gold.setState('✓', true);
     gold.alpha = 1;
@@ -123,26 +189,20 @@ export class RewardScene extends NodeScreen {
       if (s.relicTaken) row.setState('✓', true);
       rows.push(row);
     }
-    if (s.cards.length) {
-      const ic = cardSprite(s.cards[0], 0.1);
-      const row = new Row(w, ic, 'Add a card', 'Choose 1 of 3 new cards, or skip.', async () => {
-        const id = await chooseCard(this, s.cards, 'Choose a card');
-        if (id) {
-          takeCard(run, id);
-          row.setState('✓', true);
-          this.changed();
-          this.toast(`${cardDef(id).name} added`);
-        }
-      });
-      if (s.cardTaken) row.setState('✓', true);
-      rows.push(row);
-    }
-    const y0 = Math.max(y + 6, (y + this.H - 100) / 2 - (rows.length * 82) / 2);
+    const total = rows.reduce((n, r) => n + (r === mp ? ph : 70) + 12, 0);
+    let ry = Math.max(y + 6, (y + this.H - 170) / 2 - total / 2);
     rows.forEach((r, i) => {
-      r.position.set(16, y0 + i * 82);
+      r.position.set(16, ry);
+      ry += (r === mp ? ph : 70) + 12;
       this.content.addChild(r);
-      gsap.from(r, { alpha: 0, x: r.x + 30, duration: 0.3, delay: 0.15 + i * 0.1 });
+      gsap.from(r, { alpha: 0, x: r.x + 30, duration: 0.3, delay: 0.1 + i * 0.1 });
     });
+    if (canCraftAnything(run)) {
+      const craft = new Btn('Open spellbook', 260, 54, () => this.openBook(), 'gold', 'You can craft something now');
+      craft.position.set(this.W / 2, this.H - 128);
+      this.content.addChild(craft);
+      gsap.to(craft.scale, { x: 1.04, y: 1.04, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
     const go = new Btn('Continue', 240, 56, onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
@@ -159,7 +219,7 @@ export class RestScene extends NodeScreen {
     // warm firelight from below
     const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2030']]) });
     this.bg.addChild(glow);
-    const y = this.heading('Common room', 'A crackling fire and a soft armchair. You can do both, for free.');
+    const y = this.heading('Common room', 'A crackling fire and a soft armchair. Rest a while before the boss.');
     const w = this.W - 32;
     const heal = restHealAmount(run);
     const oy = Math.max(y, (y + this.H - 100) / 2 - 100);
@@ -176,23 +236,8 @@ export class RestScene extends NodeScreen {
       if (s.healed) restBtn.setSub('Done');
       else restBtn.setSub('Already at full HP');
     }
-    const study = new Btn('Study', w, 78, async () => {
-      const i = await pickFromDeck(this, run, 'upgrade', 'Upgrade a card');
-      if (i === null) return;
-      const name = cardDef(run.deck[i]).name;
-      upgradeCard(run, i);
-      s.upgraded = true;
-      study.setEnabled(false);
-      study.setSub(`${name} upgraded`);
-      this.changed();
-      this.toast(`${name} upgraded`);
-    }, 'gold', 'Upgrade 1 card in your deck');
-    study.position.set(this.W / 2, oy + 142);
-    if (s.upgraded || upgradable(run).length === 0) {
-      study.setEnabled(false);
-      study.setSub(s.upgraded ? 'Done' : 'Nothing left to upgrade');
-    }
-    this.content.addChild(restBtn, study);
+    restBtn.position.set(this.W / 2, oy + 90);
+    this.content.addChild(restBtn);
     const go = new Btn('Continue', 240, 56, onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
@@ -214,30 +259,40 @@ export class ShopScene extends NodeScreen {
     const run = this.run;
     const s = run.screen;
     if (s.kind !== 'shop') return;
-    const y = this.heading('Supply cupboard', 'Spend your gold. Prices are per item.', this.top + 88);
+    const y = this.heading('Supply cupboard', 'Materials for your runes. Tap an item to buy it.', this.top + 88);
     const cols = 3;
-    const gap = 12;
+    const gap = 10;
     const cw = (this.W - 32 - gap * (cols - 1)) / cols;
-    const sc = cw / CARD_SIZE.w;
-    const ch = CARD_SIZE.h * sc;
+    const ch = 138;
     s.stock.forEach((item, i) => {
       const c = new Container();
-      const v = cardSprite(item.card, sc);
-      v.position.set(cw / 2, ch / 2);
-      c.addChild(v);
+      const afford = run.gold >= item.price;
+      c.addChild(panel(cw, ch, 10, 0.92));
+      const isRune = item.kind === 'rune';
+      const col = isRune ? RUNE_BY_ID[item.id].color : RUNE_BY_ID[MAT_BY_ID[item.id]?.rune]?.color ?? '#e0b25a';
+      const halo = new Graphics();
+      for (let k = 4; k >= 1; k--) halo.circle(cw / 2, 46, 18 + k * 5).fill({ color: hex(col), alpha: 0.07 });
+      c.addChild(halo);
+      const ic = isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
+      ic.position.set(cw / 2, 46);
+      c.addChild(ic);
+      const name = bodyText(isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
+      name.anchor.set(0.5, 0);
+      name.position.set(cw / 2, 82);
+      c.addChild(name);
       const tag = new Container();
-      const tg = new Graphics().roundRect(-36, -13, 72, 26, 13).fill(0x140e0b).stroke({ width: 1.5, color: run.gold >= item.price ? C.gold : 0x6a5a4a });
-      const coin = iconSprite('icon_gold', 20);
-      coin.x = -20;
-      const pt = numText(item.price, 19, run.gold >= item.price ? 0xffe08a : 0xb07a6a);
+      const tg = new Graphics().roundRect(-34, -12, 68, 24, 12).fill(0x140e0b).stroke({ width: 1.5, color: afford ? C.gold : 0x6a5a4a });
+      const coin = iconSprite('icon_gold', 18);
+      coin.x = -18;
+      const pt = numText(item.price, 18, afford ? 0xffe08a : 0xb07a6a);
       pt.x = 8;
       tag.addChild(tg, coin, pt);
-      tag.position.set(cw / 2, ch + 16);
+      tag.position.set(cw / 2, ch - 16);
       c.addChild(tag);
       if (item.sold) {
-        v.alpha = 0.25;
+        for (const ch2 of c.children.slice(1)) ch2.alpha = 0.25;
         tag.visible = false;
-        const sold = headText('Sold', 28, { fill: 0xd0c0a0 });
+        const sold = headText('Sold', 30, { fill: 0xd0c0a0 });
         sold.position.set(cw / 2, ch / 2);
         sold.rotation = -0.2;
         c.addChild(sold);
@@ -246,18 +301,17 @@ export class ShopScene extends NodeScreen {
         c.cursor = 'pointer';
         c.on('pointertap', (e) => {
           e.stopPropagation();
-          this.offer(i);
+          void this.offer(i, item);
         });
       }
-      c.position.set(16 + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + 40));
+      c.position.set(16 + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap));
       this.content.addChild(c);
+      gsap.from(c, { alpha: 0, y: c.y + 16, duration: 0.3, delay: i * 0.05 });
     });
-    const rowsH = Math.ceil(s.stock.length / cols) * (ch + 40);
-    const by = Math.min(y + rowsH + 40, this.H - 160);
-    const half = (this.W - 44) / 2;
+    const rowsH = Math.ceil(s.stock.length / cols) * (ch + gap);
+    const by = Math.min(y + rowsH + 44, this.H - 150);
     const rp = removePrice(run);
-    const up = upgradePrice(run);
-    const rem = new Btn('Remove a card', half, 64, async () => {
+    const rem = new Btn('Remove a card', 260, 64, async () => {
       const i = await pickFromDeck(this, run, 'remove', 'Remove a card');
       if (i === null) return;
       const name = cardDef(run.deck[i]).name;
@@ -266,47 +320,28 @@ export class ShopScene extends NodeScreen {
         this.toast(`${name} removed`);
         this.build();
       }
-    }, 'dark', s.removed ? 'Sold out' : `${rp} gold`);
-    rem.position.set(16 + half / 2, by);
+    }, 'dark', s.removed ? 'Sold out' : `Thin your deck · ${rp} gold`);
+    rem.position.set(this.W / 2, by);
     rem.setEnabled(!s.removed && run.gold >= rp && run.deck.length > 1);
-    const upg = new Btn('Upgrade a card', half, 64, async () => {
-      const i = await pickFromDeck(this, run, 'upgrade', 'Upgrade a card');
-      if (i === null) return;
-      const name = cardDef(run.deck[i]).name;
-      if (buyUpgrade(run, i)) {
-        this.changed();
-        this.toast(`${name} upgraded`);
-        this.build();
-      }
-    }, 'dark', s.upgraded ? 'Sold out' : `${up} gold`);
-    upg.position.set(this.W - 16 - half / 2, by);
-    upg.setEnabled(!s.upgraded && run.gold >= up && upgradable(run).length > 0);
-    this.content.addChild(rem, upg);
+    this.content.addChild(rem);
     const go = new Btn('Leave shop', 240, 56, this.onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);
   }
-  private offer(i: number): void {
-    const s = this.run.screen;
-    if (s.kind !== 'shop') return;
-    const item = s.stock[i];
-    const afford = this.run.gold >= item.price;
-    const layer = inspectCard(this, item.card, (l, bottom) => {
-      const b = new Btn(afford ? `Buy for ${item.price} gold` : `Need ${item.price} gold`, 260, 54, () => {
-        if (buy(this.run, i)) {
-          this.changed();
-          this.toast(`${cardDef(item.card).name} added`);
-          kill(l);
-          this.build();
-        }
-      }, 'green');
-      b.setEnabled(afford);
-      b.position.set(this.W / 2, Math.min(bottom + 44, this.H - 110));
-      const back = new Btn('Back', 260, 46, () => kill(l));
-      back.position.set(this.W / 2, b.y + 60);
-      l.addChild(b, back);
-    });
-    void layer;
+  private async offer(i: number, item: ShopItem): Promise<void> {
+    const run = this.run;
+    const isRune = item.kind === 'rune';
+    const name = isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
+    const what = isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you 3 materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
+    if (run.gold < item.price) {
+      this.tip.show(name, `${what} You need ${item.price} gold (you have ${run.gold}).`);
+      return;
+    }
+    const pick = await this.modal(name, `${what}\nBuy it for ${item.price} gold?`, [{ label: `Buy · ${item.price} gold`, tone: 'green' }, { label: 'Not now' }]);
+    if (pick !== 0 || !buy(run, i)) return;
+    this.changed();
+    this.toast(`${name} bought`);
+    this.build();
   }
 }
 
@@ -363,6 +398,13 @@ export class EventScene extends NodeScreen {
       res.y = you.height + 6;
       const c = new Container();
       c.addChild(you, res);
+      if (s.gained?.length) {
+        const strip = matStrip(s.gained, this.run, w - 36, 0.35);
+        strip.y = res.y + res.height + 6;
+        c.addChild(strip);
+        const pad = new Graphics().rect(0, strip.y, 1, 96).fill({ color: 0, alpha: 0 });
+        c.addChild(pad);
+      }
       parts.push(c);
     }
     let h = 64 + body.height + 22;
@@ -401,23 +443,11 @@ export class EventScene extends NodeScreen {
   private async resolvePick(pick: Pick): Promise<void> {
     const s = this.run.screen;
     if (s.kind !== 'event') return;
-    if (pick.what === 'add') {
-      const id = await chooseCard(this, pick.cards, 'Choose a card');
-      if (id) {
-        takeCard(this.run, id);
-        this.toast(`${cardDef(id).name} added`);
-      }
-    } else if (pick.what === 'remove') {
+    if (pick.what === 'remove') {
       const i = await pickFromDeck(this, this.run, 'remove', 'Remove a card', false);
       if (i !== null) {
         this.toast(`${cardDef(this.run.deck[i]).name} removed`);
         removeCard(this.run, i);
-      }
-    } else {
-      const i = await pickFromDeck(this, this.run, 'upgrade', 'Upgrade a card', false);
-      if (i !== null) {
-        this.toast(`${cardDef(this.run.deck[i]).name} upgraded`);
-        upgradeCard(this.run, i);
       }
     }
     s.pick = undefined;

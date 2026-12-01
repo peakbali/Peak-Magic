@@ -26,7 +26,7 @@ const LIST: [string, number][] = [
   ['dashboard', 1.6],
   ...['001', '002', '003', '005', '006', '007', '016', '020'].map((id) => [`card_${id}`, 1.3] as [string, number]),
   ...['spell', 'ward', 'growth', 'jinx'].map((k) => [`card_generic_${k}`, 1.3] as [string, number]),
-  ...['attack', 'block', 'armor', 'debuff', 'buff', 'heal', 'weak', 'exposed', 'power', 'thorns', 'mend', 'deck', 'discard', 'gear'].map(
+  ...['attack', 'block', 'armor', 'debuff', 'buff', 'heal', 'weak', 'exposed', 'power', 'thorns', 'mend', 'deck', 'discard', 'gear', 'bond'].map(
     (k) => [`icon_${k}`, 2] as [string, number],
   ),
 ];
@@ -132,6 +132,37 @@ export function combatBg(act: number, tier: string): Texture {
   return tex['bg_placeholder'] ?? Texture.WHITE;
 }
 
+// ------------------------------------------------------------------ crafting art
+// Runes, materials and spells. Real art in src/art/<folder>/<name>.png wins;
+// otherwise the drawn placeholder in public/art/<folder>/<name>.svg is used
+// (spells without art get a picture built from their two runes, see CardView).
+const REAL = import.meta.glob('../art/**/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
+  Object.entries(REAL).map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url]),
+);
+
+export async function loadCraftArt(runes: string[], mats: string[]): Promise<void> {
+  const jobs: [string, string, number][] = [
+    ...runes.map((r): [string, string, number] => [`rune_${r}`, `${BASE}runes/rune_${r}.svg`, 1.5]),
+    ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
+    ...Object.keys(REAL_BY_NAME)
+      .filter((n) => n.startsWith('spell_') || n.startsWith('spirit_'))
+      .map((n): [string, string, number] => [n, '', 1]),
+  ];
+  await Promise.all(
+    jobs.map(async ([name, svgUrl, res]) => {
+      const real = REAL_BY_NAME[name];
+      try {
+        tex[name] = await Assets.load<Texture>(
+          real ? { alias: name, src: real, data: SMOOTH } : { alias: name, src: svgUrl, data: { resolution: res } },
+        );
+      } catch (err) {
+        console.warn('missing art', name, err);
+      }
+    }),
+  );
+}
+
 export function T(name: string): Texture {
   return tex[name] ?? Texture.WHITE;
 }
@@ -145,5 +176,7 @@ export function cardArt(id: string, type: string): Texture {
 }
 
 export function iconFor(status: string): Texture {
+  // Bond shows the Hearth Spirit itself once its painting is in
+  if (status === 'bond' && tex['spirit_hearth']) return tex['spirit_hearth'];
   return tex[`icon_${status}`] ?? tex['icon_buff'];
 }

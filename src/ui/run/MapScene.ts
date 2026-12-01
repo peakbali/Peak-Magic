@@ -8,13 +8,14 @@ import { T as artT } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
+import { openSpellbook } from './Spellbook';
 
 const KIND_INFO: Record<NodeKind, [string, string]> = {
-  fight: ['Fight', 'Battle one Act 1 foe. Win gold and pick 1 of 3 new cards.'],
-  elite: ['Elite', 'A much tougher foe. Wins more gold, a better card pick and a relic.'],
-  event: ['Event', 'Something odd is happening in the hall. Make a choice.'],
-  shop: ['Shop', 'Spend gold on cards, or pay to remove or upgrade one.'],
-  rest: ['Rest site', 'Heal half your max HP and upgrade a card, both for free.'],
+  fight: ['Fight', 'Battle one Act 1 foe. Win gold and 2 materials for your runes.'],
+  elite: ['Elite', 'A much tougher foe. Wins more gold, 3 materials, House Thread and a relic.'],
+  event: ['Event', 'Something odd is happening in the hall. Make a choice; some give materials.'],
+  shop: ['Shop', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'],
+  rest: ['Rest site', 'Heal half your max HP before the boss.'],
   boss: ['Boss: Bobby', 'The Act 1 boss. Beat him to finish Year 1.'],
 };
 
@@ -29,8 +30,10 @@ export class MapScene extends RunScreen {
   private bar: RunBar;
   private token!: Container;
 
-  constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void) {
+  private onChange: () => void;
+  constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}) {
     super(ctx);
+    this.onChange = onChange;
     this.run = run;
     this.onEnter = onEnter;
     this.onMenu = onMenu;
@@ -43,7 +46,13 @@ export class MapScene extends RunScreen {
     this.drawToken();
     this.drawHeader();
     this.drawLegend();
-    this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.showTip(t, x), () => this.onMenu());
+    this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.showTip(t, x), () => this.onMenu(), () => {
+      this.tip.hide();
+      openSpellbook(this, run, () => {
+        this.onChange();
+        this.bar.refresh();
+      });
+    });
     this.bar.y = this.top;
     this.content.addChild(this.bar);
     this.tip.y = this.top + 52;
