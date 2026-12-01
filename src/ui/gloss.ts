@@ -18,6 +18,11 @@ export function setGlossMaker(m: (key: string, w: number) => Container): void {
   make = m;
 }
 
+/** True while an explanation popup is showing. */
+export function glossOpen(): boolean {
+  return !!layer && layer.children.some((c) => !c.destroyed && c.alpha > 0.5);
+}
+
 export function hideGloss(): void {
   if (!layer) return;
   for (const c of [...layer.children]) {

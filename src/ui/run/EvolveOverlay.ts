@@ -10,6 +10,7 @@ import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText } from '../theme';
 import { Btn, RunScreen, cardSprite, kill } from './kit';
+import { onBack } from '../back';
 
 const STAGE_WORD = ['', 'stage 1', 'stage 2', 'stage 3', 'stage 4'];
 
@@ -35,6 +36,8 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
   layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.9 }));
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.25 });
+  // a choice between two paths: back does nothing here
+  onBack(layer, () => undefined);
   const page = new Container();
   layer.addChild(page);
   const clear = (): void => {

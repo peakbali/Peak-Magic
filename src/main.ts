@@ -1,4 +1,5 @@
-import { hideGloss, initGloss } from './ui/gloss';
+import { glossOpen, hideGloss, initGloss } from './ui/gloss';
+import { closeTopOverlay } from './ui/back';
 import '@fontsource/bebas-neue/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
@@ -336,6 +337,34 @@ async function main(): Promise<void> {
       }
     }
   };
+
+  // The phone's back button. The game is one page, so a real back would leave it
+  // for a blank page: one extra history entry stays in place, and each back puts
+  // it back and closes the newest popup or overlay instead (see ui/back.ts).
+  // With nothing open, back on the map opens the pause menu.
+  // Chrome lets back skip entries pushed without a tap, so the entry is pushed
+  // again on the first tap after each back too.
+  app.stage.label = 'stage';
+  let tapArmed = false;
+  const arm = (): void => history.pushState({ peakMagic: true }, '');
+  arm();
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (tapArmed) return;
+      tapArmed = true;
+      arm();
+    },
+    true,
+  );
+  window.addEventListener('popstate', () => {
+    tapArmed = false;
+    arm();
+    if (switching) return;
+    if (glossOpen()) return hideGloss();
+    if (closeTopOverlay()) return;
+    if (scene instanceof MapScene) void menu();
+  });
 
   // ?continue jumps straight back into a saved run
   if (params.has('continue') && run) route();

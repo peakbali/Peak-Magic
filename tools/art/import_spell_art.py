@@ -64,6 +64,48 @@ SOURCES = {
     'y0n6rdy0n6rdy0n6 (8)': 'dewfall',
     'y0n6rdy0n6rdy0n6 (9)': 'ironbark',
     'y0n6rdy0n6rdy0n6': 'inferno',
+    # batch 3 (2026-12-01), in prompt order #45-#77
+    'qjolcxqjolcxqjol': 'paradox',
+    'qjolcxqjolcxqjol (1)': 'lionheart',
+    'qjolcxqjolcxqjol (2)': 'brave_blaze',
+    'qjolcxqjolcxqjol (3)': 'valiant_tide',
+    'qjolcxqjolcxqjol (4)': 'shield_charge',
+    'qjolcxqjolcxqjol (5)': 'battle_cry',
+    'qjolcxqjolcxqjol (6)': 'righteous_strike',
+    'qjolcxqjolcxqjol (7)': 'daring_feint',
+    'qjolcxqjolcxqjol (8)': 'second_wind',
+    'qjolcxqjolcxqjol (9)': 'battle_plan',
+    'u01ylau01ylau01y': 'charge_again',
+    'u01ylau01ylau01y (1)': 'reckless_smite',
+    'u01ylau01ylau01y (2)': 'grand_library',
+    'u01ylau01ylau01y (3)': 'starfire',
+    'u01ylau01ylau01y (4)': 'frostbind',
+    'u01ylau01ylau01y (5)': 'tome_wall',
+    'u01ylau01ylau01y (6)': 'page_storm',
+    'u01ylau01ylau01y (7)': 'revelation',
+    'u01ylau01ylau01y (8)': 'doubt_charm',
+    'u01ylau01ylau01y (9)': 'herbology',
+    'yf5nbjyf5nbjyf5n': 'rot',
+    'yf5nbjyf5nbjyf5n (1)': 'nightmare',
+    'yf5nbjyf5nbjyf5n (2)': 'withering_hour',
+    'yf5nbjyf5nbjyf5n (3)': 'hollow_cut',
+    'yf5nbjyf5nbjyf5n (4)': 'calm_mind',
+    'yf5nbjyf5nbjyf5n (5)': 'regrowth',
+    'yf5nbjyf5nbjyf5n (6)': 'life_drain',
+    'yf5nbjyf5nbjyf5n (7)': 'precognition',
+    'yf5nbjyf5nbjyf5n (8)': 'mindbreak',
+    'yw76ypyw76ypyw76': 'eureka',
+    'yw76ypyw76ypyw76 (1)': 'prophecy',
+    'yw76ypyw76ypyw76 (2)': 'forbidden_text',
+}
+
+# Picture area to keep (fractions of the upload) before the cover crop: Gemini
+# painted a caption under Second Wind, and framed two portrait paintings with
+# blurred copies of themselves at the sides.
+CROP = {
+    'qjolcxqjolcxqjol (8)': (0.0, 0.0, 1.0, 0.8),
+    'u01ylau01ylau01y (6)': (0.25, 0.0, 0.75, 1.0),
+    'u01ylau01ylau01y (7)': (0.25, 0.0, 0.75, 1.0),
 }
 
 
@@ -85,8 +127,11 @@ def trim_flat(a: np.ndarray, flat: float = 9.0) -> tuple:
     return x0 + m, y0 + m, x1 - m, y1 - m
 
 
-def convert(path: str) -> Image.Image:
+def convert(path: str, box=None) -> Image.Image:
     im = Image.open(path).convert('RGB')
+    if box:
+        W, H = im.size
+        im = im.crop((int(box[0] * W), int(box[1] * H), int(box[2] * W), int(box[3] * H)))
     x0, y0, x1, y1 = trim_flat(np.asarray(im).astype(np.float32))
     w, h = x1 - x0, y1 - y0
     if w / h > RATIO:
@@ -104,8 +149,11 @@ def main() -> None:
     src = sys.argv[1]
     out_dir = sys.argv[2] if len(sys.argv) > 2 else OUT
     os.makedirs(out_dir, exist_ok=True)
+    only = set(sys.argv[3:])
     for stem, name in SOURCES.items():
-        out = convert(os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg'))
+        if only and name not in only:
+            continue
+        out = convert(os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg'), CROP.get(stem))
         dst = os.path.join(out_dir, f'spell_{name}.webp')
         out.save(dst, 'WEBP', quality=84, method=6)
         print(f'{name:18s} {os.path.getsize(dst) // 1024:4d} KB')

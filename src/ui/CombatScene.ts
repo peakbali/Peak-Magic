@@ -10,6 +10,7 @@ import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
+import { onBack } from './back';
 
 export interface FightSetup {
   enemyId: string;
@@ -508,6 +509,7 @@ export class CombatScene extends Container {
     const c = this.combat;
     const insts = uids.map((u) => c.draw.find((d) => d.uid === u)).filter((x): x is CardInst => !!x);
     const layer = new Container();
+    onBack(layer, () => undefined);
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x05030a, alpha: 0.86 });
     dim.eventMode = 'static';
     layer.addChild(dim);
@@ -950,6 +952,7 @@ export class CombatScene extends Container {
     dim.alpha = 0;
     gsap.to(dim, { alpha: 1, duration: 0.2 });
     this.inspecting = { view, source: src, layer };
+    onBack(layer, () => this.closeInspect());
 
     let startY = 0;
     view.eventMode = 'static';
@@ -975,6 +978,7 @@ export class CombatScene extends Container {
     if (!ins) return;
     this.inspecting = null;
     const { view, source, layer } = ins;
+    layer.eventMode = 'none';
     gsap.to(view, { x: source.x, y: source.y, rotation: source.rotation, duration: 0.22, ease: 'power2.inOut' });
     gsap.to(view.scale, {
       x: source.scale.x,
@@ -994,6 +998,7 @@ export class CombatScene extends Container {
     if (!ins) return;
     this.inspecting = null;
     const { view, source, layer } = ins;
+    layer.eventMode = 'none';
     // swap the real card into the big card's place, then cast it
     source.visible = true;
     source.position.copyFrom(view.position);
@@ -1057,14 +1062,20 @@ export class CombatScene extends Container {
     gsap.to(layer, { alpha: 1, duration: 0.2 });
     gsap.from(box.scale, { x: 0.85, y: 0.85, duration: 0.3, ease: 'back.out(2)' });
     layer.eventMode = 'static';
+    const closeInfo = (): void => {
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    };
     layer.on('pointertap', (e) => {
       e.stopPropagation();
-      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+      closeInfo();
     });
+    onBack(layer, closeInfo);
   }
 
   private showResult(win: boolean): void {
     const layer = new Container();
+    onBack(layer, () => undefined);
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.7 });
     layer.addChild(dim);
     const cy = this.H * 0.42;

@@ -52,7 +52,8 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   await placeholder;
   // painted UI (src/art/ui) replaces the drawn SVG of the same name
   const ui = Object.keys(REAL_BY_NAME).filter((n) => REAL_PATH[n].includes('/ui/'));
-  const names = [...new Set([...LIST.map(([n]) => n), ...ui])];
+  // painted starter cards load with the craft art instead (loadCraftArt)
+  const names = [...new Set([...LIST.map(([n]) => n), ...ui])].filter((n) => !REAL_PATH[n]?.includes('/cards/'));
   const svgRes = Object.fromEntries(LIST);
   await Promise.all(
     names.map(async (name) => {
@@ -179,7 +180,13 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...mats.map((m): [string, string, number] => [`mat_${m}`, `${BASE}materials/mat_${m}.svg`, 1.2]),
     ...spots.map((sp): [string, string, number] => [`gather_${sp}_act1`, `${BASE}gathering/gather_${sp}_act1.svg`, 1.6]),
     ...Object.keys(REAL_BY_NAME)
-      .filter((n) => /^(spell|spirit|wand|player|crest|relic|map|event)_/.test(n) || /^gather_.*_act[23]$/.test(n))
+      .filter(
+        (n) =>
+          /^(spell|spirit|wand|player|crest|relic|map|event)_/.test(n) ||
+          /^gather_.*_act[23]$/.test(n) ||
+          // painted starter cards (src/art/cards) replace the drawn card_<id>.svg
+          REAL_PATH[n].includes('/cards/'),
+      )
       .map((n): [string, string, number] => [n, '', 1]),
   ];
   await Promise.all(

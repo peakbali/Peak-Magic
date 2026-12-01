@@ -9,6 +9,7 @@ import { ROWS, enemyName } from '../../game/run';
 import { T, faceTex, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, RunScreen, kill, panel, relicTex } from './kit';
+import { onBack } from '../back';
 
 const ROW_H = 104;
 
@@ -78,8 +79,10 @@ export function openRunHistory(s: RunScreen): void {
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.2 });
   const close = (): void => {
+    layer.eventMode = 'none';
     gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
   };
+  onBack(layer, close);
 
   const m = meta();
   const runs = m.history;

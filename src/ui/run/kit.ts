@@ -11,6 +11,7 @@ import { T as artT, has as artHas } from '../assets';
 import { CARD_H, CARD_W, CardView } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 import { face, hslice, paintedPanel, piece, strip } from '../uiArt';
+import { onBack } from '../back';
 
 // ------------------------------------------------------------------ art
 
@@ -311,8 +312,12 @@ export class RunScreen extends Container {
     this.bg.addChild(g);
   }
 
-  /** Dark modal panel with a title, body and buttons. Resolves when a button is tapped. */
-  modal(title: string, body: string, buttons: { label: string; tone?: Tone }[]): Promise<number> {
+  /**
+   * Dark modal panel with a title, body and buttons. Resolves when a button is tapped.
+   * The phone's back picks `back`: by default the last button (the "cancel" one),
+   * or the first when the last is a red, destructive one.
+   */
+  modal(title: string, body: string, buttons: { label: string; tone?: Tone }[], back?: number): Promise<number> {
     return new Promise((resolve) => {
       const layer = new Container();
       layer.eventMode = 'static';
@@ -331,11 +336,14 @@ export class RunScreen extends Container {
       box.addChild(t);
       text.position.set(pw / 2, 64);
       box.addChild(text);
+      const pick = (i: number): void => {
+        layer.eventMode = 'none';
+        gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+        resolve(i);
+      };
+      onBack(layer, () => pick(back ?? (buttons[buttons.length - 1].tone === 'red' ? 0 : buttons.length - 1)));
       buttons.forEach((b, i) => {
-        const btn = new Btn(b.label, pw - 60, 50, () => {
-          gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
-          resolve(i);
-        }, b.tone ?? 'dark');
+        const btn = new Btn(b.label, pw - 60, 50, () => pick(i), b.tone ?? 'dark');
         btn.position.set(pw / 2, 64 + text.height + 40 + i * 62);
         box.addChild(btn);
       });

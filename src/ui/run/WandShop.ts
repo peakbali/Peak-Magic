@@ -10,6 +10,7 @@ import { T, has } from '../assets';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, kill, panel } from './kit';
 import { paintedPanel } from '../uiArt';
+import { onBack } from '../back';
 
 const NEEDS: Record<string, string> = { normal: 'Beat Year 1 to unlock', hard: 'Clear Hard to unlock (coming later)', extreme: 'Clear Extreme to unlock (coming later)' };
 
@@ -49,6 +50,11 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
   const body = new Container();
   layer.addChild(body);
   let sel = meta().wand;
+  onBack(layer, () => {
+    layer.eventMode = 'none';
+    gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+    onClose();
+  });
 
   const build = (): void => {
     for (const ch of body.removeChildren()) kill(ch as Container);
@@ -95,8 +101,25 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
       // picture, name and tag kept inside the frame's inner edge (about 12 units)
       const pic = wandIcon(w, 46);
       pic.position.set(tw / 2, 32);
-      if (st === 'locked' || st === 'soon') pic.alpha = 0.35;
+      // locked wands stay clearly visible (a faint picture read as art that failed
+      // to load): darkened a little, with a padlock in the corner
+      if (st === 'locked' || st === 'soon') {
+        for (const o of [pic, ...pic.children]) if ('tint' in o) (o as Sprite).tint = 0x9a9088;
+        pic.alpha = 0.8;
+      }
       t.addChild(pic);
+      if (st === 'locked' || st === 'soon') {
+        const lock = new Graphics()
+          .roundRect(-6, -9, 12, 12, 6)
+          .stroke({ width: 2.4, color: 0xc8b890 })
+          .roundRect(-8, -3, 16, 12, 2)
+          .fill(0xc8b890)
+          .stroke({ width: 1.5, color: 0x1a120a })
+          .circle(0, 3, 1.8)
+          .fill(0x1a120a);
+        lock.position.set(tw - 18, 20);
+        t.addChild(lock);
+      }
       const name = bodyText(w.name.replace(' Wand', ''), 15, 0xfff0d0, { fontWeight: '600' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 52);

@@ -39,23 +39,39 @@ export class TitleScene extends RunScreen {
     this.content.addChild(v);
   }
 
+  /** Top of the Continue / New run buttons; the logo must stay above it. */
+  private get buttonsTop(): number {
+    // the install row (and its label) takes the bottom 176 units when shown
+    const bottom = this.H - (isInstalled() || isNativeApp() ? 46 : 176);
+    return bottom - (this.hasSave ? 120 : 64);
+  }
+
   private logo(): void {
-    // below the castle in bg_title, which fills the top third of the painting
-    const cy = this.top + this.H * 0.43;
+    // The logo sits under the castle in bg_title (the top third of the painting)
+    // and above the buttons: centred in the space between, shrunk if it is short.
+    // Its block runs from 72 above the centre line to 146 below it (218 tall).
+    const areaTop = this.top + this.H * 0.3;
+    const areaBottom = this.buttonsTop - 18;
+    const k = Math.min(1, Math.max(0.6, (areaBottom - areaTop) / 218));
+    const cy = Math.min(this.top + this.H * 0.43, (areaTop + areaBottom) / 2 - 37 * k);
+    const box = new Container();
+    box.position.set(this.W / 2, cy);
+    box.scale.set(k);
     const glow = new Graphics();
     for (let i = 0; i < 30; i++) glow.circle(0, 0, 30 + i * 6).fill({ color: 0xffc860, alpha: 0.018 });
-    glow.position.set(this.W / 2, cy + 20);
-    this.content.addChild(glow);
+    glow.position.set(0, 20);
+    box.addChild(glow);
     gsap.to(glow.scale, { x: 1.12, y: 1.12, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     const peak = headText('Peak', 110);
-    peak.position.set(this.W / 2, cy - 18);
+    peak.position.set(0, -18);
     const magic = headText('Magic', 110);
-    magic.position.set(this.W / 2, cy + 70);
-    this.content.addChild(peak, magic);
+    magic.position.set(0, 70);
+    box.addChild(peak, magic);
     const tag = bodyText('A WIZARD-SCHOOL ROGUELIKE', 17, C.goldLight, { letterSpacing: 3, fontWeight: '600' });
     tag.anchor.set(0.5);
-    tag.position.set(this.W / 2, cy + 134);
-    this.content.addChild(tag);
+    tag.position.set(0, 134);
+    box.addChild(tag);
+    this.content.addChild(box);
     gsap.from([peak, magic], { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
     gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
   }
@@ -72,7 +88,7 @@ export class TitleScene extends RunScreen {
   }
 
   private buttons(): void {
-    const by = this.H - 250;
+    const by = this.buttonsTop + 30;
     if (this.hasSave) {
       const c = new Btn('Continue', 270, 60, this.onContinue, 'green');
       c.position.set(this.W / 2, by);
@@ -85,7 +101,7 @@ export class TitleScene extends RunScreen {
       gsap.from([c, n], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.4 });
     } else {
       const n = new Btn('New run', 270, 64, this.onNew, 'green');
-      n.position.set(this.W / 2, by + 20);
+      n.position.set(this.W / 2, by + 2);
       this.content.addChild(n);
       gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
     }
