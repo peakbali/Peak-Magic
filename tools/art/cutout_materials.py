@@ -29,6 +29,10 @@ PEEL_STEPS = 260
 # icons whose glow has painted ripples or sparkles in it
 PEEL_GRAD_FOR: dict = {}
 # icons whose glow colour differs from the object: also peel glow-coloured pixels
+# ... and whose glow has a whitish centre and a dark vignette (not for white or silver objects)
+# minimum glow saturation per icon (raise it for warm-lit white or silver objects)
+PEEL_SAT: dict = {}
+PEEL_WHITE = {'owl_quill', 'river_reed', 'house_thread_huffleball'}
 PEEL_HUE = {'owl_quill': 170, 'river_reed': 90, 'house_thread_huffleball': 24}  # OpenCV hue, 0-180
 WORK = 768
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'materials')
@@ -116,8 +120,10 @@ def cutout(path: str, mid: str = '') -> Image.Image:
         dh = np.abs(hsv[..., 0] - hue)
         dh = np.minimum(dh, 180 - dh)
         smooth = cv2.GaussianBlur(grad, (0, 0), 2) < PEEL_GRAD
-        # glow-coloured, its whitish centre, and the smooth dark vignette around it
-        glow |= ((dh < 14) & (hsv[..., 1] > 30) & (lum > PEEL_LUM)) | ((lum > 150) & (hsv[..., 1] < 90)) | smooth
+        # glow-coloured pixels; for PEEL_WHITE also its whitish centre and the smooth dark vignette
+        glow |= (dh < 14) & (hsv[..., 1] > PEEL_SAT.get(mid, 30)) & (lum > PEEL_LUM)
+        if mid in PEEL_WHITE:
+            glow |= ((lum > 150) & (hsv[..., 1] < 90)) | smooth
     cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
     for _ in range(PEEL_STEPS):
         edge = (cv2.dilate(1 - fg, cross) > 0) & (fg > 0)
