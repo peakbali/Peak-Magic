@@ -2,7 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
 import type { CardDef } from '../game/types';
-import { T, cardArt, has } from './assets';
+import { T, cardArt, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 
@@ -94,6 +94,28 @@ const TEXT_RES = 2.2;
 
 const TYPE_LABEL: Record<string, string> = { spell: 'Spell', ward: 'Ward', growth: 'Growth', jinx: 'Jinx' };
 
+/**
+ * Where text goes on each card frame, in card units (440 x 632), measured on the
+ * painted frames in src/art/ui: the title plank's centre line and usable width,
+ * the parchment box, and the type plate at the bottom (null: the frame has an
+ * emblem there instead, so no type label).
+ */
+interface FrameLayout {
+  titleY: number;
+  titleW: number;
+  box: { x: number; y: number; w: number; h: number };
+  plate: { y: number; w: number } | null;
+}
+const FRAME: Record<string, FrameLayout> = {
+  spell: { titleY: 343, titleW: 370, box: { x: 52, y: 384, w: 340, h: 170 }, plate: { y: 573, w: 120 } },
+  ward: { titleY: 338, titleW: 300, box: { x: 46, y: 392, w: 350, h: 176 }, plate: null },
+  growth: { titleY: 341, titleW: 330, box: { x: 56, y: 392, w: 330, h: 162 }, plate: { y: 575, w: 130 } },
+  jinx: { titleY: 334, titleW: 340, box: { x: 54, y: 396, w: 334, h: 162 }, plate: { y: 579, w: 84 } },
+  grand: { titleY: 330, titleW: 310, box: { x: 54, y: 390, w: 334, h: 168 }, plate: { y: 586, w: 124 } },
+};
+/** The plain drawn frames (no painted art): the original layout. */
+const DRAWN: FrameLayout = { titleY: 336, titleW: 370, box: { x: 70, y: 380, w: 300, h: 180 }, plate: { y: 589, w: 300 } };
+
 /** A card drawn at 440x632 "card units", pivot in the centre. Scale it to size. */
 export class CardView extends Container {
   readonly inst: CardInst;
@@ -135,7 +157,9 @@ export class CardView extends Container {
       this.addChild(art);
     }
 
-    this.addChild(new Sprite(T(d.grand && has('card_frame_grand') ? 'card_frame_grand' : `card_frame_${kind}`)));
+    const frameKey = d.grand && has('card_frame_grand') ? 'grand' : kind;
+    this.addChild(new Sprite(T(`card_frame_${frameKey}`)));
+    const L = painted(`card_frame_${frameKey}`) ? FRAME[frameKey] : DRAWN;
 
     // crafted spells show their two runes in the top-right corner
     if (d.runes) {
@@ -161,35 +185,47 @@ export class CardView extends Container {
       resolution: TEXT_RES,
     });
     title.anchor.set(0.5);
-    title.position.set(CARD_W / 2, 336);
-    if (title.width > 370) title.scale.set(370 / title.width);
+    title.position.set(CARD_W / 2, L.titleY);
+    if (title.width > L.titleW) title.scale.set(L.titleW / title.width);
     this.addChild(title);
 
-    // statuses and keywords show as icons (tap them on the big card to read them)
-    const body = richText(
-      d.text,
-      300,
-      { fontFamily: FONT_BODY, fontSize: 40, fontWeight: '600', fill: 0x2a1a0c, lineHeight: 44 },
-      TEXT_RES,
-      { tap: iconTaps },
-    );
-    const bw = 300;
+    // statuses and keywords show as icons (tap them on the big card to read them).
+    // The text wraps inside the parchment with a margin; long text steps the font
+    // down (re-wrapping each time) before it would ever be squeezed.
+    const box = L.box;
+    const padX = 22;
+    const padY = 16;
+    const wrapW = box.w - padX * 2;
+    const roomH = box.h - padY * 2;
+    let body!: ReturnType<typeof richText>;
+    for (const size of [40, 37, 34, 31, 28, 26]) {
+      body = richText(
+        d.text,
+        wrapW,
+        { fontFamily: FONT_BODY, fontSize: size, fontWeight: '600', fill: 0x2a1a0c, lineHeight: Math.round(size * 1.1) },
+        TEXT_RES,
+        { tap: iconTaps },
+      );
+      if (body.height <= roomH) break;
+    }
     const bh = body.height;
-    body.pivot.set(bw / 2, bh / 2);
-    // nudged left: in the hand, the next card overlaps this one's right edge
-    body.position.set(CARD_W / 2 - 14, 470);
-    if (bh > 180) body.scale.set(180 / bh);
+    body.pivot.set(wrapW / 2, bh / 2);
+    body.position.set(box.x + box.w / 2, box.y + box.h / 2);
+    if (bh > roomH) body.scale.set(roomH / bh);
     this.addChild(body);
     this.icons = body.icons;
 
     const type = new Text({
       text: (d.grand ? 'Grand Spell' : TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
-      style: { fontFamily: FONT_HEAD, fontSize: 26, fill: 0xd8d0c4, letterSpacing: 3 },
+      style: { fontFamily: FONT_HEAD, fontSize: 22, fill: 0xd8d0c4, letterSpacing: 3 },
       resolution: TEXT_RES,
     });
     type.anchor.set(0.5);
-    type.position.set(CARD_W / 2, 589);
-    this.addChild(type);
+    if (L.plate) {
+      type.position.set(CARD_W / 2, L.plate.y);
+      if (type.width > L.plate.w) type.scale.set(L.plate.w / type.width);
+      this.addChild(type);
+    }
 
     if (d.cost >= 0) {
       const orb = new Sprite(T('cost_orb'));

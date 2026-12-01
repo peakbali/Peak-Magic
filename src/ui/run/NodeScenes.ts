@@ -100,6 +100,7 @@ export class NodeScreen extends RunScreen {
   protected heading(title: string, sub: string, y = this.top + 92 + RunBar.relicRow(this.run)): number {
     const t = headText(title, 46);
     t.position.set(this.W / 2, y);
+    if (t.width > this.W - 40) t.scale.set((this.W - 40) / t.width);
     this.content.addChild(t);
     gsap.from(t, { alpha: 0, y: y - 12, duration: 0.35 });
     const s = bodyText(sub, 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });

@@ -2,7 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.j
 import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
-import { T, has, iconFor } from './assets';
+import { T, has, iconFor, painted } from './assets';
 import { face, hslice, paintedPanel, piece } from './uiArt';
 import { setGlossMaker } from './gloss';
 import { glossary, richBody } from './richText';
@@ -213,15 +213,17 @@ export class TopBar extends Container {
     }
     this.addChild(deco);
 
-    // the skull crest; its art puts the bar line at y=120 of 260
+    // the skull crest, centred on the screen with the middle of its dark face
+    // (measured on the art: 55% down) on the bar line, where the HP number goes
+    const faceY = painted('hp_crest') ? 0.55 : 120 / 260;
     this.badge = new Sprite(T('hp_crest'));
-    this.badge.anchor.set(0.5, 120 / 260);
-    this.badge.scale.set(108 / 300);
+    this.badge.anchor.set(0.5, faceY);
+    this.badge.scale.set((painted('hp_crest') ? 120 : 108) / 300);
     this.badgePos = { x: W / 2, y: barY + h / 2 };
     this.badge.position.set(this.badgePos.x, this.badgePos.y);
     this.addChild(this.badge);
     this.hpText = numText('', 34);
-    this.hpText.position.set(W / 2, barY + h / 2 + 10);
+    this.hpText.position.set(W / 2, barY + h / 2 + (painted('hp_crest') ? 0 : 10));
     this.addChild(this.hpText);
 
     // Block and Armor under the bar on the right, statuses on the left
@@ -291,6 +293,8 @@ export class TopBar extends Container {
 
 // ------------------------------------------------------------------ bottom dashboard pieces
 
+const PILE_MID: Record<string, [number, number]> = { pile_draw: [0.45, 0.46], pile_discard: [0.5, 0.58] };
+
 /** A card-shaped pile tile (draw or discard) with its count, tappable. */
 export class PileTile extends Container {
   private num: Text;
@@ -302,7 +306,9 @@ export class PileTile extends Container {
     s.height = (w * 110) / 80;
     this.addChild(s);
     this.num = numText('', w * 0.62);
-    this.num.y = 1;
+    // the middle of the painted pile's top card (measured on the art)
+    const mid = painted(tex) ? PILE_MID[tex] ?? [0.5, 0.5] : [0.5, 0.5];
+    this.num.position.set((mid[0] - 0.5) * w, (mid[1] - 0.5) * s.height + 1);
     this.addChild(this.num);
     this.eventMode = 'static';
     this.cursor = 'pointer';

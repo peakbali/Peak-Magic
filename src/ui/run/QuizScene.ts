@@ -136,6 +136,7 @@ export class QuizScene extends RunScreen {
     you.position.set(this.W / 2, this.top + 200);
     const name = headText(h.name, 58);
     name.position.set(this.W / 2, this.top + 236);
+    if (name.width > this.W - 40) name.scale.set((this.W - 40) / name.width);
     const motto = bodyText(`“${h.motto ?? ''}”`, 18, C.goldLight, { fontStyle: 'italic' });
     motto.anchor.set(0.5);
     motto.position.set(this.W / 2, this.top + 272);

@@ -8,7 +8,8 @@ un-mixed, the piece is trimmed to its outline and resized to the size the game
 draws it at (times RES in src/ui/assets.ts, so it stays sharp on phones).
 
 Kinds:
-  fixed   trimmed and stretched to exactly (w, h)
+  fixed   trimmed and stretched to exactly (w, h) (card frames, dashboard: their layout is the box)
+  fit     trimmed, scaled to fit (w, h) keeping its shape, centred on a w x h canvas
   slice   9-slice pieces: trimmed, scaled to height h keeping the shape
   strip   tiling strips (bar fills, top bar): a band of rows cropped, scaled to height h
 """
@@ -30,33 +31,33 @@ SOURCES = {
     'k4vf66k4vf66k4vf (2)': ('card_frame_growth', 'fixed', 880, 1264),
     'k4vf66k4vf66k4vf (3)': ('card_frame_jinx', 'fixed', 880, 1264),
     'k4vf66k4vf66k4vf (4)': ('card_frame_grand', 'fixed', 880, 1264),
-    'k4vf66k4vf66k4vf (5)': ('cost_orb', 'fixed', 240, 240),
+    'k4vf66k4vf66k4vf (5)': ('cost_orb', 'fit', 240, 240),
     'k4vf66k4vf66k4vf (6)': ('card_back', 'fixed', 880, 1264),
     # battle screen
     '803oa8803oa8803o': ('dashboard', 'fixed', 1560, 440),
-    '803oa8803oa8803o (1)': ('ring_portrait', 'fixed', 900, 900),
-    '803oa8803oa8803o (2)': ('mana_medallion', 'fixed', 720, 720),
-    '803oa8803oa8803o (3)': ('btn_end_turn', 'fixed', 900, 900),
-    '803oa8803oa8803o (4)': ('hp_shield', 'fixed', 600, 720),
-    '803oa8803oa8803o (5)': ('hp_crest', 'fixed', 900, 780),
-    '803oa8803oa8803o (6)': ('pile_draw', 'fixed', 480, 660),
-    '803oa8803oa8803o (7)': ('pile_discard', 'fixed', 480, 660),
-    '803oa8803oa8803o (8)': ('btn_gear', 'fixed', 600, 600),
+    '803oa8803oa8803o (1)': ('ring_portrait', 'fit', 900, 900),
+    '803oa8803oa8803o (2)': ('mana_medallion', 'fit', 720, 720),
+    '803oa8803oa8803o (3)': ('btn_end_turn', 'fit', 900, 900),
+    '803oa8803oa8803o (4)': ('hp_shield', 'fit', 600, 720),
+    '803oa8803oa8803o (5)': ('hp_crest', 'fit', 900, 780),
+    '803oa8803oa8803o (6)': ('pile_draw', 'fit', 480, 660),
+    '803oa8803oa8803o (7)': ('pile_discard', 'fit', 480, 660),
+    '803oa8803oa8803o (8)': ('btn_gear', 'fit', 600, 600),
     '803oa8803oa8803o (9)': ('bar_frame', 'slice', 0, 96),
-    'e53w96e53w96e53w': ('bar_cap_left', 'fixed', 240, 240),
+    'e53w96e53w96e53w': ('bar_cap_left', 'fit', 240, 240),
     'e53w96e53w96e53w (1)': ('bar_fill_hp', 'strip', 512, 48, (0.02, 0.38, 0.98, 0.62)),
     'e53w96e53w96e53w (2)': ('bar_fill_block', 'strip', 512, 48, (0.10, 0.37, 0.90, 0.63)),
     'e53w96e53w96e53w (3)': ('bar_fill_gold', 'strip', 512, 48, (0.0, 0.16, 1.0, 0.82)),
-    'e53w96e53w96e53w (4)': ('chip_buff', 'fixed', 192, 192),
-    'e53w96e53w96e53w (5)': ('chip_debuff', 'fixed', 192, 192),
-    'e53w96e53w96e53w (6)': ('chip_intent', 'fixed', 192, 192),
+    'e53w96e53w96e53w (4)': ('chip_buff', 'fit', 192, 192),
+    'e53w96e53w96e53w (5)': ('chip_debuff', 'fit', 192, 192),
+    'e53w96e53w96e53w (6)': ('chip_intent', 'fit', 192, 192),
     # buttons and tabs (9-slice)
     'e53w96e53w96e53w (7)': ('btn_green', 'slice', 0, 160),
     'e53w96e53w96e53w (8)': ('btn_gold', 'slice', 0, 160),
     'e53w96e53w96e53w (9)': ('btn_red', 'slice', 0, 160),
     'v2ir74v2ir74v2ir': ('btn_dark', 'slice', 0, 160),
     'v2ir74v2ir74v2ir (1)': ('btn_disabled', 'slice', 0, 160),
-    'v2ir74v2ir74v2ir (2)': ('btn_round', 'fixed', 256, 256),
+    'v2ir74v2ir74v2ir (2)': ('btn_round', 'fit', 256, 256),
     'v2ir74v2ir74v2ir (3)': ('tab_on', 'slice', 0, 96),
     'v2ir74v2ir74v2ir (4)': ('tab_off', 'slice', 0, 96, (0.0, 0.0, 0.81, 1.0)),
     # panels, ribbons and tiles
@@ -120,10 +121,19 @@ def convert(path: str, kind: str, w: int, h: int, box=None) -> Image.Image:
         rgba = trim(rgba, 128)
         rgba[..., 3] = np.where(rgba[..., 3] < 128, 0, rgba[..., 3])
     else:
-        rgba = trim(rgba)
+        # fixed pieces too: JPEG noise and faint shadow on the canvas would otherwise
+        # stay in the box and push the piece off the centre of its texture
+        rgba = trim(rgba, 128)
+        rgba[..., 3] = np.where(rgba[..., 3] < 48, 0, rgba[..., 3])
     im = Image.fromarray(rgba, 'RGBA')
     if kind == 'fixed':
         return im.resize((w, h), Image.LANCZOS)
+    if kind == 'fit':
+        k = min(w / im.width, h / im.height)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        out.paste(im, ((w - im.width) // 2, (h - im.height) // 2))
+        return out
     return im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
 
 
