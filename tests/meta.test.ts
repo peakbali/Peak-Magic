@@ -13,7 +13,8 @@ beforeEach(() => {
   resetSpellbook();
 });
 
-const win = { floors: 13, fights: 6, elites: 1, recipes: 8, won: true } as const;
+// a full run: 3 years of 13 floors, Graduation's 2, about 19 fights
+const win = { floors: 41, fights: 19, elites: 3, recipes: 15, won: true } as const;
 
 function fight(deck: string[], wand?: string, enemy = 'bobby'): Combat {
   const c = new Combat(enemy, { seed: 7, deck, relics: wand ? [wand] : [] });

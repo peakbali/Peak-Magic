@@ -25,6 +25,9 @@ export interface FightSetup {
   relics?: string[];
   /** Player portrait id (run.face). */
   face?: string;
+  /** Boss bonus picks (extra_mana, extra_draw, max_hand) and your house (for Cleverdore). */
+  mods?: Record<string, number>;
+  house?: string;
   /** Difficulty (scales enemy HP and damage) and origin (its passive). */
   tier?: Tier;
   origin?: string;
@@ -120,7 +123,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     this.build();
@@ -355,9 +358,23 @@ export class CombatScene extends Container {
     });
     const label = this.setup.banner ?? (this.setup.total > 1 ? `FOE ${this.setup.index + 1} OF ${this.setup.total}` : 'BATTLE');
     await turnBanner(this.overlay, this.W, this.H * 0.42, label, 'gold');
+    // bosses say their piece before the fight
+    if (c.enemyDef.tier === 'boss' && c.enemyDef.intro) await this.sayLine(c.enemyDef.intro);
     await this.playEvents(c.start());
     this.busy = false;
     this.refreshPlayable();
+  }
+
+  /** A boss's line in a red-rimmed box over the fight (intro, phase change). */
+  private async sayLine(text: string): Promise<void> {
+    const t = bodyText(text, 20, 0xffe2b0, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60, fontWeight: '600', stroke: { color: 0x000000, width: 4 } });
+    t.anchor.set(0.5);
+    const box = new Container();
+    box.addChild(new Graphics().roundRect(-t.width / 2 - 16, -t.height / 2 - 10, t.width + 32, t.height + 20, 12).fill({ color: 0x120808, alpha: 0.85 }).stroke({ width: 2, color: 0xff5a4a, alpha: 0.7 }), t);
+    box.position.set(this.W / 2, this.H * 0.5);
+    this.overlay.addChild(box);
+    gsap.timeline({ onComplete: () => box.destroy({ children: true }) }).from(box, { alpha: 0, y: box.y + 16, duration: 0.25 }).to(box, { alpha: 0, y: box.y - 20, duration: 0.4, delay: 1.8 });
+    await wait(1.2);
   }
 
   // ================================================================ events
@@ -501,6 +518,28 @@ export class CombatScene extends Container {
       case 'foresight':
         await this.foresight(e.uids, cast);
         break;
+      case 'phase':
+        // a boss changes: angry art (if it has one), a red banner and its line
+        this.enemy.enrage();
+        this.enemy.flash('red');
+        shake(this.world, 10, 0.35);
+        await turnBanner(this.overlay, this.W, this.H * 0.42, e.name.toUpperCase(), 'red');
+        if (e.text) {
+          await this.sayLine(e.text);
+        }
+        this.topBar.statuses.set({ ...c.enemy.status });
+        break;
+      case 'borrow': {
+        const p = this.enemy.chest;
+        if (e.back) floatText(this.fxLayer, this.W / 2, this.H * 0.5, `${e.back.toUpperCase()} RETURNED`, 0x9ad0ff, 22, 40);
+        if (e.card) {
+          await projectile(this.fxLayer, { x: this.W / 2, y: this.H * 0.62 }, p, 0xc8a0ff, 0.4);
+          floatText(this.fxLayer, p.x, p.y - 30, `BORROWED: ${e.card.toUpperCase()}`, 0xc8a0ff, 24, 50);
+          await wait(0.5);
+        }
+        this.updatePiles();
+        break;
+      }
       case 'end':
         await this.finish(e.win);
         break;
@@ -704,7 +743,9 @@ export class CombatScene extends Container {
   private refreshIntent(animate = false): void {
     if (this.combat.over) return;
     const a = this.combat.nextAction();
-    this.intent.set(this.combat.intentParts(a), a.name, animate);
+    // a telegraphed big move (Boar's charge, Rick's lance) is announced a turn early
+    const up = this.combat.upcoming();
+    this.intent.set(this.combat.intentParts(a), up ? `${a.name} · next: ${up.name}` : a.name, animate);
     if (animate) this.intent.alpha = 1;
   }
 

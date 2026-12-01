@@ -11,7 +11,7 @@
 import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
-  BASE_RUNES, GATHER, MOONSILVER, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
+  BASE_RUNES, GATHER, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
@@ -44,14 +44,79 @@ const FIRST_FIGHT_ROW = OPENING_ROWS;
 const REST_ROW = ROWS - 2;
 const BOSS_ROW = ROWS - 1;
 
-export const ACT1 = {
-  name: 'Year 1',
-  location: 'Welcoming Hall',
-  easy: ['grumpy_muffin', 'sour_lemon_tart', 'runaway_roast'],
-  hard: ['runaway_roast', 'jelly_wobbler', 'sour_lemon_tart', 'grumpy_muffin'],
-  elites: ['head_chef_golem', 'cake_of_many_tiers'],
-  boss: 'bobby',
+export interface ActDef {
+  act: number;
+  name: string;
+  location: string;
+  /** Normal foes for the first battles, then for the rest of the year. */
+  easy: string[];
+  hard: string[];
+  elites: string[];
+  boss: string;
+  /** The boss's name on the map ("Bobby"). */
+  bossShort: string;
+  /** One line under the boss on the map. */
+  bossLine: string;
+}
+
+/** The three school years and Graduation (design doc 7). Enemy stats stay base values: difficulty scales them in battle. */
+export const ACTS: Record<number, ActDef> = {
+  1: {
+    act: 1,
+    name: 'Year 1',
+    location: 'Welcoming Hall',
+    easy: ['grumpy_muffin', 'sour_lemon_tart', 'runaway_roast'],
+    hard: ['runaway_roast', 'jelly_wobbler', 'sour_lemon_tart', 'grumpy_muffin'],
+    elites: ['head_chef_golem', 'cake_of_many_tiers'],
+    boss: 'bobby',
+    bossShort: 'Bobby',
+    bossLine: 'Beat him to finish Year 1.',
+  },
+  2: {
+    act: 2,
+    name: 'Year 2',
+    location: 'Forbidden Wing',
+    easy: ['weeping_book_ghost', 'floating_inkpot'],
+    hard: ['floating_inkpot', 'prankster_poltergeist', 'weeping_book_ghost'],
+    elites: ['grey_lady_of_the_stacks', 'animated_armor'],
+    boss: 'rick',
+    bossShort: 'Rick',
+    bossLine: 'The headless knight guards the Forbidden Wing.',
+  },
+  3: {
+    act: 3,
+    name: 'Year 3',
+    location: 'Cursed Forest',
+    easy: ['thornback_boar', 'whisper_moth_swarm'],
+    hard: ['whisper_moth_swarm', 'mossy_grumblestump', 'thornback_boar'],
+    elites: ['moonhowl_wolf', 'thornqueen_spider'],
+    boss: 'acro',
+    bossShort: 'Acro',
+    bossLine: 'The great spider guards the way to the headmaster.',
+  },
+  4: {
+    act: 4,
+    name: 'Graduation',
+    location: "Headmaster's Office",
+    easy: [],
+    hard: [],
+    elites: [],
+    boss: 'cleverdore',
+    bossShort: 'Cleverdore',
+    bossLine: 'One last exam. The headmaster is not what he seems.',
+  },
 };
+export const ACT1 = ACTS[1];
+/** Graduation: the last act, a short climb to Cleverdore. */
+export const FINAL_ACT = 4;
+
+/** Boss bonus picks (design doc 7): each at most twice per run. */
+export const BONUSES = {
+  mana: { name: '+1 Mana', text: 'Gain 1 more mana at the start of every turn.', mod: 'extra_mana' },
+  draw: { name: '+1 Draw', text: 'Draw 1 more card each turn.', mod: 'extra_draw' },
+  hand: { name: '+1 Hand Size', text: 'Hold 1 more card in your hand.', mod: 'max_hand' },
+} as const;
+export type BonusId = keyof typeof BONUSES;
 
 /** Relics whose effects the game can already run. The rest of the 48 come later. */
 export const SUPPORTED_RELICS = [
@@ -91,10 +156,20 @@ const EVENT_OPS = new Set([
   'thread',
   'clue',
   'rune',
+  'relic',
+  'rare',
 ]);
 
 /** Materials per node in Act 1 (design doc 4.4). Elites also drop 1 rare material. */
 export const DROPS = { combat: 2, elite: 3, eliteRare: 1, eventMin: 1, eventMax: 3 };
+
+/** Materials by year (design doc 4.4): combat 2 / 3 / 3-4, elite 3 / 4 / 5, boss 4 / 5 / 6 plus 2 rare. */
+export function dropsFor(act: number, kind: 'combat' | 'elite' | 'boss', r: () => number): number {
+  const a = Math.max(1, Math.min(3, act));
+  if (kind === 'combat') return a === 1 ? 2 : a === 2 ? 3 : 3 + (r() < 0.5 ? 1 : 0);
+  if (kind === 'elite') return 2 + a;
+  return 3 + a;
+}
 
 export type Screen =
   | { kind: 'quiz'; q: number; order: string[] }
@@ -116,10 +191,21 @@ export type Screen =
       toppedUp?: string;
       clue?: { id: string; level: ClueLevel };
       rune?: string;
+      relic?: string;
     }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
   | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
   | { kind: 'rest'; node: number; healed?: boolean; offers?: string[]; crafted?: string }
+  | {
+      /** After a year's boss: spoils, the bonus pick and 1 of 3 relics, then the next year. */
+      kind: 'actEnd';
+      node: number;
+      gold: number;
+      mats: string[];
+      relics: string[];
+      relic?: string;
+      bonus?: BonusId;
+    }
   | { kind: 'won' }
   | { kind: 'lost'; node: number };
 
@@ -181,6 +267,39 @@ export interface RunState {
   origin?: string;
   /** Difficulty picked after the house card. Older saves have none: Normal. */
   tier?: Tier;
+  /** The year you are in: 1-3, then 4 for Graduation (missing on old saves = 1). */
+  act?: number;
+  /** Floors climbed in the years already finished. */
+  done?: number;
+  /** Elites beaten in the years already finished. */
+  elites?: number;
+  /** Boss bonus picks taken this run. */
+  bonus?: Partial<Record<BonusId, number>>;
+}
+
+export function actOf(run: RunState): number {
+  return run.act ?? 1;
+}
+
+export function actDef(run: RunState): ActDef {
+  return ACTS[actOf(run)] ?? ACT1;
+}
+
+/** Steps on this year's map, boss included. */
+export function rowsOf(run: RunState): number {
+  return Math.max(...run.map.map((n) => n.row)) + 1;
+}
+
+/** Floors climbed this whole run. */
+export function floorsClimbed(run: RunState): number {
+  return (run.done ?? 0) + run.path.length;
+}
+
+/** Rule changes the boss bonus picks give in battle. */
+export function combatMods(run: RunState): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(run.bonus ?? {})) out[BONUSES[id as BonusId].mod] = n ?? 0;
+  return out;
 }
 
 /** Player portraits (design/player-portrait-prompts.md): 3 Muggle-born, 3 pure-blood. */
@@ -197,16 +316,33 @@ function hash(...n: number[]): number {
   return h >>> 0;
 }
 
-/** Builds the Act 1 map. Retries a different layout until every rule holds. */
-export function generateMap(seed: number): MapNode[] {
+/** Builds a year's map. Retries a different layout until every rule holds. */
+export function generateMap(seed: number, act = 1): MapNode[] {
+  if (act >= FINAL_ACT) return finaleMap(seed);
   for (let attempt = 0; attempt < 3000; attempt++) {
-    const m = tryMap(hash(seed, attempt, 77));
+    // Year 1 keeps its old seeds so saved and shared runs look the same
+    const m = tryMap(act === 1 ? hash(seed, attempt, 77) : hash(seed, attempt, 77, act), act);
     if (m && mapProblems(m).length === 0) return m;
   }
   throw new Error('map generation failed');
 }
 
-export function tryMap(seed: number): MapNode[] | null {
+/**
+ * Graduation: a short walk to the headmaster's office. One last choice
+ * (the merchant or a rest site to craft and get ready), then Cleverdore.
+ */
+export function finaleMap(seed: number): MapNode[] {
+  const r = rng(hash(seed, 4, 91));
+  const shopLeft = r() < 0.5;
+  return [
+    { id: 0, row: 0, col: 1, kind: shopLeft ? 'shop' : 'rest', next: [2], jx: 0, jy: 0 },
+    { id: 1, row: 0, col: 3, kind: shopLeft ? 'rest' : 'shop', next: [2], jx: 0, jy: 0 },
+    { id: 2, row: 1, col: 2, kind: 'boss', next: [], jx: 0, jy: 0, enemy: ACTS[FINAL_ACT].boss },
+  ];
+}
+
+export function tryMap(seed: number, act = 1): MapNode[] | null {
+  const A = ACTS[act] ?? ACT1;
   const r = rng(seed);
   const pick = <T>(a: T[]): T => a[Math.floor(r() * a.length)];
   // grid[row][col] -> node id
@@ -314,14 +450,14 @@ export function tryMap(seed: number): MapNode[] | null {
   if (placed < 2) return null;
   // enemies: easy foes early, the harder Act 1 normals later, never the same one twice in a row
   let lastEnemy = '';
-  const elites = [...ACT1.elites].sort(() => r() - 0.5);
+  const elites = [...A.elites].sort(() => r() - 0.5);
   for (const n of [...nodes].sort((a, b) => a.row - b.row || a.col - b.col)) {
     if (n.kind === 'fight') {
-      const pool = (n.row <= FIRST_FIGHT_ROW + 2 ? ACT1.easy : ACT1.hard).filter((e) => e !== lastEnemy);
+      const pool = (n.row <= FIRST_FIGHT_ROW + 2 ? A.easy : A.hard).filter((e) => e !== lastEnemy);
       n.enemy = pick(pool);
       lastEnemy = n.enemy;
     } else if (n.kind === 'elite') n.enemy = elites.shift();
-    else if (n.kind === 'boss') n.enemy = ACT1.boss;
+    else if (n.kind === 'boss') n.enemy = A.boss;
     else if (n.kind === 'gather') n.spot = pick(Object.keys(SPOTS));
   }
   return nodes;
@@ -394,6 +530,8 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     season: rollSeason(rng(hash(seed, 21))),
     wand,
     face: face ?? (o ? o.faces[Math.floor(rng(hash(seed, 29))() * o.faces.length)] : FACES[Math.floor(rng(hash(seed, 29))() * FACES.length)]),
+    act: 1,
+    done: 0,
   };
   // the origin's HP tweak and starting relic
   if (o) {
@@ -460,7 +598,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: run.path.length, fights: run.fights, elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */
@@ -527,7 +665,7 @@ export function enter(run: RunState, id: number): void {
       run.screen = { kind: 'gather', node: id, spot: n.spot ?? 'tree' };
       break;
     case 'event': {
-      const pool = actEvents();
+      const pool = actEvents(run);
       const fresh = pool.filter((e) => !run.seenEvents.includes(e.id));
       const ev = (fresh.length ? fresh : pool)[Math.floor(r() * (fresh.length || pool.length))];
       run.seenEvents.push(ev.id);
@@ -551,16 +689,21 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   // Hazel Wand heals a little after each fight
   run.hp = Math.min(run.maxHp, hp + (hp > 0 ? mod(run, 'fight_heal') : 0));
   run.fights++;
-  if (n.kind === 'boss') {
+  const act = actOf(run);
+  if (n.kind === 'boss' && act >= FINAL_ACT) {
     run.screen = { kind: 'won' };
     return;
   }
-  const r = rng(hash(run.seed, s.node, 5));
+  const r = rng(hash(run.seed, s.node, 5, act));
+  if (n.kind === 'boss') {
+    bossSpoils(run, s.node, r);
+    return;
+  }
   const [lo, hi] = n.kind === 'elite' ? CONFIG.gold.elite : CONFIG.gold.combat;
   const gold = lo + Math.floor(r() * (hi - lo + 1)) + mod(run, 'gold_bonus');
   run.gold += gold;
   // monsters drop materials, not cards (design doc 4.4)
-  const rolled = rollMaterials(run, (n.kind === 'elite' ? DROPS.elite : DROPS.combat) + mod(run, 'battle_mats'), r);
+  const rolled = rollMaterials(run, dropsFor(act, n.kind === 'elite' ? 'elite' : 'combat', r) + mod(run, 'battle_mats'), r);
   if (n.kind === 'elite') for (let i = 0; i < DROPS.eliteRare; i++) rolled.push(rollRare(run, r));
   const { mats } = giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
@@ -568,6 +711,68 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
 }
 
 export function backToMap(run: RunState): void {
+  run.screen = { kind: 'map' };
+}
+
+// ------------------------------------------------------------------ end of a year
+
+/** Year boss beaten: gold, materials plus 2 rare, and 3 relics to pick from (design doc 4.4 and 7). */
+function bossSpoils(run: RunState, node: number, r: () => number): void {
+  const act = actOf(run);
+  const [lo, hi] = CONFIG.gold.boss;
+  const gold = lo + Math.floor(r() * (hi - lo + 1)) + mod(run, 'gold_bonus');
+  run.gold += gold;
+  const rolled = rollMaterials(run, dropsFor(act, 'boss', r) + mod(run, 'battle_mats'), r);
+  // rare floor: reaching the Year 2 boss with no rare material gives 1 extra
+  const rares = act === 2 && !Object.keys(run.mats).some((m) => isRare(m)) ? 3 : 2;
+  for (let i = 0; i < rares; i++) rolled.push(rollRare(run, r));
+  const { mats } = giveMaterials(run, rolled);
+  const relics: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const left = SUPPORTED_RELICS.filter((id) => !run.relics.includes(id) && !relics.includes(id) && RELIC_BY_ID[id]);
+    if (!left.length) break;
+    relics.push(left[Math.floor(r() * left.length)]);
+  }
+  run.screen = { kind: 'actEnd', node, gold, mats, relics };
+}
+
+function isRare(mat: string): boolean {
+  return mat === MOONSILVER || Object.values(RARE_MAIN).includes(mat);
+}
+
+/** Bonus picks you can still take (each at most CONFIG.boss_bonus_max times). */
+export function bonusChoices(run: RunState): BonusId[] {
+  const max = (CONFIG as { boss_bonus_max?: number }).boss_bonus_max ?? 2;
+  return (Object.keys(BONUSES) as BonusId[]).filter((id) => (run.bonus?.[id] ?? 0) < max);
+}
+
+export function pickBonus(run: RunState, id: BonusId): boolean {
+  const s = run.screen;
+  if (s.kind !== 'actEnd' || s.bonus || !bonusChoices(run).includes(id)) return false;
+  s.bonus = id;
+  run.bonus = { ...(run.bonus ?? {}), [id]: (run.bonus?.[id] ?? 0) + 1 };
+  return true;
+}
+
+export function pickBossRelic(run: RunState, id: string): boolean {
+  const s = run.screen;
+  if (s.kind !== 'actEnd' || s.relic || !s.relics.includes(id)) return false;
+  s.relic = id;
+  takeRelic(run, id);
+  return true;
+}
+
+/** On to the next year: full heal, a fresh map, back to the map screen. */
+export function nextAct(run: RunState): void {
+  const s = run.screen;
+  if (s.kind !== 'actEnd') return;
+  const act = actOf(run) + 1;
+  run.done = floorsClimbed(run);
+  run.elites = (run.elites ?? 0) + run.path.filter((id) => run.map[id]?.kind === 'elite').length;
+  run.act = act;
+  run.map = generateMap(run.seed, act);
+  run.path = [];
+  run.hp = run.maxHp;
   run.screen = { kind: 'map' };
 }
 
@@ -730,9 +935,9 @@ export function finishGather(run: RunState, fill: number): string[] {
   const r = rng(hash(run.seed, s.node, 13));
   const f = Math.max(0, Math.min(1, fill));
   // Muggle origin: +1 at every gathering spot in Year 1
-  const year = (run as { act?: number }).act ?? 1;
+  const year = actOf(run);
   const bonus = mod(run, 'gather_bonus') + (year === 1 ? originMod(run, 'gather_bonus_year1') : 0);
-  const rolled = rollMaterials(run, gatherYield(f) + bonus, r, spot.runes);
+  const rolled = rollMaterials(run, gatherYield(f, year) + bonus, r, spot.runes);
   const g = giveMaterials(run, rolled, run.map[s.node]?.row === OPENING_ROWS - 1);
   s.done = { fill: f, mats: g.mats, toppedUp: g.toppedUp };
   return g.mats;
@@ -742,20 +947,41 @@ export { GATHER };
 
 // ------------------------------------------------------------------ events
 
-/** Act 1 events open to everyone, lessons included (house and origin events need the sorting quiz and origins first). */
-export function actEvents(): EventDef[] {
-  return EVENTS.filter((e) => (e.pool === 'neutral' || e.pool === 'lesson') && e.acts.includes(1));
+/**
+ * Events for this year: neutral and lesson events, your own house's events,
+ * your origin's events and (Years 2 and 3) forbidden magic.
+ */
+export function actEvents(run?: RunState): EventDef[] {
+  const act = run ? actOf(run) : 1;
+  const origin = run ? originOf(run) : undefined;
+  return EVENTS.filter((e) => {
+    if (!e.acts.includes(act)) return false;
+    if (e.pool === 'neutral' || e.pool === 'lesson' || e.pool === 'forbidden') return true;
+    if (e.pool.startsWith('house:')) return !!run?.house && e.pool === `house:${run.house}`;
+    if (e.pool.startsWith('origin:')) return !!origin && e.pool === `origin:${origin}`;
+    return false;
+  });
+}
+
+/** The run's origin: set by the new-run setup, else read from the portrait (muggle_2 -> muggle). */
+export function originOf(run: RunState): string | undefined {
+  const o = (run as RunState & { origin?: string }).origin;
+  if (o) return o;
+  const f = run.face ?? '';
+  return f.startsWith('muggle') ? 'muggle' : f.startsWith('pure_blood') ? 'pure_blood' : undefined;
 }
 
 export function eventById(id: string): EventDef {
   return EVENTS.find((e) => e.id === id)!;
 }
 
-/** Choices shown for an event: requirement-locked ones are hidden; unsupported ones show as coming soon. */
-export function visibleChoices(ev: EventDef): { choice: EventChoice; index: number; ready: boolean }[] {
+/** Choices shown for an event: ones for another house or origin are hidden; unsupported ones show as coming soon. */
+export function visibleChoices(ev: EventDef, run?: RunState): { choice: EventChoice; index: number; ready: boolean }[] {
+  const meets = (req: Record<string, string> | undefined): boolean =>
+    !req || (!!run && (!req.house || req.house === run.house) && (!req.origin || req.origin === originOf(run)));
   return ev.choices
     .map((choice, index) => ({ choice, index, ready: choice.ops.every((o) => EVENT_OPS.has(o.op)) }))
-    .filter((c) => !c.choice.requires);
+    .filter((c) => meets(c.choice.requires));
 }
 
 /** Applies an event choice. Returns a follow-up pick if the choice needs one. */
@@ -898,7 +1124,8 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
         run.deck.push(o.id!);
         break;
       case 'materials':
-        gained.push(...rollMaterials(run, n || 1, r));
+        // later years give a little more (design doc 4.4: 1-3, 2-3, 2-4)
+        gained.push(...rollMaterials(run, (n || 1) + (actOf(run) >= 2 ? 1 : 0), r));
         break;
       case 'thread':
         for (let i = 0; i < (n || 1); i++) gained.push(THREAD);
@@ -910,10 +1137,23 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
         else gained.push(THREAD);
         break;
       }
+      case 'relic': {
+        const id = relicReward(run, r);
+        if (id) {
+          takeRelic(run, id);
+          s.relic = id;
+        } else gained.push(THREAD);
+        break;
+      }
+      case 'rare':
+        for (let i = 0; i < (n || 1); i++) gained.push(rollRare(run, r));
+        break;
       case 'rune': {
-        // a finished base rune, leaning to this season's plentiful ones
+        // a finished base rune, leaning to this season's plentiful ones;
+        // The Borrowed Crest gives another house's rune instead
         const pool = BASE_RUNES.map((b): [string, number] => [b.id, run.season?.plenty.includes(b.id) ? 2 : 1]);
-        const id = o.id ?? pickWeighted(pool, r);
+        const others = Object.keys(HOUSES).filter((h) => h !== run.house).map((h) => houseRune(h)?.id).filter((x): x is string => !!x);
+        const id = (o as { other_house?: boolean }).other_house && others.length ? others[Math.floor(r() * others.length)] : o.id ?? pickWeighted(pool, r);
         run.runes[id] = (run.runes[id] ?? 0) + 1;
         s.rune = id;
         break;

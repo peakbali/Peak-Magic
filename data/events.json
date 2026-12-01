@@ -1,5 +1,5 @@
 {
- "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice, materials{amount}, thread{amount}, clue{level: hint|riddle|recipe}, rune. \"spells\": the v6 spell list (design doc section 8): a spell with the very useful trait gets \"best\", one with a useful trait gets \"good\".",
+ "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice, materials{amount}, thread{amount}, clue{level: hint|riddle|recipe}, rune. \"spells\": the v6 spell list (design doc section 8): a spell with the very useful trait gets \"best\", one with a useful trait gets \"good\". v6 ops also: relic (a random relic), rare{amount} (rare materials), rune{other_house: true}. A choice with \"requires\" {house|origin} shows only to that house or origin.",
  "events": [
   {"id": "hungry_pudding", "name": "The Hungry Pudding", "pool": "neutral", "acts": [1],
    "art": "res://assets/art/events/pudding.svg",
@@ -16,26 +16,32 @@
    "art": "res://assets/art/events/armor_dare.svg",
    "text": "Two older students dare you to tap the helmet of a sleeping suit of armor. Everyone knows it hates being woken up.",
    "choices": [
-    {"text": "Accept the dare", "result": "Fight an Animated Armor; win a Rare card", "ops": [{"op": "fight", "enemy": "animated_armor", "reward": "rare"}]},
-    {"text": "Politely refuse", "result": "Nothing happens. They call you a chicken.", "ops": []},
-    {"text": "Dare them back, twice as loud", "requires": {"house": "griffindale"}, "result": "Upgrade a card", "ops": [{"op": "upgrade_choose"}]}
-   ]},
+    {"text": "Accept the dare", "result": "The armor wakes and swings: lose 2 HP. Its polished gauntlet holds a relic.", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "relic"}]},
+    {"text": "Politely refuse", "result": "Nothing happens. They call you a chicken.", "ops": []}
+   ],
+   "spells": {"very": "Bold", "useful": ["Hide", "Charm"],
+    "best": {"text": "Dare them back, twice as loud", "result": "They hand over their stash: gain 1 Moonsilver", "ops": [{"op": "rare", "amount": 1}]},
+    "good": {"text": "Sneak past, or talk the armor back to sleep", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}}},
   {"id": "letter_from_home", "name": "A Letter From Home", "pool": "origin:pure_blood", "acts": [3],
    "art": "res://assets/art/events/owl_letter.svg",
    "text": "Your family owl finds you in the forest with a letter: they expect you to bring home the House Cup. A small pouch is tied to its leg.",
    "choices": [
     {"text": "Take the pouch", "result": "Gain 30 gold", "ops": [{"op": "gold", "amount": 30}]},
-    {"text": "Write back asking for the family heirloom", "result": "Gain a random potion and 1 card upgrade", "ops": [{"op": "potion"}, {"op": "upgrade_choose"}]},
-    {"text": "Read between the lines", "requires": {"house": "ravencrest"}, "result": "Remove a card from your deck", "ops": [{"op": "remove_choose"}]}
-   ]},
-  {"id": "familiar_fair", "name": "The Familiar Fair", "pool": "familiar", "acts": [1], "placeholder": true,
+    {"text": "Ask for the family heirloom", "result": "Gain 1 max HP and heal 2 HP", "ops": [{"op": "max_hp", "amount": 1}, {"op": "heal", "amount": 2}]}
+   ],
+   "spells": {"very": "Friend", "useful": ["Lore", "Cunning"],
+    "best": {"text": "Write back warmly", "result": "The pouch holds 1 Moonsilver and 2 materials", "ops": [{"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}]},
+    "good": {"text": "Read between the lines, or bargain", "result": "Remove a card from your deck", "ops": [{"op": "remove_choose"}]}}},
+  {"id": "familiar_fair", "name": "The Familiar Fair", "pool": "familiar", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/familiar_fair.svg",
    "text": "In the courtyard, a cheerful old keeper runs a stall full of tiny magical creatures. 'Every first-year needs a friend,' she says, and three of them stare right at you.",
    "choices": [
     {"text": "Choose a familiar", "result": "Pick 1 of 3 familiars", "ops": [{"op": "familiar_choice", "count": 3}]},
     {"text": "Just buy a snack", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
    ]},
-  {"id": "lost_homework", "name": "Lost Homework", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+  {"id": "lost_homework", "name": "Lost Homework", "pool": "neutral", "acts": [1, 2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/homework.svg",
    "text": "A crumpled essay flaps down the corridor like a wounded pigeon. The name on top is smudged.",
    "spells": {"very": "Glow", "useful": ["Charm", "Lore"],
@@ -45,7 +51,8 @@
     {"text": "Return it to the lost and found", "result": "Gain 15 gold (a reward!)", "ops": [{"op": "gold", "amount": 15}]},
     {"text": "Copy a few good ideas", "result": "Gain 2 materials (someone scribbled recipe notes in the margins)", "ops": [{"op": "materials", "amount": 2}]}
    ]},
-  {"id": "gossiping_portrait", "name": "The Gossiping Portrait", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+  {"id": "gossiping_portrait", "name": "The Gossiping Portrait", "pool": "neutral", "acts": [1, 2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/portrait.svg",
    "text": "A painted duchess leans out of her frame. 'Psst. I know which of your spells are rubbish. For a small favour.'",
    "spells": {"very": "Charm", "useful": ["Glow", "Cunning"],
@@ -56,7 +63,8 @@
     {"text": "Ask for a secret instead", "result": "Gain a random potion", "ops": [{"op": "potion"}]},
     {"text": "Bow like your family taught you", "requires": {"origin": "pure_blood"}, "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}
    ]},
-  {"id": "moving_staircase", "name": "The Moving Staircase", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
+  {"id": "moving_staircase", "name": "The Moving Staircase", "pool": "neutral", "acts": [1, 2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/staircase.svg",
    "text": "The staircase swings away mid-step. You can jump for the far landing, or ride it wherever it goes.",
    "spells": {"very": "Wind", "useful": ["Stone", "Flow"],
@@ -66,63 +74,92 @@
     {"text": "Jump!", "result": "Lose 1 HP, gain 3 materials from where you land", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "materials", "amount": 3}]},
     {"text": "Ride it out", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
    ]},
-  {"id": "squeaky_gadget", "name": "The Squeaky Gadget", "pool": "origin:muggle", "acts": [1, 2, 3], "placeholder": true,
+  {"id": "squeaky_gadget", "name": "The Squeaky Gadget", "pool": "origin:muggle", "acts": [1, 2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/gadget.svg",
    "text": "The caretaker is shaking a broken clockwork mouse that will not stop squeaking. Nobody here has ever seen a screwdriver.",
    "choices": [
     {"text": "Fix it the non-magic way", "result": "Gain 25 gold and max HP +2", "ops": [{"op": "gold", "amount": 25}, {"op": "max_hp", "amount": 2}]},
     {"text": "Leave him to it", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
    ]},
-  {"id": "library_after_dark", "name": "Library After Dark", "pool": "neutral", "acts": [2, 3], "placeholder": true,
+  {"id": "library_after_dark", "name": "Library After Dark", "pool": "neutral", "acts": [2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/library.svg",
    "text": "The restricted shelves hum softly. One book is already open, as if it was waiting for you.",
    "choices": [
-    {"text": "Read the open page", "result": "Choose 1 of 3 Rare cards, lose 2 HP", "ops": [{"op": "card_choice", "count": 3, "rarity": "rare"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Read the open page", "result": "Lose 2 HP, gain a riddle clue for a Grand Spell", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "clue", "level": "riddle"}]},
     {"text": "Tidy the shelves", "result": "Remove a card", "ops": [{"op": "remove_choose"}]}
-   ]},
-  {"id": "riddle_door", "name": "The Riddle Door", "pool": "house:ravencrest", "acts": [2, 3], "placeholder": true,
+   ],
+   "spells": {"very": "Glow", "useful": ["Lore", "Hide"],
+    "best": {"text": "Light the page and read it all", "result": "A full Grand Spell recipe", "ops": [{"op": "clue", "level": "recipe"}]},
+    "good": {"text": "Skim it, or read it unseen", "result": "A riddle clue for a Grand Spell", "ops": [{"op": "clue", "level": "riddle"}]}}},
+  {"id": "riddle_door", "name": "The Riddle Door", "pool": "house:ravencrest", "acts": [2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/riddle_door.svg",
    "text": "A bronze raven knocker asks: 'What has pages but is not a book, and keys but is not a lock?'",
    "choices": [
-    {"text": "'A piano with sheet music!'", "result": "Choose 1 of 3 Ravencrest cards", "ops": [{"op": "card_choice", "count": 3, "house": "ravencrest"}]},
+    {"text": "'A piano with sheet music!'", "result": "Correct! Gain 2 House Thread and a hint clue", "ops": [{"op": "thread", "amount": 2}, {"op": "clue", "level": "hint"}]},
     {"text": "Pick the lock", "result": "Gain 20 gold, lose 1 HP", "ops": [{"op": "gold", "amount": 20}, {"op": "lose_hp", "amount": 1}]}
-   ]},
-  {"id": "lost_hedgehog", "name": "The Lost Hedgehog", "pool": "house:huffleball", "acts": [2, 3], "placeholder": true,
+   ],
+   "spells": {"very": "Lore", "useful": ["Charm", "Unmake"],
+    "best": {"text": "Answer with a riddle of your own", "result": "The raven bows: a relic is behind the door", "ops": [{"op": "relic"}]},
+    "good": {"text": "Charm the knocker, or unmake the lock", "result": "Gain 25 gold and 2 materials", "ops": [{"op": "gold", "amount": 25}, {"op": "materials", "amount": 2}]}}},
+  {"id": "lost_hedgehog", "name": "The Lost Hedgehog", "pool": "house:huffleball", "acts": [2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/hedgehog.svg",
    "text": "A small hedgehog with flowers in its spines is crying in the greenhouse. It seems to have lost its way home.",
    "choices": [
-    {"text": "Carry it home", "result": "Choose a new familiar (replaces yours)", "ops": [{"op": "familiar_choice", "count": 3}]},
+    {"text": "Carry it home", "result": "Lose 1 HP (spines!), gain 2 House Thread", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "thread", "amount": 2}]},
     {"text": "Share your snack", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
-   ]},
-  {"id": "whispering_portrait", "name": "The Whispering Portrait", "pool": "house:slytherwyn", "acts": [2, 3], "placeholder": true,
+   ],
+   "spells": {"very": "Friend", "useful": ["Grow", "Glow"],
+    "best": {"text": "Make friends and walk it home", "result": "Its family gives you 2 Moonsilver crumbs: gain 1 Moonsilver and heal 3 HP", "ops": [{"op": "rare", "amount": 1}, {"op": "heal", "amount": 3}]},
+    "good": {"text": "Grow a trail of flowers, or light the way", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}}},
+  {"id": "whispering_portrait", "name": "The Whispering Portrait", "pool": "house:slytherwyn", "acts": [2, 3],
+   "placeholder": true,
    "art": "res://assets/art/events/whisper.svg",
    "text": "A portrait of a stern old serpent-keeper whispers: 'Ambition has a price. Are you willing to pay it?'",
    "choices": [
-    {"text": "Pay it", "result": "Lose 2 HP, choose 1 of 3 Slytherwyn Rare cards", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "card_choice", "count": 3, "house": "slytherwyn", "rarity": "rare"}]},
+    {"text": "Pay it", "result": "Lose 3 HP, gain a relic", "ops": [{"op": "lose_hp", "amount": 3}, {"op": "relic"}]},
     {"text": "Walk away", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
-   ]},
-  {"id": "griffin_statue", "name": "The Griffin Statue", "pool": "house:griffindale", "acts": [3], "placeholder": true,
+   ],
+   "spells": {"very": "Cunning", "useful": ["Hide", "Charm"],
+    "best": {"text": "Strike a better bargain", "result": "Gain a relic without paying", "ops": [{"op": "relic"}]},
+    "good": {"text": "Hide what you really want, or flatter him", "result": "Gain 2 materials and 15 gold", "ops": [{"op": "materials", "amount": 2}, {"op": "gold", "amount": 15}]}}},
+  {"id": "griffin_statue", "name": "The Griffin Statue", "pool": "house:griffindale", "acts": [3],
+   "placeholder": true,
    "art": "res://assets/art/events/statue.svg",
    "text": "A stone griffin in the forest clearing has a golden feather stuck in its beak. Rumour says it bites.",
    "choices": [
-    {"text": "Grab the feather", "result": "Lose 1 HP, upgrade 2 random cards", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "upgrade_random", "amount": 2}]},
+    {"text": "Grab the feather", "result": "Lose 1 HP, gain 1 Moonsilver", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "rare", "amount": 1}]},
     {"text": "Salute it", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
-   ]},
-  {"id": "chained_book", "name": "Forbidden Magic: The Chained Book", "pool": "forbidden", "acts": [2], "placeholder": true,
+   ],
+   "spells": {"very": "Bold", "useful": ["Stone", "Wind"],
+    "best": {"text": "Stare it down and take the feather", "result": "Gain a relic and 1 max HP", "ops": [{"op": "relic"}, {"op": "max_hp", "amount": 1}]},
+    "good": {"text": "Turn its beak to stone, or blow the feather free", "result": "Gain 2 House Thread", "ops": [{"op": "thread", "amount": 2}]}}},
+  {"id": "chained_book", "name": "Forbidden Magic: The Chained Book", "pool": "forbidden", "acts": [2],
+   "placeholder": true,
    "art": "res://assets/art/events/chained_book.svg",
    "text": "Deep in the forbidden wing, a book strains against its chains. It promises power... for a price.",
    "choices": [
-    {"text": "Break the chains", "result": "Choose 1 of 3 Legendary cards, gain a Detention Slip, lose 2 HP", "ops": [{"op": "card_choice", "count": 3, "rarity": "legendary"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Break the chains", "result": "Gain a relic and a Detention Slip (Jinx), lose 2 HP", "ops": [{"op": "relic"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
     {"text": "Leave it chained", "result": "Nothing happens", "ops": []}
-   ]},
-  {"id": "forbidden_vault", "name": "Forbidden Magic: The Vault", "pool": "forbidden", "acts": [3], "placeholder": true,
+   ],
+   "spells": {"very": "Unmake", "useful": ["Lore", "Rewind"],
+    "best": {"text": "Unmake the chains without a sound", "result": "Gain a relic and a riddle clue", "ops": [{"op": "relic"}, {"op": "clue", "level": "riddle"}]},
+    "good": {"text": "Read the chains, or rewind them loose", "result": "Gain a relic, lose 1 HP", "ops": [{"op": "relic"}, {"op": "lose_hp", "amount": 1}]}}},
+  {"id": "forbidden_vault", "name": "Forbidden Magic: The Vault", "pool": "forbidden", "acts": [3],
+   "placeholder": true,
    "art": "res://assets/art/events/vault.svg",
    "text": "Under the roots of the oldest tree is a vault sealed with red runes. Inside, something forbidden glows.",
    "choices": [
-    {"text": "Take the forbidden spell", "result": "Choose a Mythic card, gain a Detention Slip, lose 2 HP", "ops": [{"op": "mythic_choice"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
-    {"text": "Take only the gold", "result": "Gain 40 gold, gain a Homesick (Jinx)", "ops": [{"op": "gold", "amount": 40}, {"op": "add_card", "id": "039"}]},
+    {"text": "Take the forbidden relic", "result": "Gain a relic and a Detention Slip (Jinx), lose 2 HP", "ops": [{"op": "relic"}, {"op": "add_card", "id": "014"}, {"op": "lose_hp", "amount": 2}]},
+    {"text": "Take only the gold", "result": "Gain 40 gold and a Homesick (Jinx)", "ops": [{"op": "gold", "amount": 40}, {"op": "add_card", "id": "039"}]},
     {"text": "Seal it again", "result": "Nothing happens", "ops": []}
-   ]},
+   ],
+   "spells": {"very": "Unmake", "useful": ["Stone", "Hide"],
+    "best": {"text": "Unmake the red runes", "result": "Gain a relic and 2 Moonsilver", "ops": [{"op": "relic"}, {"op": "rare", "amount": 2}]},
+    "good": {"text": "Shift the stones, or slip in unseen", "result": "Gain a relic, lose 1 HP", "ops": [{"op": "relic"}, {"op": "lose_hp", "amount": 1}]}}},
   {"id": "frozen_pantry_door", "name": "The Frozen Pantry Door", "pool": "neutral", "acts": [1],
    "art": "res://assets/art/events/pantry_door.svg",
    "text": "The pantry door is frozen shut by a prank charm. Behind it you can hear jars clinking.",
@@ -133,7 +170,8 @@
     {"text": "Knock politely", "result": "Gain 1 material", "ops": [{"op": "materials", "amount": 1}]},
     {"text": "Walk away", "result": "Nothing happens", "ops": []}
    ]},
-  {"id": "talking_cookbook", "name": "The Talking Cookbook", "pool": "lesson", "acts": [1], "placeholder": true,
+  {"id": "talking_cookbook", "name": "The Talking Cookbook", "pool": "lesson", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/cookbook.svg",
    "text": "A greasy cookbook on the kitchen shelf mutters recipes in its sleep. Some of them are not for food at all.",
    "spells": {"very": "Charm", "useful": ["Lore", "Glow"],
@@ -143,7 +181,8 @@
     {"text": "Copy what you can", "result": "Gain a hint clue for a Grand Spell", "ops": [{"op": "clue", "level": "hint"}]},
     {"text": "Shush it and tidy the shelf", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
    ]},
-  {"id": "bubbling_cauldron", "name": "The Bubbling Cauldron", "pool": "lesson", "acts": [1], "placeholder": true,
+  {"id": "bubbling_cauldron", "name": "The Bubbling Cauldron", "pool": "lesson", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/cauldron.svg",
    "text": "In the first potions lesson your cauldron starts to boil over. The professor is busy shouting at someone else.",
    "spells": {"very": "Flow", "useful": ["Heat", "Lore"],
@@ -153,7 +192,8 @@
     {"text": "Scoop out what you can", "result": "Gain 2 materials, lose 1 HP (it splashes)", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Put the lid on and hope", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
    ]},
-  {"id": "herb_garden_tangle", "name": "The Kitchen Herb Garden", "pool": "neutral", "acts": [1], "placeholder": true,
+  {"id": "herb_garden_tangle", "name": "The Kitchen Herb Garden", "pool": "neutral", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/herb_garden.svg",
    "text": "A snapping vine in the kitchen herb garden has grabbed a first-year's satchel and will not let go.",
    "spells": {"very": "Grow", "useful": ["Heat", "Hide"],
@@ -163,7 +203,8 @@
     {"text": "Pull hard", "result": "Gain 2 materials, lose 1 HP", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Fetch the gardener", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
    ]},
-  {"id": "ghostly_butler", "name": "The Ghostly Butler", "pool": "neutral", "acts": [1], "placeholder": true,
+  {"id": "ghostly_butler", "name": "The Ghostly Butler", "pool": "neutral", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/ghost_butler.svg",
    "text": "A see-through butler wrings his hands. He dropped the silver spoons somewhere in the pitch-dark cellar.",
    "spells": {"very": "Glow", "useful": ["Hide", "Friend"],
@@ -173,7 +214,8 @@
     {"text": "Search by touch", "result": "Gain 20 gold, lose 1 HP (a mousetrap)", "ops": [{"op": "gold", "amount": 20}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Wish him luck", "result": "Heal 1 HP", "ops": [{"op": "heal", "amount": 1}]}
    ]},
-  {"id": "runaway_teapot", "name": "The Runaway Teapot", "pool": "neutral", "acts": [1], "placeholder": true,
+  {"id": "runaway_teapot", "name": "The Runaway Teapot", "pool": "neutral", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/teapot.svg",
    "text": "A teapot on tiny legs sprints across the hall, spraying hot tea at anyone who gets close.",
    "spells": {"very": "Flow", "useful": ["Wind", "Stone"],
@@ -183,7 +225,8 @@
     {"text": "Chase it", "result": "Gain 2 materials, lose 1 HP (hot tea)", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Drink what's left in the cups", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
    ]},
-  {"id": "prankster_poltergeist", "name": "The Prankster Poltergeist", "pool": "neutral", "acts": [1], "placeholder": true,
+  {"id": "prankster_poltergeist", "name": "The Prankster Poltergeist", "pool": "neutral", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/poltergeist.svg",
    "text": "A cackling poltergeist is dropping water balloons from the rafters. He has a sack full of stolen things.",
    "spells": {"very": "Hide", "useful": ["Bold", "Charm"],
@@ -193,7 +236,8 @@
     {"text": "Throw one back", "result": "Gain 25 gold, lose 1 HP", "ops": [{"op": "gold", "amount": 25}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Keep your head down", "result": "Nothing happens", "ops": []}
    ]},
-  {"id": "tipped_cabinet", "name": "The Tipped Trophy Cabinet", "pool": "neutral", "acts": [1], "placeholder": true,
+  {"id": "tipped_cabinet", "name": "The Tipped Trophy Cabinet", "pool": "neutral", "acts": [1],
+   "placeholder": true,
    "art": "res://assets/art/events/trophy_cabinet.svg",
    "text": "A heavy trophy cabinet has tipped over and pinned a house-elf's apron to the floor. She squeaks for help.",
    "spells": {"very": "Stone", "useful": ["Wind", "Friend"],
@@ -202,6 +246,105 @@
    "choices": [
     {"text": "Lift it with all your might", "result": "Gain 2 materials, lose 2 HP", "ops": [{"op": "materials", "amount": 2}, {"op": "lose_hp", "amount": 2}]},
     {"text": "Run for a teacher", "result": "Gain 10 gold", "ops": [{"op": "gold", "amount": 10}]}
+   ]},
+  {"id": "whispering_index", "name": "The Whispering Index", "pool": "lesson", "acts": [2],
+   "text": "A library card index whispers recipes, but only to students who prove they listen.",
+   "spells": {"very": "Lore", "useful": ["Charm", "Rewind"],
+    "best": {"text": "Answer its riddle", "result": "A full Grand Spell recipe", "ops": [{"op": "clue", "level": "recipe"}]},
+    "good": {"text": "Flatter it, or replay what it said", "result": "A riddle clue for a Grand Spell", "ops": [{"op": "clue", "level": "riddle"}]}},
+   "choices": [
+    {"text": "Copy what you can", "result": "A hint clue (one rune of a recipe)", "ops": [{"op": "clue", "level": "hint"}]},
+    {"text": "Shush it", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
+   ]},
+  {"id": "borrowed_crest", "name": "The Borrowed Crest", "pool": "forbidden", "acts": [2, 3],
+   "text": "A crest of another house hangs on a cursed hook. Take it, and its rune is yours for one craft.",
+   "spells": {"very": "Unmake", "useful": ["Cunning", "Hide"],
+    "best": {"text": "Break the curse first", "result": "Gain another house's rune at no cost", "ops": [{"op": "rune", "other_house": true}]},
+    "good": {"text": "Swap it with a fake, or take it unseen", "result": "Gain another house's rune, lose 1 HP", "ops": [{"op": "rune", "other_house": true}, {"op": "lose_hp", "amount": 1}]}},
+   "choices": [
+    {"text": "Take it with bare hands", "result": "Gain another house's rune and a Detention Slip (Jinx)", "ops": [{"op": "rune", "other_house": true}, {"op": "add_card", "id": "014"}]},
+    {"text": "Leave it", "result": "Nothing happens", "ops": []}
+   ]},
+  {"id": "ghostly_tea_party", "name": "The Ghostly Tea Party", "pool": "neutral", "acts": [2],
+   "text": "Three ghosts sip invisible tea in an empty classroom. They have been waiting two hundred years for a fourth guest.",
+   "spells": {"very": "Friend", "useful": ["Charm", "Heat"],
+    "best": {"text": "Join them and make them laugh", "result": "They give you an old heirloom: gain a relic", "ops": [{"op": "relic"}]},
+    "good": {"text": "Charm them, or warm their tea for real", "result": "Gain 3 materials and heal 1 HP", "ops": [{"op": "materials", "amount": 3}, {"op": "heal", "amount": 1}]}},
+   "choices": [
+    {"text": "Sit down and pretend to drink", "result": "Heal 3 HP", "ops": [{"op": "heal", "amount": 3}]},
+    {"text": "Pocket the silver spoons", "result": "Gain 30 gold, lose 1 HP (ghosts pinch)", "ops": [{"op": "gold", "amount": 30}, {"op": "lose_hp", "amount": 1}]}
+   ]},
+  {"id": "ink_flood", "name": "The Ink Flood", "pool": "neutral", "acts": [2],
+   "text": "A shelf of inkwells tips over and a black wave rolls down the corridor, swallowing every scroll in its path.",
+   "spells": {"very": "Flow", "useful": ["Wind", "Stone"],
+    "best": {"text": "Turn the wave back into its bottles", "result": "The librarian thanks you: gain 2 House Thread and 2 materials", "ops": [{"op": "thread", "amount": 2}, {"op": "materials", "amount": 2}]},
+    "good": {"text": "Blow it aside, or wall it off", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}},
+   "choices": [
+    {"text": "Wade through and save the scrolls", "result": "Lose 1 HP, gain a riddle clue for a Grand Spell", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "clue", "level": "riddle"}]},
+    {"text": "Run the other way", "result": "Gain 2 materials from what washes up", "ops": [{"op": "materials", "amount": 2}]}
+   ]},
+  {"id": "headless_hunt", "name": "The Headless Hunt", "pool": "neutral", "acts": [2],
+   "text": "A ghostly hunting party gallops through the wall, looking for a lost head. One of the riders offers a reward to whoever finds it.",
+   "spells": {"very": "Glow", "useful": ["Hide", "Lore"],
+    "best": {"text": "Light up the dark corners", "result": "You find the head under a desk: gain a relic", "ops": [{"op": "relic"}]},
+    "good": {"text": "Search unseen, or remember where heads roll", "result": "Gain 25 gold and 2 materials", "ops": [{"op": "gold", "amount": 25}, {"op": "materials", "amount": 2}]}},
+   "choices": [
+    {"text": "Join the hunt", "result": "Lose 2 HP, gain 40 gold", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "gold", "amount": 40}]},
+    {"text": "Point them the wrong way", "result": "Gain 1 House Thread", "ops": [{"op": "thread", "amount": 1}]}
+   ]},
+  {"id": "mirror_of_wants", "name": "The Mirror of Wants", "pool": "neutral", "acts": [2, 3],
+   "text": "A tall mirror shows you holding the House Cup. It offers to make it real, if you leave something of yourself behind.",
+   "spells": {"very": "Unmake", "useful": ["Glow", "Lore"],
+    "best": {"text": "Break the spell on the glass", "result": "Remove a card and gain 1 Moonsilver", "ops": [{"op": "remove_choose"}, {"op": "rare", "amount": 1}]},
+    "good": {"text": "Look past the shine, or read the frame", "result": "Remove a card", "ops": [{"op": "remove_choose"}]}},
+   "choices": [
+    {"text": "Give it what it asks", "result": "Lose 2 max HP, gain a relic", "ops": [{"op": "max_hp", "amount": -2}, {"op": "relic"}]},
+    {"text": "Turn the mirror to the wall", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "fairy_ring", "name": "The Fairy Ring", "pool": "neutral", "acts": [3],
+   "text": "A perfect circle of glowing mushrooms. Tiny music plays inside it. Step in, and who knows when you step out.",
+   "spells": {"very": "Grow", "useful": ["Friend", "Rewind"],
+    "best": {"text": "Grow the ring wide and dance with the fairies", "result": "They crown you: gain a relic and heal 3 HP", "ops": [{"op": "relic"}, {"op": "heal", "amount": 3}]},
+    "good": {"text": "Befriend them, or rewind before the music ends", "result": "Gain 4 materials", "ops": [{"op": "materials", "amount": 4}]}},
+   "choices": [
+    {"text": "Step in", "result": "Lose 2 HP, gain 1 Moonsilver and 2 materials", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}]},
+    {"text": "Pick a mushroom from the edge", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}
+   ]},
+  {"id": "troll_bridge", "name": "The Troll Bridge", "pool": "neutral", "acts": [3],
+   "text": "A sleepy troll sits on the only bridge over the black stream. 'Toll is one shiny. Or one riddle. Or one leg.'",
+   "spells": {"very": "Stone", "useful": ["Cunning", "Bold"],
+    "best": {"text": "Build your own bridge beside his", "result": "The troll is so impressed he gives you his toll jar: gain 45 gold", "ops": [{"op": "gold", "amount": 45}]},
+    "good": {"text": "Out-trick him, or stare him down", "result": "Cross for free and gain 20 gold", "ops": [{"op": "gold", "amount": 20}]}},
+   "choices": [
+    {"text": "Pay the toll", "result": "Lose 25 gold, gain 3 materials from his stash", "ops": [{"op": "gold", "amount": -25}, {"op": "materials", "amount": 3}]},
+    {"text": "Wade across the cold stream", "result": "Lose 2 HP", "ops": [{"op": "lose_hp", "amount": 2}]}
+   ]},
+  {"id": "will_o_wisp", "name": "The Will-o'-the-Wisp", "pool": "neutral", "acts": [3],
+   "text": "A blue light bobs between the trees, always just ahead. It wants you to follow.",
+   "spells": {"very": "Glow", "useful": ["Wind", "Lore"],
+    "best": {"text": "Out-shine it until it shows its treasure", "result": "A hidden cache: gain 1 Moonsilver, 2 materials and 20 gold", "ops": [{"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}, {"op": "gold", "amount": 20}]},
+    "good": {"text": "Blow it back, or remember the old warning", "result": "Gain a riddle clue for a Grand Spell", "ops": [{"op": "clue", "level": "riddle"}]}},
+   "choices": [
+    {"text": "Follow it", "result": "Lose 2 HP in the brambles, gain a relic", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "relic"}]},
+    {"text": "Stay on the path", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
+   ]},
+  {"id": "hermit_hut", "name": "The Hermit's Hut", "pool": "lesson", "acts": [3],
+   "text": "An old witch lives in a hut on chicken legs. She teaches, for a price, and her price is always odd.",
+   "spells": {"very": "Lore", "useful": ["Charm", "Rewind"],
+    "best": {"text": "Trade spell secrets with her", "result": "A full Grand Spell recipe", "ops": [{"op": "clue", "level": "recipe"}]},
+    "good": {"text": "Charm her, or rewind her last lesson", "result": "A riddle clue and 1 House Thread", "ops": [{"op": "clue", "level": "riddle"}, {"op": "thread", "amount": 1}]}},
+   "choices": [
+    {"text": "Pay with a lock of hair", "result": "Lose 1 max HP, gain a riddle clue", "ops": [{"op": "max_hp", "amount": -1}, {"op": "clue", "level": "riddle"}]},
+    {"text": "Chop her firewood", "result": "Lose 1 HP, gain 3 materials", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "materials", "amount": 3}]}
+   ]},
+  {"id": "wounded_stag", "name": "The Silver Stag", "pool": "neutral", "acts": [3],
+   "text": "A silver stag lies caught in a thorn snare. Its eyes shine like the moon. Spider silk glints on the thorns.",
+   "spells": {"very": "Grow", "useful": ["Friend", "Unmake"],
+    "best": {"text": "Heal the stag", "result": "It touches you with its horns: max HP +2 and heal to full", "ops": [{"op": "max_hp", "amount": 2}, {"op": "heal", "amount": 99}]},
+    "good": {"text": "Calm it, or unmake the snare", "result": "Max HP +1 and heal 3 HP", "ops": [{"op": "max_hp", "amount": 1}, {"op": "heal", "amount": 3}]}},
+   "choices": [
+    {"text": "Cut it free by hand", "result": "Lose 2 HP, max HP +1", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "max_hp", "amount": 1}]},
+    {"text": "Take the spider silk", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}
    ]}
  ]
 }

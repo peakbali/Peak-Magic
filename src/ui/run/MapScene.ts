@@ -6,24 +6,40 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ACT1, COLS, ROWS, choices, currentNode, type MapNode, type NodeKind, type RunState } from '../../game/run';
+import { ENEMIES } from '../../game/data';
+import { COLS, actDef, actOf, choices, currentNode, rowsOf, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText } from '../theme';
-import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
+import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
-import { SPOTS } from '../../game/craft';
+import { SPOTS, spotIn } from '../../game/craft';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 
-const KIND_INFO: Record<NodeKind, [string, string]> = {
-  fight: ['Enemy', 'Battle one Act 1 foe. Win gold and 2 materials for your runes.'],
-  elite: ['Elite', 'A much tougher foe. Wins more gold, 3 materials, House Thread and a relic.'],
-  gather: ['Gather', 'Tap fast for 5 seconds to gather materials. Each spot gives materials for its two runes.'],
-  event: ['Unknown', 'Something odd is happening in the hall. Make a choice; some give materials.'],
-  shop: ['Merchant', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'],
-  rest: ['Rest', 'Heal half your max HP, or evolve spells and craft relics before the boss.'],
-  boss: ['Boss: Bobby', 'The Act 1 boss. Beat him to finish Year 1.'],
-};
+/** What each kind of node does, in the words of the year you are in. */
+function kindInfo(run: RunState, k: NodeKind): [string, string] {
+  const A = actDef(run);
+  const act = actOf(run);
+  const drops = act === 1 ? '2 materials' : act === 2 ? '3 materials' : '3-4 materials';
+  const place = act === 1 ? 'hall' : act === 2 ? 'forbidden wing' : 'forest';
+  const boss = ENEMIES[A.boss]?.name ?? 'the boss';
+  switch (k) {
+    case 'fight':
+      return ['Enemy', `Battle one ${A.name} foe. Win gold and ${drops} for your runes.`];
+    case 'elite':
+      return ['Elite', `A much tougher foe. Wins more gold, ${2 + Math.min(3, act)} materials, a rare material and a relic.`];
+    case 'gather':
+      return ['Gather', 'Tap fast for 5 seconds to gather materials. Each spot gives materials for its two runes.'];
+    case 'event':
+      return ['Unknown', `Something odd is happening in the ${place}. Make a choice; your spells can help.`];
+    case 'shop':
+      return ['Merchant', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'];
+    case 'rest':
+      return ['Rest', 'Heal half your max HP, or craft a relic from 6 different runes.'];
+    case 'boss':
+      return [`Boss: ${boss}`, act >= 4 ? `${A.bossLine} Beat him to graduate.` : `${A.bossLine} Beat ${A.bossShort} to finish ${A.name}.`];
+  }
+}
 const LEGEND: NodeKind[] = ['event', 'gather', 'shop', 'rest', 'fight', 'elite'];
 
 // sheet layout (design px)
@@ -33,8 +49,8 @@ const BOSS_H = 250;
 const FOOT_H = 150;
 const BAR_H = 46;
 
-/** The intro pan (boss down to the start) plays once per run. */
-let pannedSeed = -1;
+/** The intro pan (boss down to the start) plays once per year of a run. */
+let pannedSeed = "";
 
 type NodeState = 'visited' | 'open' | 'ahead' | 'gone';
 
@@ -62,6 +78,9 @@ export class MapScene extends RunScreen {
   private parchment: Sprite;
   private drag: { y0: number; s0: number; last: number; t: number; v: number } | null = null;
   private moved = false;
+  /** Steps on this year's map (13, or 2 for Graduation). */
+  private rows: number;
+  private mapBg: string[];
 
   constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}) {
     super(ctx);
@@ -69,17 +88,20 @@ export class MapScene extends RunScreen {
     this.onEnter = onEnter;
     this.onMenu = onMenu;
     this.onChange = onChange;
-    this.paintBg(bgTexture(SCREEN_BG.map), 0.5);
+    this.rows = rowsOf(run);
+    this.mapBg = actBg(SCREEN_BG.map, actOf(run));
+    this.paintBg(bgTexture(this.mapBg), 0.5);
     this.viewTop = this.top + BAR_H + RunBar.relicRow(run);
     this.viewH = this.H - this.viewTop;
-    this.sheetH = HEAD_H + BOSS_H + (ROWS - 2) * ROW_H + FOOT_H;
+    // Graduation's short map still fills the screen
+    this.sheetH = Math.max(HEAD_H + BOSS_H + (this.rows - 2) * ROW_H + FOOT_H, this.viewH);
     this.sheet.y = this.viewTop;
     this.content.addChild(this.sheet);
 
     // parchment with the painted map faintly showing through
     this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed));
     this.sheet.addChild(this.parchment);
-    const paint = bgTexture(SCREEN_BG.map);
+    const paint = bgTexture(this.mapBg);
     if (paint !== artT('bg_placeholder')) {
       const ghost = new Sprite(paint);
       const k = Math.max((this.W - 24) / paint.width, this.sheetH / paint.height);
@@ -190,9 +212,9 @@ export class MapScene extends RunScreen {
   }
 
   private drawHeader(): void {
-    const t = this.inkText(ACT1.name.toUpperCase(), 36);
+    const t = this.inkText(actDef(this.run).name.toUpperCase(), 36);
     t.position.set(this.W / 2, 40);
-    const sub = this.inkText(ACT1.location, 18, 0x5a3e26, false);
+    const sub = this.inkText(actDef(this.run).location, 18, 0x5a3e26, false);
     sub.position.set(this.W / 2, 70);
     // ink flourishes either side of the title
     const g = new Graphics();
@@ -273,6 +295,7 @@ export class MapScene extends RunScreen {
   /** The boss as a big ink silhouette (its painting, inked over), with its name. */
   private drawBoss(): void {
     const boss = this.run.map.find((n) => n.kind === 'boss')!;
+    const bossId = boss.enemy ?? actDef(this.run).boss;
     const p = this.pos.get(boss.id)!;
     const v = new Container();
     v.position.set(p.x, p.y);
@@ -285,8 +308,8 @@ export class MapScene extends RunScreen {
     const fallback = mapIcon('boss', 96);
     holder.addChild(fallback);
     const ink = (): void => {
-      if (this.destroyed || !artHas(`enemy_${ACT1.boss}`)) return;
-      const s = new Sprite(artT(`enemy_${ACT1.boss}`));
+      if (this.destroyed || !artHas(`enemy_${bossId}`)) return;
+      const s = new Sprite(artT(`enemy_${bossId}`));
       s.anchor.set(0.5);
       const k = Math.min(150 / s.texture.width, 150 / s.texture.height);
       s.scale.set(k);
@@ -295,9 +318,9 @@ export class MapScene extends RunScreen {
       holder.removeChildren().forEach((c) => c.destroy({ children: true }));
       holder.addChild(s);
     };
-    if (artHas(`enemy_${ACT1.boss}`)) ink();
-    else void loadEnemyArt([ACT1.boss]).then(ink);
-    const name = this.inkText('BOSS · BOBBY', 26, INK.elite);
+    if (artHas(`enemy_${bossId}`)) ink();
+    else void loadEnemyArt([bossId]).then(ink);
+    const name = this.inkText(`BOSS · ${actDef(this.run).bossShort.toUpperCase()}`, 26, INK.elite);
     name.y = -98;
     v.addChild(name);
     this.hookTap(v, boss, 80);
@@ -384,7 +407,7 @@ export class MapScene extends RunScreen {
 
   private drawFloorChip(): void {
     const c = new Container();
-    const label = this.run.path.length ? `Floor ${this.run.path.length} of ${ROWS}` : 'Choose a path';
+    const label = this.run.path.length ? `Floor ${this.run.path.length} of ${this.rows}` : 'Choose a path';
     const t = bodyText(label, 15, C.text);
     t.anchor.set(0, 0.5);
     const w = t.width + 24;
@@ -424,7 +447,7 @@ export class MapScene extends RunScreen {
         row.position.set(0, 46 + i * rowH);
         const ic = mapIcon(k, 22);
         ic.position.set(22, rowH / 2);
-        const t = this.inkText(KIND_INFO[k][0], 18, inkFor(k) === INK.base ? 0x3a2818 : inkFor(k), false);
+        const t = this.inkText(kindInfo(this.run, k)[0], 18, inkFor(k) === INK.base ? 0x3a2818 : inkFor(k), false);
         t.anchor.set(0, 0.5);
         t.position.set(42, rowH / 2);
         row.addChild(ic, t);
@@ -469,10 +492,10 @@ export class MapScene extends RunScreen {
 
   private info(n: MapNode): [string, string] {
     if (n.kind === 'gather' && n.spot && SPOTS[n.spot]) {
-      const sp = SPOTS[n.spot];
-      return [sp.name, `${KIND_INFO.gather[1]} ${sp.flavor}`];
+      const sp = spotIn(n.spot, actOf(this.run));
+      return [sp.name, `${kindInfo(this.run, 'gather')[1]} ${sp.flavor}`];
     }
-    return KIND_INFO[n.kind];
+    return kindInfo(this.run, n.kind);
   }
 
   private showPeek(n: MapNode): void {
@@ -581,8 +604,8 @@ export class MapScene extends RunScreen {
   private focus(): void {
     const at = currentNode(this.run);
     if (!at) {
-      if (pannedSeed !== this.run.seed) {
-        pannedSeed = this.run.seed;
+      if (pannedSeed !== `${this.run.seed}:${actOf(this.run)}`) {
+        pannedSeed = `${this.run.seed}:${actOf(this.run)}`;
         this.sheet.y = this.viewTop;
         gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
       } else this.sheet.y = this.minY;

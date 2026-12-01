@@ -352,6 +352,7 @@ const INTENT_ICON: Record<IntentPart['kind'], string> = {
   debuff: 'intent_debuff',
   buff: 'intent_buff',
   heal: 'intent_heal',
+  steal: 'intent_steal',
   unknown: 'intent_unknown',
 };
 
@@ -371,6 +372,8 @@ export function intentDescription(parts: IntentPart[], actionName: string): stri
         return `Gain ${p.value} ${st}.`;
       case 'heal':
         return `Heal ${p.value} HP.`;
+      case 'steal':
+        return `Steal up to ${p.value} of your saved mana.`;
       default:
         return 'Something unexpected.';
     }
@@ -411,7 +414,7 @@ export class IntentView extends Container {
     const size = 48;
     const n = parts.length;
     parts.forEach((p, i) => {
-      const color = p.kind === 'attack' ? 0xe0383a : p.kind === 'debuff' ? 0x9ad050 : p.kind === 'heal' ? 0x6ee07a : p.kind === 'block' ? C.block : C.gold;
+      const color = p.kind === 'attack' ? 0xe0383a : p.kind === 'steal' ? C.mana : p.kind === 'debuff' ? 0x9ad050 : p.kind === 'heal' ? 0x6ee07a : p.kind === 'block' ? C.block : C.gold;
       const multi = p.kind === 'attack' && !!p.times && p.times > 1;
       const chip = new IconChip(multi ? 'intent_attack_multi' : INTENT_ICON[p.kind], size, color, undefined, 'intent');
       chip.setValue(multi ? `${p.value}x${p.times}` : p.value);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
-import { cardDef } from '../src/game/data';
+import { ENEMIES, cardDef } from '../src/game/data';
 import {
+  ACTS, FINAL_ACT, actOf, bonusChoices, combatMods, floorsClimbed, nextAct, pickBonus, pickBossRelic, runResult,
   actEvents, buy, buyRemove, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
   pathsThrough, rest, ROWS, sortInto, takeRelic, visibleChoices,
 } from '../src/game/run';
@@ -34,21 +35,80 @@ describe('Act 1 map', () => {
 });
 
 describe('run flow', () => {
-  it('walks a full path to the boss and wins', () => {
+  it('walks all three years and Graduation and wins', () => {
     const run = newRun(7);
+    const bosses: string[] = [];
     while (run.screen.kind !== 'won') {
       const next = choices(run)[0];
       enter(run, next.id);
       const s = run.screen;
       if (s.kind === 'fight') {
+        if (run.map[s.node].kind === 'boss') bosses.push(run.map[s.node].enemy!);
+        run.hp = 3;
         fightOver(run, true, run.hp);
-        if (run.screen.kind === 'reward') {
-          expect(run.screen.mats.length).toBeGreaterThanOrEqual(2);
+        const r = run.screen;
+        if (r.kind === 'reward') {
+          expect(r.mats.length).toBeGreaterThanOrEqual(2);
           run.screen = { kind: 'map' };
+        } else if (r.kind === 'actEnd') {
+          expect(run.path.length).toBe(ROWS);
+          expect(r.relics.length).toBe(3);
+          expect(r.mats.length).toBeGreaterThanOrEqual(5 + actOf(run));
+          const want = bonusChoices(run).includes('mana') ? 'mana' : 'hand';
+          expect(pickBonus(run, want)).toBe(true);
+          expect(pickBonus(run, 'draw')).toBe(false);
+          expect(pickBossRelic(run, r.relics[1])).toBe(true);
+          expect(run.relics).toContain(r.relics[1]);
+          const act = actOf(run);
+          nextAct(run);
+          expect(actOf(run)).toBe(act + 1);
+          expect(run.hp).toBe(run.maxHp);
+          expect(run.path.length).toBe(0);
+          expect(mapProblems(run.map).length === 0 || act + 1 === FINAL_ACT).toBe(true);
         }
       } else run.screen = { kind: 'map' };
     }
-    expect(run.path.length).toBe(ROWS);
+    expect(bosses).toEqual(['bobby', 'rick', 'acro', 'cleverdore']);
+    expect(run.bonus?.mana).toBe(2);
+    expect(combatMods(run)).toEqual({ extra_mana: 2, max_hand: 1 });
+    expect(bonusChoices(run)).toEqual(['draw', 'hand']);
+    expect(floorsClimbed(run)).toBe(ROWS * 3 + 2);
+    expect(runResult(run, true)).toMatchObject({ act: 4, floors: ROWS * 3 + 2, won: true });
+  });
+
+  it('Year 2 and 3 maps use their own foes and the same map rules', () => {
+    for (const act of [2, 3]) {
+      for (let seed = 1; seed < 30; seed++) {
+        const m = generateMap(seed, act);
+        expect(mapProblems(m)).toEqual([]);
+        const A = ACTS[act];
+        for (const n of m) {
+          if (n.kind === 'fight') expect([...A.easy, ...A.hard]).toContain(n.enemy);
+          if (n.kind === 'elite') expect(A.elites).toContain(n.enemy);
+          if (n.kind === 'boss') expect(n.enemy).toBe(A.boss);
+          if (n.enemy) expect(ENEMIES[n.enemy].act).toBe(act);
+        }
+      }
+    }
+  });
+
+  it('Graduation is one choice (shop or rest) and Cleverdore', () => {
+    const m = generateMap(3, FINAL_ACT);
+    expect(m.filter((n) => n.row === 0).map((n) => n.kind).sort()).toEqual(['rest', 'shop']);
+    expect(m.find((n) => n.kind === 'boss')?.enemy).toBe('cleverdore');
+  });
+
+  it('later years give more materials and their own events', () => {
+    const run = newRun(11);
+    sortInto(run, 'ravencrest');
+    run.act = 2;
+    const ev = actEvents(run);
+    expect(ev.length).toBeGreaterThanOrEqual(8);
+    expect(ev.every((e) => e.acts.includes(2))).toBe(true);
+    expect(ev.some((e) => e.pool === 'house:ravencrest')).toBe(true);
+    expect(ev.some((e) => e.pool === 'house:griffindale')).toBe(false);
+    run.act = 3;
+    expect(actEvents(run).length).toBeGreaterThanOrEqual(8);
   });
 
   it('losing a fight ends the run', () => {

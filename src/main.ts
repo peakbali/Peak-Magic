@@ -9,14 +9,14 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
-import { ROWS, backToMap, battleDeck, enter, fightOver, load, newRun, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
+import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
-import { SCREEN_BG, loadRunArt, type Ctx } from './ui/run/kit';
+import { SCREEN_BG, actBg, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
-import { EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
+import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
 import { EventScene } from './ui/run/EventScene';
 import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
@@ -266,6 +266,9 @@ async function main(): Promise<void> {
     const r = run;
     if (!r) return title();
     const s = r.screen;
+    const act = actOf(r);
+    // each year has its own paintings (Year 1's stay as the fallback)
+    const bgOf = (chain: string[]): string[] => actBg(chain, act);
     switch (s.kind) {
       case 'quiz':
         showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, () => {
@@ -281,7 +284,7 @@ async function main(): Promise<void> {
         }));
         break;
       case 'map':
-        showWithBg(SCREEN_BG.map, () =>
+        showWithBg(bgOf(SCREEN_BG.map), () =>
           new MapScene(ctx(), r, (id) => {
             enter(r, id);
             persist();
@@ -305,16 +308,18 @@ async function main(): Promise<void> {
             hp: r.hp,
             maxHp: r.maxHp,
             index: r.path.length - 1,
-            total: ROWS,
+            total: rowsOf(r),
             seed: r.seed + s.node * 101,
             relics: r.wand ? [...r.relics, r.wand] : r.relics,
             face: r.face,
+            mods: combatMods(r),
+            house: r.house,
             tier: tierOf(r),
             origin: r.origin,
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,
-              winButton: n.kind === 'boss' ? 'FINISH YEAR 1' : 'SPOILS',
+              winButton: n.kind === 'boss' ? (act >= 4 ? 'GRADUATE' : `FINISH ${actDef(r).name.toUpperCase()}`) : 'SPOILS',
               loseText: `The ${def.name} got the better of you. This run is over.`,
               loseButton: 'END RUN',
             },
@@ -329,20 +334,29 @@ async function main(): Promise<void> {
         }).then((swapped) => swapped && releaseBackgrounds(used));
         break;
       }
+      case 'actEnd':
+        showWithBg(bgOf(SCREEN_BG.rewardBoss), () =>
+          new ActEndScene(ctx(), r, persist, () => {
+            nextAct(r);
+            persist();
+            route();
+          }),
+        );
+        break;
       case 'reward':
-        showWithBg(r.map[s.node]?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, () => new RewardScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(r.map[s.node]?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward), () => new RewardScene(ctx(), r, persist, toMap));
         break;
       case 'rest':
-        showWithBg(SCREEN_BG.rest, () => new RestScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(SCREEN_BG.rest), () => new RestScene(ctx(), r, persist, toMap));
         break;
       case 'shop':
-        showWithBg(SCREEN_BG.shop, () => new ShopScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(SCREEN_BG.shop), () => new ShopScene(ctx(), r, persist, toMap));
         break;
       case 'event':
-        showWithBg(SCREEN_BG.event, () => new EventScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(SCREEN_BG.event), () => new EventScene(ctx(), r, persist, toMap));
         break;
       case 'gather':
-        showWithBg(SCREEN_BG.gather, () => new GatherScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(SCREEN_BG.gather), () => new GatherScene(ctx(), r, persist, toMap));
         break;
       case 'won':
       case 'lost':
@@ -357,9 +371,10 @@ async function main(): Promise<void> {
             relics: [...r.relics],
             deck: r.deck.length,
             killedBy: s.kind === 'lost' ? r.map[s.node]?.enemy : undefined,
+            act,
           });
         save(null);
-        showWithBg(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost, () =>
+        showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
           new EndScene(ctx(), r, () => {
             run = null;
             title();

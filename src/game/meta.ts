@@ -147,6 +147,8 @@ export interface RunRecord {
   deck: number;
   /** Enemy that ended a lost run. */
   killedBy?: string;
+  /** Year reached (4 = Graduation; missing on runs from before Year 2 existed = 1). */
+  act?: number;
 }
 
 export const HISTORY_MAX = 30;
@@ -273,13 +275,16 @@ export interface RunResult {
   recipes: number;
   won: boolean;
   tier?: Tier;
+  /** Year reached (4 = Graduation). */
+  act?: number;
 }
 
 /**
- * COIN rates (Khen, 2026-12-01): a full Normal win pays about 200 COIN, a run
- * lost halfway about 60. Higher difficulties multiply it.
+ * COIN rates (Khen, 2026-12-01): a full Normal win (3 years and Graduation,
+ * about 41 floors) pays about 200 COIN, a run lost halfway about 80. Higher
+ * difficulties multiply it.
  */
-export const COIN = { floor: 4, fight: 6, elite: 10, recipe: 3, win: 80 };
+export const COIN = { floor: 2, fight: 3, elite: 5, recipe: 1, win: 45 };
 
 export function coinFor(r: RunResult): number {
   const base = r.floors * COIN.floor + r.fights * COIN.fight + r.elites * COIN.elite + r.recipes * COIN.recipe + (r.won ? COIN.win : 0);
@@ -291,7 +296,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
   const m = meta();
   const coin = coinFor(r);
   const history = rec
-    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: r.tier ?? 'normal' }, ...m.history].slice(0, HISTORY_MAX)
+    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: r.tier ?? 'normal', act: r.act ?? rec.act }, ...m.history].slice(0, HISTORY_MAX)
     : m.history;
   const tier = r.tier ?? 'normal';
   let wins = m.wins;

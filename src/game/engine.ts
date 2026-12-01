@@ -7,7 +7,7 @@
 // plays those events back as animations.
 
 import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
-import type { CardDef, EnemyAction, EnemyDef, Op } from './types';
+import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, Op } from './types';
 import { WAND_BY_ID, tierDmg, tierHp, type Tier } from './meta';
 
 export type Side = 'player' | 'enemy';
@@ -43,6 +43,10 @@ export type FxEvent =
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
   | { t: 'spirit'; bond: number }
+  /** A boss enters a new phase (new name, sometimes new moves). */
+  | { t: 'phase'; name: string; text?: string }
+  /** Cleverdore borrows one of your spells (and gives the last one back). */
+  | { t: 'borrow'; card?: string; back?: string }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
@@ -50,7 +54,7 @@ export type FxEvent =
 export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit';
 
 export interface IntentPart {
-  kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'unknown';
+  kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'steal' | 'unknown';
   value?: number;
   times?: number;
   status?: string;
@@ -68,7 +72,18 @@ export function rng(seed: number): () => number {
   };
 }
 
-const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed']);
+const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed', 'web']);
+
+/**
+ * Cleverdore's "Your Own Spell": a spell of your house turned against you
+ * (design doc 12). Without a house he uses the Griffindale one.
+ */
+export const HOUSE_SPELLS: Record<string, EnemyAction> = {
+  griffindale: { name: 'Stolen Griffin Roar', ops: [{ op: 'attack', amount: 4 }, { op: 'gain', status: 'power', amount: 1 }] },
+  ravencrest: { name: 'Stolen Raven Hex', ops: [{ op: 'apply', status: 'frail', amount: 2 }, { op: 'apply', status: 'burn', amount: 2 }] },
+  huffleball: { name: 'Stolen Badger Wall', ops: [{ op: 'block', amount: 6 }, { op: 'heal', amount: 3 }] },
+  slytherwyn: { name: 'Stolen Serpent Bite', ops: [{ op: 'attack', amount: 2 }, { op: 'apply', status: 'poison', amount: 2 }] },
+};
 /** Buffs that last only for the turn they were gained in. */
 const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount'];
 
@@ -97,6 +112,14 @@ export class Combat {
   private lastPlayed: CardDef | null = null;
   private enemyStep = 0;
   private enemyTurns = 0;
+  /** Boss phases entered so far (0 = none). */
+  phase = 0;
+  /** Cake of Many Tiers: Power already gained from lost HP. */
+  private tiers = 0;
+  /** The spell Cleverdore holds right now. */
+  borrowed: CardInst | null = null;
+  private seed: number;
+  private house?: string;
   private uidSeq = 1;
   private powers: Op[] = [];
   private mods: Record<string, number> = {};
@@ -120,8 +143,25 @@ export class Combat {
   /** Muggle origin: set once the first attack of the fight lands. */
   private firstAttackDone = false;
 
-  constructor(enemyId: string, opts: { seed?: number; deck?: string[]; playerHp?: number; playerMaxHp?: number; relics?: string[]; tier?: Tier; origin?: string } = {}) {
-    this.rand = rng(opts.seed ?? Date.now());
+  constructor(
+    enemyId: string,
+    opts: {
+      seed?: number;
+      deck?: string[];
+      playerHp?: number;
+      playerMaxHp?: number;
+      relics?: string[];
+      tier?: Tier;
+      origin?: string;
+      /** Rule changes from the run (boss bonus picks: extra_mana, extra_draw, max_hand). */
+      mods?: Record<string, number>;
+      /** Your house (Cleverdore turns its spells against you). */
+      house?: string;
+    } = {},
+  ) {
+    this.seed = opts.seed ?? Date.now();
+    this.rand = rng(this.seed);
+    this.house = opts.house;
     this.enemyId = enemyId;
     this.enemyDef = ENEMIES[enemyId];
     if (!this.enemyDef) throw new Error(`Unknown enemy ${enemyId}`);
@@ -130,6 +170,10 @@ export class Combat {
     this.tier = opts.tier ?? 'normal';
     const ehp = tierHp(this.enemyDef.hp, this.tier);
     this.enemy = { hp: ehp, maxHp: ehp, block: 0, armor: 0, status: {} };
+    this.enemy.armor = this.enemyDef.start_armor ?? 0;
+    // Weeping Book Ghost: shown as a status so the player can read it
+    if (this.enemyDef.hit_reduction) this.enemy.status.intangible = this.enemyDef.hit_reduction;
+    for (const [k, v] of Object.entries(opts.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
     const deck = opts.deck ?? Combat.startingDeck(this.rand);
     this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
     this.shuffle(this.draw);
@@ -184,7 +228,8 @@ export class Combat {
     return who === this.player ? 'player' : 'enemy';
   }
   maxHand(): number {
-    return CONFIG.max_hand + (this.mods.max_hand ?? 0);
+    // Web (Thornqueen Spider, Acro): 1 less for a turn
+    return Math.max(1, CONFIG.max_hand + (this.mods.max_hand ?? 0) - this.st(this.player, 'web'));
   }
 
   /** Mana a card costs right now (Tailwind makes the next spell 1 cheaper). */
@@ -202,6 +247,7 @@ export class Combat {
 
   // ------------------------------------------------------------ flow
   start(): FxEvent[] {
+    if (this.enemyDef.borrows_spell) this.borrow();
     this.playerTurnStart();
     // after the turn starts, so relic Block is not cleared straight away
     this.runOps(this.fightStartOps, this.player, null);
@@ -228,7 +274,20 @@ export class Combat {
     }
     this.startOfTurnStatus(this.player);
     if (this.over) return;
-    const gain = this.turn === 1 ? CONFIG.start_mana : CONFIG.mana_per_turn;
+    // Grey Lady: half damage on every other one of your turns (2nd, 4th, ...)
+    if (this.enemyDef.half_damage_alternate) {
+      if (this.turn % 2 === 0) this.enemy.status.ethereal = 1;
+      else delete this.enemy.status.ethereal;
+      this.emit({ t: 'statusSync', target: 'enemy', all: { ...this.enemy.status } });
+    }
+    let gain = (this.turn === 1 ? CONFIG.start_mana : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
+    // Paralyze on you: 25% per stack to get 1 less mana this turn, loses 1 stack per check
+    if (this.st(this.player, 'paralyze') > 0) {
+      if (this.rand() < 0.25 * this.st(this.player, 'paralyze')) gain = Math.max(0, gain - 1);
+      this.player.status.paralyze -= 1;
+      if (this.player.status.paralyze <= 0) delete this.player.status.paralyze;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    }
     const extra = this.st(this.player, 'mana_next');
     if (extra) {
       delete this.player.status.mana_next;
@@ -321,7 +380,7 @@ export class Combat {
     }
     this.startOfTurnStatus(this.enemy);
     if (this.over) return;
-    for (const p of this.enemyDef.passives ?? []) {
+    for (const p of this.enemyPassives()) {
       if (p.trigger !== 'turn_start') continue;
       if (p.every && this.enemyTurns % p.every !== 0) continue;
       this.enemyOps(p.ops);
@@ -350,9 +409,100 @@ export class Combat {
     this.endOfTurnStatus(this.enemy);
   }
 
+  /** The phases entered so far, oldest first. */
+  private phasesIn(): EnemyPhase[] {
+    return (this.enemyDef.phases ?? []).slice(0, this.phase);
+  }
+
+  private enemyPassives(): { trigger: string; every?: number; ops: Op[] }[] {
+    return [...(this.enemyDef.passives ?? []), ...this.phasesIn().flatMap((p) => p.passives ?? [])];
+  }
+
+  /** The moves the enemy uses now (its latest phase's, if that phase has any). */
+  pattern(): EnemyAction[] {
+    let p = this.enemyDef.pattern;
+    for (const ph of this.phasesIn()) if (ph.pattern?.length) p = ph.pattern;
+    return p;
+  }
+
+  /** The action `ahead` steps from now, with Cleverdore's stolen house spell filled in. */
+  actionAt(ahead = 0): EnemyAction {
+    const p = this.pattern();
+    const step = this.enemyStep + ahead;
+    let i = step % p.length;
+    if (this.enemyDef.pattern_mode === 'random') {
+      // seeded, so the intent shown is the move that comes; never the same move 3 times running
+      const pickAt = (n: number): number => Math.floor(rng(this.seed * 31 + n * 7919 + this.phase * 101)() * p.length);
+      i = pickAt(step);
+      if (step >= 2 && i === pickAt(step - 1) && i === pickAt(step - 2)) i = (i + 1) % p.length;
+    }
+    const a = p[i];
+    if (!a.ops.some((o) => o.op === 'house_spell')) return a;
+    const spell = HOUSE_SPELLS[this.house ?? ''] ?? HOUSE_SPELLS.griffindale;
+    return { name: spell.name, ops: a.ops.flatMap((o) => (o.op === 'house_spell' ? spell.ops : [o])) };
+  }
+
   nextAction(): EnemyAction {
-    const p = this.enemyDef.pattern;
-    return p[this.enemyStep % p.length];
+    return this.actionAt(0);
+  }
+
+  /** A telegraphed big move coming the turn after next (shown early), or null. */
+  upcoming(): EnemyAction | null {
+    const a = this.actionAt(1);
+    return a.telegraph ? a : null;
+  }
+
+  /** Times an enemy attack hits (Moonhowl Wolf hits twice while your hand is full enough). */
+  private attackTimes(times: number): number {
+    const need = this.enemyDef.double_attack_if_hand;
+    return need && this.hand.length >= need ? times * 2 : times;
+  }
+
+  /** After the enemy loses HP: boss phases and Cake of Many Tiers. */
+  private enemyHurt(): void {
+    const e = this.enemy;
+    if (this.over) return;
+    const per = this.enemyDef.power_per_hp_lost;
+    if (per) {
+      const tiers = Math.floor((e.maxHp - e.hp) / per);
+      if (tiers > this.tiers) {
+        const n = tiers - this.tiers;
+        this.tiers = tiers;
+        this.applyStatus(e, 'power', n);
+      }
+    }
+    const phases = this.enemyDef.phases ?? [];
+    while (this.phase < phases.length && e.hp < e.maxHp * phases[this.phase].below) {
+      const ph = phases[this.phase];
+      this.phase++;
+      if (ph.pattern?.length) this.enemyStep = 0;
+      this.emit({ t: 'phase', name: ph.name, text: ph.enter_text });
+      if (this.enemyDef.borrows_spell) this.borrow();
+      this.emit({ t: 'intent' });
+    }
+  }
+
+  /**
+   * Cleverdore borrows one of your spells (a crafted one if you have any in
+   * your piles) so it can't be drawn, and gives back the one he held.
+   */
+  private borrow(): void {
+    const back = this.borrowed;
+    if (back) this.discard.push(back);
+    this.borrowed = null;
+    const piles = [...this.draw, ...this.discard].filter((c) => !c.def.keywords.includes('jinx') && c !== back);
+    const spells = piles.filter((c) => !!c.def.runes);
+    const pool = spells.length ? spells : piles;
+    // keep at least 3 cards to play with
+    if (pool.length && this.draw.length + this.discard.length + this.hand.length > 3) {
+      const c = pool[Math.floor(this.rand() * pool.length)];
+      for (const pile of [this.draw, this.discard]) {
+        const i = pile.indexOf(c);
+        if (i >= 0) pile.splice(i, 1);
+      }
+      this.borrowed = c;
+    }
+    if (this.borrowed || back) this.emit({ t: 'borrow', card: this.borrowed?.def.name, back: back?.def.name });
   }
 
   private startOfTurnStatus(who: Fighter): void {
@@ -634,8 +784,17 @@ export class Combat {
       const amount = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          for (let i = 0; i < this.num(o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier), 'attack');
+          for (let i = 0, n = this.attackTimes(this.num(o.times ?? 1)); i < n && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier), 'attack');
           break;
+        case 'steal_mana': {
+          // Prankster Poltergeist, Cleverdore: takes mana you saved up
+          const n = Math.min(this.mana, amount);
+          if (n > 0) {
+            this.mana -= n;
+            this.emit({ t: 'mana', amount: -n, total: this.mana });
+          }
+          break;
+        }
         case 'block':
           this.gainBlock(this.enemy, amount);
           break;
@@ -749,6 +908,11 @@ export class Combat {
   }
 
   private hit(who: Fighter, dmg: number, source: HitSource, status?: string): void {
+    if (who === this.enemy && source !== 'status' && dmg > 0) {
+      // Weeping Book Ghost: each hit is smaller; Grey Lady: half damage while Ethereal
+      dmg = Math.max(0, dmg - this.st(who, 'intangible'));
+      if (this.st(who, 'ethereal') > 0) dmg = Math.ceil(dmg / 2);
+    }
     let left = dmg;
     let blocked = 0;
     let armorHit = 0;
@@ -766,9 +930,12 @@ export class Combat {
     if (who.hp <= 0) {
       this.over = true;
       this.won = who === this.enemy;
+      if (this.borrowed) this.discard.push(this.borrowed);
+      this.borrowed = null;
       this.emit({ t: 'end', win: this.won });
     }
     if (hurt && !this.over) this.fire('lose_hp');
+    if (who === this.enemy && left > 0) this.enemyHurt();
   }
 
   // ------------------------------------------------------------ intents
@@ -778,7 +945,10 @@ export class Combat {
       const v = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier)), times: this.num(o.times ?? 1) });
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier)), times: this.attackTimes(this.num(o.times ?? 1)) });
+          break;
+        case 'steal_mana':
+          parts.push({ kind: 'steal', value: v });
           break;
         case 'block':
           parts.push({ kind: 'block', value: v });

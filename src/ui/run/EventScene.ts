@@ -5,7 +5,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { cardDef } from '../../game/data';
+import { RELIC_BY_ID, cardDef } from '../../game/data';
 import { RUNE_BY_ID, clueText, spellTraits } from '../../game/craft';
 import {
   castInEvent, chooseEvent, eventById, eventSpells, removeCard, visibleChoices, type Pick, type RunState,
@@ -16,7 +16,7 @@ import { C, bodyText, headText, hex } from '../theme';
 import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, titleRibbon, vGrad } from './kit';
 import { T, has } from '../assets';
 import { pickFromDeck } from './overlays';
-import { NodeScreen, matStrip } from './NodeScenes';
+import { NodeScreen, matStrip, relicSprite } from './NodeScenes';
 import { icon } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 
@@ -56,7 +56,7 @@ export class EventScene extends NodeScreen {
     const parts: Container[] = [];
     if (s.chosen === undefined) {
       if (ev.spells) parts.push(this.spellSection(ev, iw));
-      for (const c of visibleChoices(ev)) parts.push(this.choiceRow(c.choice, c.ready, iw, () => void this.choose(c.index)));
+      for (const c of visibleChoices(ev, this.run)) parts.push(this.choiceRow(c.choice, c.ready, iw, () => void this.choose(c.index)));
     } else parts.push(this.outcome(ev, iw));
     // the event's painting across the top of the panel, while there is room for it
     const artKey = `event_${ev.id}`;
@@ -325,6 +325,19 @@ export class EventScene extends NodeScreen {
       c.addChild(row);
       gsap.from(row.scale, { x: 0.4, y: 0.4, duration: 0.4, ease: 'back.out(2.5)' });
       y += 72;
+    }
+    if (s.relic && RELIC_BY_ID[s.relic]) {
+      const d = RELIC_BY_ID[s.relic];
+      const row = new Container();
+      row.addChild(relicSprite(s.relic, 52));
+      const t = headText(d.name, 24);
+      t.anchor.set(0, 0.5);
+      t.x = 38;
+      row.addChild(t);
+      row.position.set(w / 2 - (38 + t.width) / 2 + 28, y + 32);
+      c.addChild(row);
+      gsap.from(row.scale, { x: 0.4, y: 0.4, duration: 0.4, ease: 'back.out(2.5)' });
+      y += 68;
     }
     if (s.clue) {
       const g = cardDef(s.clue.id);
