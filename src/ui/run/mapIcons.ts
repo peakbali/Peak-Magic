@@ -28,7 +28,8 @@ export function mapIcon(kind: NodeKind, size: number, spot?: string): Container 
     const c = new Container();
     const s = new Sprite(artT(art));
     s.anchor.set(0.5);
-    s.width = s.height = size;
+    // the painted badges spend their edge on a brass rim, so they are drawn a bit bigger than the ink stamps
+    s.width = s.height = size * 1.25;
     c.addChild(s);
     return c;
   }
