@@ -5,7 +5,7 @@ import { KEYWORDS, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
-import { glossary, textKeys } from './richText';
+import { glossary, richBody, textKeys } from './richText';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
@@ -524,7 +524,7 @@ export class CombatScene extends Container {
     const cy = this.H * 0.47;
     const picked = new Set<number>();
     insts.forEach((inst, i) => {
-      const cv = new CardView(inst);
+      const cv = new CardView(inst, false);
       cv.scale.set(scale);
       cv.position.set(this.W / 2 + (i - (n - 1) / 2) * gap, cy);
       const mark = new Container();
@@ -743,7 +743,7 @@ export class CombatScene extends Container {
   private async animateDraw(uid: number): Promise<void> {
     const inst = this.combat.hand.find((h) => h.uid === uid);
     if (!inst) return;
-    const cv = new CardView(inst);
+    const cv = new CardView(inst, false);
     cv.position.set(this.deckChip.x, this.deckChip.y);
     cv.scale.set(0.05);
     cv.rotation = -0.6;
@@ -893,7 +893,7 @@ export class CombatScene extends Container {
     const layer = new Container();
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
     layer.addChild(dim);
-    const view = new CardView(src.inst);
+    const view = new CardView(src.inst, false);
     view.position.set(src.x, src.y);
     view.scale.set(src.scale.x);
     view.rotation = src.rotation;
@@ -1042,8 +1042,8 @@ export class CombatScene extends Container {
       y += Math.max(28, b.height + 8);
     }
     if (def.gimmick) {
-      const g = bodyText(def.gimmick + '.', 18, 0xf0a050, { align: 'center', wordWrap: true, wordWrapWidth: pw - 48, fontStyle: 'italic' });
-      g.anchor.set(0.5, 0);
+      const g = richBody(def.gimmick + '.', 18, 0xf0a050, { align: 'center', wordWrapWidth: pw - 48, fontStyle: 'italic' });
+      g.pivot.x = (pw - 48) / 2;
       g.position.set(pw / 2, y + 14);
       box.addChild(g);
     }

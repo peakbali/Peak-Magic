@@ -3,6 +3,7 @@
 // battle) from the book button in the run bar.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
@@ -809,7 +810,7 @@ export class Spellbook extends Container {
       name.position.set(118, 6);
       row.addChild(name);
       const line = found ? g.text : clue ? clueText(g.id) : ok ? 'Find clues in events, or experiment.' : "Needs another house's rune.";
-      const t = bodyText(line, 14, found ? C.text : C.textDim, { wordWrap: true, wordWrapWidth: W - 32 - 128 });
+      const t = richBody(line, 14, found ? C.text : C.textDim, { wordWrapWidth: W - 32 - 128 });
       t.position.set(118, 30);
       if (t.height > rowH - 34) t.scale.set((rowH - 34) / t.height);
       row.addChild(t);
