@@ -105,6 +105,8 @@ SOURCES = {
     'yw76ypyw76ypyw76 (7)': 'kindred_breeze',
     'yw76ypyw76ypyw76 (8)': 'warm_lantern',
     'yw76ypyw76ypyw76 (9)': 'kept_secret',
+    '2je4s62je4s62je4': 'sinkhole',
+    '8wmuer8wmuer8wmu': 'eclipse',
     # batch 4 (2026-12-01), house-rune spells #85-#105
     'cfmny5cfmny5cfmn': 'friendly_rivalry',
     'tos6pctos6pctos6': 'withering_curse',
