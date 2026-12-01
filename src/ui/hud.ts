@@ -67,11 +67,14 @@ export class StatusRow extends Container {
   private size: number;
   private tip: TipFn;
   private dir: 1 | -1;
-  constructor(size: number, tip: TipFn, dir: 1 | -1 = 1) {
+  private maxW: number;
+  /** maxW squeezes the chips closer together (overlapping) when there are many. */
+  constructor(size: number, tip: TipFn, dir: 1 | -1 = 1, maxW = Infinity) {
     super();
     this.size = size;
     this.tip = tip;
     this.dir = dir;
+    this.maxW = maxW;
   }
   set(all: Record<string, number>, popKey?: string): void {
     this.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -83,7 +86,8 @@ export class StatusRow extends Container {
         this.tip(def?.name ?? k, def?.text ?? '', def?.kind === 'debuff' ? 'DEBUFF' : 'BUFF', def?.kind === 'debuff' ? 0xff7a6a : 0x8ae08a),
       );
       chip.setValue(all[k]);
-      chip.x = this.dir * i * (this.size + 6);
+      const step = keys.length > 1 ? Math.min(this.size + 6, (this.maxW - this.size) / (keys.length - 1)) : 0;
+      chip.x = this.dir * i * step;
       this.addChild(chip);
       if (k === popKey) gsap.fromTo(chip.scale, { x: 1.8, y: 1.8 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2.5)' });
     });

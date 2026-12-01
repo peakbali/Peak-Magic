@@ -266,13 +266,13 @@ export class CombatScene extends Container {
     this.hpText.position.set(pp.x + 50, H - 32);
 
     this.pBlock = new IconChip('block', 30, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
-    this.pBlock.position.set(pp.x + 34, pp.y - 56);
+    this.pBlock.position.set(pp.x + 36, pp.y - 36);
     this.pBlock.visible = false;
     this.pArmor = new IconChip('armor', 30, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
-    this.pArmor.position.set(pp.x + 2, pp.y - 62);
+    this.pArmor.position.set(pp.x - 36, pp.y - 36);
     this.pArmor.visible = false;
     // player statuses live in the left half of the dashboard's centre slot
-    this.playerStatus = new StatusRow(26, this.tip, 1);
+    this.playerStatus = new StatusRow(26, this.tip, 1, 52);
     this.playerStatus.position.set(130, H - 30);
 
     // mana medallion in the middle of the slot
