@@ -8,21 +8,44 @@ import { T, has } from './assets';
 
 /** Borders in texture pixels: left, top, right, bottom (texture sizes are in import_ui_art.py). */
 const SLICE: Record<string, [number, number, number, number]> = {
-  btn_green: [72, 0, 72, 0],
-  btn_gold: [76, 0, 76, 0],
-  btn_red: [80, 0, 80, 0],
-  btn_dark: [64, 0, 64, 0],
-  btn_disabled: [72, 0, 72, 0],
-  tab_on: [44, 0, 44, 0],
-  tab_off: [44, 0, 44, 0],
-  bar_frame: [44, 0, 44, 0],
-  title_banner: [180, 0, 180, 0],
+  btn_green: [88, 0, 88, 0],
+  btn_gold: [98, 0, 98, 0],
+  btn_red: [88, 0, 88, 0],
+  btn_dark: [92, 0, 92, 0],
+  btn_disabled: [96, 0, 96, 0],
+  tab_on: [42, 0, 42, 0],
+  tab_off: [42, 0, 42, 0],
+  bar_frame: [100, 0, 100, 0],
+  title_banner: [236, 0, 236, 0],
   panel_dark: [110, 110, 110, 110],
   panel_highlight: [110, 110, 110, 110],
   panel_parchment: [90, 90, 90, 90],
   panel_choice: [40, 40, 40, 40],
-  rune_tile_selected: [80, 80, 80, 80],
+  rune_tile_selected: [76, 76, 76, 76],
 };
+
+/**
+ * Where text may go inside a horizontal piece drawn h units tall: the width of
+ * each end cap and the vertical centre of the plain face (as a share of h).
+ * Measured on the textures (the ribbon's plank sits above its tails).
+ */
+const FACE: Record<string, { cap: number; cy: number }> = {
+  btn_green: { cap: 88, cy: 0.49 },
+  btn_gold: { cap: 98, cy: 0.5 },
+  btn_red: { cap: 88, cy: 0.49 },
+  btn_dark: { cap: 92, cy: 0.5 },
+  btn_disabled: { cap: 96, cy: 0.5 },
+  tab_on: { cap: 42, cy: 0.5 },
+  tab_off: { cap: 42, cy: 0.5 },
+  title_banner: { cap: 236, cy: 0.4 },
+};
+
+/** Cap width (game units) and face centre (units from the top) of a horizontal piece drawn h tall. */
+export function face(name: string, h: number): { cap: number; cy: number } {
+  const f = FACE[name];
+  if (!f || !has(name)) return { cap: 10, cy: h / 2 };
+  return { cap: (f.cap * h) / T(name).height, cy: f.cy * h };
+}
 
 export function hasUi(name: string): boolean {
   return has(name);

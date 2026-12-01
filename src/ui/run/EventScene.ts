@@ -62,14 +62,15 @@ export class EventScene extends NodeScreen {
     const artKey = `event_${ev.id}`;
     let artH = 0;
     if (has(artKey)) {
-      let rest = 64 + body.height + 32;
+      let rest = 76 + body.height + 32;
       for (const p of parts) rest += p.height + 10;
       const room = this.H - (this.top + 56 + RunBar.relicRow(this.run)) - (s.chosen !== undefined ? 96 : 16) - rest;
       artH = Math.min(Math.round((w - 20) * 0.48), room);
       if (artH < 90) artH = 0;
     }
     const y0 = artH ? artH + 10 : 0;
-    let h = y0 + 64 + body.height + 22;
+    const ribbonGap = has('title_banner') ? 12 : 0;
+    let h = y0 + 64 + ribbonGap + body.height + 22;
     for (const p of parts) h += p.height + 10;
     h += 10;
     box.addChild(panel(w, h, 12, 0.95));
@@ -88,17 +89,19 @@ export class EventScene extends NodeScreen {
       box.addChild(pic, mask, rim);
     }
     title.position.set(w / 2, y0 + 32);
-    if (title.width > w - 120) title.scale.set((w - 120) / title.width);
-    const ribbon = titleRibbon(Math.min(w - 16, title.width + 150), 54);
+    if (title.width > w - 30) title.scale.set((w - 30) / title.width);
+    const ribbon = titleRibbon(title, w - 16);
     if (ribbon) {
       ribbon.position.x += w / 2;
       ribbon.position.y += y0 + 32;
       box.addChild(ribbon);
     }
-    body.position.set(18, y0 + 58);
+    // the ribbon's tails hang below the title: the text starts under them
+    const ty = ribbon ? 70 : 58;
+    body.position.set(18, y0 + ty);
     box.addChild(title, body);
     const d = divider(w - 60);
-    d.position.set(w / 2, y0 + 58 + body.height + 12);
+    d.position.set(w / 2, y0 + ty + body.height + 12);
     box.addChild(d);
     let y = d.y + 14;
     for (const p of parts) {

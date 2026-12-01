@@ -98,8 +98,8 @@ def key_magenta(rgb: np.ndarray) -> np.ndarray:
     return np.dstack([paint, alpha * 255]).astype(np.uint8)
 
 
-def trim(rgba: np.ndarray) -> np.ndarray:
-    ys, xs = np.where(rgba[..., 3] > 12)
+def trim(rgba: np.ndarray, level: int = 12) -> np.ndarray:
+    ys, xs = np.where(rgba[..., 3] > level)
     return rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
@@ -113,7 +113,14 @@ def convert(path: str, kind: str, w: int, h: int, box=None) -> Image.Image:
         im = Image.fromarray(rgb)
         ww = w or round(im.width * h / im.height)
         return im.resize((ww, h), Image.LANCZOS).convert('RGBA')
-    rgba = trim(key_magenta(rgb))
+    rgba = key_magenta(rgb)
+    if kind == 'slice':
+        # 9-slices are trimmed to their solid outline: faint glow or stray keyed pixels
+        # around them would push the label off the art's real centre
+        rgba = trim(rgba, 128)
+        rgba[..., 3] = np.where(rgba[..., 3] < 128, 0, rgba[..., 3])
+    else:
+        rgba = trim(rgba)
     im = Image.fromarray(rgba, 'RGBA')
     if kind == 'fixed':
         return im.resize((w, h), Image.LANCZOS)

@@ -22,6 +22,7 @@ export class GatherScene extends NodeScreen {
   private obj!: Sprite;
   private objLayer = new Container();
   private barFill = new Graphics();
+  private barH = 22;
   private barW = 0;
   private timerText!: ReturnType<typeof numText>;
   private hint!: ReturnType<typeof bodyText>;
@@ -94,10 +95,13 @@ export class GatherScene extends NodeScreen {
     const by = this.H * 0.76;
     this.barW = W - 70;
     const bx = 35;
-    const frame = hslice('bar_frame', this.barW + 12, 34) ?? panel(this.barW + 12, 34, 17, 0.95);
-    frame.position.set(bx - 6, by - 17);
+    // the painted frame's iron ends are about 20 units long: the fill runs between them
+    const art = hslice('bar_frame', this.barW + 40, 34);
+    const frame = art ?? panel(this.barW + 12, 34, 17, 0.95);
+    frame.position.set(art ? bx - 20 : bx - 6, by - 17);
     this.hud.addChild(frame);
-    this.barFill.position.set(bx, by - 11);
+    this.barH = art ? 18 : 22;
+    this.barFill.position.set(bx, by - this.barH / 2);
     this.hud.addChild(this.barFill);
     for (const f of [0.5, 1]) {
       const x = bx + this.barW * f - (f === 1 ? 2 : 0);
@@ -125,12 +129,13 @@ export class GatherScene extends NodeScreen {
     const f = this.fill();
     const g = this.barFill;
     g.clear();
-    g.roundRect(0, 0, this.barW, 22, 11).fill({ color: 0x0a0706 });
+    const bh = this.barH;
+    g.roundRect(0, 0, this.barW, bh, bh / 2).fill({ color: 0x0a0706 });
     if (f > 0) {
       const [a, b] = this.colors.map((c) => `#${c.toString(16).padStart(6, '0')}`);
       const fill = has('bar_fill_gold') ? { texture: T('bar_fill_gold'), textureSpace: 'local' as const } : { fill: vGrad([[0, '#fff4c8'], [0.4, a], [1, b]]) };
-      g.roundRect(0, 0, Math.max(22, this.barW * f), 22, 11).fill(fill);
-      g.roundRect(4, 3, Math.max(14, this.barW * f - 8), 6, 3).fill({ color: 0xffffff, alpha: 0.3 });
+      g.roundRect(0, 0, Math.max(bh, this.barW * f), bh, bh / 2).fill(fill);
+      g.roundRect(4, 3, Math.max(14, this.barW * f - 8), bh * 0.27, 3).fill({ color: 0xffffff, alpha: 0.3 });
     }
     if (this.yieldText) this.yieldText.text = `YIELD: ${gatherYield(f)} MATERIALS`;
   }

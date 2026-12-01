@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
 import { T, has, iconFor } from './assets';
-import { hslice, paintedPanel, piece } from './uiArt';
+import { face, hslice, paintedPanel, piece } from './uiArt';
 import { setGlossMaker } from './gloss';
 import { glossary, richBody } from './richText';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
@@ -148,7 +148,7 @@ export class TopBar extends Container {
     this.nameText.anchor.set(0, 0.5);
     this.nameText.position.set(24, 18);
     // long names shrink to stay clear of the skull crest
-    const room = W / 2 - 46 - 24;
+    const room = W / 2 - 64 - 24;
     if (this.nameText.width > room) this.nameText.scale.set(room / this.nameText.width);
     this.addChild(this.nameText);
 
@@ -182,9 +182,10 @@ export class TopBar extends Container {
     }
     // iron frame and dark track
     const track = new Container();
-    const frame = hslice('bar_frame', bw + 16, h + 14);
+    // the painted frame's iron ends overlap the track by about 16 units each side
+    const frame = hslice('bar_frame', bw + 36, h + 14);
     if (frame) {
-      frame.position.set(bx - 8, barY - 7);
+      frame.position.set(bx - 18, barY - 7);
       track.addChild(new Graphics().rect(bx, barY, bw, h).fill(0x1a0404), frame);
     } else
       track.addChild(
@@ -489,6 +490,8 @@ export class Button extends Container {
     }
     const t = headText(label, h * 0.5);
     t.y = 1;
+    const room = art ? w - face(`btn_${tone}`, h).cap * 2 - 6 : w - 20;
+    if (t.width > room) t.scale.set(room / t.width);
     this.addChild(t);
     this.eventMode = 'static';
     this.cursor = 'pointer';

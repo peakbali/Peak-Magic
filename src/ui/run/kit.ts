@@ -10,7 +10,7 @@ import { canCraftAnything } from '../../game/craft';
 import { T as artT, has as artHas } from '../assets';
 import { CARD_H, CARD_W, CardView } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
-import { hslice, paintedPanel, piece, strip } from '../uiArt';
+import { face, hslice, paintedPanel, piece, strip } from '../uiArt';
 
 // ------------------------------------------------------------------ art
 
@@ -85,7 +85,7 @@ export function kill(o: Container): void {
 
 /** Dark panel: the painted panel art (slim rows use the choice-row frame), else a drawn double gold border. */
 export function panel(w: number, h: number, r = 10, alpha = 0.94): Container {
-  const art = paintedPanel(w, h);
+  const art = paintedPanel(w, h, 'dark', 24);
   if (art) {
     art.alpha = Math.max(alpha, 0.9);
     return art;
@@ -103,9 +103,10 @@ export function drawnPanel(w: number, h: number, r = 10, alpha = 0.94): Graphics
 
 /** Thin gold rule with a diamond in the middle (section divider). */
 export function divider(w: number): Container {
-  const orn = piece('divider', 54, 22);
+  const ow = Math.min(72, w * 0.3);
+  const orn = piece('divider', ow, ow / 5.6);
   const g = new Graphics();
-  const gap = orn ? 24 : 10;
+  const gap = orn ? ow / 2 - 4 : 10;
   g.moveTo(-w / 2, 0).lineTo(-gap, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
   g.moveTo(gap, 0).lineTo(w / 2, 0).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
   if (!orn) {
@@ -118,9 +119,20 @@ export function divider(w: number): Container {
 }
 
 /** The crimson title ribbon behind a heading, centred on (0, 0). Null without the art. */
-export function titleRibbon(w: number, h: number): Container | null {
-  const r = hslice('title_banner', w, h);
-  if (r) r.position.set(-w / 2, -h / 2);
+/**
+ * The crimson title ribbon sized around a heading: the heading is shrunk to fit
+ * the ribbon's plank (at most maxW wide) and centred on it. The ribbon is placed
+ * so the plank's middle is at (0, 0). Null without the art.
+ */
+export function titleRibbon(title: Text, maxW: number, h = 54): Container | null {
+  const f = face('title_banner', h);
+  if (!artHas('title_banner')) return null;
+  const pad = 14;
+  const room = maxW - f.cap * 2 - pad * 2;
+  if (title.width > room) title.scale.set((title.scale.x * room) / title.width);
+  const w = Math.min(maxW, title.width + f.cap * 2 + pad * 2);
+  const r = hslice('title_banner', w, h)!;
+  r.position.set(-w / 2, -f.cy);
   return r;
 }
 
@@ -136,22 +148,31 @@ export class Btn extends Container {
   private w: number;
   private h: number;
   private tone: Tone;
+  /** Width the label may use. */
+  private room: number;
   constructor(text: string, w: number, h: number, onTap: () => void, tone: Tone = 'dark', subText?: string) {
     super();
     this.w = w;
     this.h = h;
     this.tone = tone;
     this.addChild(this.g);
-    this.labelText = headText(text, Math.min(h * 0.46, 30));
+    // painted buttons: text goes on the plain face between the end caps
+    const painted = artHas(`btn_${tone}`);
+    const f = face(`btn_${tone}`, h);
+    this.room = painted ? w - f.cap * 2 - 6 : w - 20;
+    const dark = painted && tone === 'gold';
+    const ink = dark ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {};
+    this.labelText = headText(text, subText ? Math.min(h * (painted ? 0.36 : 0.46), 26) : Math.min(h * 0.46, 30), ink);
     this.addChild(this.labelText);
     if (subText) {
-      this.sub = bodyText(subText, 14, C.textDim, { align: 'center' });
+      this.sub = bodyText(subText, painted ? Math.min(13, h * 0.22) : 14, dark ? 0x4a2a0c : C.textDim, { align: 'center' });
       this.sub.anchor.set(0.5);
       this.addChild(this.sub);
-      this.labelText.y = -h * 0.14;
-      this.sub.y = h * 0.24;
+      this.labelText.y = -h * (painted ? 0.12 : 0.14);
+      this.sub.y = h * (painted ? 0.2 : 0.24);
+      if (this.sub.width > this.room) this.sub.scale.set(this.room / this.sub.width);
     } else this.labelText.y = 1;
-    if (this.labelText.width > w - 20) this.labelText.scale.set((w - 20) / this.labelText.width);
+    this.fit();
     this.draw();
     this.eventMode = 'static';
     this.cursor = 'pointer';
@@ -194,6 +215,11 @@ export class Btn extends Container {
   }
   setLabel(t: string): void {
     this.labelText.text = t.toUpperCase();
+    this.fit();
+  }
+  private fit(): void {
+    this.labelText.scale.set(1);
+    if (this.labelText.width > this.room) this.labelText.scale.set(this.room / this.labelText.width);
   }
   setSub(t: string): void {
     if (this.sub) this.sub.text = t;

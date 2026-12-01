@@ -520,13 +520,20 @@ export class EndScene extends RunScreen {
     const pw = this.W - 48;
     const p = new Container();
     const rowH = 30;
-    p.addChild(panel(pw, stats.length * rowH + 24, 10, 0.9));
+    p.addChild(panel(pw, stats.length * rowH + 32, 10, 0.9));
     stats.forEach(([k, v], i) => {
       const a = bodyText(k, 18, C.textDim);
-      a.position.set(16, 12 + i * rowH);
-      const b = bodyText(v, 18, 0xfff0d0, { fontWeight: '600', wordWrap: true, wordWrapWidth: pw - 150, align: 'right' });
+      a.position.set(22, 16 + i * rowH);
+      // one line per row: a long value (the relic list) shrinks, or becomes a count
+      const room = pw - 44 - a.width - 14;
+      let b = bodyText(v, 18, 0xfff0d0, { fontWeight: '600' });
+      if (b.width > room && k === 'Relics' && b.width * 0.75 > room) {
+        b.destroy();
+        b = bodyText(`${run.relics.length} relics`, 18, 0xfff0d0, { fontWeight: '600' });
+      }
+      if (b.width > room) b.scale.set(room / b.width);
       b.anchor.set(1, 0);
-      b.position.set(pw - 16, 12 + i * rowH);
+      b.position.set(pw - 22, 16 + i * rowH + (18 - b.height) / 2);
       p.addChild(a, b);
     });
     p.position.set(24, sub.y + sub.height + 26);

@@ -88,7 +88,9 @@ export class QuizScene extends RunScreen {
       cr.position.set(44, rowH / 2);
       row.addChild(cr);
       const a = bodyText(q.a[house], 20, 0xfff0d0, { wordWrap: true, wordWrapWidth: w - 90, fontWeight: '600' });
-      a.position.set(74, 12);
+      // long answers wrap to two lines: shrink them to stay clear of the house name
+      if (a.height > rowH - 40) a.style.fontSize = 20 * Math.sqrt((rowH - 40) / a.height);
+      a.position.set(74, 10);
       const hn = bodyText(h.name.toUpperCase(), 13, hex(h.color === '#1a1a1a' ? h.color2 : h.color), { letterSpacing: 2, fontWeight: '600' });
       hn.position.set(74, rowH - 26);
       row.addChild(a, hn);
