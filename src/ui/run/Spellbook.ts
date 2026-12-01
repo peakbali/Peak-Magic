@@ -9,7 +9,7 @@ import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
   MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, clueFor, clueText, craftRune, craftSpell, craftTriple,
-  grandFor, houseRune, isDiscovered, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount, runeMissing,
+  grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount, runeMissing,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
 import type { CardDef } from '../../game/types';
@@ -433,17 +433,21 @@ export class Spellbook extends Container {
     } else if (f.length === 3) {
       ok = canCombine3(this.run, f);
       const g = grandFor(f);
-      if (g && isDiscovered(g.id)) {
+      if (g && knowsRecipe(g.id)) {
         showCard(g);
         label = 'Craft Grand Spell';
+      } else if (g && clueFor(g.id) === 'recipe') {
+        // a real recipe you have not bought yet
+        this.body.addChild(this.mystery(rx, cy, sc, f, `${g.name}\nrecipe sealed`));
+        label = 'Buy recipe in Store';
+        ok = false;
       } else if (isKnownDud(f)) {
         this.body.addChild(this.dudCard(rx, cy, sc));
         label = 'Known dud';
         ok = false;
       } else {
-        const known = g && clueFor(g.id) === 'recipe';
-        this.body.addChild(this.mystery(rx, cy, sc, f, known ? 'Grand Spell\n(from a clue)' : 'Grand Spell\nor dud?'));
-        label = known ? 'Discover Grand Spell' : 'Try 3 runes';
+        this.body.addChild(this.mystery(rx, cy, sc, f, 'Grand Spell\nor dud?'));
+        label = 'Try 3 runes';
       }
     } else {
       const g = new Graphics().roundRect(rx - (CARD_W * sc) / 2, cy - 62, CARD_W * sc, 124, 10).stroke({ width: 2, color: 0x4a3a2a });
@@ -505,6 +509,15 @@ export class Spellbook extends Container {
     else {
       const t = craftTriple(this.run, f);
       if (!t) return;
+      if ('sealed' in t) {
+        await this.s.modal(
+          'A Grand Spell stirs',
+          `These three runes make ${t.sealed.name}, but its recipe is sealed. Buy the recipe in the Store on the title screen to craft it. Your runes are safe.`,
+          [{ label: 'Got it', tone: 'green' }],
+        );
+        this.build();
+        return;
+      }
       if ('dud' in t) {
         dudBack = t.back;
         refund = !!t.refund;
@@ -793,7 +806,8 @@ export class Spellbook extends Container {
     list.forEach((g, i) => {
       const y = y0 + 20 + i * rowH;
       const row = new Container();
-      const found = isDiscovered(g.id);
+      const found = knowsRecipe(g.id);
+      const crafted = isDiscovered(g.id);
       const clue = clueFor(g.id);
       const ok = reach.has(g.id);
       row.addChild(
@@ -822,7 +836,17 @@ export class Spellbook extends Container {
       name.anchor.set(0, 0);
       name.position.set(118, 6);
       row.addChild(name);
-      const line = found ? g.text : clue ? clueText(g.id) : ok ? 'Find clues in events, or experiment.' : "Needs another house's rune.";
+      const line = crafted
+        ? g.text
+        : found
+          ? `Recipe owned. ${g.text}`
+          : clue === 'recipe'
+            ? 'Recipe sealed: buy it in the Store.'
+            : clue
+              ? clueText(g.id)
+              : ok
+                ? 'Buy its recipe in the Store, or find clues in events.'
+                : "Needs another house's rune.";
       const t = richBody(line, 14, found ? C.text : C.textDim, { wordWrapWidth: W - 32 - 128 });
       t.position.set(118, 30);
       if (t.height > rowH - 34) t.scale.set((rowH - 34) / t.height);
@@ -834,8 +858,9 @@ export class Spellbook extends Container {
       row.on('pointertap', (e) => {
         e.stopPropagation();
         if (found) this.tip.show(g.name, `${g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')}. Cost ${g.cost}. ${g.text}`);
-        else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Put 3 runes in the Combine slots to try it.`);
-        else this.tip.show('Undiscovered Grand Spell', 'Some events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
+        else if (clue === 'recipe') this.tip.show(g.name, `${clueText(g.id)}. You know the mix, but the recipe is sealed: buy it in the Store on the title screen to craft it.`);
+        else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Grand Spells are crafted once their recipe is bought in the Store.`);
+        else this.tip.show('Undiscovered Grand Spell', 'Grand Spell recipes are sold in the Store on the title screen. Events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
       });
       this.body.addChild(row);
     });

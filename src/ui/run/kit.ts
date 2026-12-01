@@ -53,6 +53,10 @@ export const SCREEN_BG = {
   rewardBoss: ['bg_boss_act1', 'bg_act1'],
   won: ['bg_victory', 'bg_boss_act1'],
   lost: ['bg_defeat', 'bg_act1'],
+  store: ['bg_upgrade_shop', 'bg_shop'],
+  library: ['bg_lesson_ravencrest', 'bg_title'],
+  bestiary: ['bg_forbidden', 'bg_title'],
+  newRun: ['bg_new_run', 'bg_title'],
 } satisfies Record<string, string[]>;
 
 /** First background in the list that has art, else the drawn hall. */

@@ -7,7 +7,7 @@
 // many events as battles (give or take 1). Elites: 2 on the map, at most 1 on
 // any single path.
 
-import { CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
   BASE_RUNES, GATHER, MOONSILVER, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
@@ -15,7 +15,7 @@ import {
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { STARTER_WAND, wandMod } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, meta, wandMod, type RunResult } from './meta';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -402,6 +402,36 @@ export function sortInto(run: RunState, house: string): void {
   if (rune) run.runes[rune.id] = (run.runes[rune.id] ?? 0) + 1;
 }
 
+/**
+ * Swaps the house card the sorting quiz added for another one you own (bought
+ * in the Store), or back to the default. Only before the first step of the map.
+ */
+export function chooseStarter(run: RunState, id: string): boolean {
+  if (!run.house || run.path.length) return false;
+  const def = CONFIG.house_starters[run.house];
+  const ok = id === def || (HOUSE_CARD_BY_ID[id]?.house === run.house && meta().houseCards.includes(id));
+  if (!ok) return false;
+  const at = run.deck.findIndex((c) => c === def || HOUSE_CARD_BY_ID[c]?.house === run.house);
+  if (at < 0) run.deck.push(id);
+  else run.deck[at] = id;
+  return true;
+}
+
+/** The house card in the deck (default or bought). */
+export function starterOf(run: RunState): string | undefined {
+  if (!run.house) return undefined;
+  const def = CONFIG.house_starters[run.house];
+  return run.deck.find((c) => c === def || HOUSE_CARD_BY_ID[c]?.house === run.house);
+}
+
+/** What a finished run earns COIN for (see coinFor in meta.ts). */
+export function runResult(run: RunState, won: boolean): RunResult {
+  // an elite you entered and lost to does not count
+  const last = won ? -1 : run.path.length - 1;
+  const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
+  return { floors: run.path.length, fights: run.fights, elites, recipes: run.discovered?.length ?? 0, won };
+}
+
 export function currentNode(run: RunState): MapNode | undefined {
   return run.path.length ? run.map[run.path[run.path.length - 1]] : undefined;
 }
@@ -739,7 +769,7 @@ export function battleDeck(run: RunState): string[] {
 /** Uses each stage needs. With a run, the Cherry Wand cuts them by 20%. */
 export function evoSteps(id: string, run?: RunState): number[] | null {
   const d = cardDef(id);
-  const steps = d ? stepsFor(d, Object.values(CONFIG.house_starters)) : null;
+  const steps = d ? stepsFor(d, ALL_HOUSE_STARTERS) : null;
   const cut = run ? mod(run, 'evo_discount') : 0;
   return steps && cut ? steps.map((n) => Math.max(1, Math.ceil((n * (100 - cut)) / 100))) : steps;
 }

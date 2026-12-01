@@ -1,0 +1,361 @@
+// Small shared pieces for the title-screen pages (Store, Library, Bestiary,
+// wand pick): a scrolling box, a row of painted tabs, the COIN badge, a
+// swipeable carousel and a locked-thing silhouette.
+
+import { Container, FederatedPointerEvent, Graphics, Sprite, Texture } from 'pixi.js';
+import gsap from 'gsap';
+import { C, bodyText, headText, numText } from '../theme';
+import { face, hslice } from '../uiArt';
+import { Btn, RunScreen, bgTexture, kill, panel, titleRibbon, vGrad, type Ctx, type Tone } from './kit';
+import { onBack } from '../back';
+
+/**
+ * A box that scrolls its `inner` container up and down by dragging or the
+ * mouse wheel. Children go in `inner`; call `setContentHeight` after filling.
+ * Tiles should check `dragged()` in their tap handler so a scroll is not a tap.
+ */
+export class ScrollBox extends Container {
+  readonly inner = new Container();
+  private maskG = new Graphics();
+  private scrollY = 0;
+  private maxScroll = 0;
+  private drag: { y: number; s: number; moved: boolean } | null = null;
+  private moved = false;
+  private bar = new Graphics();
+  private h: number;
+  private w: number;
+  constructor(w: number, h: number) {
+    super();
+    this.w = w;
+    this.h = h;
+    this.maskG.rect(-20, 0, w + 40, h).fill(0xffffff);
+    this.addChild(this.maskG, this.inner, this.bar);
+    this.inner.mask = this.maskG;
+    this.eventMode = 'static';
+    this.hitArea = { contains: (x: number, y: number) => x > -20 && x < w + 20 && y > 0 && y < h };
+    this.on('pointerdown', (e: FederatedPointerEvent) => {
+      this.drag = { y: e.global.y, s: this.scrollY, moved: false };
+      this.moved = false;
+    });
+    this.on('globalpointermove', (e: FederatedPointerEvent) => {
+      if (!this.drag) return;
+      const dy = (e.global.y - this.drag.y) / (this.worldTransform.d || 1);
+      if (Math.abs(dy) > 8) this.drag.moved = this.moved = true;
+      if (this.drag.moved) this.setScroll(this.drag.s - dy);
+    });
+    const end = (): void => {
+      this.drag = null;
+    };
+    this.on('pointerup', end);
+    this.on('pointerupoutside', end);
+    this.on('wheel', (e) => this.setScroll(this.scrollY + e.deltaY * 0.6));
+  }
+  /** True right after a drag, so the tap that ends it is ignored. */
+  dragged(): boolean {
+    return this.moved;
+  }
+  setContentHeight(total: number): void {
+    this.maxScroll = Math.max(0, total - this.h);
+    this.setScroll(this.scrollY);
+  }
+  scrollTo(y: number): void {
+    this.setScroll(y);
+  }
+  private setScroll(v: number): void {
+    this.scrollY = Math.max(0, Math.min(this.maxScroll, v));
+    this.inner.y = -this.scrollY;
+    // a thin gold bar on the right shows where you are
+    this.bar.clear();
+    if (this.maxScroll <= 0) return;
+    const bh = Math.max(30, (this.h * this.h) / (this.h + this.maxScroll));
+    const by = (this.scrollY / this.maxScroll) * (this.h - bh);
+    this.bar.roundRect(this.w + 6, by, 4, bh, 2).fill({ color: C.gold, alpha: 0.55 });
+  }
+}
+
+/** A row of painted tabs. `onPick` gets the tapped tab's index. */
+export function tabRow(labels: string[], active: number, w: number, onPick: (i: number) => void): Container {
+  const row = new Container();
+  const tw = w / labels.length;
+  labels.forEach((label, i) => {
+    const t = new Container();
+    const on = i === active;
+    const name = on ? 'tab_on' : 'tab_off';
+    // narrow tabs (4 in a row) get a little shorter so the two end caps fit
+    const cap40 = face(name, 40).cap;
+    const th = Math.min(40, (40 * (tw - 14)) / (cap40 * 2));
+    const art = hslice(name, tw - 4, th);
+    if (art) art.position.set(2, (40 - th) / 2 - 1);
+    t.addChild(
+      art ??
+        new Graphics()
+          .roundRect(0, 0, tw, 38, 19)
+          .fill({ fill: vGrad(on ? [[0, '#6a4a18'], [1, '#2a1a06']] : [[0, '#1e1712'], [1, '#100b08']]) })
+          .stroke({ width: 2, color: on ? C.gold : 0x4a3a2a }),
+    );
+    const l = headText(label, 20, on ? (art ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 });
+    l.position.set(tw / 2, 20);
+    // keep the label on the tab's plain face, clear of its rounded ends
+    const room = tw - (art ? face(name, th).cap * 2 : 12) - 4;
+    if (l.width > room) l.scale.set(room / l.width);
+    t.addChild(l);
+    t.position.set(i * tw, 0);
+    t.eventMode = 'static';
+    t.cursor = 'pointer';
+    t.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (!on) onPick(i);
+    });
+    row.addChild(t);
+  });
+  return row;
+}
+
+/** A gold coin and "N COIN", centred on (0, 0). */
+export function coinBadge(amount: number, size = 22): Container {
+  const c = new Container();
+  const r = size * 0.5;
+  const ic = new Graphics().circle(0, 0, r).fill(0xf0c040).stroke({ width: 2.5, color: 0x050302 });
+  ic.circle(0, 0, r * 0.55).stroke({ width: 1.5, color: 0x8a6010 });
+  const n = numText(`${amount} COIN`, size, C.goldLight);
+  n.anchor.set(0, 0.5);
+  n.position.set(r + 7, 1);
+  c.addChild(ic, n);
+  c.pivot.x = (r + 7 + n.width - r) / 2;
+  return c;
+}
+
+/** The round back arrow in the top left corner of a page. */
+export function backArrow(onTap: () => void): Container {
+  const b = new Container();
+  b.addChild(new Graphics().circle(0, 0, 20).fill({ color: 0x0e0a08, alpha: 0.85 }).stroke({ width: 2, color: C.gold }));
+  b.addChild(new Graphics().moveTo(4, -8).lineTo(-5, 0).lineTo(4, 8).stroke({ width: 3.5, color: C.goldLight, cap: 'round', join: 'round' }));
+  b.eventMode = 'static';
+  b.cursor = 'pointer';
+  b.hitArea = { contains: (x: number, y: number) => x * x + y * y < 30 * 30 };
+  b.on('pointertap', (e) => {
+    e.stopPropagation();
+    onTap();
+  });
+  return b;
+}
+
+/** A sprite fitted inside a size x size box (keeps its shape), centred on (0, 0). */
+export function fitSprite(t: Texture, size: number): Sprite {
+  const s = new Sprite(t);
+  s.anchor.set(0.5);
+  const k = size / Math.max(t.width, t.height);
+  s.scale.set(k);
+  return s;
+}
+
+/** Turns a picture into a dark silhouette (locked entries). */
+export function silhouette(o: Container): Container {
+  const walk = (x: Container): void => {
+    if ('tint' in x) (x as Sprite).tint = 0x000000;
+    for (const ch of x.children) walk(ch as Container);
+  };
+  walk(o);
+  o.alpha = 0.75;
+  return o;
+}
+
+/**
+ * A row of items you swipe (or tap the arrows) through; the middle one is the
+ * pick. `make(i)` builds item i centred on (0, 0). `onChange` fires on every move.
+ */
+export class Carousel extends Container {
+  private items: Container[] = [];
+  private dots = new Container();
+  index: number;
+  private spacing: number;
+  private onChange: (i: number) => void;
+  private downX: number | null = null;
+  constructor(count: number, start: number, w: number, h: number, make: (i: number) => Container, onChange: (i: number) => void, spacing = w * 0.62) {
+    super();
+    this.index = Math.max(0, Math.min(count - 1, start));
+    this.spacing = spacing;
+    this.onChange = onChange;
+    for (let i = 0; i < count; i++) {
+      // wrapped, so the carousel's own scaling keeps the item's size
+      const it = new Container();
+      it.addChild(make(i));
+      it.eventMode = 'static';
+      it.cursor = 'pointer';
+      it.on('pointertap', (e) => {
+        if (i === this.index) return;
+        e.stopPropagation();
+        this.go(i);
+      });
+      this.items.push(it);
+      this.addChild(it);
+    }
+    // arrows either side, when there is more than one
+    if (count > 1) {
+      for (const dir of [-1, 1]) {
+        const a = new Container();
+        a.addChild(new Graphics().circle(0, 0, 22).fill({ color: 0x0e0a08, alpha: 0.85 }).stroke({ width: 2, color: C.gold }));
+        a.addChild(
+          new Graphics()
+            .moveTo(-4 * dir, -9)
+            .lineTo(5 * dir, 0)
+            .lineTo(-4 * dir, 9)
+            .stroke({ width: 3.5, color: C.goldLight, cap: 'round', join: 'round' }),
+        );
+        a.position.set(dir * (w / 2 - 28), 0);
+        a.eventMode = 'static';
+        a.cursor = 'pointer';
+        a.hitArea = { contains: (x: number, y: number) => x * x + y * y < 32 * 32 };
+        a.on('pointertap', (e) => {
+          e.stopPropagation();
+          this.go(this.index + dir);
+        });
+        this.addChild(a);
+      }
+      this.dots.position.set(0, h / 2 - 6);
+      this.addChild(this.dots);
+    }
+    // swipe
+    this.eventMode = 'static';
+    this.hitArea = { contains: (x: number, y: number) => Math.abs(x) < w / 2 && Math.abs(y) < h / 2 };
+    this.on('pointerdown', (e: FederatedPointerEvent) => (this.downX = e.global.x / (this.worldTransform.a || 1)));
+    const up = (e: FederatedPointerEvent): void => {
+      if (this.downX === null) return;
+      const dx = e.global.x / (this.worldTransform.a || 1) - this.downX;
+      this.downX = null;
+      if (Math.abs(dx) > 40) this.go(this.index + (dx < 0 ? 1 : -1));
+    };
+    this.on('pointerup', up);
+    this.on('pointerupoutside', up);
+    this.layout(false);
+  }
+  get count(): number {
+    return this.items.length;
+  }
+  go(i: number): void {
+    const n = Math.max(0, Math.min(this.items.length - 1, i));
+    if (n === this.index) return;
+    this.index = n;
+    this.layout(true);
+    this.onChange(n);
+  }
+  private layout(animate: boolean): void {
+    this.items.forEach((it, i) => {
+      const d = i - this.index;
+      const x = d * this.spacing;
+      const k = d === 0 ? 1 : 0.72;
+      const alpha = Math.abs(d) > 1 ? 0 : d === 0 ? 1 : 0.5;
+      it.visible = Math.abs(d) <= 2;
+      if (animate) {
+        gsap.to(it, { x, alpha, duration: 0.28, ease: 'power2.out' });
+        gsap.to(it.scale, { x: k, y: k, duration: 0.28, ease: 'power2.out' });
+      } else {
+        it.x = x;
+        it.alpha = alpha;
+        it.scale.set(k);
+      }
+    });
+    // the picked one on top
+    const cur = this.items[this.index];
+    if (cur) this.setChildIndex(cur, this.items.length - 1);
+    for (const ch of this.dots.removeChildren()) kill(ch as Container);
+    const n = this.items.length;
+    if (n > 1) {
+      const gap = Math.min(16, 200 / n);
+      for (let i = 0; i < n; i++) {
+        const dot = new Graphics().circle(0, 0, i === this.index ? 4.5 : 3).fill(i === this.index ? C.goldLight : 0x6a5a48);
+        dot.x = (i - (n - 1) / 2) * gap;
+        this.dots.addChild(dot);
+      }
+    }
+  }
+}
+
+/** A short "N / M found" line, centred on (0, 0). */
+export function countLine(text: string): Container {
+  const t = bodyText(text, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
+  t.anchor.set(0.5);
+  return t;
+}
+
+/**
+ * A title-screen page (Store, Library, Bestiary, wand pick): painting, a back
+ * arrow, a ribbon title and a `body` that `build()` redraws. The phone's back
+ * button calls `onBackKey` (main.ts) when no popup is open.
+ */
+export abstract class PageScreen extends RunScreen {
+  readonly body = new Container();
+  protected onExit: () => void;
+  constructor(ctx: Ctx, bg: string[], onExit: () => void, dim = 0.5) {
+    super(ctx);
+    this.onExit = onExit;
+    this.paintBg(bgTexture(bg), dim, 'top');
+    this.vignette(200, 200);
+    this.content.addChild(this.body);
+  }
+  onBackKey(): void {
+    this.onExit();
+  }
+  /** Back arrow and ribbon title. Returns the y just below them. */
+  protected header(title: string): number {
+    const t = headText(title, 34);
+    const rib = titleRibbon(t, this.W - 120, 54);
+    const y = this.top + 36;
+    if (rib) {
+      rib.position.x += this.W / 2;
+      rib.position.y += y;
+      this.body.addChild(rib);
+    }
+    t.position.set(this.W / 2, y);
+    this.body.addChild(t);
+    const b = backArrow(() => this.onExit());
+    b.position.set(30, y);
+    this.body.addChild(b);
+    return y + 30;
+  }
+  protected clear(): void {
+    for (const ch of this.body.removeChildren()) kill(ch as Container);
+  }
+}
+
+/**
+ * A centred popup panel: `fill(box, w)` draws the content into a box `w` wide
+ * and returns its height; the buttons go under it. Back or a tap outside closes it.
+ */
+export function popup(s: RunScreen, fill: (box: Container, w: number) => number, buttons: { label: string; tone?: Tone; enabled?: boolean; onTap?: () => void }[] = []): () => void {
+  const layer = new Container();
+  layer.eventMode = 'static';
+  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x05030a, alpha: 0.8 });
+  dim.eventMode = 'static';
+  layer.addChild(dim);
+  const pw = s.W - 32;
+  const inner = new Container();
+  const h = fill(inner, pw - 36);
+  const ph = h + 36 + buttons.length * 60 + (buttons.length ? 6 : 0);
+  const box = new Container();
+  box.addChild(panel(pw, ph, 12, 0.97));
+  inner.position.set(18, 20);
+  box.addChild(inner);
+  const close = (): void => {
+    layer.eventMode = 'none';
+    gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+  };
+  buttons.forEach((b, i) => {
+    const btn = new Btn(b.label, Math.min(260, pw - 60), 50, () => {
+      close();
+      b.onTap?.();
+    }, b.tone ?? 'dark');
+    btn.setEnabled(b.enabled ?? true);
+    btn.position.set(pw / 2, 20 + h + 34 + i * 60);
+    box.addChild(btn);
+  });
+  box.position.set(16, Math.max(s.top + 10, (s.H - ph) / 2));
+  box.eventMode = 'static';
+  layer.addChild(box);
+  dim.on('pointertap', close);
+  s.overlay.addChild(layer);
+  gsap.from(layer, { alpha: 0, duration: 0.18 });
+  gsap.from(box.scale, { x: 0.94, y: 0.94, duration: 0.22, ease: 'back.out(2)' });
+  onBack(layer, close);
+  return close;
+}

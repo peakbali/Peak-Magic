@@ -6,12 +6,14 @@ import { richBody } from '../richText';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { CONFIG, HOUSES, QUIZ } from '../../game/data';
-import { sortInto, type RunState } from '../../game/run';
+import { chooseStarter, sortInto, starterOf, type RunState } from '../../game/run';
+import { ownedHouseCards } from '../../game/meta';
+import { Carousel } from './widgets';
 import { C, bodyText, headText, hex } from '../theme';
 import { Btn, CARD_SIZE, Ctx, RunScreen, SCREEN_BG, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
 
 /** A simple heraldic shield split in the house's two colours. */
-function crest(house: string, size: number): Container {
+export function crest(house: string, size: number): Container {
   const h = HOUSES[house];
   const c = new Container();
   // the painted crest from src/art/crests when it is there
@@ -152,18 +154,38 @@ export class QuizScene extends RunScreen {
     this.content.addChild(info);
 
     const starter = CONFIG.house_starters[house];
+    // the free house card plus any bought in the Store: swipe to choose
+    const options = [starter, ...ownedHouseCards(house).map((c) => c.id)].filter(Boolean);
     const btnY = this.H - 50;
     const top = info.y + info.height + 30;
-    const label = bodyText('HOUSE CARD ADDED TO YOUR DECK', 14, C.textDim, { letterSpacing: 2, fontWeight: '600' });
+    const choose = options.length > 1;
+    const label = bodyText(choose ? 'CHOOSE YOUR HOUSE CARD' : 'HOUSE CARD ADDED TO YOUR DECK', 14, C.textDim, { letterSpacing: 2, fontWeight: '600' });
     label.anchor.set(0.5);
     label.position.set(this.W / 2, top - 10);
     this.content.addChild(label);
     if (starter) {
-      const sc = Math.min(0.42, (btnY - 40 - top) / CARD_SIZE.h);
-      const card = cardSprite(starter, sc);
-      card.position.set(this.W / 2, top + (CARD_SIZE.h * sc) / 2);
-      this.content.addChild(card);
-      if (animate) gsap.from(card, { alpha: 0, y: card.y + 40, duration: 0.5, delay: 0.6, ease: 'back.out(1.4)' });
+      const room = btnY - 40 - top - (choose ? 16 : 22);
+      const sc = Math.min(choose ? 0.4 : 0.42, room / CARD_SIZE.h);
+      const ch = CARD_SIZE.h * sc;
+      if (choose) {
+        const cur = Math.max(0, options.indexOf(starterOf(this.run) ?? starter));
+        const car = new Carousel(options.length, cur, this.W, ch + 24, (i) => cardSprite(options[i], sc), (i) => {
+          chooseStarter(this.run, options[i]);
+          this.save();
+        }, CARD_SIZE.w * sc + 18);
+        car.position.set(this.W / 2, top + ch / 2 + 2);
+        this.content.addChild(car);
+        if (animate) gsap.from(car, { alpha: 0, y: car.y + 40, duration: 0.5, delay: 0.6, ease: 'back.out(1.4)' });
+      } else {
+        const card = cardSprite(starter, sc);
+        card.position.set(this.W / 2, top + ch / 2);
+        this.content.addChild(card);
+        if (animate) gsap.from(card, { alpha: 0, y: card.y + 40, duration: 0.5, delay: 0.6, ease: 'back.out(1.4)' });
+        const more = bodyText('Stronger house cards are sold in the Store', 13, C.textDim, { fontStyle: 'italic' });
+        more.anchor.set(0.5, 0);
+        more.position.set(this.W / 2, top + ch + 4);
+        this.content.addChild(more);
+      }
     }
     const go = new Btn('Begin Year 1', 260, 56, this.onDone, 'green');
     go.position.set(this.W / 2, btnY);

@@ -5,9 +5,15 @@ import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
-import { WAND_BY_ID, meta } from '../../game/meta';
-import { openWandShop, wandIcon } from './WandShop';
+import { meta } from '../../game/meta';
 import { openRunHistory } from './RunHistory';
+
+/** The title's ways into the Store, Library and Bestiary pages. */
+export interface TitleNav {
+  store: () => void;
+  library: () => void;
+  bestiary: () => void;
+}
 
 declare const __BUILD__: string;
 
@@ -17,9 +23,11 @@ export class TitleScene extends RunScreen {
   private hasSave: boolean;
   private onContinue: () => void;
   private onNew: () => void;
+  private nav: TitleNav;
 
-  constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void) {
+  constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void, nav: TitleNav) {
     super(ctx);
+    this.nav = nav;
     this.hasSave = hasSave;
     this.onContinue = onContinue;
     this.onNew = onNew;
@@ -43,7 +51,8 @@ export class TitleScene extends RunScreen {
   private get buttonsTop(): number {
     // the install row (and its label) takes the bottom 176 units when shown
     const bottom = this.H - (isInstalled() || isNativeApp() ? 46 : 176);
-    return bottom - (this.hasSave ? 120 : 64);
+    // Continue / New run, then the Library and Bestiary row
+    return bottom - (this.hasSave ? 120 : 64) - 58;
   }
 
   private logo(): void {
@@ -105,18 +114,24 @@ export class TitleScene extends RunScreen {
       this.content.addChild(n);
       gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
     }
+    // Library and Bestiary side by side under the run buttons
+    const m = meta();
+    const ry = by + (this.hasSave ? 68 : 2) + (this.hasSave ? 26 : 32) + 32;
+    const half = 133;
+    const lib = new Btn('Library', half, 50, this.nav.library, 'dark', 'Runes, spells, relics');
+    const best = new Btn('Bestiary', half, 50, this.nav.bestiary, 'dark', `${m.seen.length} foes met`);
+    lib.position.set(this.W / 2 - half / 2 - 4, ry);
+    best.position.set(this.W / 2 + half / 2 + 4, ry);
+    this.content.addChild(lib, best);
+    gsap.from([lib, best], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.55 });
   }
 
-  /** Top right: the wand you carry and your COIN; opens the wand workshop. */
+  /** Top right: the Store and your COIN. Top left: past runs. */
   private drawWandRow(): void {
     for (const ch of this.wandRow.removeChildren()) ch.destroy({ children: true });
     const m = meta();
-    const w = WAND_BY_ID[m.wand];
-    const b = new Btn('Wands', 150, 56, () => void openWandShop(this, () => this.drawWandRow()), 'gold', `${m.coin} COIN`);
+    const b = new Btn('Store', 150, 56, this.nav.store, 'gold', `${m.coin} COIN`);
     b.position.set(this.W - 88, this.top + 42);
-    const ic = wandIcon(w, 40);
-    ic.position.set(-54, 2);
-    b.addChild(ic);
     this.wandRow.addChild(b);
     // top left: past runs
     const n = m.history.length;

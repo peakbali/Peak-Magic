@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { RUNES, RUNE_BY_ID, craftRune, craftTriple, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
-import { WANDS, WAND_BY_ID, buyWand, coinFor, endRun, meta, resetMeta, selectWand, wandState } from '../src/game/meta';
-import { castInEvent, enter, evoSteps, newRun, relicOffers, removePrice, spellFit } from '../src/game/run';
-import { EVENTS, SPELLS } from '../src/game/data';
+import {
+  HOUSE_CARDS, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState,
+} from '../src/game/meta';
+import { castInEvent, chooseStarter, enter, evoSteps, newRun, relicOffers, removePrice, runResult, sortInto, spellFit, starterOf } from '../src/game/run';
+import { EVENTS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import { rng } from '../src/game/engine';
 
 beforeEach(() => {
   resetMeta();
   resetSpellbook();
 });
+
+const win = { floors: 13, fights: 6, elites: 1, recipes: 8, won: true } as const;
 
 function fight(deck: string[], wand?: string, enemy = 'bobby'): Combat {
   const c = new Combat(enemy, { seed: 7, deck, relics: wand ? [wand] : [] });
@@ -62,31 +66,51 @@ describe('wands and COIN', () => {
     expect(WANDS.length).toBe(16);
   });
 
+  const loss = (floors: number) => ({ floors, fights: 2, elites: 0, recipes: 3, won: false });
+
+  it('pays about 200 COIN for a Normal win and more on higher difficulty', () => {
+    expect(coinFor(win)).toBeGreaterThanOrEqual(180);
+    expect(coinFor(win)).toBeLessThanOrEqual(220);
+    expect(coinFor(loss(6))).toBeLessThan(80);
+    expect(coinFor({ ...win, tier: 'hard' })).toBeGreaterThan(coinFor(win));
+    expect(coinFor({ ...win, tier: 'extreme' })).toBeGreaterThan(coinFor({ ...win, tier: 'hard' }));
+  });
+
   it('earns COIN at the end of a run and buys a wand with it', () => {
-    expect(coinFor(10, 2, false)).toBe(26);
     expect(wandState('holly')).toBe('poor');
-    endRun(13, 5, true);
-    expect(meta().coin).toBe(13 * 2 + 15 + 25);
+    const got = endRun(loss(13));
+    expect(meta().coin).toBe(got);
+    expect(meta().cleared.normal).toBeUndefined();
+    endRun(win);
     expect(meta().cleared.normal).toBe(true);
-    // one full win is not enough for a wand; two are
-    expect(wandState('holly')).toBe('poor');
-    endRun(13, 5, true);
+    const before = meta().coin;
     expect(buyWand('holly')).toBe(true);
     expect(meta().wand).toBe('holly');
-    expect(meta().coin).toBe(132 - WAND_BY_ID.holly.price);
+    expect(meta().coin).toBe(before - WAND_BY_ID.holly.price);
     expect(buyWand('holly')).toBe(false);
     expect(selectWand('willow')).toBe(true);
     expect(selectWand('pine')).toBe(false);
   });
 
   it('keeps strong wands locked until a difficulty is cleared, and potions wands for later', () => {
-    endRun(200, 0, false);
+    endRun(loss(13));
+    endRun(loss(13));
+    endRun(loss(13));
     expect(wandState('oak')).toBe('locked');
     expect(wandState('sunwood')).toBe('locked');
     expect(wandState('birch')).toBe('soon');
-    endRun(1, 0, true);
+    endRun(win);
     expect(wandState('oak')).toBe('buy');
     expect(wandState('sunwood')).toBe('locked');
+  });
+
+  it('counts elites beaten but not an elite that ended the run', () => {
+    const run = newRun(3);
+    const elite = run.map.find((n) => n.kind === 'elite')!;
+    run.path = [0, elite.id];
+    expect(runResult(run, false).elites).toBe(0);
+    run.path = [elite.id, 0];
+    expect(runResult(run, false).elites).toBe(1);
   });
 
   it('Holly gives 3 Block, Sunwood 1 mana and Pine 1 card at the start of a fight', () => {
@@ -187,5 +211,80 @@ describe('wands and COIN', () => {
     run.screen = { kind: 'fight', node: run.map.find((n) => n.kind === 'fight')!.id };
     fightOver(run, true, 5);
     expect(run.hp).toBe(6);
+  });
+});
+
+describe('store, bestiary and library', () => {
+  it('older saves keep their COIN and wands and gain the new fields', () => {
+    const m = migrateMeta({ coin: 120, wands: ['willow', 'pine'], wand: 'pine', history: [{ at: 1, won: false, floors: 5, fights: 2, recipes: 1, coin: 20, relics: ['chipped_teacup'], deck: 6, killedBy: 'grumpy_muffin' }] } as never);
+    expect(m).toMatchObject({ coin: 120, wands: ['willow', 'pine'], wand: 'pine', houseCards: [], recipes: [] });
+    expect(m.seen).toEqual(['grumpy_muffin']);
+    expect(m.found.relics).toEqual(['chipped_teacup']);
+  });
+
+  it('sells 5 stronger house cards per house for 200 to 400 COIN', () => {
+    for (const h of ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn']) {
+      const cs = HOUSE_CARDS.filter((c) => c.house === h);
+      expect(cs.length).toBe(5);
+      for (const c of cs) {
+        expect(c.price).toBeGreaterThanOrEqual(200);
+        expect(c.price).toBeLessThanOrEqual(400);
+        expect(isSupported(cardDef(c.id)), c.name).toBe(true);
+      }
+    }
+  });
+
+  it('a bought house card can replace the default after the Sorting', () => {
+    const card = HOUSE_CARDS.find((c) => c.house === 'griffindale')!;
+    const run = newRun(5);
+    sortInto(run, 'griffindale');
+    expect(chooseStarter(run, card.id)).toBe(false);
+    endRun(win);
+    endRun(win);
+    expect(buyHouseCard(card.id)).toBe(true);
+    expect(ownedHouseCards('griffindale').map((c) => c.id)).toEqual([card.id]);
+    expect(chooseStarter(run, card.id)).toBe(true);
+    expect(starterOf(run)).toBe(card.id);
+    expect(run.deck).not.toContain('101');
+    expect(chooseStarter(run, '101')).toBe(true);
+    expect(run.deck.filter((c) => c === '101').length).toBe(1);
+    expect(evoSteps(card.id)).toEqual(evoSteps('101'));
+  });
+
+  it('a Grand Spell is sealed until its recipe is bought', () => {
+    const run = newRun(6);
+    run.runes = { fire: 1, air: 1, light: 1 };
+    const t = craftTriple(run, ['fire', 'air', 'light']);
+    expect(t && 'sealed' in t).toBe(true);
+    expect(run.runes).toEqual({ fire: 1, air: 1, light: 1 });
+    endRun(win);
+    endRun(win);
+    expect(buyRecipe('gs_sunburst')).toBe(true);
+    const t2 = craftTriple(run, ['fire', 'air', 'light']);
+    expect(t2 && 'spell' in t2 && t2.spell.id).toBe('gs_sunburst');
+  });
+
+  it('remembers foes met and beaten, and things found', () => {
+    noteEnemy('bobby');
+    noteEnemy('grumpy_muffin', true);
+    expect(meta().seen).toEqual(['bobby', 'grumpy_muffin']);
+    expect(meta().beaten).toEqual(['grumpy_muffin']);
+    noteFound(['ember_coal'], ['fire'], []);
+    noteFound(['ember_coal', 'dew_pearl'], [], ['chipped_teacup']);
+    expect(meta().found).toEqual({ mats: ['ember_coal', 'dew_pearl'], runes: ['fire'], relics: ['chipped_teacup'] });
+  });
+
+  it('Brave cards hit harder at half HP or less', () => {
+    const hit = (hp: number): number => {
+      const c = new Combat('jelly_wobbler', { seed: 7, deck: Array(6).fill('153') });
+      c.start();
+      c.mana = 10;
+      c.player.hp = hp;
+      const before = c.enemy.hp + c.enemy.block + c.enemy.armor;
+      c.play(c.hand[0].uid);
+      return before - (c.enemy.hp + c.enemy.block + c.enemy.armor);
+    };
+    expect(cardDef('153').name).toBe('Daring Lunge');
+    expect(hit(5) - hit(10)).toBe(3);
   });
 });
