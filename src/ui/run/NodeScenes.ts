@@ -83,7 +83,7 @@ export class NodeScreen extends RunScreen {
     this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.tip.show(t, x), undefined, () => this.openBook());
     this.bar.y = this.top;
     this.content.addChild(this.bar);
-    this.tip.y = this.top + 52;
+    this.tip.y = this.top + 52 + RunBar.relicRow(run);
     this.overlay.addChild(this.tip);
     this.on('pointertap', () => this.tip.hide());
   }
@@ -96,7 +96,7 @@ export class NodeScreen extends RunScreen {
     openSpellbook(this, this.run, () => this.changed());
   }
   /** Big gold heading with a subtitle; returns the y below it. */
-  protected heading(title: string, sub: string, y = this.top + 92): number {
+  protected heading(title: string, sub: string, y = this.top + 92 + RunBar.relicRow(this.run)): number {
     const t = headText(title, 46);
     t.position.set(this.W / 2, y);
     this.content.addChild(t);
@@ -397,7 +397,7 @@ export class ShopScene extends NodeScreen {
     const run = this.run;
     const s = run.screen;
     if (s.kind !== 'shop') return;
-    const y = this.heading('Supply cupboard', 'Materials for your runes. Tap an item to buy it.', this.top + 88);
+    const y = this.heading('Supply cupboard', 'Materials for your runes. Tap an item to buy it.', this.top + 88 + RunBar.relicRow(this.run));
     const cols = 3;
     const gap = 10;
     const cw = (this.W - 32 - gap * (cols - 1)) / cols;

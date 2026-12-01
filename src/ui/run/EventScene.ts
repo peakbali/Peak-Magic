@@ -12,7 +12,7 @@ import {
 import type { EventChoice, EventDef } from '../../game/types';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex } from '../theme';
-import { Btn, Ctx, SCREEN_BG, divider, kill, panel, vGrad } from './kit';
+import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck } from './overlays';
 import { NodeScreen, matStrip } from './NodeScenes';
 import { icon } from './Spellbook';
@@ -74,7 +74,7 @@ export class EventScene extends NodeScreen {
       y += p.height + 10;
     }
     const bottomSpace = s.chosen !== undefined ? 96 : 16;
-    box.position.set(12, Math.max(this.top + 56, this.H - bottomSpace - h));
+    box.position.set(12, Math.max(this.top + 56 + RunBar.relicRow(this.run), this.H - bottomSpace - h));
     this.content.addChild(box);
     if (first || s.chosen !== undefined) gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
     if (s.chosen !== undefined) {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { RUNES, RUNE_BY_ID, craftRune, craftTriple, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
-import { WANDS, buyWand, coinFor, endRun, meta, resetMeta, selectWand, wandState } from '../src/game/meta';
+import { WANDS, WAND_BY_ID, buyWand, coinFor, endRun, meta, resetMeta, selectWand, wandState } from '../src/game/meta';
 import { castInEvent, enter, evoSteps, newRun, relicOffers, removePrice, spellFit } from '../src/game/run';
 import { EVENTS, SPELLS } from '../src/game/data';
 import { rng } from '../src/game/engine';
@@ -68,9 +68,12 @@ describe('wands and COIN', () => {
     endRun(13, 5, true);
     expect(meta().coin).toBe(13 * 2 + 15 + 25);
     expect(meta().cleared.normal).toBe(true);
+    // one full win is not enough for a wand; two are
+    expect(wandState('holly')).toBe('poor');
+    endRun(13, 5, true);
     expect(buyWand('holly')).toBe(true);
     expect(meta().wand).toBe('holly');
-    expect(meta().coin).toBe(66 - 40);
+    expect(meta().coin).toBe(132 - WAND_BY_ID.holly.price);
     expect(buyWand('holly')).toBe(false);
     expect(selectWand('willow')).toBe(true);
     expect(selectWand('pine')).toBe(false);
