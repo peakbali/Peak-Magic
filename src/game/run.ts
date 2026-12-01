@@ -6,7 +6,7 @@
 // Elites: 2 on the map, at most 1 on any single path. A rest site is
 // guaranteed right before the boss.
 
-import { CARDS, CONFIG, ENEMIES, EVENTS, RELIC_BY_ID, canUpgrade, cardDef, isSupported } from './data';
+import { CARDS, CONFIG, ENEMIES, EVENTS, HOUSES, QUIZ, RELIC_BY_ID, canUpgrade, cardDef, isSupported } from './data';
 import { Combat, rng } from './engine';
 import type { CardDef, EventChoice, EventDef } from './types';
 
@@ -66,6 +66,7 @@ const EVENT_OPS = new Set([
 ]);
 
 export type Screen =
+  | { kind: 'quiz'; q: number; order: string[] }
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
   | { kind: 'reward'; node: number; gold: number; cards: string[]; relic?: string; relicTaken?: boolean; cardTaken?: boolean }
@@ -100,6 +101,8 @@ export interface RunState {
   removes: number;
   upgrades: number;
   fights: number;
+  /** Set by the sorting quiz at the start of the run. */
+  house?: string;
 }
 
 // ------------------------------------------------------------------ map
@@ -240,12 +243,30 @@ export function newRun(seed: number): RunState {
     relics: [],
     map: generateMap(seed),
     path: [],
-    screen: { kind: 'map' },
+    screen: sortingQuestion(seed),
     seenEvents: [],
     removes: 0,
     upgrades: 0,
     fights: 0,
   };
+}
+
+// ------------------------------------------------------------------ sorting
+
+/** One quiz question (picked by seed) with its 4 answers in a shuffled order. */
+export function sortingQuestion(seed: number): Screen {
+  const r = rng(hash(seed, 11));
+  const q = Math.floor(r() * QUIZ.length);
+  const order = Object.keys(QUIZ[q].a).sort(() => r() - 0.5);
+  return { kind: 'quiz', q, order };
+}
+
+/** The quiz answer sorts you: you join that house and its starter card joins your deck. */
+export function sortInto(run: RunState, house: string): void {
+  if (run.house || !HOUSES[house]) return;
+  run.house = house;
+  const starter = CONFIG.house_starters[house];
+  if (starter) run.deck.push(starter);
 }
 
 export function currentNode(run: RunState): MapNode | undefined {

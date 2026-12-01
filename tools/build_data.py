@@ -384,8 +384,8 @@ def upgrade_text(cid, base, up):
 
 
 # Cost changes decided after the workbook was written (cid -> mana cost).
-# Study costs 1 (2026-12-01): at 0 it looped forever with Feather Shield.
-COST_OVERRIDES = {"003": 1}
+# (Study was briefly 1; Khen set it back to 0 on 2026-12-01.)
+COST_OVERRIDES = {}
 
 # Card extras: on_draw ops, cost modifiers, x cost
 EXTRA = {

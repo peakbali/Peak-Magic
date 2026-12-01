@@ -109,6 +109,7 @@ export interface GameConfig {
   starting_deck: string[];
   starting_random_commons: number;
   rest_heal_pct: number;
+  house_starters: Record<string, string>;
   gold: { combat: [number, number]; elite: [number, number]; boss: [number, number]; start: number };
   prices: {
     card: Record<string, number>;
