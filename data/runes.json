@@ -1,0 +1,222 @@
+[
+ {
+  "id": "fire",
+  "name": "Fire",
+  "group": "base",
+  "house": null,
+  "color": "#ff6a2a",
+  "trait": "Heat",
+  "battle": "Damage, Burn",
+  "event": "burn, melt, light up",
+  "recipe": {
+   "any_of": [
+    "ember_coal",
+    "dragon_pepper"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "water",
+  "name": "Water",
+  "group": "base",
+  "house": null,
+  "color": "#3aa8ff",
+  "trait": "Flow",
+  "battle": "Block, Weak, cleanse",
+  "event": "wash, douse, swim",
+  "recipe": {
+   "any_of": [
+    "dew_pearl",
+    "river_reed"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "earth",
+  "name": "Earth",
+  "group": "base",
+  "house": null,
+  "color": "#c8964e",
+  "trait": "Stone",
+  "battle": "Armor, heavy hits",
+  "event": "dig, build, hold",
+  "recipe": {
+   "any_of": [
+    "iron_ore",
+    "clay_clump"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "air",
+  "name": "Air",
+  "group": "base",
+  "house": null,
+  "color": "#9fe6ff",
+  "trait": "Wind",
+  "battle": "Draw, multi-hit, Exposed",
+  "event": "lift, blow, fly",
+  "recipe": {
+   "any_of": [
+    "breeze_feather",
+    "cloud_fluff"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "light",
+  "name": "Light",
+  "group": "base",
+  "house": null,
+  "color": "#ffd94a",
+  "trait": "Glow",
+  "battle": "Heal, Exposed",
+  "event": "reveal, bless, dispel",
+  "recipe": {
+   "any_of": [
+    "sun_honey",
+    "glow_crystal"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "shadow",
+  "name": "Shadow",
+  "group": "base",
+  "house": null,
+  "color": "#a070ff",
+  "trait": "Hide",
+  "battle": "Bleed, Weak, Cursed",
+  "event": "sneak, scare, hide",
+  "recipe": {
+   "any_of": [
+    "night_ink",
+    "shade_moss"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "life",
+  "name": "Life",
+  "group": "base",
+  "house": null,
+  "color": "#62dc6a",
+  "trait": "Grow",
+  "battle": "Mend, Poison",
+  "event": "grow, heal, calm animals",
+  "recipe": {
+   "any_of": [
+    "heartwood_sap",
+    "mandrake_root"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "mind",
+  "name": "Mind",
+  "group": "base",
+  "house": null,
+  "color": "#ff7ad9",
+  "trait": "Charm",
+  "battle": "Foresight, draw, Frail, Paralyze",
+  "event": "read, persuade, solve",
+  "recipe": {
+   "any_of": [
+    "owl_quill",
+    "dream_dust"
+   ],
+   "count": 3
+  }
+ },
+ {
+  "id": "courage",
+  "name": "Courage",
+  "group": "house",
+  "house": "griffindale",
+  "color": "#ff4a3a",
+  "trait": "Bold",
+  "battle": "Fury, Power",
+  "event": "dare, inspire",
+  "recipe": {
+   "house_thread": 2,
+   "any_base": 1
+  }
+ },
+ {
+  "id": "wisdom",
+  "name": "Wisdom",
+  "group": "house",
+  "house": "ravencrest",
+  "color": "#5a8aff",
+  "trait": "Lore",
+  "battle": "Foresight, draw",
+  "event": "recall, decode",
+  "recipe": {
+   "house_thread": 2,
+   "any_base": 1
+  }
+ },
+ {
+  "id": "loyalty",
+  "name": "Loyalty",
+  "group": "house",
+  "house": "huffleball",
+  "color": "#ffc21a",
+  "trait": "Friend",
+  "battle": "Bond, Block, Mend",
+  "event": "befriend, rally",
+  "recipe": {
+   "house_thread": 2,
+   "any_base": 1
+  }
+ },
+ {
+  "id": "ambition",
+  "name": "Ambition",
+  "group": "house",
+  "house": "slytherwyn",
+  "color": "#3ac878",
+  "trait": "Cunning",
+  "battle": "Ritual, Bleed, Cursed",
+  "event": "bargain, bluff",
+  "recipe": {
+   "house_thread": 2,
+   "any_base": 1
+  }
+ },
+ {
+  "id": "time",
+  "name": "Time",
+  "group": "rare",
+  "house": null,
+  "color": "#d8c8ff",
+  "trait": "Rewind",
+  "battle": "Mana next turn, Stun, replay",
+  "event": "undo, hurry, wait",
+  "recipe": {
+   "hourglass_sand": 2,
+   "moonsilver": 1
+  }
+ },
+ {
+  "id": "void",
+  "name": "Void",
+  "group": "rare",
+  "house": null,
+  "color": "#b04aff",
+  "trait": "Unmake",
+  "battle": "Ignore Block, Vanish, big hits",
+  "event": "erase, unseal",
+  "recipe": {
+   "starless_shard": 2,
+   "moonsilver": 1
+  }
+ }
+]

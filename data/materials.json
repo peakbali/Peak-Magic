@@ -1,0 +1,122 @@
+[
+ {
+  "id": "ember_coal",
+  "name": "Ember Coal",
+  "rune": "fire",
+  "look": "Glowing lump of coal, warm to touch"
+ },
+ {
+  "id": "dragon_pepper",
+  "name": "Dragon Pepper",
+  "rune": "fire",
+  "look": "Tiny red pepper that puffs smoke"
+ },
+ {
+  "id": "dew_pearl",
+  "name": "Dew Pearl",
+  "rune": "water",
+  "look": "Pearl of water that never spills"
+ },
+ {
+  "id": "river_reed",
+  "name": "River Reed",
+  "rune": "water",
+  "look": "Blue reed that hums when blown"
+ },
+ {
+  "id": "iron_ore",
+  "name": "Iron Ore",
+  "rune": "earth",
+  "look": "Grey ore with silver flecks"
+ },
+ {
+  "id": "clay_clump",
+  "name": "Clay Clump",
+  "rune": "earth",
+  "look": "Red clay that keeps any shape"
+ },
+ {
+  "id": "breeze_feather",
+  "name": "Breeze Feather",
+  "rune": "air",
+  "look": "White feather that floats upward"
+ },
+ {
+  "id": "cloud_fluff",
+  "name": "Cloud Fluff",
+  "rune": "air",
+  "look": "A handful of cloud in a jar"
+ },
+ {
+  "id": "sun_honey",
+  "name": "Sun Honey",
+  "rune": "light",
+  "look": "Honey that glows like a lamp"
+ },
+ {
+  "id": "glow_crystal",
+  "name": "Glow Crystal",
+  "rune": "light",
+  "look": "Small crystal with a soft light"
+ },
+ {
+  "id": "night_ink",
+  "name": "Night Ink",
+  "rune": "shadow",
+  "look": "Ink so dark it swallows light"
+ },
+ {
+  "id": "shade_moss",
+  "name": "Shade Moss",
+  "rune": "shadow",
+  "look": "Moss that grows only in shadows"
+ },
+ {
+  "id": "heartwood_sap",
+  "name": "Heartwood Sap",
+  "rune": "life",
+  "look": "Golden sap that smells like spring"
+ },
+ {
+  "id": "mandrake_root",
+  "name": "Mandrake Root",
+  "rune": "life",
+  "look": "Grumpy little root with a face"
+ },
+ {
+  "id": "owl_quill",
+  "name": "Owl Quill",
+  "rune": "mind",
+  "look": "Feather quill that writes by itself"
+ },
+ {
+  "id": "dream_dust",
+  "name": "Dream Dust",
+  "rune": "mind",
+  "look": "Sparkly dust from a sleeping student"
+ },
+ {
+  "id": "house_thread",
+  "name": "House Thread",
+  "rune": "house",
+  "look": "Spool of thread in your house colors"
+ },
+ {
+  "id": "hourglass_sand",
+  "name": "Hourglass Sand",
+  "rune": "time",
+  "look": "Sand that falls upward"
+ },
+ {
+  "id": "starless_shard",
+  "name": "Starless Shard",
+  "rune": "void",
+  "look": "Black glass with no reflection"
+ },
+ {
+  "id": "moonsilver",
+  "name": "Moonsilver",
+  "rune": "rare",
+  "look": "Liquid silver that moves on its own"
+ }
+]

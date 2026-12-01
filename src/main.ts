@@ -4,9 +4,10 @@ import '@fontsource/barlow-condensed/600.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
-import { CONFIG, ENEMIES } from './game/data';
+import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
+import { MATERIALS, RUNES } from './game/craft';
 import { ROWS, backToMap, enter, fightOver, load, newRun, save, type RunState } from './game/run';
-import { combatBgChain, loadArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
+import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
@@ -57,6 +58,7 @@ async function main(): Promise<void> {
     document.fonts.load(`600 20px "${FONT_BODY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
+    loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)]),
     // only the title and the map stay loaded; every other painting is loaded
     // just before its screen opens and freed after it closes (see route)
     loadBackgrounds(['bg_title', 'bg_map_act1']),
@@ -161,7 +163,8 @@ async function main(): Promise<void> {
         const c = ctx();
         const s = new CombatScene(c.W, c.H, c.top, c.ext, {
           enemyId: only,
-          deck: Combat.startingDeck(rng(seed)),
+          // ?deck=sp_inferno,sp_rot,... tests crafted spells in a quick fight
+          deck: params.get('deck')?.split(',').filter((id) => !!cardDef(id)) ?? Combat.startingDeck(rng(seed)),
           hp: CONFIG.start_hp,
           maxHp: CONFIG.start_hp,
           index: 0,
@@ -219,7 +222,7 @@ async function main(): Promise<void> {
             enter(r, id);
             persist();
             route();
-          }, () => void menu()),
+          }, () => void menu(), persist),
         );
         break;
       case 'fight': {

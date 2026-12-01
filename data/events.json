@@ -7,7 +7,7 @@
    "choices": [
     {"text": "Compliment its wobble", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]},
     {"text": "Eat it anyway", "result": "Gain a random potion, lose 1 HP (it bites back)", "ops": [{"op": "potion"}, {"op": "lose_hp", "amount": 1}]},
-    {"text": "Use a spoon trick from home", "requires": {"origin": "muggle"}, "result": "Gain the card Sticky Jam", "ops": [{"op": "card", "id": "006"}]}
+    {"text": "Use a spoon trick from home", "requires": {"origin": "muggle"}, "result": "Gain 2 House Thread", "ops": [{"op": "thread", "amount": 2}]}
    ]},
   {"id": "dare_forbidden_wing", "name": "The Dare in the Forbidden Wing", "pool": "house:griffindale", "acts": [2],
    "art": "res://assets/art/events/armor_dare.svg",
@@ -38,7 +38,7 @@
    "text": "A crumpled essay flaps down the corridor like a wounded pigeon. The name on top is smudged.",
    "choices": [
     {"text": "Return it to the lost and found", "result": "Gain 15 gold (a reward!)", "ops": [{"op": "gold", "amount": 15}]},
-    {"text": "Copy a few good ideas", "result": "Upgrade a card", "ops": [{"op": "upgrade_choose"}]}
+    {"text": "Copy a few good ideas", "result": "Gain 2 materials (someone scribbled recipe notes in the margins)", "ops": [{"op": "materials", "amount": 2}]}
    ]},
   {"id": "gossiping_portrait", "name": "The Gossiping Portrait", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
    "art": "res://assets/art/events/portrait.svg",
@@ -46,13 +46,13 @@
    "choices": [
     {"text": "Do the favour (polish her frame)", "result": "Remove a card, lose 1 HP", "ops": [{"op": "remove_choose"}, {"op": "lose_hp", "amount": 1}]},
     {"text": "Ask for a secret instead", "result": "Gain a random potion", "ops": [{"op": "potion"}]},
-    {"text": "Bow like your family taught you", "requires": {"origin": "pure_blood"}, "result": "Gain a random Uncommon card", "ops": [{"op": "card_random", "rarity": "uncommon", "house": "neutral"}]}
+    {"text": "Bow like your family taught you", "requires": {"origin": "pure_blood"}, "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}
    ]},
   {"id": "moving_staircase", "name": "The Moving Staircase", "pool": "neutral", "acts": [1, 2, 3], "placeholder": true,
    "art": "res://assets/art/events/staircase.svg",
    "text": "The staircase swings away mid-step. You can jump for the far landing, or ride it wherever it goes.",
    "choices": [
-    {"text": "Jump!", "result": "Lose 1 HP, choose 1 of 3 cards", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "card_choice", "count": 3}]},
+    {"text": "Jump!", "result": "Lose 1 HP, gain 3 materials from where you land", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "materials", "amount": 3}]},
     {"text": "Ride it out", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
    ]},
   {"id": "squeaky_gadget", "name": "The Squeaky Gadget", "pool": "origin:muggle", "acts": [1, 2, 3], "placeholder": true,

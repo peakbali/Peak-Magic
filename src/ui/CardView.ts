@@ -1,7 +1,82 @@
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { CardInst } from '../game/engine';
-import { T, cardArt } from './assets';
-import { C, FONT_BODY, FONT_HEAD, numText } from './theme';
+import { RUNE_BY_ID } from '../game/craft';
+import type { CardDef } from '../game/types';
+import { T, cardArt, has } from './assets';
+import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
+
+const ART = { x: 36, y: 36, w: 368, h: 308 };
+
+/** Mixes a #rrggbb colour toward black (k<0) or white (k>0). */
+function tone(color: string, k: number): string {
+  const n = hex(color);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Art for a crafted spell: its painting if one is in src/art/spells, else a
+ * picture made from its two runes on a glow in their colours.
+ */
+export function spellArt(d: CardDef): Container {
+  const c = new Container();
+  const key = `spell_${d.id.replace(/^sp_/, '')}`;
+  if (has(key)) {
+    const s = new Sprite(T(key));
+    s.width = ART.w;
+    s.height = ART.h;
+    c.addChild(s);
+    return c;
+  }
+  const [a, b] = (d.runes ?? []).map((r) => RUNE_BY_ID[r]);
+  if (!a || !b) return c;
+  const g = new Graphics();
+  g.rect(0, 0, ART.w, ART.h).fill(
+    new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: 0 },
+      end: { x: 1, y: 1 },
+      colorStops: [
+        { offset: 0, color: tone(a.color, -0.62) },
+        { offset: 1, color: tone(b.color, -0.7) },
+      ],
+    }),
+  );
+  // soft light behind the runes, in both colours
+  const glow = (x: number, y: number, color: string, r: number): void => {
+    for (let i = 8; i >= 1; i--) g.circle(x, y, (r * i) / 8).fill({ color: hex(color), alpha: 0.07 });
+  };
+  const same = a.id === b.id;
+  if (same) glow(ART.w / 2, ART.h / 2, a.color, 160);
+  else {
+    glow(ART.w * 0.36, ART.h * 0.52, a.color, 140);
+    glow(ART.w * 0.64, ART.h * 0.48, b.color, 140);
+  }
+  // fine sparkle dust, seeded by the spell so it never changes
+  let seed = [...d.id].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7) >>> 0;
+  const rnd = (): number => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 26; i++) g.circle(rnd() * ART.w, rnd() * ART.h, 1 + rnd() * 2.4).fill({ color: 0xffffff, alpha: 0.15 + rnd() * 0.4 });
+  c.addChild(g);
+  const rune = (id: string, x: number, y: number, size: number, rot: number): void => {
+    const s = new Sprite(T(`rune_${id}`));
+    s.anchor.set(0.5);
+    s.width = s.height = size;
+    s.position.set(x, y);
+    s.rotation = rot;
+    c.addChild(s);
+  };
+  if (same) {
+    rune(a.id, ART.w / 2 - 34, ART.h / 2 + 14, 150, -0.12);
+    rune(a.id, ART.w / 2 + 40, ART.h / 2 - 12, 170, 0.1);
+  } else {
+    rune(a.id, ART.w * 0.36, ART.h * 0.54, 175, -0.12);
+    rune(b.id, ART.w * 0.64, ART.h * 0.47, 175, 0.12);
+  }
+  const mask = new Graphics().rect(0, 0, ART.w, ART.h).fill(0xffffff);
+  c.addChild(mask);
+  c.mask = mask;
+  return c;
+}
 
 export const CARD_W = 440;
 export const CARD_H = 632;
@@ -35,13 +110,30 @@ export class CardView extends Container {
     this.glow.alpha = 0;
     this.addChild(this.glow);
 
-    const art = new Sprite(cardArt(d.id, kind));
-    art.position.set(36, 36);
-    art.width = 368;
-    art.height = 308;
-    this.addChild(art);
+    if (d.runes) {
+      const art = spellArt(d);
+      art.position.set(ART.x, ART.y);
+      this.addChild(art);
+    } else {
+      const art = new Sprite(cardArt(d.id, kind));
+      art.position.set(ART.x, ART.y);
+      art.width = ART.w;
+      art.height = ART.h;
+      this.addChild(art);
+    }
 
     this.addChild(new Sprite(T(`card_frame_${kind}`)));
+
+    // crafted spells show their two runes in the top-right corner
+    if (d.runes) {
+      d.runes.forEach((r, i) => {
+        const s = new Sprite(T(`rune_${r}`));
+        s.anchor.set(0.5);
+        s.width = s.height = 70;
+        s.position.set(CARD_W - 52 - (d.runes!.length - 1 - i) * 56, 54);
+        this.addChild(s);
+      });
+    }
 
     const title = new Text({
       text: d.name.toUpperCase(),

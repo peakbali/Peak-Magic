@@ -3,7 +3,11 @@
 export interface Op {
   op: string;
   amount?: number | string;
-  times?: number;
+  times?: number | string;
+  /** The op runs only when this condition holds (e.g. "foe_has:burn"). */
+  only?: string;
+  /** cleanse: the statuses removed. */
+  statuses?: string[];
   status?: string;
   if?: string;
   alt?: number;
@@ -30,6 +34,8 @@ export interface CardDef {
   upgrade?: CardUpgrade | null;
   /** Set on the upgraded copy made by cardDef('001+'). */
   upgraded?: boolean;
+  /** Spells: the two runes they are crafted from. */
+  runes?: string[];
 }
 
 export interface CardUpgrade {
@@ -116,6 +122,9 @@ export interface GameConfig {
     potion: Record<string, number>;
     remove: number;
     remove_step: number;
+    material: number;
+    thread: number;
+    rune: number;
     upgrade: number;
     upgrade_step: number;
   };

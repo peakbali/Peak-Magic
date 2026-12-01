@@ -32,7 +32,7 @@ export type FxEvent =
   | { t: 'discard'; uid: number }
   | { t: 'vanish'; uid: number }
   | { t: 'play'; uid: number }
-  | { t: 'hit'; target: Side; dmg: number; blocked: number; armorHit: number; hpLoss: number; source: 'card' | 'attack' | 'status' | 'thorns'; status?: string; hp: number; block: number; armor: number }
+  | { t: 'hit'; target: Side; dmg: number; blocked: number; armorHit: number; hpLoss: number; source: HitSource; status?: string; hp: number; block: number; armor: number }
   | { t: 'block'; target: Side; amount: number; total: number }
   | { t: 'armor'; target: Side; amount: number; total: number }
   | { t: 'blockClear'; target: Side }
@@ -41,7 +41,10 @@ export type FxEvent =
   | { t: 'heal'; target: Side; amount: number; hp: number }
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
+  | { t: 'spirit'; bond: number }
   | { t: 'end'; win: boolean };
+
+export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit';
 
 export interface IntentPart {
   kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'unknown';
@@ -63,6 +66,8 @@ export function rng(seed: number): () => number {
 }
 
 const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed']);
+/** Buffs that last only for the turn they were gained in. */
+const TURN_ONLY = ['fury', 'next_attack', 'battle_plan'];
 
 export class Combat {
   readonly player: Fighter;
@@ -109,11 +114,17 @@ export class Combat {
     }
   }
 
-  /** 1 Zap, 1 Shield Charm, 1 Study and 2 random commons (workbook 6.4). */
-  static startingDeck(rand: () => number): string[] {
-    const pool = randomCommonPool();
+  /**
+   * v6 starter kit: Basic Attack, Zap, 2 Ward (config starting_deck). With a
+   * house, its starter card joins; without one (quick test fights) a random house's.
+   */
+  static startingDeck(rand: () => number, house?: string): string[] {
     const ids = [...CONFIG.starting_deck];
-    for (let i = 0; i < CONFIG.starting_random_commons; i++) ids.push(pool[Math.floor(rand() * pool.length)].id);
+    const pool = randomCommonPool();
+    for (let i = 0; i < CONFIG.starting_random_commons && pool.length; i++) ids.push(pool[Math.floor(rand() * pool.length)].id);
+    const houses = Object.keys(CONFIG.house_starters);
+    const h = house ?? houses[Math.floor(rand() * houses.length)];
+    if (CONFIG.house_starters[h]) ids.push(CONFIG.house_starters[h]);
     return ids;
   }
 
@@ -171,8 +182,15 @@ export class Combat {
     this.startOfTurnStatus(this.player);
     if (this.over) return;
     const gain = this.turn === 1 ? CONFIG.start_mana : CONFIG.mana_per_turn;
-    this.mana += gain;
-    this.emit({ t: 'mana', amount: gain, total: this.mana });
+    const extra = this.st(this.player, 'mana_next');
+    if (extra) {
+      delete this.player.status.mana_next;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    }
+    this.mana += gain + extra;
+    this.emit({ t: 'mana', amount: gain + extra, total: this.mana });
+    this.hearthSpirit();
+    if (this.over) return;
     for (const p of this.powers) {
       if (p.trigger !== 'turn_start') continue;
       if (p.every && (this.turn - 1) % p.every !== 0) continue;
@@ -185,6 +203,28 @@ export class Combat {
     } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
     else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
     this.emit({ t: 'intent' });
+  }
+
+  /**
+   * Bond (Huffleball): the Hearth Spirit stays for Bond turns. At the start of
+   * each of your turns it deals 1 damage and gives you 1 Block (Hearthfire:
+   * it also applies 1 Burn), then Bond goes down by 1.
+   */
+  private hearthSpirit(): void {
+    const p = this.player;
+    const b = this.st(p, 'bond');
+    if (b <= 0) return;
+    this.emit({ t: 'spirit', bond: b });
+    this.hit(this.enemy, 1, 'spirit');
+    if (this.over) return;
+    this.gainBlock(p, 1);
+    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', 1);
+    p.status.bond = b - 1;
+    if (p.status.bond <= 0) {
+      delete p.status.bond;
+      delete p.status.spirit_burn;
+    }
+    this.emit({ t: 'statusSync', target: 'player', all: { ...p.status } });
   }
 
   endTurn(): FxEvent[] {
@@ -214,8 +254,20 @@ export class Combat {
       if (p.every && this.enemyTurns % p.every !== 0) continue;
       this.enemyOps(p.ops);
     }
+    let skip = false;
     if (this.st(this.enemy, 'stun') > 0) {
       delete this.enemy.status.stun;
+      skip = true;
+    } else if (this.st(this.enemy, 'paralyze') > 0) {
+      // 25% per stack to skip the action; loses 1 stack each check
+      skip = this.rand() < 0.25 * this.st(this.enemy, 'paralyze');
+      this.enemy.status.paralyze -= 1;
+      if (this.enemy.status.paralyze <= 0) delete this.enemy.status.paralyze;
+      this.emit({ t: 'statusSync', target: 'enemy', all: { ...this.enemy.status } });
+    }
+    if (skip) {
+      // the skipped action is not lost: it comes next turn
+      this.emit({ t: 'enemyAction', action: { name: 'Stunned', ops: [] } });
     } else {
       const action = this.nextAction();
       this.enemyStep++;
@@ -239,7 +291,7 @@ export class Combat {
   }
 
   private endOfTurnStatus(who: Fighter): void {
-    if (who.status.fury) delete who.status.fury;
+    for (const s of TURN_ONLY) delete who.status[s];
     const burn = this.st(who, 'burn');
     if (burn > 0) this.hit(who, burn, 'status', 'burn');
     const bleed = this.st(who, 'bleed');
@@ -291,7 +343,8 @@ export class Combat {
     const times = c.def.keywords.includes('echo') ? 2 : 1;
     for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, this.player, { card: c.def, firstCast });
     // Fury (Griffindale): each Fury card played adds +1 damage to your attacks this turn
-    if (c.def.keywords.includes('fury') && !this.over) this.applyStatus(this.player, 'fury', 1);
+    const attacks = c.def.effects.some((o) => o.op === 'damage');
+    if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
     this.playedThisTurn++;
     if (c.def.keywords.includes('vanish')) {
       this.vanished.push(c);
@@ -320,13 +373,16 @@ export class Combat {
     if (typeof v === 'number') return v;
     if (v === undefined) return 0;
     if (v === 'block') return this.player.block;
+    if (v === 'hand') return this.hand.length;
+    if (v === 'hand_max4') return Math.min(4, this.hand.length);
     const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
     if (m) return Number(m[1]) + Math.floor(this.rand() * (Number(m[2]) - Number(m[1]) + 1));
     return Number(v) || 0;
   }
 
-  private cond(c: string | undefined, ctx: { firstCast: boolean } | null): boolean {
+  private cond(c: string | undefined, ctx: { firstCast: boolean } | null, foe?: Fighter): boolean {
     if (!c || !ctx) return false;
+    if (c.startsWith('foe_has:')) return !!foe && this.st(foe, c.slice(8)) > 0;
     if (c === 'first_cast') return ctx.firstCast;
     if (c.startsWith('overflow:')) return this.mana >= Number(c.split(':')[1]);
     return false;
@@ -336,11 +392,18 @@ export class Combat {
     const foe = self === this.player ? this.enemy : this.player;
     for (const o of ops) {
       if (this.over) return;
+      if (o.only && !this.cond(o.only, ctx, foe)) continue;
       let amount = this.num(o.amount);
-      if (o.if && o.alt !== undefined && this.cond(o.if, ctx)) amount = o.alt;
+      if (o.if && o.alt !== undefined && this.cond(o.if, ctx, foe)) amount = o.alt;
       switch (o.op) {
-        case 'damage':
-          for (let i = 0; i < (o.times ?? 1) && !this.over; i++) this.attack(self, foe, amount, 'card');
+        case 'damage': {
+          const times = o.times === undefined ? 1 : this.num(o.times);
+          for (let i = 0; i < times && !this.over; i++) this.attack(self, foe, amount, 'card');
+          break;
+        }
+        case 'cleanse':
+          for (const s of o.statuses ?? []) delete self.status[s];
+          this.emit({ t: 'statusSync', target: this.side(self), all: { ...self.status } });
           break;
         case 'block':
           this.gainBlock(self, amount, ctx?.card);
@@ -384,7 +447,7 @@ export class Combat {
       const amount = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          for (let i = 0; i < (o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, amount, 'attack');
+          for (let i = 0; i < this.num(o.times ?? 1) && !this.over; i++) this.attack(this.enemy, this.player, amount, 'attack');
           break;
         case 'block':
           this.gainBlock(this.enemy, amount);
@@ -421,7 +484,13 @@ export class Combat {
   }
 
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack'): void {
-    this.hit(to, this.attackValue(from, to, base), source);
+    // Battle Cry / Second Wind: the next attack this turn hits harder, once
+    const bonus = this.st(from, 'next_attack');
+    if (bonus) {
+      delete from.status.next_attack;
+      this.emit({ t: 'statusSync', target: this.side(from), all: { ...from.status } });
+    }
+    this.hit(to, this.attackValue(from, to, base) + bonus, source);
     const thorns = this.st(to, 'thorns');
     if (thorns > 0 && !this.over && to === this.player) {
       delete to.status.thorns;
@@ -445,6 +514,13 @@ export class Combat {
     if (n <= 0) return;
     who.status[s] = (who.status[s] ?? 0) + n;
     if (s === 'stun') who.status[s] = 1;
+    if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);
+    if (s === 'spirit_burn') who.status[s] = 1;
+    // Cursed: lose 1 max HP per stack (comes back after the fight)
+    if (s === 'cursed') {
+      who.maxHp = Math.max(1, who.maxHp - n);
+      if (who.hp > who.maxHp) who.hp = who.maxHp;
+    }
     this.emit({ t: 'status', target: this.side(who), status: s, amount: n, all: { ...who.status } });
   }
 
@@ -454,7 +530,7 @@ export class Combat {
     if (who.hp > before) this.emit({ t: 'heal', target: this.side(who), amount: who.hp - before, hp: who.hp });
   }
 
-  private hit(who: Fighter, dmg: number, source: 'card' | 'attack' | 'status' | 'thorns', status?: string): void {
+  private hit(who: Fighter, dmg: number, source: HitSource, status?: string): void {
     let left = dmg;
     let blocked = 0;
     let armorHit = 0;
@@ -482,7 +558,7 @@ export class Combat {
       const v = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, v), times: o.times ?? 1 });
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, v), times: this.num(o.times ?? 1) });
           break;
         case 'block':
           parts.push({ kind: 'block', value: v });

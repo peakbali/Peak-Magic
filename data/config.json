@@ -13,8 +13,8 @@
  "familiar_cooldown": 3,
  "rest_heal_pct": 50,
  "revive_hp_pct": 50,
- "starting_deck": ["001", "002", "003"],
- "starting_random_commons": 2,
+ "starting_deck": ["000", "001", "002", "002"],
+ "starting_random_commons": 0,
  "house_starters": {"griffindale": "101", "ravencrest": "201", "huffleball": "301", "slytherwyn": "401"},
  "house_relics": {"griffindale": "griffin_plume", "ravencrest": "star_chart", "huffleball": "burrow_stone", "slytherwyn": "serpent_fang"},
  "boss_bonus_max": 2,
@@ -23,6 +23,7 @@
   "card": {"common": 30, "uncommon": 45, "rare": 70, "legendary": 110, "mythic": 150},
   "potion": {"common": 25, "uncommon": 40, "rare": 60},
   "remove": 40, "remove_step": 20,
+  "material": 15, "thread": 20, "rune": 45,
   "upgrade": 30, "upgrade_step": 15
  },
  "reward_odds": {
