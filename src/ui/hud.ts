@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
 import { T, iconFor } from './assets';
+import { setGlossMaker } from './gloss';
+import { glossary, richBody } from './richText';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
 
 // ------------------------------------------------------------------ shared bits
@@ -394,7 +396,7 @@ export class Tooltip extends Container {
     const t = headText(title, 19, { dropShadow: false });
     t.anchor.set(0, 0);
     t.position.set(pad + (icon ? 28 : 0), pad - 2);
-    const body = bodyText(text, 16, C.text, { wordWrap: true, wordWrapWidth: this.w - pad * 2 });
+    const body = richBody(text, 16, C.text, { wordWrapWidth: this.w - pad * 2 });
     body.position.set(pad, pad + 22);
     const h = body.y + body.height + pad;
     this.bg = panel(this.w, h, 6, 0.96);
@@ -490,3 +492,32 @@ export function turnBanner(layer: Container, W: number, y: number, text: string,
 }
 
 export { FONT_BODY };
+
+/** The panel the tap-an-icon popup shows (see gloss.ts): icon, name, kind, description. */
+function glossPanel(key: string, w: number): Container {
+  const g = glossary(key);
+  const c = new Container();
+  const pad = 14;
+  const ic = new Sprite(iconFor(key));
+  ic.anchor.set(0.5);
+  ic.width = ic.height = 34;
+  ic.position.set(pad + 16, pad + 15);
+  const t = headText(g.name, 24, { dropShadow: false });
+  t.anchor.set(0, 0.5);
+  t.position.set(pad + 42, pad + 15);
+  const tag = new Text({
+    text: g.kind.toUpperCase(),
+    style: { fontFamily: FONT_HEAD, fontSize: 14, fill: g.kind === 'debuff' ? 0xff7a6a : g.kind === 'buff' ? 0x8ae08a : C.gold, letterSpacing: 1.5 },
+  });
+  tag.anchor.set(1, 0.5);
+  tag.position.set(w - pad, pad + 15);
+  const body = richBody(g.text, 18, C.text, { wordWrapWidth: w - pad * 2 });
+  body.position.set(pad, pad + 38);
+  const hint = bodyText('Tap anywhere to close', 13, C.textDim);
+  hint.anchor.set(1, 0);
+  hint.position.set(w - pad, body.y + body.height + 6);
+  c.addChild(panel(w, hint.y + hint.height + pad - 4, 8, 0.97), ic, t, tag, body, hint);
+  c.eventMode = 'static';
+  return c;
+}
+setGlossMaker(glossPanel);

@@ -105,7 +105,8 @@ export class CardView extends Container {
   /** Where the hand layout wants this card (the card tweens toward it). */
   home = { x: 0, y: 0, rot: 0, scale: 0.3 };
 
-  constructor(inst: CardInst) {
+  /** iconTaps: tapping a status or keyword icon explains it (off for cards in the hand). */
+  constructor(inst: CardInst, iconTaps = true) {
     super();
     this.inst = inst;
     const d = inst.def;
@@ -170,6 +171,7 @@ export class CardView extends Container {
       300,
       { fontFamily: FONT_BODY, fontSize: 40, fontWeight: '600', fill: 0x2a1a0c, lineHeight: 44 },
       TEXT_RES,
+      { tap: iconTaps },
     );
     const bw = 300;
     const bh = body.height;

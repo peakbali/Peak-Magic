@@ -2,6 +2,7 @@
 // events, and the end of the run (Act 1 cleared or defeated).
 
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { RELIC_BY_ID, cardDef } from '../../game/data';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
@@ -127,7 +128,7 @@ class Row extends Container {
     t.anchor.set(0, 0.5);
     t.position.set(72, 22);
     this.addChild(t);
-    const d = bodyText(desc, 15, C.textDim, { wordWrap: true, wordWrapWidth: w - 150 });
+    const d = richBody(desc, 15, C.textDim, { wordWrapWidth: w - 150 });
     d.position.set(72, 36);
     this.addChild(d);
     this.state = headText('Take', 20);

@@ -3,6 +3,7 @@
 // (design doc section 8). Casting a spell does not use it up.
 
 import { Container, Graphics } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { RUNE_BY_ID, clueText, spellTraits } from '../../game/craft';
@@ -50,7 +51,7 @@ export class EventScene extends NodeScreen {
     const iw = w - 36;
     const box = new Container();
     const title = headText(ev.name, 34);
-    const body = bodyText(ev.text, 18, C.text, { wordWrap: true, wordWrapWidth: iw });
+    const body = richBody(ev.text, 18, C.text, { wordWrapWidth: iw });
     const parts: Container[] = [];
     if (s.chosen === undefined) {
       if (ev.spells) parts.push(this.spellSection(ev, iw));
@@ -116,7 +117,7 @@ export class EventScene extends NodeScreen {
       c.addChild(label);
       y += 24;
       if (out) {
-        const r = bodyText(out.result, 14, fit === 'very' ? C.gold : 0xc8ccd6, { wordWrap: true, wordWrapWidth: w });
+        const r = richBody(out.result, 14, fit === 'very' ? C.gold : 0xc8ccd6, { wordWrapWidth: w });
         r.position.set(0, y);
         c.addChild(r);
         y += r.height + 4;
@@ -231,8 +232,8 @@ export class EventScene extends NodeScreen {
 
   private choiceRow(choice: EventChoice, ready: boolean, tw: number, onTap: () => void): Container {
     const row = new Container();
-    const t = bodyText(choice.text, 19, ready ? 0xfff0d0 : 0x8a7a6a, { wordWrap: true, wordWrapWidth: tw - 24, fontWeight: '600' });
-    const r = bodyText(ready ? choice.result : `${choice.result} (coming soon: potions)`, 15, ready ? C.gold : 0x7a6a5a, { wordWrap: true, wordWrapWidth: tw - 24 });
+    const t = richBody(choice.text, 19, ready ? 0xfff0d0 : 0x8a7a6a, { wordWrapWidth: tw - 24, fontWeight: '600' });
+    const r = richBody(ready ? choice.result : `${choice.result} (coming soon: potions)`, 15, ready ? C.gold : 0x7a6a5a, { wordWrapWidth: tw - 24 });
     const h = t.height + r.height + 20;
     const g = new Graphics().roundRect(0, 0, tw, h, 8).fill({ fill: vGrad(ready ? [[0, '#2e2218'], [1, '#160f0a']] : [[0, '#1e1a16'], [1, '#100d0a']]) }).stroke({ width: 1.5, color: ready ? C.gold : 0x4a4038 });
     t.position.set(12, 8);
@@ -270,10 +271,10 @@ export class EventScene extends NodeScreen {
       result = ch.result;
     }
     let y = c.height ? 26 : 0;
-    const you = bodyText(what, 18, 0xfff0d0, { wordWrap: true, wordWrapWidth: w, fontWeight: '600' });
+    const you = richBody(what, 18, 0xfff0d0, { wordWrapWidth: w, fontWeight: '600' });
     you.y = y;
     y += you.height + 6;
-    const res = bodyText(result, 18, C.gold, { wordWrap: true, wordWrapWidth: w });
+    const res = richBody(result, 18, C.gold, { wordWrapWidth: w });
     res.y = y;
     y += res.height + 6;
     c.addChild(you, res);
@@ -298,7 +299,7 @@ export class EventScene extends NodeScreen {
       const k = headText(s.clue.level === 'recipe' ? `Grand Spell recipe: ${g.name}` : `Grand Spell ${s.clue.level}`, 20, { fill: 0xe0d0ff });
       k.anchor.set(0, 0);
       k.position.set(12, 8);
-      const t = bodyText(clueText(s.clue.id, s.clue.level), 16, C.text, { wordWrap: true, wordWrapWidth: w - 24 });
+      const t = richBody(clueText(s.clue.id, s.clue.level), 16, C.text, { wordWrapWidth: w - 24 });
       t.position.set(12, 36);
       p.addChild(k, t);
       p.y = y;

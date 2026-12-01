@@ -4,6 +4,7 @@
 // again) to travel there. The painted act map shows faintly through the paper.
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ACT1, COLS, ROWS, choices, currentNode, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
@@ -483,7 +484,7 @@ export class MapScene extends RunScreen {
     const pw = this.W - 16;
     const btnW = 84;
     const textW = pw - 74 - (canGo ? btnW + 14 : 14);
-    const body = bodyText(note ? `${text}\n${note}` : text, 16, C.text, { wordWrap: true, wordWrapWidth: textW });
+    const body = richBody(note ? `${text}\n${note}` : text, 16, C.text, { wordWrapWidth: textW });
     const h = Math.max(78, body.height + 44);
     const c = new Container();
     c.x = 8;

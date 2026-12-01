@@ -1,3 +1,4 @@
+import { hideGloss, initGloss } from './ui/gloss';
 import '@fontsource/bebas-neue/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
@@ -49,6 +50,9 @@ async function main(): Promise<void> {
 
   const root = new Container();
   app.stage.addChild(root);
+  // status and keyword explanations float above every screen (see gloss.ts)
+  const glossLayer = new Container();
+  app.stage.addChild(glossLayer);
 
   // loading text while fonts and art load
   const loading = new Text({ text: 'Loading…', style: { fill: 0xe0b25a, fontSize: 20, fontFamily: 'sans-serif' } });
@@ -76,7 +80,10 @@ async function main(): Promise<void> {
     dims = { W: DESIGN_W, H: h / scale };
     root.scale.set(scale);
     root.position.set((w - DESIGN_W * scale) / 2, 0);
+    glossLayer.scale.set(scale);
+    glossLayer.position.copyFrom(root.position);
   };
+  initGloss(glossLayer, () => ({ W: dims.W, H: dims.H, top: safeTop() / root.scale.x }));
   const ctx = (): Ctx => {
     fit();
     return { W: dims.W, H: dims.H, top: safeTop() / root.scale.x, ext: root.position.x / root.scale.x };
@@ -102,6 +109,7 @@ async function main(): Promise<void> {
       switching = true;
       const swap = async (): Promise<void> => {
         try {
+          hideGloss();
           const next = await make();
           const old = scene;
           scene = next;

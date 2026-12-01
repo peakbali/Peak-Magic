@@ -2,6 +2,7 @@
 // Kept separate from the combat HUD so the two can be restyled independently.
 
 import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef, RELIC_BY_ID } from '../../game/data';
 import type { RunState } from '../../game/run';
@@ -259,8 +260,8 @@ export class RunScreen extends Container {
       dim.eventMode = 'static';
       layer.addChild(dim);
       const pw = this.W - 40;
-      const text = bodyText(body, 18, C.text, { wordWrap: true, wordWrapWidth: pw - 40, align: 'center' });
-      text.anchor.set(0.5, 0);
+      const text = richBody(body, 18, C.text, { wordWrapWidth: pw - 40, align: 'center' });
+      text.pivot.x = (pw - 40) / 2;
       const ph = 90 + text.height + buttons.length * 62 + 10;
       const box = new Container();
       box.position.set(20, (this.H - ph) / 2);
@@ -434,7 +435,7 @@ export class TopTip extends Container {
   }
   show(title: string, text: string): void {
     this.hide();
-    const body = bodyText(text, 17, C.text, { wordWrap: true, wordWrapWidth: this.W - 40 });
+    const body = richBody(text, 17, C.text, { wordWrapWidth: this.W - 40 });
     const h = body.height + 46;
     const c = new Container();
     c.addChild(panel(this.W - 16, h, 8, 0.97));

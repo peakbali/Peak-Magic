@@ -3,6 +3,7 @@
 // detail panel for the one you tapped. Opened from the title screen.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { richBody } from '../richText';
 import gsap from 'gsap';
 import { WANDS, WAND_BY_ID, buyWand, meta, selectWand, wandState, type WandDef } from '../../game/meta';
 import { T, has } from '../assets';
@@ -131,7 +132,7 @@ export async function openWandShop(s: RunScreen, onClose: () => void): Promise<v
     nm.anchor.set(0, 0.5);
     nm.position.set(86, 22);
     box.addChild(nm);
-    const tx = bodyText(w.text, 16, C.text, { wordWrap: true, wordWrapWidth: pw - 100 });
+    const tx = richBody(w.text, 16, C.text, { wordWrapWidth: pw - 100 });
     tx.position.set(86, 38);
     box.addChild(tx);
     const why =
