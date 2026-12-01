@@ -6,11 +6,11 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES } from './game/data';
 import { ROWS, backToMap, enter, fightOver, load, newRun, save, type RunState } from './game/run';
-import { combatBgChain, loadArt, loadBackgrounds, loadEnemyArt } from './ui/assets';
+import { combatBgChain, loadArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
-import { loadRunArt, type Ctx } from './ui/run/kit';
+import { SCREEN_BG, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { EndScene, EventScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
 import { TitleScene } from './ui/run/TitleScene';
@@ -57,8 +57,9 @@ async function main(): Promise<void> {
     document.fonts.load(`600 20px "${FONT_BODY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
-    // bg_title, bg_shop, bg_rest and bg_event are picked up as soon as their paintings are added
-    loadBackgrounds(['bg_title', 'bg_map_act1', 'bg_act1', 'bg_boss_act1', 'bg_shop', 'bg_rest', 'bg_event']),
+    // only the title and the map stay loaded; every other painting is loaded
+    // just before its screen opens and freed after it closes (see route)
+    loadBackgrounds(['bg_title', 'bg_map_act1']),
   ]);
   loading.destroy();
 
@@ -89,9 +90,10 @@ async function main(): Promise<void> {
   // One screen change at a time: a second tap during the fade is ignored, and a
   // failure while building or tearing down a screen can never leave it black.
   let switching = false;
-  const show = (make: () => Container | Promise<Container>, instant = false): Promise<void> =>
+  // Resolves true once the new screen is up and the old one destroyed, false if ignored.
+  const show = (make: () => Container | Promise<Container>, instant = false): Promise<boolean> =>
     new Promise((resolve) => {
-      if (switching) return resolve();
+      if (switching) return resolve(false);
       switching = true;
       const swap = async (): Promise<void> => {
         try {
@@ -113,7 +115,7 @@ async function main(): Promise<void> {
       };
       const done = (): void => {
         switching = false;
-        resolve();
+        resolve(true);
       };
       if (instant || !scene) {
         void swap().then(done);
@@ -179,7 +181,7 @@ async function main(): Promise<void> {
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
   const title = (): void =>
-    void show(() => new TitleScene(ctx(), !!run, () => route(), () => {
+    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => {
       run = newRun(Number(params.get('seed')) || Date.now() % 1e9);
       persist();
       route();
@@ -192,6 +194,16 @@ async function main(): Promise<void> {
     route();
   };
 
+  /** Opens a screen after loading its painting, then frees the paintings it no longer needs. */
+  const showWithBg = (chain: string[], make: () => Container): void => {
+    let used: string[] = [];
+    void show(async () => {
+      const n = await loadFirstBackground(chain);
+      used = n ? [n] : [];
+      return make();
+    }).then((swapped) => swapped && releaseBackgrounds(used));
+  };
+
   /** Shows the screen the run is on. */
   const route = (): void => {
     const r = run;
@@ -199,10 +211,10 @@ async function main(): Promise<void> {
     const s = r.screen;
     switch (s.kind) {
       case 'quiz':
-        void show(() => new QuizScene(ctx(), r, persist, toMap));
+        showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, toMap));
         break;
       case 'map':
-        void show(() =>
+        showWithBg(SCREEN_BG.map, () =>
           new MapScene(ctx(), r, (id) => {
             enter(r, id);
             persist();
@@ -214,8 +226,10 @@ async function main(): Promise<void> {
         const n = r.map[s.node];
         const id = n.enemy!;
         const def = ENEMIES[id];
+        let used: string[] = [];
         void show(async () => {
-          await Promise.all([loadEnemyArt([id]), loadBackgrounds(combatBgChain(def.act, def.tier))]);
+          const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(combatBgChain(def.act, def.tier))]);
+          used = bg ? [bg] : [];
           const c = ctx();
           const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
             enemyId: id,
@@ -240,25 +254,25 @@ async function main(): Promise<void> {
           });
           void scene.start();
           return scene;
-        });
+        }).then((swapped) => swapped && releaseBackgrounds(used));
         break;
       }
       case 'reward':
-        void show(() => new RewardScene(ctx(), r, persist, toMap));
+        showWithBg(r.map[s.node]?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, () => new RewardScene(ctx(), r, persist, toMap));
         break;
       case 'rest':
-        void show(() => new RestScene(ctx(), r, persist, toMap));
+        showWithBg(SCREEN_BG.rest, () => new RestScene(ctx(), r, persist, toMap));
         break;
       case 'shop':
-        void show(() => new ShopScene(ctx(), r, persist, toMap));
+        showWithBg(SCREEN_BG.shop, () => new ShopScene(ctx(), r, persist, toMap));
         break;
       case 'event':
-        void show(() => new EventScene(ctx(), r, persist, toMap));
+        showWithBg(SCREEN_BG.event, () => new EventScene(ctx(), r, persist, toMap));
         break;
       case 'won':
       case 'lost':
         save(null);
-        void show(() =>
+        showWithBg(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost, () =>
           new EndScene(ctx(), r, () => {
             run = null;
             title();
@@ -271,6 +285,8 @@ async function main(): Promise<void> {
         break;
     }
   };
+
+  (window as unknown as { __route: () => void }).__route = route;
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;

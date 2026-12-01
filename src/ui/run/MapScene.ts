@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { ACT1, COLS, ROWS, choices, currentNode, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT } from '../assets';
 import { C, bodyText, headText } from '../theme';
-import { Ctx, RT, RunBar, RunScreen, TopTip, bgTexture, kill, panel } from './kit';
+import { Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel } from './kit';
 import { showDeck } from './overlays';
 
 const KIND_INFO: Record<NodeKind, [string, string]> = {
@@ -34,7 +34,7 @@ export class MapScene extends RunScreen {
     this.run = run;
     this.onEnter = onEnter;
     this.onMenu = onMenu;
-    this.paintBg(bgTexture(['bg_map_act1']), 0.12);
+    this.paintBg(bgTexture(SCREEN_BG.map), 0.12);
     this.vignette(150, 140);
     this.tip = new TopTip(this.W);
     this.layout();

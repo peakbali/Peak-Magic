@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { CONFIG, HOUSES, QUIZ } from '../../game/data';
 import { sortInto, type RunState } from '../../game/run';
 import { C, bodyText, headText, hex } from '../theme';
-import { Btn, CARD_SIZE, Ctx, RunScreen, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
+import { Btn, CARD_SIZE, Ctx, RunScreen, SCREEN_BG, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
 
 /** A simple heraldic shield split in the house's two colours. */
 function crest(house: string, size: number): Container {
@@ -37,7 +37,7 @@ export class QuizScene extends RunScreen {
     this.run = run;
     this.save = save;
     this.onDone = onDone;
-    this.paintBg(bgTexture(['bg_sorting', 'bg_title', 'bg_map_act1']), 0.6, 'top');
+    this.paintBg(bgTexture(SCREEN_BG.quiz), 0.4, 'top');
     this.vignette(220, 260);
     if (run.house) this.reveal(run.house, false);
     else this.ask();

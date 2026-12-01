@@ -9,7 +9,7 @@ import {
   takeCard, takeRelic, upgradable, upgradeCard, upgradePrice, visibleChoices, type Pick, type RunState,
 } from '../../game/run';
 import { C, bodyText, headText, numText } from '../theme';
-import { Btn, CARD_SIZE, Ctx, RT, RunBar, RunScreen, TopTip, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
+import { Btn, CARD_SIZE, Ctx, RT, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
 import { chooseCard, inspectCard, pickFromDeck, showDeck } from './overlays';
 
 /** Common frame for node screens: background, run bar, heading. */
@@ -103,7 +103,7 @@ export class RewardScene extends NodeScreen {
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     const s = run.screen;
     const node = s.kind === 'reward' ? run.map[s.node] : undefined;
-    super(ctx, run, save, node?.kind === 'boss' ? ['bg_boss_act1'] : ['bg_act1'], 0.55);
+    super(ctx, run, save, node?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, 0.55);
     if (s.kind !== 'reward') return;
     const y = this.heading('Spoils', `${enemyName(node?.enemy)} is beaten. Take what you want, then head back to the map.`);
     const w = this.W - 32;
@@ -153,11 +153,11 @@ export class RewardScene extends NodeScreen {
 
 export class RestScene extends NodeScreen {
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
-    super(ctx, run, save, ['bg_rest', 'bg_act1'], 0.55);
+    super(ctx, run, save, SCREEN_BG.rest, 0.3);
     const s = run.screen;
     if (s.kind !== 'rest') return;
     // warm firelight from below
-    const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2055']]) });
+    const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2030']]) });
     this.bg.addChild(glow);
     const y = this.heading('Common room', 'A crackling fire and a soft armchair. You can do both, for free.');
     const w = this.W - 32;
@@ -204,7 +204,7 @@ export class RestScene extends NodeScreen {
 export class ShopScene extends NodeScreen {
   private onDone: () => void;
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
-    super(ctx, run, save, ['bg_shop', 'bg_act1'], 0.6);
+    super(ctx, run, save, SCREEN_BG.shop, 0.35);
     this.onDone = onDone;
     this.build();
   }
@@ -315,7 +315,7 @@ export class ShopScene extends NodeScreen {
 export class EventScene extends NodeScreen {
   private onDone: () => void;
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
-    super(ctx, run, save, ['bg_event', 'bg_act1'], 0.3);
+    super(ctx, run, save, SCREEN_BG.event, 0.3);
     this.onDone = onDone;
     this.build();
     const s = run.screen;
@@ -431,7 +431,7 @@ export class EndScene extends RunScreen {
   constructor(ctx: Ctx, run: RunState, onTitle: () => void, onNew: () => void) {
     super(ctx);
     const won = run.screen.kind === 'won';
-    this.paintBg(bgTexture(won ? ['bg_boss_act1', 'bg_act1'] : ['bg_act1']), won ? 0.5 : 0.7);
+    this.paintBg(bgTexture(won ? SCREEN_BG.won : SCREEN_BG.lost), 0.3);
     this.vignette(200, 300);
     if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x3a0000, alpha: 0.25 }));
     const cy = this.H * 0.26;

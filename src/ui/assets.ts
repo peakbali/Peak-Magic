@@ -78,18 +78,47 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
  * Painted backgrounds are WebP files in public/art/backgrounds (made by
  * tools/art/prepare_backgrounds.py), loaded on demand. Missing ones are skipped.
  */
+const missing = new Set<string>();
+const loadedBg = new Set<string>();
+/** Always kept in memory: the title and the map are the screens the player returns to. */
+const RESIDENT_BG = new Set(['bg_title', 'bg_map_act1']);
+
 export async function loadBackgrounds(names: string[]): Promise<void> {
   await Promise.all(
     names
-      .filter((n) => !tex[n])
+      .filter((n) => !tex[n] && !missing.has(n))
       .map(async (n) => {
         try {
           tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}backgrounds/${n}.webp`, data: SMOOTH });
+          loadedBg.add(n);
         } catch {
-          /* not painted yet */
+          missing.add(n); /* not painted yet */
         }
       }),
   );
+}
+
+/** Loads the first painting in the list that exists and returns its name. */
+export async function loadFirstBackground(names: string[]): Promise<string | undefined> {
+  for (const n of names) {
+    await loadBackgrounds([n]);
+    if (tex[n]) return n;
+  }
+  return undefined;
+}
+
+/**
+ * Frees every painted background except the title, the map and `keep`.
+ * Each painting is ~17 MB of GPU memory once decoded, so a phone should only
+ * hold the ones on screen. Call it after the previous screen is destroyed.
+ */
+export function releaseBackgrounds(keep: string[]): void {
+  for (const n of [...loadedBg]) {
+    if (RESIDENT_BG.has(n) || keep.includes(n)) continue;
+    loadedBg.delete(n);
+    delete tex[n];
+    void Assets.unload(n).catch(() => undefined);
+  }
 }
 
 /** Boss arena if there is one, else the act's hall, else the placeholder. */

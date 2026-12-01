@@ -27,6 +27,24 @@ export function RT(name: string): Texture {
   return tex[name] ?? artT(name);
 }
 
+/**
+ * The painting each run screen uses, best first. main.ts loads a screen's list
+ * just before opening it and frees the rest afterwards. Ready for screens that
+ * are not built yet: bg_new_run, bg_upgrade_shop, bg_forbidden, bg_lesson_<house|neutral>.
+ */
+export const SCREEN_BG = {
+  title: ['bg_title', 'bg_map_act1'],
+  quiz: ['bg_sorting', 'bg_title'],
+  map: ['bg_map_act1'],
+  rest: ['bg_rest', 'bg_act1'],
+  shop: ['bg_shop', 'bg_act1'],
+  event: ['bg_event', 'bg_act1'],
+  reward: ['bg_act1'],
+  rewardBoss: ['bg_boss_act1', 'bg_act1'],
+  won: ['bg_victory', 'bg_boss_act1'],
+  lost: ['bg_defeat', 'bg_act1'],
+} satisfies Record<string, string[]>;
+
 /** First background in the list that has art, else the drawn hall. */
 export function bgTexture(names: string[]): Texture {
   for (const n of names) if (artHas(n)) return artT(n);
