@@ -97,6 +97,14 @@ SOURCES = {
     'yw76ypyw76ypyw76': 'eureka',
     'yw76ypyw76ypyw76 (1)': 'prophecy',
     'yw76ypyw76ypyw76 (2)': 'forbidden_text',
+    # batch 5 (2026-12-01, project folder "9 missing spell"), Loyalty spells #78-#84
+    'yw76ypyw76ypyw76 (3)': 'loyal_bond',
+    'yw76ypyw76ypyw76 (4)': 'hearthfire',
+    'yw76ypyw76ypyw76 (5)': 'sett_spring',
+    'yw76ypyw76ypyw76 (6)': 'burrow_down',
+    'yw76ypyw76ypyw76 (7)': 'kindred_breeze',
+    'yw76ypyw76ypyw76 (8)': 'warm_lantern',
+    'yw76ypyw76ypyw76 (9)': 'kept_secret',
     # batch 4 (2026-12-01), house-rune spells #85-#105
     'cfmny5cfmny5cfmn': 'friendly_rivalry',
     'tos6pctos6pctos6': 'withering_curse',
@@ -145,6 +153,9 @@ CROP = {
     'qjolcxqjolcxqjol (8)': (0.0, 0.0, 1.0, 0.8),
     'u01ylau01ylau01y (6)': (0.25, 0.0, 0.75, 1.0),
     'u01ylau01ylau01y (7)': (0.25, 0.0, 0.75, 1.0),
+    # Loyal Bond came inside a thin painted frame; Kindred Breeze has a dark band on top
+    'yw76ypyw76ypyw76 (3)': (0.025, 0.03, 0.975, 0.72),
+    'yw76ypyw76ypyw76 (7)': (0.0, 0.115, 1.0, 0.86),
 }
 
 
