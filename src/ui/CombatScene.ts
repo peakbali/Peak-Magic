@@ -24,6 +24,9 @@ export interface FightSetup {
 }
 
 const HAND_SCALE = 0.27;
+/** Hero status icons: two rows above the dashboard. */
+const STATUS_SIZE = 26;
+const STATUS_GAP = 4;
 const DRAG_SCALE = 0.36;
 const INSPECT_SCALE = 0.6;
 /** Stop every tween on a display object, then destroy it. */
@@ -71,6 +74,7 @@ export class CombatScene extends Container {
   private intent!: IntentView;
   private tooltip!: Tooltip;
   private playerStatus!: StatusRow;
+  private pStatusArea!: Container;
   private hpText!: Text;
   private manaText!: Text;
   private manaGem!: Container;
@@ -131,13 +135,13 @@ export class CombatScene extends Container {
 
   // ================================================================ build
   private get footY(): number {
-    return this.H - 262;
+    return this.H - 328;
   }
   private get handY(): number {
-    return this.H - 164;
+    return this.H - 228;
   }
   private get playY(): number {
-    return this.H - 280;
+    return this.H - 342;
   }
   private get portraitPos(): { x: number; y: number } {
     return { x: 48, y: this.H - 54 };
@@ -265,15 +269,16 @@ export class CombatScene extends Container {
     this.hpText = numText('', 22);
     this.hpText.position.set(pp.x + 50, H - 32);
 
-    this.pBlock = new IconChip('block', 30, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
-    this.pBlock.position.set(pp.x + 36, pp.y - 36);
+    // all of the hero's statuses (Block and Armor first) sit in two rows just
+    // above the dashboard, between it and the hand, so cards never cover them
+    this.pStatusArea = new Container();
+    this.pStatusArea.position.set(14 + STATUS_SIZE / 2, H - 88 - 4 - STATUS_SIZE / 2);
+    this.pBlock = new IconChip('block', STATUS_SIZE, C.block, () => this.tip('Block', STATUSES.block?.text ?? '', 'BUFF', 0x8ab8ff));
     this.pBlock.visible = false;
-    this.pArmor = new IconChip('armor', 30, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
-    this.pArmor.position.set(pp.x - 36, pp.y - 36);
+    this.pArmor = new IconChip('armor', STATUS_SIZE, C.armor, () => this.tip('Armor', STATUSES.armor?.text ?? '', 'BUFF', 0xc8d0dc));
     this.pArmor.visible = false;
-    // player statuses live in the left half of the dashboard's centre slot
-    this.playerStatus = new StatusRow(26, this.tip, 1, 52);
-    this.playerStatus.position.set(130, H - 30);
+    this.playerStatus = new StatusRow(STATUS_SIZE, this.tip, 1);
+    this.pStatusArea.addChild(this.pBlock, this.pArmor, this.playerStatus);
 
     // mana medallion in the middle of the slot
     this.manaGem = new Container();
@@ -308,7 +313,7 @@ export class CombatScene extends Container {
     this.endBtn.addChildAt(this.endGlow, 0);
     this.endBtn.position.set(W - 48, pp.y);
 
-    this.dash.addChild(this.portrait, hpShield, this.hpText, this.pBlock, this.pArmor, this.playerStatus, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
+    this.dash.addChild(this.pStatusArea, this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn);
 
     // settings cog, top right (above the enemy bar)
     const gear = roundButton('btn_gear', 34, () =>
@@ -457,14 +462,20 @@ export class CombatScene extends Container {
         burst(this.fxFor(e.target), to.x, to.y, color, 12, 80, 0.2);
         floatText(this.fxFor(e.target), to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
         if (e.target === 'enemy') this.topBar.statuses.set(e.all, e.status);
-        else this.playerStatus.set(e.all, e.status);
+        else {
+          this.playerStatus.set(e.all, e.status);
+          this.layoutPlayerStatus();
+        }
         this.refreshIntent();
         await wait(0.3);
         break;
       }
       case 'statusSync':
         if (e.target === 'enemy') this.topBar.statuses.set(e.all);
-        else this.playerStatus.set(e.all);
+        else {
+          this.playerStatus.set(e.all);
+          this.layoutPlayerStatus();
+        }
         break;
       case 'heal': {
         const p = this.sidePos(e.target);
@@ -570,6 +581,25 @@ export class CombatScene extends Container {
       chip.setValue(v);
       if (v > 0 && !was) gsap.fromTo(chip.scale, { x: 2, y: 2 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(2.5)' });
     }
+      this.layoutPlayerStatus();
+  }
+
+  /** Block, Armor, then every other status, left to right in two rows (the bottom row first). */
+  private layoutPlayerStatus(): void {
+    const items: Container[] = [this.pBlock, this.pArmor].filter((c) => c.visible);
+    items.push(...(this.playerStatus.children as Container[]));
+    const step = STATUS_SIZE + STATUS_GAP;
+    const perRow = Math.max(1, Math.floor((this.W - 28) / step));
+    items.forEach((c, i) => {
+      // squeeze a third row's worth into the two rows rather than wrap higher
+      const cols = Math.max(perRow, Math.ceil(items.length / 2));
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = col * Math.min(step, (this.W - 28 - STATUS_SIZE) / Math.max(1, cols - 1));
+      const y = -row * step;
+      // chips inside the status row are positioned relative to it (it sits at 0,0)
+      c.position.set(x, y);
+    });
   }
 
   private setMana(v: number, animate: boolean, delta = 0): void {
