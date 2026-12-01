@@ -97,6 +97,45 @@ SOURCES = {
     'yw76ypyw76ypyw76': 'eureka',
     'yw76ypyw76ypyw76 (1)': 'prophecy',
     'yw76ypyw76ypyw76 (2)': 'forbidden_text',
+    # batch 4 (2026-12-01), house-rune spells #85-#105
+    'cfmny5cfmny5cfmn': 'friendly_rivalry',
+    'tos6pctos6pctos6': 'withering_curse',
+    'tos6pctos6pctos6 (1)': 'leeching_bite',
+    'tos6pctos6pctos6 (2)': 'silver_tongue',
+    'tos6pctos6pctos6 (3)': 'borrowed_time',
+    'tos6pctos6pctos6 (4)': 'soul_bargain',
+    'tos6pctos6pctos6 (5)': 'scholar_knight',
+    'tos6pctos6pctos6 (6)': 'shield_brothers',
+    'tos6pctos6pctos6 (7)': 'glory_hound',
+    'tos6pctos6pctos6 (8)': 'study_group',
+    'tos6pctos6pctos6 (9)': 'cunning_plan',
+    'wy9pgkwy9pgkwy9p': 'garden_friends',
+    'wy9pgkwy9pgkwy9p (1)': 'kind_words',
+    'wy9pgkwy9pgkwy9p (2)': 'old_friends',
+    'wy9pgkwy9pgkwy9p (3)': 'unbreakable',
+    'wy9pgkwy9pgkwy9p (4)': 'grand_ambition',
+    'wy9pgkwy9pgkwy9p (5)': 'blood_flame',
+    'wy9pgkwy9pgkwy9p (6)': 'poisoned_chalice',
+    'wy9pgkwy9pgkwy9p (7)': 'shed_skin',
+    'wy9pgkwy9pgkwy9p (8)': 'coil',
+    'wy9pgkwy9pgkwy9p (9)': 'gilded_fang',
+    # Grand Spells (uploaded as "GRAND SPELL (n).jpg"); saved as spell_<id without gs_>
+    'GRAND SPELL (1)': 'sunburst',
+    'GRAND SPELL (2)': 'forbidden_pact',
+    'GRAND SPELL (3)': 'ancient_grove',
+    'GRAND SPELL (4)': 'omniscience',
+    'GRAND SPELL (5)': 'dragonheart',
+    'GRAND SPELL (6)': 'nightmare_realm',
+    'GRAND SPELL (7)': 'twilight_mind',
+    'GRAND SPELL (8)': 'phantom_step',
+    'GRAND SPELL (9)': 'haste',
+    'GRAND SPELL (10)': 'graveroot',
+    'GRAND SPELL (11)': 'sun_clock',
+    'GRAND SPELL (12)': 'tide_of_ages',
+    'GRAND SPELL (13)': 'fountain_of_youth',
+    'GRAND SPELL (14)': 'great_garden',
+    'GRAND SPELL (15)': 'meteor',
+    'GRAND SPELL (16)': 'thunderstorm',
 }
 
 # Picture area to keep (fractions of the upload) before the cover crop: Gemini
@@ -153,7 +192,10 @@ def main() -> None:
     for stem, name in SOURCES.items():
         if only and name not in only:
             continue
-        out = convert(os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg'), CROP.get(stem))
+        path = os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg')
+        if not os.path.exists(path):
+            path = os.path.join(src, f'{stem}.jpg')
+        out = convert(path, CROP.get(stem))
         dst = os.path.join(out_dir, f'spell_{name}.webp')
         out.save(dst, 'WEBP', quality=84, method=6)
         print(f'{name:18s} {os.path.getsize(dst) // 1024:4d} KB')

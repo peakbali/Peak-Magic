@@ -2,7 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.j
 import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
-import { T, has, iconFor, painted } from './assets';
+import { T, has, iconFor, painted, paintedIcon } from './assets';
 import { face, hslice, paintedPanel, piece } from './uiArt';
 import { setGlossMaker } from './gloss';
 import { glossary, richBody } from './richText';
@@ -46,8 +46,12 @@ export class IconChip extends Container {
     const g = new Graphics();
     const hw = size * 0.44;
     const hh = size / 2;
-    const frame = piece(`chip_${skin}`, size * 1.04, size * 1.04);
-    if (frame) this.addChild(frame);
+    // painted icons are framed tiles already, so they skip the chip frame
+    const tile = paintedIcon(tex);
+    const frame = tile ? null : piece(`chip_${skin}`, size * 1.04, size * 1.04);
+    if (tile) {
+      /* no frame */
+    } else if (frame) this.addChild(frame);
     else {
       g.roundRect(-hw, -hh, hw * 2, hh * 2, 3).fill({ fill: vGrad([[0, '#2a1a16'], [1, '#0a0605']]) }).stroke({ width: 2.5, color: 0x050302 });
       g.roundRect(-hw + 2, -hh + 2, hw * 2 - 4, hh * 2 - 4, 2).stroke({ width: 1.5, color: frameColor, alpha: 0.9 });
@@ -55,7 +59,7 @@ export class IconChip extends Container {
     }
     this.icon = new Sprite(iconFor(tex));
     this.icon.anchor.set(0.5);
-    this.icon.width = this.icon.height = size * 0.78;
+    this.icon.width = this.icon.height = size * (tile ? 0.98 : 0.78);
     this.addChild(this.icon);
     this.num = numText('', size * 0.52);
     this.num.anchor.set(1, 1);
@@ -340,14 +344,15 @@ export function roundButton(tex: string, size: number, onTap: () => void): Conta
 
 // ------------------------------------------------------------------ intent tile
 
+/** Painted intent icons (src/art/ui/intent_*); iconFor falls back to the status icon of the same name. */
 const INTENT_ICON: Record<IntentPart['kind'], string> = {
-  attack: 'attack',
-  block: 'block',
-  armor: 'armor',
-  debuff: 'debuff',
-  buff: 'buff',
-  heal: 'heal',
-  unknown: 'buff',
+  attack: 'intent_attack',
+  block: 'intent_block',
+  armor: 'intent_armor',
+  debuff: 'intent_debuff',
+  buff: 'intent_buff',
+  heal: 'intent_heal',
+  unknown: 'intent_unknown',
 };
 
 export function intentDescription(parts: IntentPart[], actionName: string): string {
@@ -407,8 +412,9 @@ export class IntentView extends Container {
     const n = parts.length;
     parts.forEach((p, i) => {
       const color = p.kind === 'attack' ? 0xe0383a : p.kind === 'debuff' ? 0x9ad050 : p.kind === 'heal' ? 0x6ee07a : p.kind === 'block' ? C.block : C.gold;
-      const chip = new IconChip(INTENT_ICON[p.kind], size, color, undefined, 'intent');
-      chip.setValue(p.kind === 'attack' && p.times && p.times > 1 ? `${p.value}x${p.times}` : p.value);
+      const multi = p.kind === 'attack' && !!p.times && p.times > 1;
+      const chip = new IconChip(multi ? 'intent_attack_multi' : INTENT_ICON[p.kind], size, color, undefined, 'intent');
+      chip.setValue(multi ? `${p.value}x${p.times}` : p.value);
       chip.x = (i - (n - 1) / 2) * (size + 8);
       this.tiles.addChild(chip);
       if (p.kind === 'attack') {

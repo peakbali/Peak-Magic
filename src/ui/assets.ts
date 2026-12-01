@@ -61,7 +61,7 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
       try {
         tex[name] = await Assets.load<Texture>(
           real && REAL_PATH[name].includes('/ui/')
-            ? { alias: name, src: real, data: { ...SMOOTH, resolution: UI_RES[name] ?? 1 } }
+            ? { alias: name, src: real, data: { ...SMOOTH, resolution: UI_RES[name] ?? (/^(icon|intent)_/.test(name) ? ICON_RES : 1) } }
             : { alias: name, src: `${BASE}${name}.svg`, data: { resolution: svgRes[name] } },
         );
       } catch (err) {
@@ -78,6 +78,8 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
  * game unit (tools/art/import_ui_art.py), so they keep the SVG's size in game.
  * Stretchy pieces (9-slices, strips) stay at 1: src/ui/uiArt.ts scales them.
  */
+/** Painted status / intent tiles are 128 px, the size of the old 64-unit SVGs at x2 (tools/art/import_status_icons.py). */
+const ICON_RES = 4;
 const UI_RES: Record<string, number> = {
   card_frame_spell: 2, card_frame_ward: 2, card_frame_growth: 2, card_frame_jinx: 2, card_frame_grand: 2, card_back: 2, cost_orb: 2, dashboard: 2,
   ring_portrait: 3, btn_end_turn: 3, hp_crest: 3,
@@ -225,8 +227,17 @@ export function cardArt(id: string, type: string): Texture {
   return tex[`card_${id}`] ?? tex[`card_generic_${type}`] ?? tex['card_generic_spell'];
 }
 
+/** status/keyword id, or an enemy intent name (intent_attack, ...) that falls back to the status icon. */
 export function iconFor(status: string): Texture {
   // Bond shows the Hearth Spirit itself once its painting is in
   if (status === 'bond' && tex['spirit_hearth']) return tex['spirit_hearth'];
+  if (status.startsWith('intent_')) return tex[status] ?? tex[`icon_${status.slice(7)}`] ?? tex['icon_buff'];
   return tex[`icon_${status}`] ?? tex['icon_buff'];
+}
+
+/** True when iconFor(status) gives a painted tile (src/art/ui) rather than a drawn SVG. */
+export function paintedIcon(status: string): boolean {
+  if (status === 'bond') return false;
+  if (status.startsWith('intent_') && painted(status)) return true;
+  return painted(`icon_${status.replace(/^intent_/, '')}`) || (!tex[`icon_${status}`] && painted('icon_buff'));
 }
