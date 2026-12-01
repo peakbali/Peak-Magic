@@ -49,8 +49,8 @@ const BOSS_H = 250;
 const FOOT_H = 150;
 const BAR_H = 46;
 
-/** The intro pan (boss down to the start) plays once per run. */
-let pannedSeed = -1;
+/** The intro pan (boss down to the start) plays once per year of a run. */
+let pannedSeed = "";
 
 type NodeState = 'visited' | 'open' | 'ahead' | 'gone';
 
@@ -604,8 +604,8 @@ export class MapScene extends RunScreen {
   private focus(): void {
     const at = currentNode(this.run);
     if (!at) {
-      if (pannedSeed !== this.run.seed) {
-        pannedSeed = this.run.seed;
+      if (pannedSeed !== `${this.run.seed}:${actOf(this.run)}`) {
+        pannedSeed = `${this.run.seed}:${actOf(this.run)}`;
         this.sheet.y = this.viewTop;
         gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
       } else this.sheet.y = this.minY;
