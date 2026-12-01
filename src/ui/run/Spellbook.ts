@@ -14,7 +14,8 @@ import {
 } from '../../game/craft';
 import type { CardDef } from '../../game/types';
 import type { RunState } from '../../game/run';
-import { T } from '../assets';
+import { T, has } from '../assets';
+import { meta } from '../../game/meta';
 import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
@@ -34,8 +35,10 @@ export function icon(name: string, size: number): Sprite {
 }
 
 export function matIcon(id: string, size: number, house?: string): Sprite {
-  // House Thread is drawn in your house colours when that art exists
-  const name = id === THREAD && house ? `mat_house_thread_${house}` : `mat_${id}`;
+  // House Thread is drawn in your house colours. Outside a run (the Library) it
+  // uses the house of your latest run, or Griffindale before the first one.
+  const h = house ?? [...meta().history].reverse().find((r) => r.house)?.house ?? 'griffindale';
+  const name = id === THREAD && has(`mat_house_thread_${h}`) ? `mat_house_thread_${h}` : `mat_${id}`;
   return icon(name, size);
 }
 
