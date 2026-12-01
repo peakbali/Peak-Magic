@@ -62,7 +62,7 @@
   "house": "neutral",
   "type": "spell",
   "rarity": "common",
-  "cost": 1,
+  "cost": 0,
   "hp_cost": 0,
   "text": "Draw 1 card.",
   "keywords": [],

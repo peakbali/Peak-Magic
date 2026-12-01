@@ -3,7 +3,7 @@ import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import {
   actEvents, buy, buyRemove, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
-  pathsThrough, rest, rewardPool, takeRelic, upgradable, upgradeCard, visibleChoices,
+  pathsThrough, rest, rewardPool, sortInto, takeRelic, upgradable, upgradeCard, visibleChoices,
 } from '../src/game/run';
 
 describe('Act 1 map', () => {
@@ -71,8 +71,8 @@ describe('run flow', () => {
 });
 
 describe('cards', () => {
-  it('Study costs 1 now', () => {
-    expect(cardDef('003').cost).toBe(1);
+  it('Study costs 0', () => {
+    expect(cardDef('003').cost).toBe(0);
   });
 
   it('upgraded cards use the upgrade row and still play', () => {
@@ -104,6 +104,51 @@ describe('events', () => {
     const pick = chooseEvent(run, 0);
     expect(pick?.what).toBe('add');
     expect(run.hp).toBe(9);
+  });
+});
+
+describe('sorting quiz', () => {
+  it('a new run starts with the quiz, and the answer adds the house starter', () => {
+    const run = newRun(12);
+    expect(run.screen.kind).toBe('quiz');
+    if (run.screen.kind === 'quiz') expect(run.screen.order.length).toBe(4);
+    const n = run.deck.length;
+    sortInto(run, 'huffleball');
+    expect(run.house).toBe('huffleball');
+    expect(run.deck.length).toBe(n + 1);
+    expect(run.deck).toContain('301');
+    sortInto(run, 'slytherwyn');
+    expect(run.house).toBe('huffleball');
+  });
+});
+
+describe('house mechanics', () => {
+  it('Fury adds +1 damage to attacks for the rest of the turn', () => {
+    const c = new Combat('jelly_wobbler', { seed: 1, deck: ['101', '001', '001'] });
+    c.start();
+    c.mana = 5;
+    c.play(c.hand.find((h) => h.def.id === '101')!.uid);
+    expect(c.enemy.hp).toBe(8 - 3);
+    c.play(c.hand.find((h) => h.def.id === '001')!.uid);
+    expect(c.enemy.hp).toBe(5 - 3);
+    c.endTurn();
+    expect(c.st(c.player, 'fury')).toBe(0);
+  });
+
+  it('Ritual cards cost HP', () => {
+    const c = new Combat('jelly_wobbler', { seed: 1, deck: ['401', '002', '002'] });
+    c.start();
+    c.play(c.hand.find((h) => h.def.id === '401')!.uid);
+    expect(c.player.hp).toBe(9);
+    expect(c.enemy.hp).toBe(8 - 3);
+  });
+
+  it('mana goes up by 2 each turn', () => {
+    const c = new Combat('grumpy_muffin', { seed: 1, deck: ['002', '002', '002', '002', '002'] });
+    c.start();
+    expect(c.mana).toBe(2);
+    c.endTurn();
+    expect(c.mana).toBe(4);
   });
 });
 

@@ -14,6 +14,7 @@ import { loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { EndScene, EventScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
 import { TitleScene } from './ui/run/TitleScene';
+import { QuizScene } from './ui/run/QuizScene';
 import { setupPwa } from './pwa';
 
 const DESIGN_W = 390;
@@ -177,6 +178,9 @@ async function main(): Promise<void> {
     if (!r) return title();
     const s = r.screen;
     switch (s.kind) {
+      case 'quiz':
+        void show(() => new QuizScene(ctx(), r, persist, toMap));
+        break;
       case 'map':
         void show(() =>
           new MapScene(ctx(), r, (id) => {
