@@ -202,7 +202,7 @@
   ]
  },
  "cleverdore": {
-  "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "hp": 44, "anim": "levitate",
+  "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "hp": 44, "anim": "levitate", "borrows_spell": true,
   "gimmick": "Uses spells from your house against you and steals mana. Phases: kind teacher, revealed (Cursed), desperate (every house's statuses).", "look": "Old wizard, long grey-white beard", "guessed": "attack numbers",
   "intro": "'Ah, my favourite student. Just one more little exam...'",
   "outro": "Cleverdore's exam plan is ruined. The whole school throws a feast in your honour. You graduate!",

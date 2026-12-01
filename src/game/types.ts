@@ -98,6 +98,8 @@ export type SpellFit = 'very' | 'useful' | 'none';
 export interface EnemyAction {
   name: string;
   ops: Op[];
+  /** A big move shown one turn early (Thornback Boar's charge). */
+  telegraph?: boolean;
 }
 
 export interface EnemyDef {
@@ -109,6 +111,34 @@ export interface EnemyDef {
   gimmick?: string;
   look?: string;
   pattern: EnemyAction[];
+  passives?: { trigger: string; every?: number; ops: Op[] }[];
+  /** 'random': picks its next action at random (seeded) instead of in order. */
+  pattern_mode?: 'random';
+  /** Each hit it takes is this much smaller (Weeping Book Ghost). */
+  hit_reduction?: number;
+  /** Every other turn it takes half damage (Grey Lady of the Stacks). */
+  half_damage_alternate?: boolean;
+  /** Armor at the start of the fight (Animated Armor). */
+  start_armor?: number;
+  /** Its attacks hit twice while you hold this many cards or more (Moonhowl Wolf). */
+  double_attack_if_hand?: number;
+  /** Gains 1 Power for every this much HP it has lost (Cake of Many Tiers). */
+  power_per_hp_lost?: number;
+  /** Borrows one of your spells each phase so it can't be drawn (Cleverdore). */
+  borrows_spell?: boolean;
+  /** Boss phases, entered when HP drops below `below` of max HP. */
+  phases?: EnemyPhase[];
+  intro?: string;
+  outro?: string;
+}
+
+export interface EnemyPhase {
+  below: number;
+  name: string;
+  enter_text?: string;
+  /** Replaces the pattern from here on (kept as is when left out). */
+  pattern?: EnemyAction[];
+  /** Added on top of the passives it already has. */
   passives?: { trigger: string; every?: number; ops: Op[] }[];
 }
 

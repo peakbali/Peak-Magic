@@ -59,7 +59,7 @@
   "name": "Paralyze",
   "kind": "debuff",
   "color": "#f2e641",
-  "text": "25% chance per stack to skip its action (max 2 stacks). Loses 1 stack each time it is checked.",
+  "text": "25% chance per stack to skip its action (max 2 stacks). Loses 1 stack each time it is checked. On you: 25% chance per stack to gain 1 less mana at the start of your turn.",
   "houses": "Huffleball, Slytherwyn"
  },
  "power": {
@@ -207,5 +207,17 @@
   "color": "#5ab8ff",
   "text": "Gain this much extra mana at the start of your next turn.",
   "houses": ""
+ },
+ "intangible": {
+  "name": "Intangible",
+  "kind": "buff",
+  "color": "#bfe8ff",
+  "text": "Each hit it takes deals this much less damage. Burn, Poison and Bleed still hurt in full."
+ },
+ "ethereal": {
+  "name": "Ethereal",
+  "kind": "buff",
+  "color": "#d8d0ff",
+  "text": "Takes half damage from hits this turn (rounded up). Fades every other turn: strike hard when it is gone."
  }
 }

@@ -497,6 +497,33 @@ export class CombatScene extends Container {
       case 'foresight':
         await this.foresight(e.uids, cast);
         break;
+      case 'phase':
+        // a boss changes: angry art (if it has one), a red banner and its line
+        this.enemy.enrage();
+        this.enemy.flash('red');
+        shake(this.world, 10, 0.35);
+        await turnBanner(this.overlay, this.W, this.H * 0.42, e.name.toUpperCase(), 'red');
+        if (e.text) {
+          const t = bodyText(e.text, 20, 0xffe2b0, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60, fontWeight: '600', stroke: { color: 0x000000, width: 4 } });
+          t.anchor.set(0.5);
+          t.position.set(this.W / 2, this.H * 0.42);
+          this.overlay.addChild(t);
+          gsap.timeline({ onComplete: () => t.destroy() }).from(t, { alpha: 0, y: t.y + 16, duration: 0.25 }).to(t, { alpha: 0, y: t.y - 20, duration: 0.4, delay: 1.6 });
+          await wait(1.2);
+        }
+        this.topBar.statuses.set({ ...c.enemy.status });
+        break;
+      case 'borrow': {
+        const p = this.enemy.chest;
+        if (e.back) floatText(this.fxLayer, this.W / 2, this.H * 0.5, `${e.back.toUpperCase()} RETURNED`, 0x9ad0ff, 22, 40);
+        if (e.card) {
+          await projectile(this.fxLayer, { x: this.W / 2, y: this.H * 0.62 }, p, 0xc8a0ff, 0.4);
+          floatText(this.fxLayer, p.x, p.y - 30, `BORROWED: ${e.card.toUpperCase()}`, 0xc8a0ff, 24, 50);
+          await wait(0.5);
+        }
+        this.updatePiles();
+        break;
+      }
       case 'end':
         await this.finish(e.win);
         break;
@@ -700,7 +727,9 @@ export class CombatScene extends Container {
   private refreshIntent(animate = false): void {
     if (this.combat.over) return;
     const a = this.combat.nextAction();
-    this.intent.set(this.combat.intentParts(a), a.name, animate);
+    // a telegraphed big move (Boar's charge, Rick's lance) is announced a turn early
+    const up = this.combat.upcoming();
+    this.intent.set(this.combat.intentParts(a), up ? `${a.name} · next: ${up.name}` : a.name, animate);
     if (animate) this.intent.alpha = 1;
   }
 

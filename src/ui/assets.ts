@@ -229,17 +229,25 @@ export function cardArt(id: string, type: string): Texture {
   return tex[`card_${id}`] ?? tex[`card_generic_${type}`] ?? tex['card_generic_spell'];
 }
 
+/** Enemy statuses with no painting yet: Intangible (Book Ghost), Ethereal (Grey Lady). */
+const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade' };
+
 /** status/keyword id, or an enemy intent name (intent_attack, ...) that falls back to the status icon. */
 export function iconFor(status: string): Texture {
   // Bond shows the Hearth Spirit itself once its painting is in
   if (status === 'bond' && tex['spirit_hearth']) return tex['spirit_hearth'];
+  if (status === 'intent_steal') return tex[status] ?? tex['hud_mana'] ?? tex['icon_debuff'];
   if (status.startsWith('intent_')) return tex[status] ?? tex[`icon_${status.slice(7)}`] ?? tex['icon_buff'];
-  return tex[`icon_${status}`] ?? tex['icon_buff'];
+  // statuses still waiting for their own painting borrow a close one
+  const alias = STATUS_ICON_ALIAS[status];
+  return tex[`icon_${status}`] ?? (alias && tex[`icon_${alias}`]) ?? tex['icon_buff'];
 }
 
 /** True when iconFor(status) gives a painted tile (src/art/ui) rather than a drawn SVG. */
 export function paintedIcon(status: string): boolean {
   if (status === 'bond') return false;
   if (status.startsWith('intent_') && painted(status)) return true;
+  if (status === 'intent_steal') return painted('intent_steal') || painted('hud_mana');
+  if (!tex[`icon_${status}`] && STATUS_ICON_ALIAS[status]) return painted(`icon_${STATUS_ICON_ALIAS[status]}`);
   return painted(`icon_${status.replace(/^intent_/, '')}`) || (!tex[`icon_${status}`] && painted('icon_buff'));
 }
