@@ -192,6 +192,17 @@ export class RunScreen extends Container {
     this.hitArea = { contains: () => true };
   }
 
+  /** Stop every running tween and delayed call on this screen before tearing it down. */
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    const walk = (x: Container): void => {
+      gsap.killTweensOf(x);
+      gsap.killTweensOf(x.scale);
+      for (const ch of x.children) walk(ch as Container);
+    };
+    walk(this);
+    super.destroy(options);
+  }
+
   /** Paints a background that covers the whole screen (including side bleed), with a dark wash. */
   paintBg(t: Texture, dim = 0.35, align: 'top' | 'center' | 'bottom' = 'center'): Sprite {
     const s = new Sprite(t);

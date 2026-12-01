@@ -102,6 +102,7 @@ function embers(layer: Container, W: number, H: number, color: number, n = 26): 
     const e = new Graphics().circle(0, 0, 1.5 + Math.random() * 2).fill({ color, alpha: 0.9 });
     layer.addChild(e);
     const loop = (): void => {
+      if (e.destroyed) return; // the screen was closed
       e.position.set(Math.random() * W, H + 10);
       e.alpha = 0;
       gsap.to(e, { alpha: 0.9, duration: 0.6 });
