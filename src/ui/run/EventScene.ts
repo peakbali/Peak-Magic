@@ -17,6 +17,8 @@ import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, titleRibbon, vGrad }
 import { T, has } from '../assets';
 import { pickFromDeck } from './overlays';
 import { NodeScreen, matStrip, relicSprite } from './NodeScenes';
+import { POTION_BY_ID } from '../../game/potions';
+import { potionIcon } from '../potionArt';
 import { icon } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 import { sfx } from '../../audio/audio';
@@ -257,6 +259,7 @@ export class EventScene extends NodeScreen {
     this.busy = false;
     this.build();
     if (pick) await this.resolvePick(pick);
+    await this.potionIfFull();
     if (hasEvolutions(this.run)) {
       await wait(0.6);
       await showEvolutions(this, this.run, () => this.changed());
@@ -270,7 +273,7 @@ export class EventScene extends NodeScreen {
   private choiceRow(choice: EventChoice, ready: boolean, tw: number, onTap: () => void): Container {
     const row = new Container();
     const t = richBody(choice.text, 19, ready ? 0xfff0d0 : 0x8a7a6a, { wordWrapWidth: tw - 24, fontWeight: '600' });
-    const r = richBody(ready ? choice.result : `${choice.result} (coming soon: potions)`, 15, ready ? C.gold : 0x7a6a5a, { wordWrapWidth: tw - 24 });
+    const r = richBody(ready ? choice.result : `${choice.result} (coming soon)`, 15, ready ? C.gold : 0x7a6a5a, { wordWrapWidth: tw - 24 });
     const h = t.height + r.height + 20;
     const g = new Graphics().roundRect(0, 0, tw, h, 8).fill({ fill: vGrad(ready ? [[0, '#2e2218'], [1, '#160f0a']] : [[0, '#1e1a16'], [1, '#100d0a']]) }).stroke({ width: 1.5, color: ready ? C.gold : 0x4a4038 });
     t.position.set(12, 8);
@@ -329,6 +332,33 @@ export class EventScene extends NodeScreen {
       gsap.from(row.scale, { x: 0.4, y: 0.4, duration: 0.4, ease: 'back.out(2.5)' });
       y += 72;
     }
+    if (s.potion && POTION_BY_ID[s.potion]) {
+      const d = POTION_BY_ID[s.potion];
+      const row = new Container();
+      row.addChild(potionIcon(s.potion, 56));
+      const t = headText(d.name, 24);
+      t.anchor.set(0, 0.5);
+      t.position.set(38, -10);
+      row.addChild(t);
+      // under the name: what it does, or (belt full) how to swap it in
+      const note = bodyText(s.potionTaken ? 'On your potion belt.' : 'Belt full: tap to swap one for it.', 14, s.potionTaken ? C.textDim : 0xffb08a);
+      note.anchor.set(0, 0.5);
+      note.position.set(38, 12);
+      row.addChild(note);
+      const rw = 38 + Math.max(t.width, note.width);
+      row.position.set(w / 2 - rw / 2 + 28, y + 32);
+      if (!s.potionTaken) {
+        row.eventMode = 'static';
+        row.cursor = 'pointer';
+        row.on('pointertap', (e) => {
+          e.stopPropagation();
+          void this.takePotion().then((ok) => ok && this.build());
+        });
+      }
+      c.addChild(row);
+      gsap.from(row.scale, { x: 0.4, y: 0.4, duration: 0.4, ease: 'back.out(2.5)' });
+      y += 68;
+    }
     if (s.relic && RELIC_BY_ID[s.relic]) {
       const d = RELIC_BY_ID[s.relic];
       const row = new Container();
@@ -373,6 +403,18 @@ export class EventScene extends NodeScreen {
     this.changed();
     this.build();
     if (pick) await this.resolvePick(pick);
+    await this.potionIfFull();
+  }
+
+  /** An event potion with a full belt: ask right away what to swap (it can be left behind). */
+  private async potionIfFull(): Promise<void> {
+    const s = this.run.screen;
+    if (s.kind !== 'event' || !s.potion) return;
+    if (s.potionTaken) {
+      sfx('uncork');
+      return;
+    }
+    if (await this.takePotion()) this.build();
   }
 
   private async resolvePick(pick: Pick): Promise<void> {

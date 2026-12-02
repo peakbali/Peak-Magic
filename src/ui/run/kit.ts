@@ -5,7 +5,9 @@ import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprit
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef, RELIC_BY_ID } from '../../game/data';
-import type { RunState } from '../../game/run';
+import { potionSlots, type RunState } from '../../game/run';
+import { POTION_BY_ID } from '../../game/potions';
+import { potionSlot } from '../potionArt';
 import { canCraftAnything } from '../../game/craft';
 import { T as artT, has as artHas } from '../assets';
 import { CARD_H, CARD_W, CardView } from '../CardView';
@@ -441,6 +443,20 @@ export class RunBar extends Container {
     const gold = stat(artT('hud_coin'), String(run.gold), 0xffd86a);
     gold.position.set(112, 23);
     this.tap(gold, 64, () => this.tipFn('Gold', 'Earned from fights and events. Spend it in the shop.'));
+    // potion belt: small slots between gold and the spellbook (used in battle)
+    const slots = potionSlots(run);
+    const belt = run.potions ?? [];
+    const right = this.onBook ? W - 146 : W - 104;
+    const step = Math.min(30, (right - 180) / Math.max(1, slots - 1 + 0.8));
+    for (let i = 0; i < slots; i++) {
+      const id = belt[i];
+      const def = id ? POTION_BY_ID[id] : undefined;
+      const ps = potionSlot(id, Math.min(13, step * 0.46));
+      ps.position.set(188 + i * step, 23);
+      this.tap(ps, 24, () =>
+        def ? this.tipFn(def.name, `${def.text} Use it in battle: tap it on the left of the fight screen. Free, one use.`) : this.tipFn('Potion belt', `Holds ${slots} potions for this run. Elites, bosses, shops and events give them.`),
+      );
+    }
     // relics: their own row under HP and gold
     let x = 22;
     const maxRelics = Math.floor((W - 60) / 34);

@@ -186,7 +186,7 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...Object.keys(REAL_BY_NAME)
       .filter(
         (n) =>
-          /^(spell|spirit|wand|player|crest|relic|map|event)_/.test(n) ||
+          /^(spell|spirit|wand|player|crest|relic|map|event|potion)_/.test(n) ||
           /^gather_.*_act[23]$/.test(n) ||
           // painted starter cards (src/art/cards) replace the drawn card_<id>.svg
           REAL_PATH[n].includes('/cards/'),

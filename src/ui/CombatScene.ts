@@ -15,6 +15,8 @@ import { onBack } from './back';
 import { sfx } from '../audio/audio';
 import { statusSound } from '../audio/synth';
 import { openSettings } from './SettingsPanel';
+import { POTION_BY_ID } from '../game/potions';
+import { potionColor, potionIcon, potionSlot } from './potionArt';
 
 export interface FightSetup {
   enemyId: string;
@@ -35,6 +37,10 @@ export interface FightSetup {
   tier?: Tier;
   origin?: string;
   banner?: string;
+  /** Potion belt: what is on it, how many slots, and a call when one is used up (the run drops it). */
+  potions?: string[];
+  potionSlots?: number;
+  onPotion?: (slot: number) => void;
   result?: { winText: string; winButton: string; loseText: string; loseButton: string };
 }
 
@@ -102,6 +108,9 @@ export class CombatScene extends Container {
   private pBlock!: IconChip;
   private pArmor!: IconChip;
   private castZone!: Graphics;
+  /** Potion belt: a column of slots on the left, under the enemy bar. */
+  private belt: string[] = [];
+  private beltLayer = new Container();
 
   private cards: CardView[] = [];
   private busy = true;
@@ -216,6 +225,9 @@ export class CombatScene extends Container {
     this.intent.position.set(W / 2, Math.max(clearOfCrest, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 76)));
 
     this.buildBottom();
+    this.belt = [...(this.setup.potions ?? [])];
+    this.hud.addChild(this.beltLayer);
+    this.buildBelt();
 
     this.tooltip = new Tooltip(W - 24);
     this.tooltip.x = 12;
@@ -327,6 +339,185 @@ export class CombatScene extends Container {
     this.hud.addChild(gear);
   }
 
+  // ================================================================ potions
+  private static readonly BELT_R = 21;
+  private static readonly BELT_GAP = 52;
+  private get beltTop(): number {
+    return this.top + 168;
+  }
+  private beltPos(slot: number): { x: number; y: number } {
+    return { x: 28, y: this.beltTop + slot * CombatScene.BELT_GAP };
+  }
+
+  private buildBelt(): void {
+    for (const ch of this.beltLayer.removeChildren()) kill(ch as Container);
+    const n = Math.max(this.setup.potionSlots ?? 0, this.belt.length);
+    const r = CombatScene.BELT_R;
+    for (let i = 0; i < n; i++) {
+      const id = this.belt[i];
+      const s = potionSlot(id, r);
+      const p = this.beltPos(i);
+      s.position.set(p.x, p.y);
+      s.eventMode = 'static';
+      s.cursor = 'pointer';
+      s.hitArea = { contains: (x: number, y: number) => x * x + y * y < (r + 6) * (r + 6) };
+      s.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (id) this.openPotion(i);
+        else this.tip('Potion belt', 'An empty slot. Elites, bosses, shops and events can give you potions. They are free to use and do not count as a card.', 'POTIONS', C.gold);
+      });
+      this.beltLayer.addChild(s);
+    }
+  }
+
+  /** A potion's details with Drink / Throw (on your turn) and Discard. Tap outside to close. */
+  private openPotion(slot: number): void {
+    const id = this.belt[slot];
+    const def = POTION_BY_ID[id];
+    if (!def) return;
+    this.tooltip.hide();
+    sfx('intent');
+    const layer = new Container();
+    let closed = false;
+    const close = (): void => {
+      if (closed) return;
+      closed = true;
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+    };
+    onBack(layer, close);
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    dim.eventMode = 'static';
+    dim.on('pointertap', close);
+    layer.addChild(dim);
+    const pw = this.W - 56;
+    const box = new Container();
+    const col = potionColor(id);
+    // picture, name, rarity and use, then what it does
+    const halo = new Graphics();
+    for (let k = 5; k >= 1; k--) halo.circle(pw / 2, 70, 36 + k * 8).fill({ color: col, alpha: 0.07 });
+    const ic = potionIcon(id, 112);
+    ic.position.set(pw / 2, 70);
+    const name = headText(def.name, 36);
+    name.position.set(pw / 2, 150);
+    const rare = def.rarity === 'rare' ? 0xffc040 : def.rarity === 'uncommon' ? 0x7ac8ff : 0xc8b89a;
+    const tag = bodyText(`${def.rarity.toUpperCase()} POTION · ${def.kind === 'throw' ? 'THROWN' : 'DRUNK'} · FREE`, 13, rare, { fontWeight: '600', letterSpacing: 1.5 });
+    tag.anchor.set(0.5, 0);
+    tag.position.set(pw / 2, 172);
+    const text = richBody(def.text, 19, C.text, { wordWrapWidth: pw - 40, align: 'center' });
+    text.pivot.x = (pw - 40) / 2;
+    text.position.set(pw / 2, 198);
+    let y = 198 + text.height + 12;
+    const canUse = !this.busy && this.combat.canUsePotion();
+    const note = bodyText(canUse ? 'Costs no mana and is not a card play. One use.' : 'You can use it on your turn.', 14, C.textDim, { fontStyle: 'italic', align: 'center', wordWrap: true, wordWrapWidth: pw - 40 });
+    note.anchor.set(0.5, 0);
+    note.position.set(pw / 2, y);
+    y += note.height + 34;
+    const use = new Button(def.kind === 'throw' ? 'THROW IT' : 'DRINK IT', pw - 60, 54, () => {
+      close();
+      void this.usePotion(slot);
+    }, 'green');
+    use.position.set(pw / 2, y);
+    if (!canUse) {
+      use.alpha = 0.4;
+      use.eventMode = 'none';
+    }
+    y += 62;
+    const toss = new Button('DISCARD', pw - 140, 42, () => {
+      close();
+      this.discardPotion(slot);
+    }, 'red');
+    toss.position.set(pw / 2, y);
+    y += 40;
+    const hint = bodyText('Tap outside to close', 13, C.textDim);
+    hint.anchor.set(0.5, 0);
+    hint.alpha = 0.7;
+    hint.position.set(pw / 2, y);
+    const ph = y + 28;
+    const bg = panel(pw, ph, 12, 0.97);
+    bg.eventMode = 'static';
+    box.addChild(bg, halo, ic, name, tag, text, note, use, toss, hint);
+    box.position.set(28, Math.max(this.top + 12, (this.H - ph) / 2 - 20));
+    layer.addChild(box);
+    this.overlay.addChild(layer);
+    gsap.from(layer, { alpha: 0, duration: 0.15 });
+    gsap.from(box.scale, { x: 0.92, y: 0.92, duration: 0.25, ease: 'back.out(2)' });
+    gsap.fromTo(ic, { rotation: -0.15 }, { rotation: 0.15, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+
+  private discardPotion(slot: number): void {
+    const id = this.belt[slot];
+    if (!id) return;
+    this.belt.splice(slot, 1);
+    this.setup.onPotion?.(slot);
+    const p = this.beltPos(slot);
+    sfx('shatter', 0.5, 0.5);
+    burst(this.frontFx, p.x, p.y, potionColor(id), 10, 60, 0.18);
+    floatText(this.frontFx, p.x + 40, p.y, 'DISCARDED', 0xd0c0a0, 20, 30);
+    this.buildBelt();
+  }
+
+  /** Drinks or throws the potion in this slot: its own little animation, then its effects play out. */
+  private async usePotion(slot: number): Promise<void> {
+    const id = this.belt[slot];
+    const def = POTION_BY_ID[id];
+    if (!def || this.busy || !this.combat.canUsePotion()) return;
+    this.busy = true;
+    this.closeInspect();
+    this.refreshPlayable();
+    this.belt.splice(slot, 1);
+    this.setup.onPotion?.(slot);
+    this.buildBelt();
+    const from = this.beltPos(slot);
+    const col = potionColor(id);
+    const ic = potionIcon(id, 46);
+    ic.position.set(from.x, from.y);
+    this.frontFx.addChild(ic);
+    sfx('uncork');
+    if (def.kind === 'throw') {
+      // an arc over to the enemy, spinning, then it shatters
+      const to = this.enemy.chest;
+      sfx('throwPotion');
+      await new Promise<void>((r) => {
+        gsap.to(ic, { x: to.x, duration: 0.42, ease: 'none', onComplete: r });
+        gsap.to(ic, { rotation: Math.PI * 3, duration: 0.42, ease: 'none' });
+        gsap.timeline().to(ic, { y: Math.min(from.y, to.y) - 90, duration: 0.2, ease: 'power2.out' }).to(ic, { y: to.y, duration: 0.22, ease: 'power2.in' });
+        gsap.to(ic.scale, { x: 1.5, y: 1.5, duration: 0.42 });
+      });
+      kill(ic);
+      sfx('shatter');
+      flashAt(this.fxLayer, to.x, to.y, col, 3.2);
+      burst(this.fxLayer, to.x, to.y, col, 26, 150, 0.28);
+      burst(this.fxLayer, to.x, to.y, 0xffffff, 10, 90, 0.16);
+    } else {
+      // it floats to your portrait, tips up and is drunk
+      const p = this.sidePos('player');
+      await new Promise<void>((r) => {
+        gsap.timeline({ onComplete: r })
+          .to(ic, { x: p.x + 34, y: p.y - 70, duration: 0.3, ease: 'power2.out' })
+          .to(ic.scale, { x: 1.4, y: 1.4, duration: 0.3 }, '<')
+          .to(ic, { rotation: -2.1, duration: 0.25, ease: 'power2.inOut' });
+      });
+      sfx('drink');
+      await wait(0.3);
+      gsap.to(ic, { alpha: 0, duration: 0.2, onComplete: () => kill(ic) });
+      flashAt(this.frontFx, p.x, p.y, col, 2.4);
+      burst(this.frontFx, p.x, p.y, col, 16, 90, 0.2);
+      if (def.effects.some((o) => o.op === 'cleanse')) {
+        sfx('cleanse');
+        flashAt(this.frontFx, p.x, p.y, 0xe8fbff, 2.6);
+        floatText(this.frontFx, p.x + 20, p.y - 30, 'CLEANSED', 0xbfefff, 28, 50);
+      }
+    }
+    await this.playEvents(this.combat.usePotion(id));
+    this.updatePiles();
+    if (!this.combat.over) {
+      this.busy = false;
+      this.refreshIntent();
+      this.refreshPlayable();
+    }
+  }
+
   private pileText(pile: CardInst[], note: string): string {
     if (!pile.length) return `Empty. ${note}`;
     const names = [...pile].map((c) => c.def.name).sort();
@@ -433,7 +624,21 @@ export class CombatScene extends Container {
         await this.animateLeave(e.uid, e.t, cast);
         break;
       case 'play':
+      case 'potion':
         break;
+      case 'revive': {
+        // Phoenix: back from 0 HP in a burst of flame
+        sfx('revive');
+        const p = this.sidePos('player');
+        gsap.killTweensOf(this.portrait);
+        this.portrait.alpha = 1;
+        flashAt(this.frontFx, p.x, p.y, 0xffa020, 3.4);
+        burst(this.frontFx, p.x, p.y, 0xffb040, 30, 160, 0.3);
+        floatText(this.frontFx, p.x + 40, p.y - 40, 'PHOENIX!', 0xffc040, 40, 70);
+        this.setPlayerHp(e.hp, c.player.maxHp);
+        await wait(0.6);
+        break;
+      }
       case 'enemyAction': {
         const hasAttack = e.action.ops.some((o) => o.op === 'attack');
         floatText(this.overlay, this.W / 2, this.topBar.y + 120, e.action.name.toUpperCase(), 0xffd7a0, 30, 20);

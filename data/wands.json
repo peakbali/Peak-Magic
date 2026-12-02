@@ -3,7 +3,7 @@
   {"id": "pine", "name": "Pine Wand", "text": "Draw 1 more card on turn 1 of each fight.", "price": 100, "effects": [{"op": "power", "trigger": "fight_start", "ops": [{"op": "draw", "amount": 1}]}], "wood": "#9a6a3a", "glow": "#9ae07a"},
   {"id": "holly", "name": "Holly Wand", "text": "Start each fight with 3 Block.", "price": 100, "effects": [{"op": "power", "trigger": "fight_start", "ops": [{"op": "block", "amount": 3}]}], "wood": "#5a3a24", "glow": "#ff5a4a"},
   {"id": "maple", "name": "Maple Wand", "text": "Shop prices are 20% lower.", "price": 120, "effects": [{"op": "mod", "key": "shop_discount", "value": 20}], "wood": "#b0582a", "glow": "#ffb04a"},
-  {"id": "birch", "name": "Birch Wand", "text": "Potions are 50% stronger. +1 potion at the start of the run.", "price": 120, "soon": "Potions arrive in a later update.", "effects": [], "wood": "#e6ded0", "glow": "#c8a0ff"},
+  {"id": "birch", "name": "Birch Wand", "text": "Potions are 50% stronger. +1 potion at the start of the run.", "price": 120, "effects": [{"op": "mod", "key": "potion_power", "value": 50}, {"op": "mod", "key": "start_potions", "value": 1}], "wood": "#e6ded0", "glow": "#c8a0ff"},
   {"id": "hazel", "name": "Hazel Wand", "text": "Heal 1 HP after each fight.", "price": 100, "effects": [{"op": "mod", "key": "fight_heal", "value": 1}], "wood": "#8a5a30", "glow": "#7affa0"},
   {"id": "rowan", "name": "Rowan Wand", "text": "Gathering spots yield +1 material.", "price": 120, "effects": [{"op": "mod", "key": "gather_bonus", "value": 1}], "wood": "#6a3a2a", "glow": "#ff7a3a"},
   {"id": "vine", "name": "Vine Wand", "text": "Battles drop +1 material.", "price": 120, "effects": [{"op": "mod", "key": "battle_mats", "value": 1}], "wood": "#4a6a2a", "glow": "#b0ff6a"},
