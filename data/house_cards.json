@@ -416,7 +416,7 @@
    "upgrade": null,
    "price": 300,
    "tier": 3,
-   "why": "Calls the Hearth Spirit for a turn (1 damage and 1 Block next turn) and turns on Together spells.",
+   "why": "Calls the Hearth Spirit for a turn (1 damage and 1 Block as this turn ends) and turns on Together spells.",
    "art_file": "card_353.png"
   },
   {
@@ -482,7 +482,7 @@
    "upgrade": null,
    "price": 400,
    "tier": 5,
-   "why": "Bond 2, and Rebound lets you play it twice on turn 1 or 2: 6 Block, Mend 2 and the Hearth Spirit for 4 turns.",
+   "why": "Bond 2, and Rebound lets you play it twice on turn 1 or 2: 6 Block, Mend 2 and Bond 4, so the Hearth Spirit deals 4, 3, 2, then 1 damage and Block over four turns.",
    "art_file": "card_355.png"
   },
   {

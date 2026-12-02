@@ -177,7 +177,7 @@ sp(75, "wisdom", "mind", "Eureka", 1, "Draw 2 cards. Next turn, gain 1 mana.", [
 
 # Loyalty (Huffleball)
 sp(78, "loyalty", "loyalty", "Loyal Bond", 2, "Bond 3.", [bond(3)])
-sp(79, "loyalty", "fire", "Hearthfire", 1, "Bond 2. While the Hearth Spirit is here, it also applies 1 Burn each turn.", [bond(2), gain("spirit_burn", 1)])
+sp(79, "loyalty", "fire", "Hearthfire", 1, "Bond 2. While the Hearth Spirit is here, it also applies Burn equal to your Bond.", [bond(2), gain("spirit_burn", 1)])
 sp(80, "loyalty", "water", "Sett Spring", 1, "Gain 3 Block. Bond 1.", [blk(3), bond(1)])
 sp(81, "loyalty", "earth", "Burrow Down", 2, "Gain 4 armor. Bond 1.", [arm(4), bond(1)])
 sp(82, "loyalty", "air", "Kindred Breeze", 1, "Bond 1. Draw 2 cards.", [bond(1), draw(2)])
@@ -231,7 +231,7 @@ sp(65, "courage", "time", "Charge Again", 1, "Deal 2 damage twice. Fury.", [dmg(
 sp(66, "courage", "void", "Reckless Smite", 2, "Deal 6 damage, ignoring Block. Fury.", [pierce(6)], ["fury"])
 sp(76, "wisdom", "time", "Prophecy", 1, "Foresight 4. Next turn, draw 1 extra card.", [fs(4), gain("draw_next", 1)])
 sp(77, "wisdom", "void", "Forbidden Text", 2, "Deal 2 damage for each card in your hand. Vanish.", [dmg("hand_x2")], ["vanish"])
-sp(87, "loyalty", "time", "Old Friends", 1, "Add 2 turns to your Bond. Next turn, gain 1 mana.", [bond(2), gain("mana_next", 1)])
+sp(87, "loyalty", "time", "Old Friends", 1, "Bond 2. Next turn, gain 1 mana.", [bond(2), gain("mana_next", 1)])
 sp(88, "loyalty", "void", "Unbreakable", 2, "Gain 6 Block. This Block does not disappear next turn.", [blk(6), gain("retain", 1)])
 sp(98, "ambition", "time", "Borrowed Time", 0, "Ritual. Gain 3 mana. Vanish.", [mana(3)], ["ritual", "vanish"], hp=2)
 sp(99, "ambition", "void", "Soul Bargain", 0, "Ritual. Deal 9 damage. Vanish.", [dmg(9)], ["ritual", "vanish"], hp=3)
@@ -275,7 +275,7 @@ grand(["shadow", "mind", "void"], "Nightmare Realm", 3, "Stun the enemy. Apply 3
       [ap("stun", 1), ap("weak", 3), ap("cursed", 2)], ["vanish"])
 grand(["ambition", "shadow", "void"], "Forbidden Pact", 0, "Ritual. Apply 3 Cursed and 3 Bleed. Vanish.",
       [ap("cursed", 3), ap("bleed", 3)], ["ritual", "vanish"], hp=3)
-grand(["loyalty", "life", "earth"], "Ancient Grove", 3, "Bond 5. While the Hearth Spirit is here, it also Mends 1 each turn.",
+grand(["loyalty", "life", "earth"], "Ancient Grove", 3, "Bond 5. While the Hearth Spirit is here, it also heals you equal to your Bond.",
       [bond(5), gain("spirit_mend", 1)])
 
 
