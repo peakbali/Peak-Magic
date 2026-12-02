@@ -66,10 +66,27 @@ export function houseRune(house: string | undefined): RuneDef | undefined {
   return RUNES.find((r) => r.group === 'house' && r.house === house);
 }
 
-/** The runes you can craft this run: the 8 base runes, your own house rune, and Time and Void. */
+/** True for a house rune that is not your own house's (one The Borrowed Crest gave you). */
+export function isBorrowed(run: RunState, rune: string): boolean {
+  const r = RUNE_BY_ID[rune];
+  return r?.group === 'house' && r.house !== run.house;
+}
+
+/** Other houses' runes you hold (The Borrowed Crest), in the order you got them. Each is good for one craft. */
+export function borrowedRunes(run: RunState): RuneDef[] {
+  return Object.keys(run.runes)
+    .filter((id) => (run.runes[id] ?? 0) > 0 && isBorrowed(run, id))
+    .map((id) => RUNE_BY_ID[id]);
+}
+
+/**
+ * The runes of this run: the 8 base runes, your own house rune, Time and Void,
+ * then any other house's rune you gained. Borrowed runes can be combined but
+ * never crafted (House Thread only makes your own house's rune).
+ */
 export function runRunes(run: RunState): RuneDef[] {
   const h = houseRune(run.house);
-  return h ? [...BASE_RUNES, h, ...RARE_RUNES] : [...BASE_RUNES, ...RARE_RUNES];
+  return [...BASE_RUNES, ...(h ? [h] : []), ...RARE_RUNES, ...borrowedRunes(run)];
 }
 
 export function materialsOf(rune: string): MaterialDef[] {
@@ -97,7 +114,7 @@ export function runeMissing(run: RunState, rune: string): number {
 }
 
 export function canCraftRune(run: RunState, rune: string): boolean {
-  return runRunes(run).some((r) => r.id === rune) && runeMissing(run, rune) === 0;
+  return !isBorrowed(run, rune) && runRunes(run).some((r) => r.id === rune) && runeMissing(run, rune) === 0;
 }
 
 /**

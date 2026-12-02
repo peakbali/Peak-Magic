@@ -8,8 +8,8 @@ import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, clueFor, clueText, craftRune, craftSpell, craftTriple,
-  grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount, runeMissing,
+  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
 import type { CardDef } from '../../game/types';
@@ -23,6 +23,7 @@ import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
 import { face, hslice, piece, slice } from '../uiArt';
 import { inspectCard } from './overlays';
 import { onBack } from '../back';
+import { ScrollBox } from './widgets';
 
 type Tab = 'craft' | 'book' | 'grand';
 
@@ -68,6 +69,9 @@ export class Spellbook extends Container {
   private slotPos: { x: number; y: number }[] = [];
   private pouchY = 0;
   private picked: string | null = null;
+  /** The rune grid's scroll box (it scrolls once borrowed runes add a 5th row) and how far down it sits. */
+  private runeBox: ScrollBox | null = null;
+  private runeScroll = 0;
 
   constructor(s: RunScreen, run: RunState, onChange: () => void, tab: Tab = 'craft') {
     super();
@@ -103,6 +107,8 @@ export class Spellbook extends Container {
   private build(): void {
     for (const ch of this.body.removeChildren()) kill(ch as Container);
     this.tileViews.clear();
+    if (this.runeBox) this.runeScroll = this.runeBox.scroll;
+    this.runeBox = null;
     this.tip.hide();
     const { W, top } = this.s;
     const title = headText('Spellbook', 40);
@@ -189,14 +195,31 @@ export class Spellbook extends Container {
     const top = y0 + 22;
     const tw = (W - 32 - gap * 2) / 3;
     const rowsN = Math.ceil(runes.length / 3);
-    const th = Math.min(104, (H - y0 - 400) / rowsN);
+    // 4 rows show at once; borrowed house runes past that scroll into view
+    const shown = Math.min(rowsN, 4);
+    const th = Math.min(104, (H - y0 - 400) / shown);
+    // room above the first row and below the last so glows and Craft tabs aren't clipped
+    // (less below, so the next row's glow doesn't peek in under a full grid)
+    const pad = 10;
+    const padB = 4;
+    // a little narrower than the screen so its scroll bar shows on the right edge
+    const sb = new ScrollBox(W - 16, shown * (th + rowGap) - rowGap + pad + padB);
+    sb.position.set(0, top - pad);
+    this.body.addChild(sb);
+    this.runeBox = sb;
     runes.forEach((r, i) => {
       const t = this.runeTile(r, tw, th);
-      t.position.set(16 + (i % 3) * (tw + gap), top + Math.floor(i / 3) * (th + rowGap));
-      this.body.addChild(t);
+      t.position.set(16 + (i % 3) * (tw + gap), pad + Math.floor(i / 3) * (th + rowGap));
+      sb.inner.addChild(t);
       this.tileViews.set(r.id, t);
     });
-    const gridBottom = top + rowsN * (th + rowGap) - 4;
+    sb.setContentHeight(rowsN * (th + rowGap) - rowGap + pad + padB);
+    sb.scrollTo(this.runeScroll);
+    const keep = (): void => {
+      this.runeScroll = sb.scroll;
+    };
+    sb.on('pointerup', keep).on('pointerupoutside', keep).on('wheel', keep);
+    const gridBottom = top + shown * (th + rowGap) - 4;
     this.buildCombine(gridBottom + 18);
     // many kinds of material wrap onto a second row, so the pouch moves up a little
     const kinds = Object.values(this.run.mats).filter((n) => n > 0).length;
@@ -209,7 +232,8 @@ export class Spellbook extends Container {
     const held = run.runes[r.id] ?? 0;
     const inSlots = this.slots.filter((s) => s === r.id).length;
     const free = held - inSlots;
-    const ready = runeMissing(run, r.id) === 0;
+    const borrowed = isBorrowed(run, r.id);
+    const ready = canCraftRune(run, r.id);
     const col = hex(r.color);
     const g = new Graphics();
     // each box is tinted faintly in its rune's colour, so the grid reads at a glance
@@ -252,13 +276,16 @@ export class Spellbook extends Container {
       btn.hitArea = { contains: (px: number, py: number) => Math.abs(px) < 44 && Math.abs(py) < 18 };
       btn.on('pointertap', (e) => {
         e.stopPropagation();
+        if (this.runeBox?.dragged()) return;
         void this.doCraftRune(r);
       });
       t.addChild(btn);
       gsap.to(btn.scale, { x: 1.08, y: 1.08, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     } else {
-      const have =
-        r.group === 'house'
+      // a borrowed rune can't be crafted, so its pips stay dark
+      const have = borrowed
+        ? 0
+        : r.group === 'house'
           ? Math.min(2, run.mats[THREAD] ?? 0) + (spareMaterial(run) ? 1 : 0)
           : r.group === 'rare'
             ? Math.min(2, run.mats[RARE_MAIN[r.id]] ?? 0) + Math.min(1, run.mats[MOONSILVER] ?? 0)
@@ -274,7 +301,7 @@ export class Spellbook extends Container {
     t.cursor = 'pointer';
     t.on('pointertap', (e) => {
       e.stopPropagation();
-      if (this.busy) return;
+      if (this.busy || this.runeBox?.dragged()) return;
       if (free > 0) this.addToSlot(r.id);
       else this.runeTip(r);
     });
@@ -283,6 +310,13 @@ export class Spellbook extends Container {
 
   private runeTip(r: RuneDef): void {
     const run = this.run;
+    if (isBorrowed(run, r.id)) {
+      this.tip.show(
+        `${r.name} rune · borrowed · ${r.trait}`,
+        `Another house's rune, from The Borrowed Crest. You can't craft more of it, but any you hold combine like your own runes. In battle: ${r.battle}.`,
+      );
+      return;
+    }
     if (r.group === 'house') {
       const spare = spareMaterial(run);
       this.tip.show(
@@ -314,7 +348,9 @@ export class Spellbook extends Container {
     this.busy = true;
     this.onChange();
     const tile = this.tileViews.get(r.id)!;
-    const to = { x: tile.x + tile.width / 2, y: tile.y + 36 };
+    // the tile may sit in the scrolled rune box, so aim at where it shows now
+    const at = this.toLocal(tile.getGlobalPosition());
+    const to = { x: at.x + tile.width / 2, y: at.y + 36 };
     // the used materials fly up from the pouch into the rune
     const flyers = used.map((m, i) => {
       const s = matIcon(m, 34, this.run.house);
