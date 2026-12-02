@@ -302,8 +302,7 @@ export class Combat {
     }
     this.mana += gain + extra;
     this.emit({ t: 'mana', amount: gain + extra, total: this.mana });
-    this.hearthSpirit();
-    if (this.over) return;
+    this.bondFade();
     // Ember Clock: the delayed Burn lands now
     const clock = this.st(this.player, 'ember_clock');
     if (clock) {
@@ -350,20 +349,27 @@ export class Combat {
   }
 
   /**
-   * Bond (Huffleball): the Hearth Spirit stays for Bond turns. At the start of
-   * each of your turns it deals 1 damage and gives you 1 Block (Hearthfire:
-   * it also applies 1 Burn), then Bond goes down by 1.
+   * Bond (Huffleball): the Hearth Spirit stays while you have Bond. At the end
+   * of each of your turns it deals X damage and gives you X Block, where X is
+   * your Bond (Hearthfire: it also applies X Burn; Ancient Grove: it heals X).
    */
   private hearthSpirit(): void {
     const p = this.player;
+    const x = this.st(p, 'bond');
+    if (x <= 0) return;
+    this.emit({ t: 'spirit', bond: x });
+    this.hit(this.enemy, x, 'spirit');
+    if (this.over) return;
+    this.gainBlock(p, x);
+    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', x);
+    if (this.st(p, 'spirit_mend') > 0) this.heal(p, x);
+  }
+
+  /** Bond goes down by 1 at the start of each of your turns; at 0 the spirit leaves. */
+  private bondFade(): void {
+    const p = this.player;
     const b = this.st(p, 'bond');
     if (b <= 0) return;
-    this.emit({ t: 'spirit', bond: b });
-    this.hit(this.enemy, 1, 'spirit');
-    if (this.over) return;
-    this.gainBlock(p, 1);
-    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', 1);
-    if (this.st(p, 'spirit_mend') > 0) this.heal(p, 1);
     p.status.bond = b - 1;
     if (p.status.bond <= 0) {
       delete p.status.bond;
@@ -380,7 +386,9 @@ export class Combat {
       if (c.def.keywords.includes('fleeting')) this.moveOut(c, 'vanish');
       else if (c.def.keywords.includes('jinx')) this.moveOut(c, 'discard');
     }
-    this.endOfTurnStatus(this.player);
+    // the Hearth Spirit acts as your turn ends, so its Block guards the enemy's turn
+    this.hearthSpirit();
+    if (!this.over) this.endOfTurnStatus(this.player);
     if (!this.over) this.enemyTurn();
     if (!this.over) this.playerTurnStart();
     return this.flush();

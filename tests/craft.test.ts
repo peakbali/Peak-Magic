@@ -218,17 +218,45 @@ describe('spells in battle', () => {
     expect(c.enemy.hp).toBe(8 - 4);
   });
 
-  it('Bond calls the Hearth Spirit: 1 damage and 1 Block each turn', () => {
+  it('Bond calls the Hearth Spirit: X damage and X Block at the end of your turn, X = Bond', () => {
     const c = fight(['sp_loyal_bond', '002', '002', '002', '002', '002', '002']);
     play(c, 'sp_loyal_bond');
     expect(c.st(c.player, 'bond')).toBe(3);
-    const hp = c.enemy.hp;
     const ev = c.endTurn();
-    expect(ev.some((e) => e.t === 'spirit')).toBe(true);
-    // the Jelly mends 1 on its own turn, then the spirit hits for 1
-    expect(c.enemy.hp).toBeLessThanOrEqual(hp);
-    expect(c.player.block).toBeGreaterThanOrEqual(1);
+    const spirit = ev.findIndex((e) => e.t === 'spirit');
+    const enemyTurn = ev.findIndex((e) => e.t === 'turn' && e.who === 'enemy');
+    // it acts as your turn ends, before the enemy moves
+    expect(spirit).toBeGreaterThanOrEqual(0);
+    expect(spirit).toBeLessThan(enemyTurn);
+    const hit = ev.find((e) => e.t === 'hit' && e.source === 'spirit');
+    expect(hit && hit.t === 'hit' && hit.dmg).toBe(3);
+    const blk = ev.slice(spirit).find((e) => e.t === 'block' && e.target === 'player');
+    expect(blk && blk.t === 'block' && blk.amount).toBe(3);
+    // Bond drops by 1 at the start of your next turn
     expect(c.st(c.player, 'bond')).toBe(2);
+    const ev2 = c.endTurn();
+    const hit2 = ev2.find((e) => e.t === 'hit' && e.source === 'spirit');
+    expect(hit2 && hit2.t === 'hit' && hit2.dmg).toBe(2);
+  });
+
+  it('Hearthfire: the spirit also applies X Burn', () => {
+    const c = fight(['sp_hearthfire', '002', '002', '002', '002', '002'], 'grey_lady_of_the_stacks');
+    play(c, 'sp_hearthfire');
+    const ev = c.endTurn();
+    const burn = ev.find((e) => e.t === 'status' && e.target === 'enemy' && e.status === 'burn');
+    expect(burn && burn.t === 'status' && burn.amount).toBe(2);
+  });
+
+  it('Bond gained this turn adds to X; the spirit leaves when Bond hits 0', () => {
+    const c = fight(['sp_kind_words', '002', '002', '002', '002', '002'], 'grey_lady_of_the_stacks');
+    play(c, 'sp_kind_words');
+    if (c.peek) c.foresightPick([]);
+    expect(c.st(c.player, 'bond')).toBe(1);
+    const ev = c.endTurn();
+    const hit = ev.find((e) => e.t === 'hit' && e.source === 'spirit');
+    expect(hit && hit.t === 'hit' && hit.dmg).toBe(1);
+    expect(c.st(c.player, 'bond')).toBe(0);
+    expect(c.endTurn().some((e) => e.t === 'spirit')).toBe(false);
   });
 
   it('Eureka gives 1 extra mana next turn', () => {
@@ -357,7 +385,7 @@ describe('Grand Spells, duds and clues', () => {
     expect(clueText('gs_sunburst', 'riddle')).toBe('Something of Heat, Wind and Glow');
   });
 
-  it('Ancient Grove: the Hearth Spirit also heals 1 each turn', () => {
+  it('Ancient Grove: the Hearth Spirit also heals X (your Bond) each turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 5, deck: ['gs_ancient_grove', '002', '002', '002', '002', '002'] });
     c.start();
     c.mana = 10;
@@ -368,9 +396,9 @@ describe('Grand Spells, duds and clues', () => {
       c.hand.push(card);
     }
     c.play(card.uid);
-    const hp = c.player.hp;
-    c.endTurn();
-    expect(c.player.hp).toBeGreaterThanOrEqual(hp);
+    const ev = c.endTurn();
+    const heal = ev.find((e) => e.t === 'heal' && e.target === 'player');
+    expect(heal && heal.t === 'heal' && heal.amount).toBe(5);
     expect(c.st(c.player, 'spirit_mend')).toBe(1);
   });
 });
