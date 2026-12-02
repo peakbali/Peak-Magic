@@ -84,3 +84,47 @@ describe('combat rules (workbook v5 section 1)', () => {
     expect(wins).toBeGreaterThan(150);
   });
 });
+
+describe('status damage vs Block and Armor', () => {
+  const tick = (status: 'poison' | 'burn' | 'bleed') => {
+    const c = new Combat('grumpy_muffin', { seed: 9, deck: ['002', '002', '002', '002', '002'] });
+    c.start();
+    c.enemy.hp = 50;
+    c.enemy.maxHp = 50;
+    c.enemy.armor = 10;
+    c.enemy.status[status] = 3;
+    const ev = c.endTurn();
+    return { c, hit: ev.find((e) => e.t === 'hit' && e.status === status) };
+  };
+
+  it('Poison is soaked by Armor before HP', () => {
+    const { c, hit } = tick('poison');
+    expect(hit).toMatchObject({ armorHit: 3, hpLoss: 0 });
+    expect(c.enemy.hp).toBe(50);
+  });
+
+  it('Burn is soaked by Armor before HP', () => {
+    const { c, hit } = tick('burn');
+    expect(hit).toMatchObject({ armorHit: 3, hpLoss: 0 });
+    expect(c.enemy.hp).toBe(50);
+  });
+
+  it('Bleed skips Block and Armor and goes straight to HP', () => {
+    const { c, hit } = tick('bleed');
+    expect(hit).toMatchObject({ armorHit: 0, blocked: 0, hpLoss: 6 });
+    expect(c.enemy.hp).toBe(44);
+    expect(c.enemy.armor).toBe(10);
+  });
+
+  it('Burn on the player hits Block first', () => {
+    const c = new Combat('grumpy_muffin', { seed: 9, deck: ['002', '002', '002', '002', '002'] });
+    c.start();
+    c.player.status.burn = 2;
+    c.player.block = 5;
+    c.enemy.hp = 50;
+    // end the player's turn: Burn ticks while Block is still up (enemy attacks after)
+    const ev = c.endTurn();
+    const hit = ev.find((e) => e.t === 'hit' && e.target === 'player' && e.status === 'burn');
+    expect(hit).toMatchObject({ blocked: 2, hpLoss: 0 });
+  });
+});

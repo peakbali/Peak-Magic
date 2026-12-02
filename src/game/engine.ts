@@ -938,7 +938,8 @@ export class Combat {
     let left = dmg;
     let blocked = 0;
     let armorHit = 0;
-    if (source !== 'status') {
+    // Normal hits, Poison and Burn go through Block, then Armor. Bleed and HP costs go straight to HP.
+    if (source !== 'status' || status === 'poison' || status === 'burn') {
       blocked = Math.min(who.block, left);
       who.block -= blocked;
       left -= blocked;
