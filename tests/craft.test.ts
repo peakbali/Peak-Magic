@@ -417,4 +417,26 @@ describe('events with spells', () => {
     const id = run.screen.kind === 'event' ? run.screen.rune : undefined;
     expect(id && run.runes[id]).toBe(1);
   });
+
+  it('The Borrowed Crest gives another house rune that shows in the grid and combines', () => {
+    const run = newRun(43);
+    sortInto(run, 'griffindale');
+    run.screen = { kind: 'event', node: 5, event: 'borrowed_crest' };
+    chooseEvent(run, 0);
+    const id = run.screen.kind === 'event' ? run.screen.rune : undefined;
+    expect(['wisdom', 'loyalty', 'ambition']).toContain(id);
+    expect(id).not.toBe('courage');
+    const ids = runRunes(run).map((r) => r.id);
+    // after Time and Void
+    expect(ids.indexOf(id!)).toBe(ids.length - 1);
+    expect(ids.indexOf('void')).toBeLessThan(ids.indexOf(id!));
+    // never crafted from House Thread
+    addMaterials(run, [THREAD, THREAD, THREAD, 'iron_ore']);
+    expect(canCraftRune(run, id!)).toBe(false);
+    // but it combines with a base rune, and its tile leaves once it is used
+    run.runes.fire = 1;
+    expect(canCombine(run, id!, 'fire')).toBe(true);
+    expect(craftSpell(run, id!, 'fire')?.spell.id).toBe(spellFor(id!, 'fire')!.id);
+    expect(runRunes(run).map((r) => r.id)).not.toContain(id);
+  });
 });
