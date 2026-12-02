@@ -3,21 +3,21 @@
   "name": "Burn",
   "kind": "debuff",
   "color": "#ff7a1a",
-  "text": "Takes 1 damage at end of turn per stack (Block and Armor soak it first), reduce stack by 1 each turn",
+  "text": "Takes 1 damage at end of turn per stack, reduce stack by 1 each turn",
   "houses": "Ravencrest"
  },
  "poison": {
   "name": "Poison",
   "kind": "debuff",
   "color": "#7bd64a",
-  "text": "Takes 1 damage at start of turn per stack (Block and Armor soak it first), does not go down until cleansed. Cleanse it with Healing Spring (Water + Light) or Fountain of Youth. Some enemies can only stack it so high.",
+  "text": "Takes 1 damage at start of turn per stack, does not go down until cleansed.",
   "houses": "Huffleball"
  },
  "bleed": {
   "name": "Bleed",
   "kind": "debuff",
   "color": "#d6203c",
-  "text": "Takes 2 damage at the end of turn per stack (Block and Armor soak it first), reduce stack by 1 each turn",
+  "text": "Takes 2 damage at the end of turn per stack, reduce stack by 1 each turn",
   "houses": "Slytherwyn"
  },
  "cursed": {
