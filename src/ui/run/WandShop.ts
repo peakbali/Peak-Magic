@@ -9,6 +9,7 @@ import { T, has } from '../assets';
 import { C, bodyText, headText, hex } from '../theme';
 import { Btn, RunScreen, panel } from './kit';
 import { paintedPanel } from '../uiArt';
+import { sfx } from '../../audio/audio';
 
 const NEEDS: Record<string, string> = { easy: 'Win a run on Easy to unlock', normal: 'Win a run on Normal to unlock', hard: 'Win a run on Hard to unlock', nightmare: 'Win a run on Nightmare to unlock' };
 
@@ -156,6 +157,7 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
   } else {
     action = new Btn(`Buy for ${w.price} COIN`, 230, 50, () => {
       if (!buyWand(sel.id)) return;
+      sfx('coin');
       s.toast(`${w.name} unlocked!`);
       rebuild();
     }, 'gold');

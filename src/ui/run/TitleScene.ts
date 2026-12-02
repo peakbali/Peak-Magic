@@ -7,12 +7,14 @@ import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
 import { meta } from '../../game/meta';
 import { openRunHistory } from './RunHistory';
+import { roundButton } from '../hud';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
 export interface TitleNav {
   store: () => void;
   library: () => void;
   bestiary: () => void;
+  settings: () => void;
 }
 
 declare const __BUILD__: string;
@@ -138,6 +140,10 @@ export class TitleScene extends RunScreen {
     const h = new Btn('History', 150, 56, () => openRunHistory(this), 'dark', n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
     h.position.set(88, this.top + 42);
     this.wandRow.addChild(h);
+    // top middle: settings (music and sound)
+    const gear = roundButton('hud_gear', 44, this.nav.settings);
+    gear.position.set(this.W / 2, this.top + 42);
+    this.wandRow.addChild(gear);
   }
 
   /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */

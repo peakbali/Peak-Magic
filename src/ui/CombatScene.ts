@@ -12,6 +12,9 @@ import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } 
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
 import { onBack } from './back';
+import { sfx } from '../audio/audio';
+import { statusSound } from '../audio/synth';
+import { openSettings } from './SettingsPanel';
 
 export interface FightSetup {
   enemyId: string;
@@ -187,6 +190,7 @@ export class CombatScene extends Container {
     this.enemy.cursor = 'pointer';
     this.enemy.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx('intent');
       this.showEnemyInfo();
     });
     this.world.addChildAt(this.enemy, 0);
@@ -308,7 +312,7 @@ export class CombatScene extends Container {
     this.deckChip.position.set(slotX(0.68), H - 32);
 
     // end turn: hourglass in a bronze and teal ring (bottom right)
-    this.endBtn = roundButton('btn_end_turn', D, () => this.endTurn());
+    this.endBtn = roundButton('btn_end_turn', D, () => this.endTurn(), 'endTurn');
     this.endGlow = new Graphics().circle(0, 0, D / 2 + 2).stroke({ width: 8, color: 0x9affd0, alpha: 0.8 });
     this.endGlow.alpha = 0;
     this.endBtn.addChildAt(this.endGlow, 0);
@@ -318,9 +322,7 @@ export class CombatScene extends Container {
     this.dash.addChild(this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn, this.pStatusArea);
 
     // settings cog, top right (above the enemy bar)
-    const gear = roundButton('hud_gear', 32, () =>
-      this.tip('Settings', 'Sound, display and leaving the run will live here once the main menu is in.', 'MENU', C.gold),
-    );
+    const gear = roundButton('hud_gear', 32, () => openSettings(this.overlay, { W: this.W, H: this.H, ext: this.ext }));
     gear.position.set(W - 26, this.top + 20);
     this.hud.addChild(gear);
   }
@@ -357,6 +359,7 @@ export class CombatScene extends Container {
         .to(e, { alpha: 1, duration: 0.15 })
         .to(e, { y: fy, duration: 0.38, ease: 'power3.in' }, '<')
         .call(() => {
+          sfx('boom', 0.5, 0.6);
           shake(this.world, 9, 0.3);
           burst(this.fxLayer, e.x, fy - 10, 0xffc080, 14, 140, 0.25);
         })
@@ -403,9 +406,11 @@ export class CombatScene extends Container {
       case 'turn':
         if (e.who === 'player' && e.n > 1) {
           this.setTurnUi(true);
+          sfx('turn');
           await turnBanner(this.overlay, this.W, this.H * 0.42, 'YOUR TURN', 'gold');
         } else if (e.who === 'enemy') {
           this.setTurnUi(false);
+          sfx('enemyTurn');
           await turnBanner(this.overlay, this.W, this.H * 0.42, 'ENEMY TURN', 'red');
         }
         break;
@@ -414,9 +419,11 @@ export class CombatScene extends Container {
         if (e.amount > 0) await wait(0.12);
         break;
       case 'draw':
+        sfx('draw');
         await this.animateDraw(e.uid);
         break;
       case 'reshuffle':
+        sfx('reshuffle');
         floatText(this.fxLayer, this.discardChip.x, this.H - 90, 'RESHUFFLE', C.gold, 20, 40);
         this.updatePiles();
         await wait(0.25);
@@ -431,6 +438,7 @@ export class CombatScene extends Container {
         const hasAttack = e.action.ops.some((o) => o.op === 'attack');
         floatText(this.overlay, this.W / 2, this.topBar.y + 120, e.action.name.toUpperCase(), 0xffd7a0, 30, 20);
         gsap.to(this.intent, { alpha: 0, duration: 0.2 });
+        sfx('enemyAct', 0.5, 0.8);
         if (!hasAttack) {
           this.enemy.pulse();
           await wait(0.35);
@@ -441,6 +449,7 @@ export class CombatScene extends Container {
         await this.animateHit(e, cast);
         break;
       case 'block': {
+        sfx('block');
         const p = this.sidePos(e.target);
         flashAt(this.fxFor(e.target), p.x, p.y, C.block, 2.2);
         burst(this.fxFor(e.target), p.x, p.y, C.block, 10, 70, 0.18);
@@ -453,6 +462,7 @@ export class CombatScene extends Container {
         break;
       }
       case 'armor': {
+        sfx('armor');
         const p = this.sidePos(e.target);
         flashAt(this.fxFor(e.target), p.x, p.y, C.armor, 2.2);
         floatText(this.fxFor(e.target), p.x, p.y - 20, `+${e.amount} ARMOR`, 0xd8e0ea, 30);
@@ -475,6 +485,7 @@ export class CombatScene extends Container {
           if (fromEnemy) this.enemy.pulse();
           await projectile(this.fxLayer, from, to, color, 0.34);
         }
+        sfx(statusSound(e.status, def?.kind));
         burst(this.fxFor(e.target), to.x, to.y, color, 12, 80, 0.2);
         floatText(this.fxFor(e.target), to.x, to.y - 10, `${(def?.name ?? e.status).toUpperCase()}`, color, 30);
         if (e.target === 'enemy') this.topBar.statuses.set(e.all, e.status);
@@ -494,6 +505,7 @@ export class CombatScene extends Container {
         }
         break;
       case 'heal': {
+        sfx('heal');
         const p = this.sidePos(e.target);
         burst(this.fxFor(e.target), p.x, p.y + 20, C.heal, 16, 90, 0.2);
         floatText(this.fxFor(e.target), p.x, p.y - 10, `+${e.amount}`, C.heal, 40);
@@ -508,6 +520,7 @@ export class CombatScene extends Container {
         this.refreshIntent(true);
         break;
       case 'spirit': {
+        sfx('spirit');
         // Bond: the Hearth Spirit wakes beside your portrait and acts
         const p = this.sidePos('player');
         const sp = new Sprite(iconFor('bond'));
@@ -528,6 +541,7 @@ export class CombatScene extends Container {
         // a boss changes: angry art (if it has one), a red banner and its line
         this.enemy.enrage();
         this.enemy.flash('red');
+        sfx('boom');
         shake(this.world, 10, 0.35);
         await turnBanner(this.overlay, this.W, this.H * 0.42, e.name.toUpperCase(), 'red');
         if (e.text) {
@@ -639,6 +653,7 @@ export class CombatScene extends Container {
           await wait(0.06);
         } else await projectile(this.fxLayer, from, to, castColor(cast?.inst.def), 0.26);
       }
+      this.hitSound(e);
       this.enemy.hurt(Math.min(2, 0.6 + e.dmg * 0.3));
       slash(this.fxLayer, to.x, to.y);
       flashAt(this.fxLayer, to.x, to.y, 0xffd090, 3);
@@ -652,6 +667,7 @@ export class CombatScene extends Container {
         await this.enemy.lunge();
         this.screenFlash(0xff1a1a, 0.35);
       }
+      this.hitSound(e);
       shake(this, 8 + e.dmg * 3, 0.35);
       shake(this.portrait, 10, 0.3);
       flashAt(this.frontFx, to.x, to.y, 0xff5a3a, 2.4);
@@ -669,6 +685,16 @@ export class CombatScene extends Container {
     await wait(e.target === 'enemy' ? 0.28 : 0.45);
   }
 
+  /** Thump for a hit: blocked clink, a status tick, or a hit sized by the damage. */
+  private hitSound(e: Extract<FxEvent, { t: 'hit' }>): void {
+    const size = Math.min(1, e.hpLoss / 12);
+    if (e.hpLoss === 0 && (e.blocked > 0 || e.armorHit > 0)) sfx('blocked');
+    else if (e.source === 'status' && e.status) {
+      sfx(statusSound(e.status, 'debuff'), 0.5, 0.6);
+      sfx(e.target === 'player' ? 'hurt' : 'hit', 0, 0.5);
+    } else sfx(e.target === 'player' ? 'hurt' : 'hit', size);
+  }
+
   private screenFlash(color: number, alpha: number): void {
     const g = new Graphics();
     g.rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color, alpha: 1 });
@@ -683,11 +709,13 @@ export class CombatScene extends Container {
     this.intent.visible = false;
     if (win) {
       await wait(0.2);
+      sfx('boom', 0.5, 0.7);
       burst(this.fxLayer, this.enemy.chest.x, this.enemy.chest.y, 0xffd090, 40, 220, 0.32);
       shake(this.world, 14, 0.5);
       await this.enemy.die();
     } else {
       this.screenFlash(0x8a0000, 0.5);
+      sfx('defeat');
       gsap.to(this.portrait, { alpha: 0.3, duration: 0.6 });
       await wait(0.6);
     }
@@ -899,6 +927,7 @@ export class CombatScene extends Container {
   }
 
   private denied(cv: CardView): void {
+    sfx('deny');
     const why = cv.inst.def.cost < 0 ? 'CANNOT BE PLAYED' : 'NOT ENOUGH MANA';
     floatText(this.overlay, this.W / 2, this.H * 0.5, why, 0xff8a7a, 26, 30);
     shake(this.manaGem, 6, 0.3);
@@ -921,6 +950,7 @@ export class CombatScene extends Container {
         .to(cv.scale, { x: 0.47, y: 0.47, duration: 0.12, ease: 'power2.out' });
     });
     flashAt(this.fxLayer, cx, cy, castColor(cv.inst.def), 3.2);
+    sfx('card');
     gsap.to(cv, { alpha: 0.0, duration: 0.3, delay: 0.1 });
     const events = this.combat.play(cv.inst.uid);
     await this.playEvents(events, cv);
@@ -1128,6 +1158,7 @@ export class CombatScene extends Container {
   }
 
   private showResult(win: boolean): void {
+    if (win) sfx('victory');
     const layer = new Container();
     onBack(layer, () => undefined);
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.7 });

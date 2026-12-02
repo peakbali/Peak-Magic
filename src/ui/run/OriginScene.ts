@@ -10,6 +10,7 @@ import { C, bodyText, headText } from '../theme';
 import { paintedPanel } from '../uiArt';
 import { Btn, SCREEN_BG, kill, panel, relicTex, type Ctx } from './kit';
 import { PageScreen, tabRow } from './widgets';
+import { sfx } from '../../audio/audio';
 
 /** A round portrait with a gold ring, centred on (0, 0). */
 export function facePortrait(face: string, r: number, ring = 3): Container {
@@ -117,6 +118,7 @@ export class OriginScene extends PageScreen {
       t.hitArea = { contains: (x: number, yy: number) => x * x + yy * yy <= (thumbR + 6) ** 2 };
       t.on('pointertap', () => {
         if (this.face === f) return;
+        sfx('tap');
         this.face = f;
         this.build();
       });

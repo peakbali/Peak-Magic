@@ -11,6 +11,7 @@ import { ownedHouseCards } from '../../game/meta';
 import { Carousel } from './widgets';
 import { C, bodyText, headText, hex } from '../theme';
 import { Btn, CARD_SIZE, Ctx, RunScreen, SCREEN_BG, bgTexture, cardSprite, divider, kill, panel, vGrad } from './kit';
+import { sfx } from '../../audio/audio';
 
 /** A simple heraldic shield split in the house's two colours. */
 export function crest(house: string, size: number): Container {
@@ -101,7 +102,10 @@ export class QuizScene extends RunScreen {
       row.cursor = 'pointer';
       row.on('pointerdown', () => gsap.to(row.scale, { x: 0.97, y: 0.97, duration: 0.08 }));
       row.on('pointerupoutside', () => gsap.to(row.scale, { x: 1, y: 1, duration: 0.15 }));
-      row.on('pointertap', () => this.pick(house));
+      row.on('pointertap', () => {
+        sfx('tap');
+        this.pick(house);
+      });
       this.content.addChild(row);
       gsap.from(row, { alpha: 0, x: row.x + 30, duration: 0.35, delay: 0.25 + i * 0.08 });
     });

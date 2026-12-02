@@ -24,6 +24,7 @@ import { face, hslice, piece, slice } from '../uiArt';
 import { inspectCard } from './overlays';
 import { onBack } from '../back';
 import { ScrollBox } from './widgets';
+import { sfx } from '../../audio/audio';
 
 type Tab = 'craft' | 'book' | 'grand';
 
@@ -368,6 +369,7 @@ export class Spellbook extends Container {
     );
     const col = hex(r.color);
     flashAt(this, to.x, to.y, col, 2.6);
+    sfx('rune');
     burst(this, to.x, to.y, col, 22, 120, 0.22);
     this.busy = false;
     this.build();
@@ -623,6 +625,7 @@ export class Spellbook extends Container {
     card.position.copyFrom(mid);
     layer.addChild(card);
     card.scale.set(0.01, sc);
+    sfx('spell');
     await new Promise<void>((res2) => gsap.to(card.scale, { x: sc, duration: 0.35, ease: 'back.out(2)', onComplete: res2 }));
     const grand = !!res.spell.grand;
     const head = headText(

@@ -6,6 +6,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { GATHER, MAT_BY_ID, RUNE_BY_ID, gatherYield, spotIn } from '../../game/craft';
 import { actOf, finishGather, type RunState } from '../../game/run';
+import { sfx } from '../../audio/audio';
 import { T, has } from '../assets';
 import { hslice } from '../uiArt';
 import { burst, flashAt, floatText, wait } from '../fx';
@@ -148,6 +149,7 @@ export class GatherScene extends NodeScreen {
     const before = gatherYield(this.fill(), actOf(this.run));
     this.taps += n;
     this.drawBar();
+    sfx(n > 1 ? 'sparkle' : 'gather', this.fill());
     const color = this.colors[Math.floor(Math.random() * this.colors.length)];
     burst(this.content, at.x, at.y, color, n > 1 ? 18 : 6, n > 1 ? 140 : 80, 0.16);
     gsap.killTweensOf(this.objLayer.scale);
@@ -157,6 +159,7 @@ export class GatherScene extends NodeScreen {
     const after = gatherYield(this.fill(), actOf(this.run));
     if (after > before) {
       flashAt(this.content, this.W / 2, this.H * 0.76, C.gold, 2.4);
+      sfx('coin', 0.5, 0.7);
       floatText(this.overlay, this.W / 2, this.H * 0.7, `+1 MATERIAL`, C.goldLight, 30, 40);
       gsap.fromTo(this.yieldText.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(2)' });
     }
@@ -228,6 +231,7 @@ export class GatherScene extends NodeScreen {
     this.over = true;
     this.timerText.text = '0.0';
     for (const s of [...this.sparkles.children]) kill(s as Container);
+    sfx('gatherDone');
     const t = headText("Time's up!", 54);
     t.position.set(this.W / 2, this.H * 0.4);
     this.overlay.addChild(t);

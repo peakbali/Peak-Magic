@@ -28,6 +28,9 @@ import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
 import { setupPwa } from './pwa';
+import { initAudio, playMusic, yearTrack } from './audio/audio';
+import { showSoundTest } from './audio/soundTest';
+import { openSettings } from './ui/SettingsPanel';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
@@ -45,6 +48,9 @@ function safeTop(): number {
 }
 
 async function main(): Promise<void> {
+  // ?sounds: every sound effect and music track on one page
+  if (new URLSearchParams(location.search).has('sounds')) return showSoundTest();
+  initAudio();
   const app = new Application();
   await app.init({
     resizeTo: window,
@@ -175,6 +181,7 @@ async function main(): Promise<void> {
   const only = params.get('enemy');
   if (only && ENEMIES[only]) {
     const seed = Number(params.get('seed')) || Date.now();
+    playMusic(yearTrack(ENEMIES[only].act));
     await Promise.all([loadEnemyArt([only]), loadBackgrounds(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier))]);
     const fightOnce = (): void =>
       void show(() => {
@@ -205,12 +212,15 @@ async function main(): Promise<void> {
   };
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
-  const title = (): void =>
+  const title = (): void => {
+    playMusic('menu');
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickOrigin(), {
       store: () => store(),
       library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
       bestiary: () => void bestiary(),
+      settings: () => openSettings((scene as TitleScene).overlay, ctx()),
     }));
+  };
 
   const store = (back: () => void = title): void => showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back));
 
@@ -225,13 +235,15 @@ async function main(): Promise<void> {
    * sorting quiz, the house card and the difficulty.
    */
   let chosen: { origin: string; face: string } | null = null;
-  const pickOrigin = (): void =>
+  const pickOrigin = (): void => {
+    playMusic('menu');
     showWithBg(SCREEN_BG.newRun, () =>
       new OriginScene(ctx(), title, (origin, face) => {
         chosen = { origin, face };
         pickWand();
       }, chosen),
     );
+  };
   const pickWand = (): void => {
     const c = chosen;
     if (!c) return pickOrigin();
@@ -267,6 +279,8 @@ async function main(): Promise<void> {
     if (!r) return title();
     const s = r.screen;
     const act = actOf(r);
+    // the menu tune for the Sorting and the end screens, each year's own tune in it
+    playMusic(['quiz', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
     // each year has its own paintings (Year 1's stay as the fallback)
     const bgOf = (chain: string[]): string[] => actBg(chain, act);
     switch (s.kind) {
@@ -396,11 +410,13 @@ async function main(): Promise<void> {
     if (!sc || !run) return;
     const pick = await sc.modal('Paused', 'Your run is saved after every step.', [
       { label: 'Resume', tone: 'green' },
+      { label: 'Settings' },
       { label: 'Title screen' },
       { label: 'Abandon run', tone: 'red' },
-    ]);
-    if (pick === 1) title();
-    if (pick === 2) {
+    ], 0);
+    if (pick === 1) openSettings(sc.overlay, ctx());
+    if (pick === 2) title();
+    if (pick === 3) {
       const sure = await sc.modal('Abandon run?', 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
       if (sure === 0) {
         run = null;

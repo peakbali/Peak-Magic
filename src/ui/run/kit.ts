@@ -12,6 +12,7 @@ import { CARD_H, CARD_W, CardView } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 import { face, hslice, paintedPanel, piece, strip } from '../uiArt';
 import { onBack } from '../back';
+import { sfx } from '../../audio/audio';
 
 // ------------------------------------------------------------------ art
 
@@ -204,7 +205,10 @@ export class Btn extends Container {
     this.on('pointerupoutside', () => gsap.to(this.scale, { x: 1, y: 1, duration: 0.2 }));
     this.on('pointertap', (e) => {
       e.stopPropagation();
-      if (this.enabled) onTap();
+      if (this.enabled) {
+        sfx('tap');
+        onTap();
+      } else sfx('deny', 0.5, 0.6);
     });
   }
   private draw(): void {
@@ -516,6 +520,7 @@ export class RunBar extends Container {
     o.hitArea = { contains: (x: number, y: number) => x > -w / 2 - 6 && x < w + 6 && y > -22 && y < 22 };
     o.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx('intent');
       fn();
     });
     this.addChild(o);
@@ -580,6 +585,7 @@ export class CardGrid extends Container {
         v.on('pointertap', (e) => {
           e.stopPropagation();
           if (this.drag?.moved) return;
+          sfx('tap');
           onPick(i);
         });
       }
