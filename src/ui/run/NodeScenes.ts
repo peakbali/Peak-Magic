@@ -15,6 +15,7 @@ import {
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
+import { ScrollBox } from './widgets';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 
@@ -230,6 +231,12 @@ export class RestScene extends NodeScreen {
   private onDone: () => void;
   private picked = new Set<string>();
   private firstBuild = true;
+  private sb: ScrollBox | null = null;
+  private scroll = 0;
+  /** True when the tap that just ended was really a scroll. */
+  private dragged(): boolean {
+    return !!this.sb?.dragged();
+  }
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     super(ctx, run, save, SCREEN_BG.rest, 0.3);
     this.onDone = onDone;
@@ -249,10 +256,20 @@ export class RestScene extends NodeScreen {
     if (s.kind !== 'rest') return;
     const first = this.firstBuild;
     this.firstBuild = false;
-    const y = this.heading('Common room', 'Rest by the fire, or craft a relic from 6 different runes. Pick one.');
+    const top = this.heading('Common room', 'Rest by the fire, or craft a relic from 6 different runes. Pick one.');
     const w = this.W - 32;
+    // scrolls on short screens so the craft panel never hides under Continue
+    const sb = new ScrollBox(this.W - 16, this.H - 96 - top);
+    sb.position.set(8, top);
+    this.content.addChild(sb);
+    this.sb = sb;
+    const body = new Container();
+    body.x = -8;
+    sb.inner.addChild(body);
+    const y = 0;
     const heal = restHealAmount(run);
     const restBtn = new Btn('Rest', w, 74, () => {
+      if (sb.dragged()) return;
       const got = rest(run);
       this.changed();
       this.toast(`+${got} HP`, 0x8af08a);
@@ -263,14 +280,20 @@ export class RestScene extends NodeScreen {
     else if (s.offers) restBtn.setSub('You chose to craft a relic');
     else if (run.hp >= run.maxHp) restBtn.setSub('Already at full HP');
     restBtn.setEnabled(!s.healed && !s.offers && run.hp < run.maxHp);
-    this.content.addChild(restBtn);
+    body.addChild(restBtn);
     const or = bodyText('or', 18, C.textDim);
     or.anchor.set(0.5);
     or.position.set(this.W / 2, y + 100);
-    this.content.addChild(or);
+    body.addChild(or);
     const box = s.offers ? this.offersPanel(w) : this.craftPanel(w);
     box.position.set(16, y + 118);
-    this.content.addChild(box);
+    body.addChild(box);
+    sb.setContentHeight(box.y + box.height + 8);
+    sb.scrollTo(this.scroll);
+    const keep = (): void => {
+      this.scroll = sb.scroll;
+    };
+    sb.on('pointerup', keep).on('pointerupoutside', keep).on('wheel', keep);
     if (first) gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
     const go = new Btn('Continue', 240, 56, this.onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
@@ -323,6 +346,7 @@ export class RestScene extends NodeScreen {
         it.cursor = 'pointer';
         it.on('pointertap', (e) => {
           e.stopPropagation();
+          if (this.dragged()) return;
           if (on) this.picked.delete(r.id);
           else if (this.picked.size < RELIC_RUNES) this.picked.add(r.id);
           this.build();
@@ -332,6 +356,7 @@ export class RestScene extends NodeScreen {
     });
     const ok = !blocked && this.picked.size === RELIC_RUNES && canCraftRelic(run);
     const btn = new Btn('Craft relic', 220, 50, () => {
+      if (this.dragged()) return;
       const offers = craftRelic(run, [...this.picked]);
       if (!offers) return;
       this.changed();
@@ -369,6 +394,7 @@ export class RestScene extends NodeScreen {
         tags.addChild(ic);
       });
       const row = new Row(w, tags, d.name, d.text, () => {
+        if (this.dragged()) return;
         if (!pickCraftedRelic(run, id)) return;
         this.changed();
         this.toast(`${d.name} crafted!`);
@@ -495,6 +521,8 @@ export class ShopScene extends NodeScreen {
  */
 export class ActEndScene extends NodeScreen {
   private onNext: () => void;
+  /** Kept across rebuilds so taking a blessing or relic doesn't jump to the top. */
+  private scroll = 0;
   constructor(ctx: Ctx, run: RunState, save: () => void, onNext: () => void) {
     super(ctx, run, save, SCREEN_BG.rewardBoss, 0.55);
     this.onNext = onNext;
@@ -510,8 +538,18 @@ export class ActEndScene extends NodeScreen {
     const A = actDef(run);
     const next = ACTS[actOf(run) + 1];
     const boss = ENEMIES[A.boss];
-    let y = this.heading(`${A.name} complete!`, boss?.outro ?? `${boss?.name} is beaten.`);
+    const top = this.heading(`${A.name} complete!`, boss?.outro ?? `${boss?.name} is beaten.`);
     const w = this.W - 32;
+    // Everything between the heading and the Continue button scrolls, so the
+    // button stays on screen however tall the spoils, blessings and relics get.
+    const btnTop = this.H - 96;
+    const box = new ScrollBox(this.W - 16, btnTop - top);
+    box.position.set(8, top);
+    this.content.addChild(box);
+    const body = new Container();
+    body.x = -8;
+    box.inner.addChild(body);
+    let y = 0;
     const anim = (c: Container, i: number): void => {
       if (first) gsap.from(c, { alpha: 0, y: c.y + 16, duration: 0.3, delay: 0.1 + i * 0.08 });
     };
@@ -527,7 +565,7 @@ export class ActEndScene extends NodeScreen {
     strip.position.set(10 + ((w - 20) * 0.14) / 2, 34);
     sp.addChild(strip);
     sp.position.set(16, y);
-    this.content.addChild(sp);
+    body.addChild(sp);
     anim(sp, 0);
     y += sh + 14;
 
@@ -536,7 +574,7 @@ export class ActEndScene extends NodeScreen {
     if (options.length) {
       const bt = headText(s.bonus ? 'Blessing taken' : 'Choose a blessing', 22);
       bt.position.set(this.W / 2, y + 10);
-      this.content.addChild(bt);
+      body.addChild(bt);
       y += 26;
       const tw = (w - 16) / 3;
       const all = Object.keys(BONUSES) as BonusId[];
@@ -566,10 +604,11 @@ export class ActEndScene extends NodeScreen {
           tile.cursor = 'pointer';
           tile.on('pointertap', (e) => {
             e.stopPropagation();
+            if (box.dragged()) return;
             void this.takeBonus(id);
           });
         }
-        this.content.addChild(tile);
+        body.addChild(tile);
         anim(tile, 1 + i);
       });
       y += 92 + 14;
@@ -579,12 +618,13 @@ export class ActEndScene extends NodeScreen {
     if (s.relics.length) {
       const rt = headText(s.relic ? 'Relic taken' : 'Choose a relic', 22);
       rt.position.set(this.W / 2, y + 10);
-      this.content.addChild(rt);
+      body.addChild(rt);
       y += 26;
       for (const [i, id] of s.relics.entries()) {
         const d = RELIC_BY_ID[id];
         if (!d) continue;
         const row = new Row(w, relicSprite(id, 42), d.name, d.text, () => {
+          if (box.dragged()) return;
           if (!pickBossRelic(run, id)) return;
           this.changed();
           this.toast(`${d.name} found!`);
@@ -593,7 +633,7 @@ export class ActEndScene extends NodeScreen {
         if (s.relic) row.setState(s.relic === id ? '✓' : '', true);
         if (s.relic && s.relic !== id) row.alpha = 0.35;
         row.position.set(16, y);
-        this.content.addChild(row);
+        body.addChild(row);
         anim(row, 4 + i);
         y += 70 + 8;
       }
@@ -605,8 +645,13 @@ export class ActEndScene extends NodeScreen {
       if (ready) this.onNext();
       else this.toast(s.bonus ? 'Choose a relic first' : 'Choose a blessing first');
     }, ready ? 'green' : 'dark', ready ? 'Full heal over the summer' : undefined);
-    go.position.set(this.W / 2, Math.max(y + 40, this.H - 56));
+    go.position.set(this.W / 2, this.H - 56);
     this.content.addChild(go);
+    box.setContentHeight(y + 8);
+    box.scrollTo(this.scroll);
+    box.on('pointerup', () => (this.scroll = box.scroll));
+    box.on('pointerupoutside', () => (this.scroll = box.scroll));
+    box.on('wheel', () => (this.scroll = box.scroll));
     if (ready && first) gsap.from(go, { alpha: 0, duration: 0.3, delay: 0.4 });
   }
 
