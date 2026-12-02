@@ -11,7 +11,7 @@ import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
 import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
-import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
+import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD } from './ui/theme';
@@ -265,13 +265,17 @@ async function main(): Promise<void> {
   };
 
   /** Opens a screen after loading its painting, then frees the paintings it no longer needs. */
-  const showWithBg = (chain: string[], make: () => Container): void => {
+  const showWithBg = (chain: string[], make: () => Container, also?: Promise<void>): void => {
     let used: string[] = [];
     void show(async () => {
-      const n = await loadFirstBackground(chain);
+      const [n] = await Promise.all([loadFirstBackground(chain), also]);
       used = n ? [n] : [];
       return make();
-    }).then((swapped) => swapped && releaseBackgrounds(used));
+    }).then((swapped) => {
+      if (!swapped) return;
+      releaseBackgrounds(used);
+      releaseEventArt(!!also);
+    });
   };
 
   /** Shows the screen the run is on. */
@@ -374,7 +378,7 @@ async function main(): Promise<void> {
         showWithBg(bgOf(SCREEN_BG.shop), () => new ShopScene(ctx(), r, persist, toMap));
         break;
       case 'event':
-        showWithBg(bgOf(SCREEN_BG.event), () => new EventScene(ctx(), r, persist, toMap));
+        showWithBg(bgOf(SCREEN_BG.event), () => new EventScene(ctx(), r, persist, toMap), loadEventArt(s.event));
         break;
       case 'gather':
         showWithBg(bgOf(SCREEN_BG.gather), () => new GatherScene(ctx(), r, persist, toMap));

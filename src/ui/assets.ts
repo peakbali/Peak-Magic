@@ -186,7 +186,7 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
     ...Object.keys(REAL_BY_NAME)
       .filter(
         (n) =>
-          /^(spell|spirit|wand|player|crest|relic|map|event|potion)_/.test(n) ||
+          /^(spell|spirit|wand|player|crest|relic|map|potion)_/.test(n) ||
           /^gather_.*_act[23]$/.test(n) ||
           // painted starter cards (src/art/cards) replace the drawn card_<id>.svg
           REAL_PATH[n].includes('/cards/'),
@@ -205,6 +205,35 @@ export async function loadCraftArt(runes: string[], mats: string[], spots: strin
       }
     }),
   );
+}
+
+/**
+ * An event's painting (src/art/events/event_<id>), loaded when the event opens
+ * rather than at start-up: there are 33 of them at ~2.5 MB each once decoded.
+ */
+const loadedEvents = new Set<string>();
+let latestEvent = '';
+export async function loadEventArt(id: string): Promise<void> {
+  const name = `event_${id}`;
+  latestEvent = name;
+  const real = REAL_BY_NAME[name];
+  if (!real || tex[name]) return;
+  try {
+    tex[name] = await Assets.load<Texture>({ alias: name, src: real, data: SMOOTH });
+    loadedEvents.add(name);
+  } catch (err) {
+    console.warn('missing art', name, err);
+  }
+}
+
+/** Frees event paintings once their screen is gone (`keepLatest`: an event screen is open). */
+export function releaseEventArt(keepLatest: boolean): void {
+  for (const n of [...loadedEvents]) {
+    if (keepLatest && n === latestEvent) continue;
+    loadedEvents.delete(n);
+    delete tex[n];
+    void Assets.unload(n).catch(() => undefined);
+  }
 }
 
 export function T(name: string): Texture {
