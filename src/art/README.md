@@ -33,3 +33,4 @@ upload became which file, matched by eye against the prompt files in `design/`):
 | `events/` | `import_scene_art.py` | `event_<id>`, shown across the top of the event panel. |
 | `gathering/` | `import_scene_art.py` | `gather_<spot>_act<n>`, the object you tap. |
 | `relics/` | `cutout_relics.py` | `relic_<id>`. |
+| `potions/`, `events/`, `gathering/` (Years 2-3), backgrounds | `import_dec2_art.py` | The 13 potions, the 27 later events, the Year 2/3 gathering spots, and `bg_event` / `bg_gather_act1-3` in `public/art/backgrounds`. |
