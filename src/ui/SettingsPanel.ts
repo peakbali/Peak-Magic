@@ -71,7 +71,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   layer.addChild(dim);
 
   const pw = W - 40;
-  const ph = 360;
+  const ph = 306;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
   card.addChild(panel(pw, ph, 12, 0.97));
@@ -129,13 +129,9 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   row(92, 'Music', 'music', 'musicOn');
   row(182, 'Sound effects', 'sfx', 'sfxOn');
 
-  const test = new Btn('Sound test', pw - 60, 46, () => {
-    location.href = `${location.pathname}?sounds`;
-  }, 'dark', 'Hear every sound effect');
-  test.position.set(pw / 2, 268);
   const done = new Btn('Done', pw - 60, 48, close, 'green');
-  done.position.set(pw / 2, 322);
-  card.addChild(test, done);
+  done.position.set(pw / 2, 268);
+  card.addChild(done);
   card.eventMode = 'static';
   layer.addChild(card);
   host.addChild(layer);
