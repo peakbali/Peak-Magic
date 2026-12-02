@@ -126,7 +126,7 @@ export class BestiaryScene extends PageScreen {
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
         y += 22;
-        const sub = bodyText(`${TIER[e.tier]} · ${a?.name ?? `Year ${e.act}`}${met ? ` · ${e.hp} HP` : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
+        const sub = bodyText(`${TIER[e.tier]} · ${a?.name ?? `Year ${e.act}`}${met ? ` · ${e.hp} HP${e.start_armor ? ` + ${e.start_armor} Armor` : ''}` : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
         sub.anchor.set(0.5, 0);
         sub.position.set(w / 2, y);
         box.addChild(sub);

@@ -39,6 +39,10 @@ export const TIERS: Record<Tier, TierDef> = {
 export function tierHp(base: number, tier: Tier = 'normal'): number {
   return Math.max(1, Math.round(base * TIERS[tier].hp));
 }
+/** Enemy Armor on a tier (starting Armor and Armor gains scale like HP). */
+export function tierArmor(base: number, tier: Tier = 'normal'): number {
+  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].hp));
+}
 /** Enemy attack damage on a tier (an attack of 1 or more stays at least 1). */
 export function tierDmg(base: number, tier: Tier = 'normal'): number {
   return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].dmg));

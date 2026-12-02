@@ -202,6 +202,8 @@ export class CombatScene extends Container {
     this.topBar = new TopBar(W, def.name, this.tip, () => this.showEnemyInfo());
     this.topBar.y = this.top + 8;
     this.hud.addChild(this.topBar);
+    // starting Armor (Animated Armor, Rick) shows from the first turn
+    this.topBar.setBlock(this.combat.enemy.block, this.combat.enemy.armor);
 
     // just above the enemy's head, but never higher than the slot allows, and
     // always clear of the skull crest: the top bar draws over the fight, so a
@@ -1085,7 +1087,8 @@ export class CombatScene extends Container {
     box.addChild(tier);
     const rows: [string, string][] = [
       ['Health', `${this.combat.enemy.hp} / ${this.combat.enemy.maxHp}`],
-      ['Pattern', def.pattern.map((p) => p.name).join(' → ')],
+      ...(this.combat.enemy.armor > 0 ? [['Armor', `${this.combat.enemy.armor} (stays until broken)`] as [string, string]] : []),
+      ['Pattern', [...new Set(this.combat.pattern().map((p) => p.name))].join(' → ')],
     ];
     let y = 240;
     for (const [k, v] of rows) {

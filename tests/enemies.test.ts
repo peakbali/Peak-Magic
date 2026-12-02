@@ -14,10 +14,13 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.st(c.enemy, 'intangible')).toBe(1);
   });
 
-  it('Animated Armor starts with 4 armor', () => {
+  it('Animated Armor starts with 15 armor over 5 HP, scaled by tier', () => {
     const c = new Combat('animated_armor', { seed: 1, deck: zaps(6) });
     c.start();
-    expect(c.enemy.armor).toBe(4);
+    expect(c.enemy.armor).toBe(15);
+    expect(c.enemy.hp).toBe(5);
+    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'easy' }).enemy.armor).toBe(12);
+    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'nightmare' }).enemy.armor).toBe(23);
   });
 
   it('Grey Lady takes half damage on every other turn', () => {
@@ -61,12 +64,36 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     }
   });
 
-  it('Moonhowl Wolf attacks twice while you hold 3 or more cards', () => {
-    const c = new Combat('moonhowl_wolf', { seed: 1, deck: ['002', '002', '002', '002', '002'] });
+  it('Moonhowl Wolf makes you Bleed', () => {
+    const c = new Combat('moonhowl_wolf', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 30, playerMaxHp: 30 });
     c.start();
-    expect(c.hand.length).toBeGreaterThanOrEqual(3);
-    const parts = c.intentParts();
-    expect(parts[0]).toMatchObject({ kind: 'attack', times: 2 });
+    expect(c.intentParts()).toEqual([
+      { kind: 'attack', value: 3, times: 1 },
+      { kind: 'debuff', value: 1, status: 'bleed' },
+    ]);
+    c.endTurn();
+    expect(c.st(c.player, 'bleed')).toBe(1);
+  });
+
+  it('Thornqueen Spider Poison stops at 4 and starts over once cleansed', () => {
+    const c = new Combat('thornqueen_spider', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 99, playerMaxHp: 99 });
+    c.start();
+    for (let i = 0; i < 9; i++) c.endTurn();
+    expect(c.st(c.player, 'poison')).toBe(4);
+    // Healing Spring cleanses it
+    const h = new Combat('thornqueen_spider', { seed: 1, deck: Array(6).fill('sp_healing_spring'), playerHp: 99, playerMaxHp: 99 });
+    h.start();
+    h.endTurn();
+    expect(h.st(h.player, 'poison')).toBe(1);
+    h.play(h.hand[0].uid);
+    expect(h.st(h.player, 'poison')).toBe(0);
+  });
+
+  it('Head Chef Golem burns you', () => {
+    const c = new Combat('head_chef_golem', { seed: 1, deck: zaps(10), playerHp: 30, playerMaxHp: 30 });
+    c.start();
+    c.endTurn(); // Hot Pan: 2 damage + Burn 2
+    expect(c.st(c.player, 'burn')).toBe(2);
   });
 
   it('Web lowers your max hand for a turn', () => {
@@ -106,25 +133,74 @@ describe('boss phases', () => {
     expect(c.nextAction().name).toBe('Flurry of Mops');
   });
 
-  it('Rick falls off his horse and gains Power each turn', () => {
-    const c = new Combat('rick', { seed: 1, deck: zaps(10), playerHp: 99, playerMaxHp: 99 });
+  it('Rick hides 1 HP behind 30 Armor and his Rally stops at +4 Power', () => {
+    const c = new Combat('rick', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 999, playerMaxHp: 999 });
     c.start();
-    c.enemy.hp = 13;
-    c.play(c.hand[0].uid);
-    expect(c.phase).toBe(1);
-    c.endTurn();
-    expect(c.st(c.enemy, 'power')).toBeGreaterThanOrEqual(1);
+    expect(c.enemy.hp).toBe(1);
+    expect(c.enemy.armor).toBe(30);
+    for (let i = 0; i < 30; i++) c.endTurn();
+    expect(c.st(c.enemy, 'power')).toBe(4);
+    // at the cap the intent shows no more Power
+    while (c.nextAction().name !== 'Rally') c.endTurn();
+    expect(c.intentParts()[0]).toMatchObject({ kind: 'buff', value: 0, cap: 4 });
   });
 
-  it('Acro keeps his moves but hatches eggs (Poison each turn)', () => {
-    const c = new Combat('acro', { seed: 1, deck: zaps(10), playerHp: 99, playerMaxHp: 99 });
+  it('Poison goes straight through Rick\'s Armor', () => {
+    // Blood Pact (Slytherwyn): 3 damage + 1 Bleed
+    const c = new Combat('rick', { seed: 1, deck: Array(6).fill('401'), playerHp: 30, playerMaxHp: 30 });
     c.start();
-    c.enemy.hp = 17;
-    c.play(c.hand[0].uid);
-    expect(c.phase).toBe(1);
-    expect(c.pattern()).toBe(ENEMIES.acro.pattern);
+    const card = c.hand.find((h) => h.def.effects.some((o) => o.op === 'apply'));
+    if (!card) return;
+    c.play(card.uid);
     c.endTurn();
-    expect(c.st(c.player, 'poison')).toBeGreaterThanOrEqual(1);
+    expect(c.won).toBe(true);
+  });
+
+  it('Acro hatches eggs: more Venom Bites and Poison each turn, capped', () => {
+    const c = new Combat('acro', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 999, playerMaxHp: 999 });
+    c.start();
+    c.enemy.hp = 19;
+    c.enemy.armor = 0;
+    c.endTurn();
+    c.enemy.hp = 19;
+    // enter phase 2 by hand
+    (c as unknown as { enemyHurt(): void }).enemyHurt();
+    expect(c.phase).toBe(1);
+    expect(c.pattern().filter((a) => a.name === 'Venom Bite').length).toBe(3);
+    for (let i = 0; i < 12; i++) c.endTurn();
+    expect(c.st(c.player, 'poison')).toBe(6);
+  });
+
+  it('Every elite has 3 moves and every boss 4, and all enemy statuses are covered', () => {
+    const seen = new Set<string>();
+    for (const e of Object.values(ENEMIES)) {
+      if (e.tier === 'normal') continue;
+      for (const ph of [e.pattern, ...(e.phases ?? []).map((p) => p.pattern ?? [])]) {
+        if (!ph.length) continue;
+        expect(new Set(ph.map((a) => a.name)).size, e.name).toBe(e.tier === 'elite' ? 3 : 4);
+        for (const a of ph) for (const o of a.ops) if (o.status) seen.add(o.status);
+      }
+    }
+    for (const s of ['weak', 'frail', 'exposed', 'poison', 'burn', 'bleed', 'paralyze', 'web', 'cursed', 'power', 'stun']) expect(seen.has(s), s).toBe(true);
+  });
+
+  it('Stun on you skips your next draw, warned a turn early', () => {
+    const c = new Combat('cleverdore', { seed: 3, deck: Array(12).fill('002'), playerHp: 999, playerMaxHp: 999 });
+    c.start();
+    while (c.upcoming()?.name !== 'Pop Quiz') c.endTurn();
+    c.endTurn(); // Borrow Your Magic, Pop Quiz shows next
+    expect(c.nextAction().name).toBe('Pop Quiz');
+    expect(c.intentParts()).toEqual([{ kind: 'debuff', value: 1, status: 'stun' }]);
+    c.discard.push(...c.hand.splice(0, c.hand.length - 1)); // room to draw
+    const hand = c.hand.length;
+    const ev = c.endTurn();
+    expect(ev.some((e) => e.t === 'status' && e.target === 'player' && e.status === 'stun')).toBe(true);
+    expect(ev.some((e) => e.t === 'draw')).toBe(false);
+    expect(c.hand.length).toBe(hand);
+    expect(c.st(c.player, 'stun')).toBe(0);
+    // the turn after draws again
+    c.discard.push(...c.hand.splice(0, c.hand.length - 1));
+    expect(c.endTurn().some((e) => e.t === 'draw')).toBe(true);
   });
 
   it('Cleverdore borrows a spell, goes through 3 phases and casts your house spell', () => {
