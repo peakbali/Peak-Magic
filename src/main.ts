@@ -29,7 +29,6 @@ import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
 import { setupPwa } from './pwa';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
-import { showSoundTest } from './audio/soundTest';
 import { openSettings } from './ui/SettingsPanel';
 
 const DESIGN_W = 390;
@@ -48,8 +47,6 @@ function safeTop(): number {
 }
 
 async function main(): Promise<void> {
-  // ?sounds: every sound effect and music track on one page
-  if (new URLSearchParams(location.search).has('sounds')) return showSoundTest();
   initAudio();
   const app = new Application();
   await app.init({
