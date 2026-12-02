@@ -145,14 +145,24 @@ describe('boss phases', () => {
     expect(c.intentParts()[0]).toMatchObject({ kind: 'buff', value: 0, cap: 4 });
   });
 
-  it('Poison goes straight through Rick\'s Armor', () => {
+  it('Bleed no longer slips past Rick\'s Armor', () => {
     // Blood Pact (Slytherwyn): 3 damage + 1 Bleed
     const c = new Combat('rick', { seed: 1, deck: Array(6).fill('401'), playerHp: 30, playerMaxHp: 30 });
     c.start();
     const card = c.hand.find((h) => h.def.effects.some((o) => o.op === 'apply'));
-    if (!card) return;
-    c.play(card.uid);
+    expect(card).toBeTruthy();
+    c.play(card!.uid);
     c.endTurn();
+    expect(c.won).toBe(false);
+    expect(c.enemy.hp).toBe(1);
+    expect(c.enemy.armor).toBeLessThan(30);
+  });
+
+  it('Sinkhole strips Rick\'s Armor so the next hit wins', () => {
+    const c = new Combat('rick', { seed: 1, deck: Array(6).fill('sp_sinkhole'), playerHp: 30, playerMaxHp: 30 });
+    c.start();
+    c.mana = 10;
+    c.play(c.hand[0].uid);
     expect(c.won).toBe(true);
   });
 
