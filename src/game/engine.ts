@@ -79,7 +79,7 @@ export function rng(seed: number): () => number {
   };
 }
 
-const DECAYING = new Set(['weak', 'exposed', 'frail', 'mend', 'burn', 'bleed', 'web']);
+const DECAYING = new Set(['weak', 'exposed', 'frail', 'burn', 'bleed', 'web']);
 
 /**
  * Cleverdore's "Your Own Spell": a spell of your house turned against you
@@ -532,7 +532,12 @@ export class Combat {
     const poison = this.st(who, 'poison');
     if (poison > 0) this.hit(who, poison, 'status', 'poison');
     const mend = this.st(who, 'mend');
-    if (mend > 0) this.heal(who, mend);
+    if (mend > 0) {
+    this.heal(who, mend);
+    who.status.mend -= 1;
+    if (who.status.mend <= 0) delete who.status.mend;
+    this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
+  }
   }
 
   private endOfTurnStatus(who: Fighter): void {
