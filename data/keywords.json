@@ -29,38 +29,38 @@
  },
  "fury": {
   "name": "Fury",
-  "text": "Gains power each time you attack in a turn (Griffindale)"
+  "text": "Gains power each time you attack in a turn"
  },
  "foresight": {
   "name": "Foresight",
-  "text": "Look at the top X cards of your draw pile. Discard any you don't want, the rest stay on top (Ravencrest)"
+  "text": "Look at the top X cards of your draw pile, discard any of them, and gain 1 Mana next turn."
  },
  "bond": {
   "name": "Bond",
-  "text": "Gain X Bond. At the end of your turn the Hearth Spirit deals damage and gives Block equal to your Bond; Bond drops by 1 at the start of your turn (Huffleball)"
+  "text": "Gain X Bond. At the end of your turn the Hearth Spirit deals damage and gives Block equal to your Bond; Bond drops by 1 at the start of your turn"
  },
  "ritual": {
   "name": "Ritual",
-  "text": "Costs X HP instead of mana (Slytherwyn)"
+  "text": "Costs X HP instead of mana"
  },
  "first_cast": {
   "name": "First Cast",
-  "text": "Bonus if this is the first card you play this turn (any house)"
+  "text": "Bonus if this is the first card you play this turn"
  },
  "overflow": {
   "name": "Overflow",
-  "text": "Bonus if you have X or more mana left after paying for this card; works with carried-over mana (mostly Ravencrest)"
+  "text": "Bonus if you have X or more mana left after paying for this card; works with carried-over mana"
  },
  "brave": {
   "name": "Brave",
-  "text": "Bonus while your HP is at or below half (Griffindale)"
+  "text": "Bonus while your HP is at or below half"
  },
  "together": {
   "name": "Together",
-  "text": "Bonus while the Hearth Spirit is with you (Huffleball)"
+  "text": "Bonus while the Hearth Spirit is with you"
  },
  "unstable": {
   "name": "Unstable",
-  "text": "When played, add a Detention Slip (Jinx) to your discard pile. Only on Mythic cards from forbidden magic"
+  "text": "When played, add a Detention Slip (Jinx) to your discard pile"
  }
 }
