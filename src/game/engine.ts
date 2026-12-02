@@ -716,6 +716,7 @@ export class Combat {
     const keep = top.filter((c) => !c.def.keywords.includes('jinx'));
     this.draw.unshift(...jinx);
     this.draw.push(...keep);
+    this.applyStatus(this.player, 'mana_next', 1);
     this.fire('foresight');
   }
 
