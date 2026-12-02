@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
-import { RUNES, RUNE_BY_ID, craftRune, craftTriple, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
+import { RUNES, RUNE_BY_ID, addClue, buyGrandRecipe, craftRune, craftTriple, grandRecipeState, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
 import {
-  HOUSE_CARDS, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState,
+  HOUSE_CARDS, RECIPE_PRICE, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState,
 } from '../src/game/meta';
 import { castInEvent, chooseStarter, enter, evoSteps, newRun, relicOffers, removePrice, runResult, sortInto, spellFit, starterOf } from '../src/game/run';
-import { EVENTS, SPELLS, cardDef, isSupported } from '../src/game/data';
+import { EVENTS, GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import { rng } from '../src/game/engine';
 
 beforeEach(() => {
@@ -252,17 +252,41 @@ describe('store, bestiary and library', () => {
     expect(evoSteps(card.id)).toEqual(evoSteps('101'));
   });
 
-  it('a Grand Spell is sealed until its recipe is bought', () => {
+  it('the right 3 runes craft a Grand Spell even without buying its recipe', () => {
     const run = newRun(6);
     run.runes = { fire: 1, air: 1, light: 1 };
     const t = craftTriple(run, ['fire', 'air', 'light']);
-    expect(t && 'sealed' in t).toBe(true);
-    expect(run.runes).toEqual({ fire: 1, air: 1, light: 1 });
+    expect(t && 'spell' in t && t.spell.id).toBe('gs_sunburst');
+    expect(run.runes).toEqual({});
+    expect(meta().recipes).toEqual([]);
+  });
+
+  it('a recipe you already know is shown as Known and never sold', () => {
     endRun(win);
     endRun(win);
-    expect(buyRecipe('gs_sunburst')).toBe(true);
-    const t2 = craftTriple(run, ['fire', 'air', 'light']);
-    expect(t2 && 'spell' in t2 && t2.spell.id).toBe('gs_sunburst');
+    const coin = meta().coin;
+    expect(grandRecipeState('gs_sunburst')).toBe('buy');
+    // crafted it by guessing the runes
+    const run = newRun(7);
+    run.runes = { fire: 1, air: 1, light: 1 };
+    craftTriple(run, ['fire', 'air', 'light']);
+    expect(grandRecipeState('gs_sunburst')).toBe('owned');
+    expect(buyGrandRecipe('gs_sunburst')).toBe(false);
+    // given the full answer by an event clue
+    const other = GRAND_SPELLS.find((g) => g.id !== 'gs_sunburst')!;
+    addClue(other.id, 'riddle');
+    expect(grandRecipeState(other.id)).toBe('buy');
+    addClue(other.id, 'recipe');
+    expect(grandRecipeState(other.id)).toBe('owned');
+    expect(buyGrandRecipe(other.id)).toBe(false);
+    expect(meta().coin).toBe(coin);
+    expect(meta().recipes).toEqual([]);
+    // an unknown one is still for sale, once
+    const third = GRAND_SPELLS.find((g) => g.id !== 'gs_sunburst' && g.id !== other.id)!;
+    expect(buyGrandRecipe(third.id)).toBe(true);
+    expect(meta().coin).toBe(coin - RECIPE_PRICE[third.id]);
+    expect(buyGrandRecipe(third.id)).toBe(false);
+    expect(buyRecipe(third.id)).toBe(false);
   });
 
   it('remembers foes met and beaten, and things found', () => {

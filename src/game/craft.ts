@@ -12,7 +12,7 @@ import materialsJson from '../../data/materials.json';
 import { GRAND_SPELLS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
-import { ownsRecipe, wandMod } from './meta';
+import { buyRecipe, meta, ownsRecipe, recipeState, wandMod, type BuyState, type Meta } from './meta';
 
 export interface RuneDef {
   id: string;
@@ -472,19 +472,31 @@ export function canCombine3(run: RunState, rs: string[]): boolean {
   return Object.entries(need).every(([r, n]) => count(run.runes, r) >= n);
 }
 
-export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean } | { sealed: CardDef };
+export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean };
 
 /**
- * A Grand Spell can be crafted once its recipe is yours: bought in the Store,
- * or crafted before the Store existed (older saves).
+ * You know a Grand Spell's recipe (its 3 runes) once you have crafted it,
+ * bought it in the Store, or been given the full answer by a clue. A known
+ * recipe is never sold to you again: the Store recipe is only a shortcut to
+ * skip guessing duds.
  */
 export function knowsRecipe(id: string): boolean {
-  return ownsRecipe(id) || isDiscovered(id);
+  return ownsRecipe(id) || isDiscovered(id) || clueFor(id) === 'recipe';
+}
+
+/** Store state of a Grand Spell recipe: 'owned' (shown as Known) once you know it by any route. */
+export function grandRecipeState(id: string, m: Meta = meta()): BuyState {
+  return recipeState(id, knowsRecipe(id), m);
+}
+
+/** Buys a Grand Spell recipe. Refused (and no COIN taken) when you already know it. */
+export function buyGrandRecipe(id: string): boolean {
+  return buyRecipe(id, knowsRecipe(id));
 }
 
 /**
- * Combines 3 runes. A real recipe makes a Grand Spell (all 3 runes used).
- * A real recipe you do not own yet is sealed: nothing is used.
+ * Combines 3 runes. A real recipe makes a Grand Spell (all 3 runes used),
+ * whether or not you bought it: finding the mix yourself is the long way round.
  * Anything else is a dud: two runes are used up and one comes back (your
  * house rune if it was in the mix, else the last one), and the mix is saved as
  * a known dud so it is never wasted twice.
@@ -496,12 +508,6 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
     run.runes[r] -= 1;
     if (run.runes[r] <= 0) delete run.runes[r];
   };
-  if (g && !knowsRecipe(g.id)) {
-    // the right mix, but the recipe is not yours yet: nothing is used up, and
-    // you now know which recipe to buy in the Store
-    addClue(g.id, 'recipe');
-    return { sealed: g };
-  }
   if (g) {
     run.triedTriple = true;
     for (const r of rs) use(r);
@@ -558,7 +564,7 @@ export function giveClue(run: RunState, level: ClueLevel, r: () => number): { id
     const c = clueFor(id);
     return c ? CLUE_RANK[c] : 0;
   };
-  const pool = reachableGrands(run).filter((g) => !isDiscovered(g.id) && rank(g.id) < CLUE_RANK[level]);
+  const pool = reachableGrands(run).filter((g) => !knowsRecipe(g.id) && rank(g.id) < CLUE_RANK[level]);
   if (!pool.length) return undefined;
   const low = Math.min(...pool.map((g) => rank(g.id)));
   const best = pool.filter((g) => rank(g.id) === low);

@@ -342,9 +342,10 @@ export function recipeState(id: string, known = false, m: Meta = meta()): BuySta
   return buyState(known || m.recipes.includes(id), RECIPE_PRICE[id] ?? Infinity, m);
 }
 
-export function buyRecipe(id: string): boolean {
+/** `known`: the recipe is already known another way (crafted, or a full clue), so it is not for sale. */
+export function buyRecipe(id: string, known = false): boolean {
   const m = meta();
-  if (recipeState(id, false, m) !== 'buy') return false;
+  if (recipeState(id, known, m) !== 'buy') return false;
   saveMeta({ ...m, coin: m.coin - RECIPE_PRICE[id], recipes: [...m.recipes, id] });
   return true;
 }

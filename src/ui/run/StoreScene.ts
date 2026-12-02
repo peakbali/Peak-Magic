@@ -4,9 +4,9 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { T as artT } from '../assets';
 import { CONFIG, HOUSES, GRAND_SPELLS, cardDef } from '../../game/data';
-import { RUNE_BY_ID, clueFor, clueText, isDiscovered } from '../../game/craft';
+import { RUNE_BY_ID, buyGrandRecipe, clueFor, clueText, grandRecipeState } from '../../game/craft';
 import {
-  HOUSE_CARDS, RECIPE_PRICE, buyHouseCard, buyRecipe, houseCardState, meta, recipeState, type BuyState,
+  HOUSE_CARDS, RECIPE_PRICE, buyHouseCard, houseCardState, meta, type BuyState,
 } from '../../game/meta';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
@@ -218,7 +218,7 @@ export class StoreScene extends PageScreen {
   private recipes(p: Container): void {
     const { W, H } = this;
     const y0 = this.y0;
-    const note = bodyText('A Grand Spell is crafted from 3 runes once you own its recipe. Recipes are yours forever.', 14, C.textDim, {
+    const note = bodyText('A Grand Spell is crafted from 3 runes. A recipe tells you which 3, so you skip the duds. Recipes you know are yours forever.', 14, C.textDim, {
       align: 'center',
       wordWrap: true,
       wordWrapWidth: W - 40,
@@ -234,7 +234,7 @@ export class StoreScene extends PageScreen {
     const list = [...GRAND_SPELLS].sort((a, b) => (RECIPE_PRICE[a.id] ?? 0) - (RECIPE_PRICE[b.id] ?? 0));
     const rowH = 74;
     list.forEach((g, i) => {
-      const st = recipeState(g.id, isDiscovered(g.id), m);
+      const st = grandRecipeState(g.id, m);
       const owned = st === 'owned';
       const clue = clueFor(g.id);
       const row = new Container();
@@ -245,8 +245,8 @@ export class StoreScene extends PageScreen {
           .fill({ fill: vGrad(owned ? [[0, '#3a2a10'], [1, '#1a1006']] : [[0, '#1e1712'], [1, '#0e0a08']]) })
           .stroke({ width: 1.5, color: owned ? C.gold : 0x4a3a2a }),
       );
-      // rune spots: shown once the recipe is yours or a clue gave them away
-      const shown = owned || clue === 'recipe' ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
+      // rune spots: shown once the recipe is known or a clue gave some away
+      const shown = owned ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
       for (let k = 0; k < 3; k++) {
         const cx = 22 + k * 28;
         const cy = (rowH - 6) / 2;
@@ -273,7 +273,7 @@ export class StoreScene extends PageScreen {
       t.position.set(tx, 31);
       if (t.height > rowH - 38) t.scale.set((rowH - 38) / t.height);
       row.addChild(t);
-      const tag = bodyText(owned ? 'OWNED' : `${RECIPE_PRICE[g.id]}\nCOIN`, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
+      const tag = bodyText(owned ? 'KNOWN' : `${RECIPE_PRICE[g.id]}\nCOIN`, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
         fontWeight: '600',
         align: 'center',
         letterSpacing: 1,
@@ -297,7 +297,7 @@ export class StoreScene extends PageScreen {
 
   private recipeDetail(id: string): void {
     const g = GRAND_SPELLS.find((x) => x.id === id)!;
-    const st = recipeState(id, isDiscovered(id));
+    const st = grandRecipeState(id);
     const price = RECIPE_PRICE[id];
     const clue = clueFor(id);
     popup(
@@ -328,13 +328,13 @@ export class StoreScene extends PageScreen {
         if (n.width > tw) n.scale.set(tw / n.width);
         box.addChild(n);
         const runes =
-          st === 'owned' || clue === 'recipe'
+          st === 'owned'
             ? g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')
             : clue
               ? `Clue: ${clueText(id)}`
               : 'Its name, effect and three runes are revealed when you buy it.';
         const t = bodyText(
-          `${runes}\n\n${st === 'owned' ? 'You own this recipe. Combine its 3 runes in the spellbook during a run.' : st === 'poor' ? `You need ${price - meta().coin} more COIN.` : 'Craftable in every run once bought.'}`,
+          `${runes}\n\n${st === 'owned' ? 'You know this recipe. Combine its 3 runes in the spellbook during a run.' : st === 'poor' ? `You need ${price - meta().coin} more COIN.` : 'Craftable in every run once bought.'}`,
           15,
           C.text,
           { wordWrap: true, wordWrapWidth: tw, lineHeight: 20 },
@@ -351,7 +351,7 @@ export class StoreScene extends PageScreen {
               tone: 'gold',
               enabled: st === 'buy',
               onTap: () => {
-                if (!buyRecipe(id)) return;
+                if (!buyGrandRecipe(id)) return;
                 sfx('coin');
                 this.toast(`Recipe learned: ${g.name}!`);
                 this.build();

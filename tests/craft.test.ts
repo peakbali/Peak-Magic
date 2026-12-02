@@ -3,7 +3,7 @@ import { Combat, rng } from '../src/game/engine';
 import { GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import {
   BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, canCombine, canCraftAnything, canCraftRune, craftRune,
-  craftSpell, craftTriple, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
+  craftSpell, craftTriple, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, reachableGrands, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
 import {
   actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, visibleChoices,
@@ -312,6 +312,17 @@ describe('Grand Spells, duds and clues', () => {
     expect(run.runes).toEqual({});
     expect(run.deck).toContain('gs_sunburst');
     expect(clueFor('gs_sunburst')).toBe('recipe');
+  });
+
+  it('clues skip Grand Spells whose recipe you already bought', () => {
+    const run = newRun(33);
+    sortInto(run, 'ravencrest');
+    const reach = reachableGrands(run);
+    for (const g of reach.slice(1)) addRecipe(g.id);
+    const c = giveClue(run, 'hint', rng(2));
+    expect(c?.id).toBe(reach[0].id);
+    expect(giveClue(run, 'recipe', rng(3))?.id).toBe(reach[0].id);
+    expect(giveClue(run, 'hint', rng(4))).toBeUndefined();
   });
 
   it('a dud loses 2 runes, gives one back (your house rune first) and is remembered', () => {
