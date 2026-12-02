@@ -10,7 +10,7 @@
   "name": "Poison",
   "kind": "debuff",
   "color": "#7bd64a",
-  "text": "Takes 1 damage at start of turn per stack, does not go down until cleansed Cleanse: Healing Draught potion and some Ward cards.",
+  "text": "Takes 1 damage at start of turn per stack, does not go down until cleansed. Cleanse it with Healing Spring (Water + Light) or Fountain of Youth. Some enemies can only stack it so high.",
   "houses": "Huffleball"
  },
  "bleed": {
@@ -52,7 +52,7 @@
   "name": "Stun",
   "kind": "debuff",
   "color": "#7fe3ff",
-  "text": "Skips its next action Max 1 turn at a time Max 1 at a time.",
+  "text": "On an enemy: it skips its next action. On you: you skip your next draw (you keep your hand and still gain mana). Always warned a turn early. Max 1 at a time.",
   "houses": "Ravencrest"
  },
  "paralyze": {

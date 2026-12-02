@@ -18,6 +18,8 @@ export interface Op {
   value?: number;
   /** damage: ignores Block. */
   pierce?: boolean;
+  /** Enemy apply/gain: the status never goes above this many stacks from this op (Thornqueen Spider's Poison, Rick's Rally). */
+  cap?: number;
 }
 
 export interface CardDef {
@@ -109,6 +111,8 @@ export interface EnemyDef {
   hp: number;
   anim: string;
   gimmick?: string;
+  /** The status this elite or boss is built around (shown in the Bestiary). */
+  signature?: string;
   look?: string;
   pattern: EnemyAction[];
   passives?: { trigger: string; every?: number; ops: Op[] }[];

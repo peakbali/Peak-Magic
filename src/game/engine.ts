@@ -6,9 +6,9 @@
 // The engine is pure logic. Every change is pushed to `events`, and the UI
 // plays those events back as animations.
 
-import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, cardDef, randomCommonPool } from './data';
+import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, STATUSES, cardDef, randomCommonPool } from './data';
 import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, Op } from './types';
-import { WAND_BY_ID, tierDmg, tierHp, type Tier } from './meta';
+import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 
 export type Side = 'player' | 'enemy';
 
@@ -58,6 +58,8 @@ export interface IntentPart {
   value?: number;
   times?: number;
   status?: string;
+  /** The most stacks this move can build up (capped statuses). */
+  cap?: number;
 }
 
 /** Small seeded RNG (mulberry32) so fights can be replayed in tests. */
@@ -170,7 +172,7 @@ export class Combat {
     this.tier = opts.tier ?? 'normal';
     const ehp = tierHp(this.enemyDef.hp, this.tier);
     this.enemy = { hp: ehp, maxHp: ehp, block: 0, armor: 0, status: {} };
-    this.enemy.armor = this.enemyDef.start_armor ?? 0;
+    this.enemy.armor = tierArmor(this.enemyDef.start_armor ?? 0, this.tier);
     // Weeping Book Ghost: shown as a status so the player can read it
     if (this.enemyDef.hit_reduction) this.enemy.status.intangible = this.enemyDef.hit_reduction;
     for (const [k, v] of Object.entries(opts.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
@@ -311,8 +313,16 @@ export class Combat {
       this.runOps(p.ops ?? [], this.player, null);
       this.turnStartPeek = false;
     }
+    // Stun on you (Cleverdore's Pop Quiz, Detention): this turn's draw is skipped
+    const stunned = this.turn > 1 && this.st(this.player, 'stun') > 0;
+    if (this.st(this.player, 'stun') > 0) {
+      delete this.player.status.stun;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    }
     if (this.turn === 1) this.drawCards(CONFIG.start_hand + (this.mods.extra_start_card ?? 0));
-    else if (this.hand.length >= this.maxHand()) {
+    else if (stunned) {
+      /* stunned: no draw this turn */
+    } else if (this.hand.length >= this.maxHand()) {
       /* full hand skips the draw */
     } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
     else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
@@ -738,7 +748,12 @@ export class Combat {
           if (this.lastPlayed && ctx) this.runOps(this.lastPlayed.effects, self, { card: this.lastPlayed, firstCast: false });
           break;
         case 'cleanse':
-          for (const s of o.statuses ?? []) delete self.status[s];
+          for (const s of o.statuses ?? []) {
+            // Molt: every debuff at once
+            if (s === 'all_negative') {
+              for (const k of Object.keys(self.status)) if (STATUSES[k]?.kind === 'debuff') delete self.status[k];
+            } else delete self.status[s];
+          }
           this.emit({ t: 'statusSync', target: this.side(self), all: { ...self.status } });
           break;
         case 'block':
@@ -798,15 +813,17 @@ export class Combat {
         case 'block':
           this.gainBlock(this.enemy, amount);
           break;
-        case 'armor':
-          this.enemy.armor += amount;
-          this.emit({ t: 'armor', target: 'enemy', amount, total: this.enemy.armor });
+        case 'armor': {
+          const n = tierArmor(amount, this.tier);
+          this.enemy.armor += n;
+          this.emit({ t: 'armor', target: 'enemy', amount: n, total: this.enemy.armor });
           break;
+        }
         case 'apply':
-          this.applyStatus(this.player, o.status!, amount);
+          this.applyStatus(this.player, o.status!, this.capped(o, this.player, amount));
           break;
         case 'gain':
-          this.applyStatus(this.enemy, o.status!, amount);
+          this.applyStatus(this.enemy, o.status!, this.capped(o, this.enemy, amount));
           break;
         case 'heal':
           this.heal(this.enemy, amount);
@@ -822,6 +839,11 @@ export class Combat {
         }
       }
     }
+  }
+
+  /** An enemy status op with a cap adds only up to the cap (Spider's Poison stops at 4, Rick's Rally at +4 Power). */
+  private capped(o: Op, who: Fighter, amount: number): number {
+    return o.cap === undefined ? amount : Math.max(0, Math.min(amount, o.cap - this.st(who, o.status!)));
   }
 
   /** Damage an attack from `from` would deal to `to` before Block (used for intents too). */
@@ -954,13 +976,13 @@ export class Combat {
           parts.push({ kind: 'block', value: v });
           break;
         case 'armor':
-          parts.push({ kind: 'armor', value: v });
+          parts.push({ kind: 'armor', value: tierArmor(v, this.tier) });
           break;
         case 'apply':
-          parts.push({ kind: 'debuff', value: v, status: o.status });
+          parts.push({ kind: 'debuff', value: this.capped(o, this.player, v), status: o.status, ...(o.cap !== undefined ? { cap: o.cap } : {}) });
           break;
         case 'gain':
-          parts.push({ kind: 'buff', value: v, status: o.status });
+          parts.push({ kind: 'buff', value: this.capped(o, this.enemy, v), status: o.status, ...(o.cap !== undefined ? { cap: o.cap } : {}) });
           break;
         case 'heal':
           parts.push({ kind: 'heal', value: v });

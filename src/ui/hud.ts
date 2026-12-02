@@ -375,9 +375,12 @@ export function intentDescription(parts: IntentPart[], actionName: string): stri
       case 'armor':
         return `Gain ${p.value} Armor.`;
       case 'debuff':
-        return `Give you ${p.value} ${st}.`;
+        if (p.status === 'stun') return 'Stun you: you skip your next draw.';
+        if (p.cap !== undefined && !p.value) return `No more ${st}: you are at its limit of ${p.cap}.`;
+        return `Give you ${p.value} ${st}${p.cap !== undefined ? ` (up to ${p.cap})` : ''}.`;
       case 'buff':
-        return `Gain ${p.value} ${st}.`;
+        if (p.cap !== undefined && !p.value) return `No more ${st}: it is at its limit of +${p.cap}.`;
+        return `Gain ${p.value} ${st}${p.cap !== undefined ? ` (up to +${p.cap})` : ''}.`;
       case 'heal':
         return `Heal ${p.value} HP.`;
       case 'steal':
@@ -424,7 +427,9 @@ export class IntentView extends Container {
     parts.forEach((p, i) => {
       const color = p.kind === 'attack' ? 0xe0383a : p.kind === 'steal' ? C.mana : p.kind === 'debuff' ? 0x9ad050 : p.kind === 'heal' ? 0x6ee07a : p.kind === 'block' ? C.block : C.gold;
       const multi = p.kind === 'attack' && !!p.times && p.times > 1;
-      const chip = new IconChip(multi ? 'intent_attack_multi' : INTENT_ICON[p.kind], size, color, undefined, 'intent');
+      // a status move shows that status's own icon (Stun, Burn, Bleed...) so it reads at a glance
+      const statusIcon = (p.kind === 'debuff' || p.kind === 'buff') && p.status && has(`icon_${p.status}`) ? p.status : null;
+      const chip = new IconChip(multi ? 'intent_attack_multi' : statusIcon ?? INTENT_ICON[p.kind], size, color, undefined, 'intent');
       chip.setValue(multi ? `${p.value}x${p.times}` : p.value);
       chip.x = (i - (n - 1) / 2) * (size + 8);
       this.tiles.addChild(chip);
