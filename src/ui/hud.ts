@@ -1,4 +1,4 @@
-import { Container, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { STATUSES } from '../game/data';
 import type { IntentPart } from '../game/engine';
@@ -143,6 +143,9 @@ export class TopBar extends Container {
     super();
     const W = width;
     const shade = new Graphics().rect(-200, -80, W + 400, 210).fill({ fill: vGrad([[0, '#000000'], [0.6, '#000000'], [1, '#00000000']]), alpha: 0.55 });
+    // the shade fades out well below the bar, over the enemy's intent: it must
+    // not catch taps, or the intent under it stops answering (tall enemies)
+    shade.eventMode = 'none';
     this.addChild(shade);
 
     this.nameText = new Text({
@@ -252,6 +255,11 @@ export class TopBar extends Container {
         onInfo();
       });
     }
+  }
+
+  /** Bottom edge of the skull crest (and its tap area), below the bar's top. */
+  get crestBottom(): number {
+    return this.badge.y + this.badge.height * (1 - this.badge.anchor.y);
   }
 
   private drawBar(g: Graphics, frac: number, color: FillGradient | number | Texture): void {
@@ -427,6 +435,10 @@ export class IntentView extends Container {
       }
     });
     this.labelText.text = name.toUpperCase();
+    // one tap area over every tile and the label, so the gaps between tiles
+    // (block + debuff, attack + debuff, ...) answer a tap too
+    const w = Math.max(n * size + (n - 1) * 8, this.labelText.width) + 12;
+    this.hitArea = new Rectangle(-w / 2, -size / 2 - 10, w, size / 2 + 10 + this.labelText.y + this.labelText.height + 4);
     if (animate) {
       gsap.fromTo(this.scale, { x: 0.2, y: 0.2 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2.2)' });
       gsap.fromTo(this, { alpha: 0 }, { alpha: 1, duration: 0.2 });

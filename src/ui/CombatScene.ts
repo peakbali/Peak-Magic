@@ -196,14 +196,18 @@ export class CombatScene extends Container {
       const a = this.combat.nextAction();
       this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
     });
-    // just above the enemy's head, but never higher than the slot allows
-    this.intent.position.set(W / 2, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 76));
     this.world.addChild(this.intent);
 
     // top bar
     this.topBar = new TopBar(W, def.name, this.tip, () => this.showEnemyInfo());
     this.topBar.y = this.top + 8;
     this.hud.addChild(this.topBar);
+
+    // just above the enemy's head, but never higher than the slot allows, and
+    // always clear of the skull crest: the top bar draws over the fight, so a
+    // tall enemy's intent tucked under the crest could not be tapped
+    const clearOfCrest = this.topBar.y + this.topBar.crestBottom + 24 + 8;
+    this.intent.position.set(W / 2, Math.max(clearOfCrest, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 76)));
 
     this.buildBottom();
 
