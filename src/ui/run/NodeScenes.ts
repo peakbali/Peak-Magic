@@ -10,8 +10,10 @@ import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
   heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, tierOf, type BonusId, type RunState,
-  type ShopItem,
+  type ShopItem, beltFull, potionsOf, takeOfferedPotion,
 } from '../../game/run';
+import { POTION_BY_ID } from '../../game/potions';
+import { potionColor, potionIcon } from '../potionArt';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, divider, kill, panel, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
@@ -95,6 +97,26 @@ export class NodeScreen extends RunScreen {
     this.save();
     this.bar.refresh();
   }
+  /**
+   * Takes the potion this screen offers (reward, event, end of year). With a
+   * full belt it first asks which potion to swap out. Resolves true once taken.
+   */
+  async takePotion(): Promise<boolean> {
+    const s = this.run.screen;
+    if ((s.kind !== 'reward' && s.kind !== 'event' && s.kind !== 'actEnd') || !s.potion || s.potionTaken) return false;
+    const id = s.potion;
+    let ok = takeOfferedPotion(this.run);
+    if (!ok) {
+      const slot = await askPotionSwap(this, this.run, id);
+      if (slot === null) return false;
+      ok = takeOfferedPotion(this.run, slot);
+    }
+    if (!ok) return false;
+    this.changed();
+    sfx('uncork');
+    this.toast(`${POTION_BY_ID[id].name} on your belt`);
+    return true;
+  }
   protected openBook(): void {
     this.tip.hide();
     openSpellbook(this, this.run, () => this.changed());
@@ -153,6 +175,36 @@ class Row extends Container {
   }
 }
 
+/**
+ * Belt full: which potion goes for the new one? Resolves the slot to swap
+ * out, or null to leave the new potion behind.
+ */
+export async function askPotionSwap(screen: RunScreen, run: RunState, id: string): Promise<number | null> {
+  const belt = potionsOf(run);
+  const d = POTION_BY_ID[id];
+  const pick = await screen.modal(
+    'Potion belt full',
+    // the name is on the last button: in the text a name like "Phoenix" would turn into its status icon
+    `New: ${d.short ?? d.text}\nSwap one of yours for it?`,
+    [...belt.map((b) => ({ label: `Swap out ${POTION_BY_ID[b]?.name ?? b}` })), { label: `Leave the ${d.name}` }],
+  );
+  return pick >= 0 && pick < belt.length ? pick : null;
+}
+
+/** A reward row for an offered potion. */
+function potionRow(screen: NodeScreen, w: number, id: string, taken: boolean, after?: () => void): Row {
+  const d = POTION_BY_ID[id];
+  const row: Row = new Row(w, potionIcon(id, 50), d.name, d.short ?? d.text, () => {
+    void screen.takePotion().then((ok) => {
+      if (!ok) return;
+      row.setState('✓', true);
+      after?.();
+    });
+  });
+  if (taken) row.setState('✓', true);
+  return row;
+}
+
 export function relicSprite(id: string, size: number): Sprite {
   const s = new Sprite(relicTex(id));
   s.anchor.set(0.5);
@@ -206,6 +258,7 @@ export class RewardScene extends NodeScreen {
       if (s.relicTaken) row.setState('✓', true);
       rows.push(row);
     }
+    if (s.potion && POTION_BY_ID[s.potion]) rows.push(potionRow(this, w, s.potion, !!s.potionTaken));
     const total = rows.reduce((n, r) => n + (r === mp ? ph : 70) + 12, 0);
     let ry = Math.max(y + 6, (y + this.H - 170) / 2 - total / 2);
     rows.forEach((r, i) => {
@@ -431,7 +484,7 @@ export class ShopScene extends NodeScreen {
     const run = this.run;
     const s = run.screen;
     if (s.kind !== 'shop') return;
-    const y = this.heading('Supply cupboard', 'Materials for your runes. Tap an item to buy it.', this.top + 88 + RunBar.relicRow(this.run));
+    const y = this.heading('Supply cupboard', 'Materials for your runes and potions for your belt. Tap an item to buy it.', this.top + 88 + RunBar.relicRow(this.run));
     const cols = 3;
     const gap = 10;
     const cw = (this.W - 32 - gap * (cols - 1)) / cols;
@@ -441,14 +494,15 @@ export class ShopScene extends NodeScreen {
       const afford = run.gold >= item.price;
       c.addChild(panel(cw, ch, 10, 0.92));
       const isRune = item.kind === 'rune';
-      const col = isRune ? RUNE_BY_ID[item.id].color : RUNE_BY_ID[MAT_BY_ID[item.id]?.rune]?.color ?? '#e0b25a';
+      const isPotion = item.kind === 'potion';
+      const col = isPotion ? potionColor(item.id) : hex(isRune ? RUNE_BY_ID[item.id].color : RUNE_BY_ID[MAT_BY_ID[item.id]?.rune]?.color ?? '#e0b25a');
       const halo = new Graphics();
-      for (let k = 4; k >= 1; k--) halo.circle(cw / 2, 46, 18 + k * 5).fill({ color: hex(col), alpha: 0.07 });
+      for (let k = 4; k >= 1; k--) halo.circle(cw / 2, 46, 18 + k * 5).fill({ color: col, alpha: 0.07 });
       c.addChild(halo);
-      const ic = isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
+      const ic = isPotion ? potionIcon(item.id, 64) : isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
       ic.position.set(cw / 2, 46);
       c.addChild(ic);
-      const name = bodyText(isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
+      const name = bodyText(isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
       name.anchor.set(0.5, 0);
       name.position.set(cw / 2, 82);
       c.addChild(name);
@@ -503,16 +557,28 @@ export class ShopScene extends NodeScreen {
   private async offer(i: number, item: ShopItem): Promise<void> {
     const run = this.run;
     const isRune = item.kind === 'rune';
-    const name = isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
-    const what = isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you 3 materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
+    const isPotion = item.kind === 'potion';
+    const name = isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
+    const what = isPotion
+      ? `${POTION_BY_ID[item.id].text} A potion: free to use in battle, one use, this run only.`
+      : isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you 3 materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
     if (run.gold < item.price) {
       this.tip.show(name, `${what} You need ${item.price} gold (you have ${run.gold}).`);
       return;
     }
     const pick = await this.modal(name, `${what}\nBuy it for ${item.price} gold?`, [{ label: `Buy · ${item.price} gold`, tone: 'green' }, { label: 'Not now' }]);
-    if (pick !== 0 || !buy(run, i)) return;
+    if (pick !== 0) return;
+    // a full belt: pick a potion to swap out first (nothing is paid if you change your mind)
+    let slot: number | undefined;
+    if (isPotion && beltFull(run)) {
+      const sw = await askPotionSwap(this, run, item.id);
+      if (sw === null) return;
+      slot = sw;
+    }
+    if (!buy(run, i, slot)) return;
     this.changed();
     sfx('coin');
+    if (isPotion) sfx('uncork');
     this.toast(`${name} bought`);
     this.build();
   }
@@ -575,6 +641,13 @@ export class ActEndScene extends NodeScreen {
     body.addChild(sp);
     anim(sp, 0);
     y += sh + 14;
+    if (s.potion && POTION_BY_ID[s.potion]) {
+      const row = potionRow(this, w, s.potion, !!s.potionTaken, () => this.build());
+      row.position.set(16, y);
+      body.addChild(row);
+      anim(row, 1);
+      y += 70 + 14;
+    }
 
     // bonus pick
     const options = s.bonus ? [s.bonus] : bonusChoices(run);

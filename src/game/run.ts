@@ -17,6 +17,7 @@ import {
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
 import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, tierUnlocked, wandMod, type RunResult, type Tier } from './meta';
+import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
 
@@ -139,6 +140,7 @@ export const SUPPORTED_RELICS = [
   'roaring_medal',
   'lion_s_banner',
   'serpent_eye',
+  'toad_charm',
 ];
 
 /** Runes a crafted relic takes: 6, all different (design doc 9). */
@@ -158,6 +160,7 @@ const EVENT_OPS = new Set([
   'rune',
   'relic',
   'rare',
+  'potion',
 ]);
 
 /** Materials per node in Act 1 (design doc 4.4). Elites also drop 1 rare material. */
@@ -177,7 +180,7 @@ export type Screen =
   | { kind: 'tier' }
   | { kind: 'map' }
   | { kind: 'fight'; node: number }
-  | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean }
+  | { kind: 'reward'; node: number; gold: number; mats: string[]; relic?: string; relicTaken?: boolean; potion?: string; potionTaken?: boolean }
   | {
       kind: 'event';
       node: number;
@@ -192,6 +195,9 @@ export type Screen =
       clue?: { id: string; level: ClueLevel };
       rune?: string;
       relic?: string;
+      /** A potion the event gave, and whether it is on the belt (a full belt asks first). */
+      potion?: string;
+      potionTaken?: boolean;
     }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
   | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
@@ -205,6 +211,8 @@ export type Screen =
       relics: string[];
       relic?: string;
       bonus?: BonusId;
+      potion?: string;
+      potionTaken?: boolean;
     }
   | { kind: 'won' }
   | { kind: 'lost'; node: number };
@@ -212,9 +220,9 @@ export type Screen =
 /** A follow-up choice an event asks for (pick a card to remove). */
 export type Pick = { what: 'remove' };
 
-/** The shop sells materials and, sometimes, a ready-made base rune (no cards in v6). */
+/** The shop sells materials, potions and, sometimes, a ready-made base rune (no cards in v6). */
 export interface ShopItem {
-  kind: 'mat' | 'rune';
+  kind: 'mat' | 'rune' | 'potion';
   id: string;
   price: number;
   sold?: boolean;
@@ -275,6 +283,8 @@ export interface RunState {
   elites?: number;
   /** Boss bonus picks taken this run. */
   bonus?: Partial<Record<BonusId, number>>;
+  /** Potions on the belt (single use, this run only). */
+  potions?: string[];
 }
 
 export function actOf(run: RunState): number {
@@ -548,7 +558,56 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     const rune = BASE_RUNES[Math.floor(r() * BASE_RUNES.length)].id;
     run.runes[rune] = (run.runes[rune] ?? 0) + 1;
   }
+  // Birch Wand: a common potion to start with
+  for (let i = 0; i < wandMod(run, 'start_potions'); i++) addPotion(run, rollPotion(rng(hash(seed, 31, i)), 'common'));
   return run;
+}
+
+// ------------------------------------------------------------------ potions
+
+/** Belt size: 3, plus relics that add slots. */
+export function potionSlots(run: RunState): number {
+  return BASE_POTION_SLOTS + mod(run, 'potion_slots');
+}
+
+export function potionsOf(run: RunState): string[] {
+  return (run.potions ??= []);
+}
+
+export function beltFull(run: RunState): boolean {
+  return potionsOf(run).length >= potionSlots(run);
+}
+
+/**
+ * Puts a potion on the belt. With a full belt it needs `replace`: the slot of
+ * the potion to throw away for it. Returns false when it did not fit.
+ */
+export function addPotion(run: RunState, id: string, replace?: number): boolean {
+  if (!POTION_BY_ID[id]) return false;
+  const belt = potionsOf(run);
+  if (replace !== undefined && replace >= 0 && replace < belt.length) {
+    belt[replace] = id;
+    return true;
+  }
+  if (belt.length >= potionSlots(run)) return false;
+  belt.push(id);
+  return true;
+}
+
+/** Takes the potion in this slot off the belt (drunk in battle, or thrown away). */
+export function removePotion(run: RunState, slot: number): string | undefined {
+  const belt = potionsOf(run);
+  if (slot < 0 || slot >= belt.length) return undefined;
+  return belt.splice(slot, 1)[0];
+}
+
+/** Takes the potion a reward, event or boss offered (`replace`: a slot to swap out when the belt is full). */
+export function takeOfferedPotion(run: RunState, replace?: number): boolean {
+  const s = run.screen;
+  if ((s.kind !== 'reward' && s.kind !== 'event' && s.kind !== 'actEnd') || !s.potion || s.potionTaken) return false;
+  if (!addPotion(run, s.potion, replace)) return false;
+  s.potionTaken = true;
+  return true;
 }
 
 // ------------------------------------------------------------------ sorting
@@ -707,7 +766,10 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   if (n.kind === 'elite') for (let i = 0; i < DROPS.eliteRare; i++) rolled.push(rollRare(run, r));
   const { mats } = giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
-  run.screen = { kind: 'reward', node: s.node, gold, mats, relic };
+  // elites sometimes drop a potion (own roll, so the other drops stay as they were)
+  const pr = rng(hash(run.seed, s.node, 41, act));
+  const potion = n.kind === 'elite' && pr() * 100 < POTION_DROP.elite ? rollPotion(pr) : undefined;
+  run.screen = { kind: 'reward', node: s.node, gold, mats, relic, ...(potion ? { potion } : {}) };
 }
 
 export function backToMap(run: RunState): void {
@@ -733,7 +795,9 @@ function bossSpoils(run: RunState, node: number, r: () => number): void {
     if (!left.length) break;
     relics.push(left[Math.floor(r() * left.length)]);
   }
-  run.screen = { kind: 'actEnd', node, gold, mats, relics };
+  const pr = rng(hash(run.seed, node, 43, act));
+  const potion = pr() * 100 < POTION_DROP.boss ? rollPotion(pr) : undefined;
+  run.screen = { kind: 'actEnd', node, gold, mats, relics, ...(potion ? { potion } : {}) };
 }
 
 function isRare(mat: string): boolean {
@@ -891,6 +955,15 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
   if (run.house) items.push({ kind: 'mat', id: THREAD, price: Math.round(P.thread * off) });
   items.push({ kind: 'mat', id: MOONSILVER, price: Math.round(P.moonsilver * off) });
   if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: Math.round(P.rune * off) });
+  // potions: their own roll, so the rest of the stock stays as it was
+  const pr = rng(hash(run.seed, run.path[run.path.length - 1] ?? 0, 47));
+  const seen: string[] = [];
+  for (let i = 0; i < SHOP_POTIONS; i++) {
+    let id = rollPotion(pr);
+    for (let k = 0; k < 4 && seen.includes(id); k++) id = rollPotion(pr);
+    seen.push(id);
+    items.push({ kind: 'potion', id, price: Math.round(potionPrice(id) * off) });
+  }
   return items;
 }
 
@@ -898,14 +971,18 @@ export function removePrice(run: RunState): number {
   return Math.round((CONFIG.prices.remove + CONFIG.prices.remove_step * run.removes) * (1 - mod(run, 'shop_discount') / 100));
 }
 
-export function buy(run: RunState, i: number): boolean {
+/** Buys a shop item. A potion with a full belt needs `replace`: the slot to swap out. */
+export function buy(run: RunState, i: number, replace?: number): boolean {
   const s = run.screen;
   if (s.kind !== 'shop') return false;
   const item = s.stock[i];
   if (!item || item.sold || run.gold < item.price) return false;
+  if (item.kind === 'potion' && !addPotion(run, item.id, beltFull(run) ? replace : undefined)) return false;
   run.gold -= item.price;
   item.sold = true;
-  if (item.kind === 'mat') addMaterials(run, [item.id]);
+  if (item.kind === 'potion') {
+    /* already on the belt */
+  } else if (item.kind === 'mat') addMaterials(run, [item.id]);
   else run.runes[item.id] = (run.runes[item.id] ?? 0) + 1;
   return true;
 }
@@ -1148,6 +1225,13 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
       case 'rare':
         for (let i = 0; i < (n || 1); i++) gained.push(rollRare(run, r));
         break;
+      case 'potion': {
+        // a random potion (or the one named); a full belt asks what to swap on the event screen
+        const id = o.id && POTION_BY_ID[o.id] ? o.id : rollPotion(rng(hash(run.seed, s.node, 49)));
+        s.potion = id;
+        s.potionTaken = addPotion(run, id);
+        break;
+      }
       case 'rune': {
         // a finished base rune, leaning to this season's plentiful ones;
         // The Borrowed Crest gives another house's rune instead

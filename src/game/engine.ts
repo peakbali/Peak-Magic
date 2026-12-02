@@ -9,6 +9,7 @@
 import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, STATUSES, cardDef, randomCommonPool } from './data';
 import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, Op } from './types';
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
+import { POTION_BY_ID, scaledEffects } from './potions';
 
 export type Side = 'player' | 'enemy';
 
@@ -47,11 +48,15 @@ export type FxEvent =
   | { t: 'phase'; name: string; text?: string }
   /** Cleverdore borrows one of your spells (and gives the last one back). */
   | { t: 'borrow'; card?: string; back?: string }
+  /** A potion from the belt is drunk or thrown (before its effects). */
+  | { t: 'potion'; id: string }
+  /** Phoenix: you dropped to 0 HP and came back with this much. */
+  | { t: 'revive'; hp: number }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
 
-export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit';
+export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion';
 
 export interface IntentPart {
   kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'steal' | 'unknown';
@@ -537,6 +542,26 @@ export class Combat {
     this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
   }
 
+  // ------------------------------------------------------------ potions
+  /** A potion can be used whenever a card could be: your turn, no Foresight waiting. Free, and not a card play. */
+  canUsePotion(): boolean {
+    return !this.over && !this.peek;
+  }
+
+  /**
+   * Drinks or throws a potion. It costs no mana and does not count as a card
+   * played (First Cast, Fury and the like ignore it). Birch Wand makes it 50% stronger.
+   */
+  usePotion(id: string): FxEvent[] {
+    const def = POTION_BY_ID[id];
+    if (!def || !this.canUsePotion()) return [];
+    this.emit({ t: 'potion', id });
+    this.runOps(scaledEffects(def, this.mods.potion_power ?? 0), this.player, null);
+    // Toad Charm: drinking a potion also gives Block
+    if (!this.over) this.fire('potion');
+    return this.flush();
+  }
+
   // ------------------------------------------------------------ cards
   drawCards(n: number): void {
     for (let i = 0; i < n; i++) {
@@ -789,6 +814,14 @@ export class Combat {
         case 'foresight':
           this.foresight(amount);
           break;
+        case 'hit':
+          // a thrown potion: plain damage, not an attack (no Power, Weak or Exposed), through Block then Armor
+          this.hit(foe, amount, 'potion');
+          break;
+        case 'phoenix':
+          // Phoenix Tonic: revive once this fight at this % of max HP
+          this.applyStatus(self, 'phoenix', Math.max(1, Math.ceil((self.maxHp * amount) / 100)));
+          break;
       }
     }
   }
@@ -950,6 +983,13 @@ export class Combat {
     who.hp = Math.max(0, who.hp - left);
     const hurt = left > 0 && who === this.player;
     this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
+    // Phoenix (Phoenix Tonic, Rebirth): the first fall to 0 HP this fight heals you instead
+    if (who.hp <= 0 && who === this.player && this.st(who, 'phoenix') > 0) {
+      who.hp = Math.min(who.maxHp, this.st(who, 'phoenix'));
+      delete who.status.phoenix;
+      this.emit({ t: 'revive', hp: who.hp });
+      this.emit({ t: 'statusSync', target: 'player', all: { ...who.status } });
+    }
     if (who.hp <= 0) {
       this.over = true;
       this.won = who === this.enemy;

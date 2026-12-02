@@ -8,7 +8,7 @@
  "draw_when_low": 3,
  "low_hand_threshold": 2,
  "draw_per_turn": 1,
- "potion_slots": 2,
+ "potion_slots": 3,
  "familiar_summon_cost": 2,
  "familiar_cooldown": 3,
  "rest_heal_pct": 50,
@@ -21,7 +21,7 @@
  "gold": {"combat": [10, 16], "elite": [25, 32], "boss": [45, 55], "start": 50},
  "prices": {
   "card": {"common": 30, "uncommon": 45, "rare": 70, "legendary": 110, "mythic": 150},
-  "potion": {"common": 25, "uncommon": 40, "rare": 60},
+  "potion": {"common": 20, "uncommon": 30, "rare": 50},
   "remove": 40, "remove_step": 20,
   "material": 15, "thread": 20, "rune": 45, "moonsilver": 60,
   "upgrade": 30, "upgrade_step": 15
@@ -31,7 +31,9 @@
   "elite": {"common": 35, "uncommon": 35, "rare": 20, "legendary": 10},
   "boss": {"uncommon": 40, "rare": 40, "legendary": 20}
  },
- "potion_drop_chance": 35,
+ "potion_drop": {"elite": 40, "boss": 60},
+ "potion_odds": {"common": 60, "uncommon": 32, "rare": 8},
+ "shop_potions": 2,
  "acts": [
   {"act": 1, "name": "Year 1", "location": "Welcoming Hall", "theme": "food", "rows": 9, "boss": "bobby", "bg": "res://assets/art/bg/act1.svg"},
   {"act": 2, "name": "Year 2", "location": "Forbidden Wing", "theme": "ghost", "rows": 9, "boss": "rick", "bg": "res://assets/art/bg/act2.svg"},

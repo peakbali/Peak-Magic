@@ -93,13 +93,14 @@ describe('wands and COIN', () => {
     expect(selectWand('pine')).toBe(false);
   });
 
-  it('keeps strong wands locked until a difficulty is cleared, and potions wands for later', () => {
+  it('keeps strong wands locked until a difficulty is cleared', () => {
     endRun(loss(13));
     endRun(loss(13));
     endRun(loss(13));
     expect(wandState('oak')).toBe('locked');
     expect(wandState('sunwood')).toBe('locked');
-    expect(wandState('birch')).toBe('soon');
+    // Birch Wand (potions) is on sale now that potions are in
+    expect(wandState('birch')).not.toBe('soon');
     endRun(win);
     expect(wandState('oak')).toBe('buy');
     expect(wandState('sunwood')).toBe('locked');
@@ -296,7 +297,7 @@ describe('store, bestiary and library', () => {
     expect(meta().beaten).toEqual(['grumpy_muffin']);
     noteFound(['ember_coal'], ['fire'], []);
     noteFound(['ember_coal', 'dew_pearl'], [], ['chipped_teacup']);
-    expect(meta().found).toEqual({ mats: ['ember_coal', 'dew_pearl'], runes: ['fire'], relics: ['chipped_teacup'] });
+    expect(meta().found).toEqual({ mats: ['ember_coal', 'dew_pearl'], runes: ['fire'], relics: ['chipped_teacup'], potions: [] });
   });
 
   it('Brave cards hit harder at half HP or less', () => {

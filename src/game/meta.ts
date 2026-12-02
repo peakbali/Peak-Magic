@@ -109,6 +109,8 @@ export interface Found {
   mats: string[];
   runes: string[];
   relics: string[];
+  /** Potions ever held (Library). */
+  potions: string[];
 }
 
 export interface Meta {
@@ -168,7 +170,7 @@ const fresh = (): Meta => ({
   recipes: [],
   seen: [],
   beaten: [],
-  found: { mats: [], runes: [], relics: [] },
+  found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
 });
 let memoryMeta: Meta = fresh();
@@ -211,7 +213,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     seen,
     beaten: strs(m.beaten),
-    found: { mats: strs(f.mats), runes: strs(f.runes), relics },
+    found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
 }
 
@@ -366,14 +368,14 @@ export function noteEnemy(id: string, beaten = false): void {
 }
 
 /** Adds materials, runes and relics a run holds to the Library. */
-export function noteFound(mats: string[], runes: string[], relics: string[]): void {
+export function noteFound(mats: string[], runes: string[], relics: string[], potions: string[] = []): void {
   const m = meta();
   const add = (a: string[], b: string[]): string[] => {
     const extra = b.filter((x) => !a.includes(x));
     return extra.length ? [...a, ...extra] : a;
   };
-  const found = { mats: add(m.found.mats, mats), runes: add(m.found.runes, runes), relics: add(m.found.relics, relics) };
-  if (found.mats === m.found.mats && found.runes === m.found.runes && found.relics === m.found.relics) return;
+  const found = { mats: add(m.found.mats, mats), runes: add(m.found.runes, runes), relics: add(m.found.relics, relics), potions: add(m.found.potions ?? [], potions) };
+  if (found.mats === m.found.mats && found.runes === m.found.runes && found.relics === m.found.relics && found.potions === m.found.potions) return;
   saveMeta({ ...m, found });
 }
 

@@ -1,97 +1,15 @@
 [
- {
-  "id": "healing_draught",
-  "name": "Healing Draught",
-  "look": "Red, heart-shaped bottle",
-  "text": "Heal 3 HP and remove Poison.",
-  "rarity": "common",
-  "effects": [
-   {
-    "op": "heal",
-    "amount": 3
-   },
-   {
-    "op": "cleanse",
-    "statuses": [
-     "poison"
-    ]
-   }
-  ],
-  "art": "res://assets/art/potions/healing_draught.svg"
- },
- {
-  "id": "firebomb_flask",
-  "name": "Firebomb Flask",
-  "look": "Orange, fizzing",
-  "text": "Deal 5 damage to the enemy.",
-  "rarity": "common",
-  "effects": [
-   {
-    "op": "hit",
-    "amount": 5
-   }
-  ],
-  "art": "res://assets/art/potions/firebomb_flask.svg"
- },
- {
-  "id": "frost_phial",
-  "name": "Frost Phial",
-  "look": "Icy blue, frosted glass",
-  "text": "Stun the enemy for 1 turn.",
-  "rarity": "uncommon",
-  "effects": [
-   {
-    "op": "apply",
-    "status": "stun",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/potions/frost_phial.svg"
- },
- {
-  "id": "stoneskin_tonic",
-  "name": "Stoneskin Tonic",
-  "look": "Grey, chunky",
-  "text": "Gain 4 Block.",
-  "rarity": "common",
-  "effects": [
-   {
-    "op": "block",
-    "amount": 4
-   }
-  ],
-  "art": "res://assets/art/potions/stoneskin_tonic.svg"
- },
- {
-  "id": "mana_fizz",
-  "name": "Mana Fizz",
-  "look": "Purple, bubbling",
-  "text": "Gain 2 mana.",
-  "rarity": "uncommon",
-  "effects": [
-   {
-    "op": "mana",
-    "amount": 2
-   }
-  ],
-  "art": "res://assets/art/potions/mana_fizz.svg"
- },
- {
-  "id": "lucky_brew",
-  "name": "Lucky Brew",
-  "look": "Gold, sparkly",
-  "text": "Draw 2 cards (up to max hand) and gain 1 mana.",
-  "rarity": "rare",
-  "effects": [
-   {
-    "op": "draw",
-    "amount": 2
-   },
-   {
-    "op": "mana",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/potions/lucky_brew.svg"
- }
+ {"id": "healing_draught", "name": "Healing Draught", "rarity": "common", "kind": "drink", "color": "#e8403a", "look": "Round red flask with a heart-shaped cork", "text": "Heal 5 HP.", "effects": [{"op": "heal", "amount": 5}]},
+ {"id": "greater_healing", "name": "Greater Healing", "rarity": "uncommon", "kind": "drink", "color": "#ff5a9a", "look": "Big pink flask with a gold heart on the glass", "text": "Heal 10 HP.", "effects": [{"op": "heal", "amount": 10}]},
+ {"id": "antidote", "name": "Antidote", "rarity": "common", "kind": "drink", "color": "#3ad8c0", "look": "Small teal bottle with a leaf tag", "text": "Remove all Poison from yourself.", "effects": [{"op": "cleanse", "statuses": ["poison"]}]},
+ {"id": "soothing_salve", "name": "Soothing Salve", "rarity": "common", "kind": "drink", "color": "#ffc890", "look": "Squat jar of cool peach cream", "text": "Remove all Burn and Bleed from yourself.", "effects": [{"op": "cleanse", "statuses": ["burn", "bleed"]}]},
+ {"id": "clear_mind", "name": "Clear Mind", "rarity": "uncommon", "kind": "drink", "color": "#9ad8ff", "look": "Clear sky-blue vial with a floating eye bubble", "text": "Remove Weak, Frail, Exposed, Web, Paralyze and Stun from yourself.", "effects": [{"op": "cleanse", "statuses": ["weak", "frail", "exposed", "web", "paralyze", "stun"]}]},
+ {"id": "fire_flask", "name": "Fire Flask", "rarity": "common", "kind": "throw", "color": "#ff7a1a", "look": "Orange flask with a lit rag fuse", "text": "Throw it: deal 6 damage and apply 2 Burn.", "effects": [{"op": "hit", "amount": 6}, {"op": "apply", "status": "burn", "amount": 2}]},
+ {"id": "acid_vial", "name": "Acid Vial", "rarity": "uncommon", "kind": "throw", "color": "#c8f03a", "look": "Thin lime vial, glass smoking at the top", "text": "Throw it: deal 8 damage.", "effects": [{"op": "hit", "amount": 8}]},
+ {"id": "poison_vial", "name": "Poison Vial", "rarity": "common", "kind": "throw", "color": "#8a4ad8", "look": "Purple vial with a skull stopper", "text": "Throw it: apply 3 Poison.", "effects": [{"op": "apply", "status": "poison", "amount": 3}]},
+ {"id": "swiftness", "name": "Swiftness", "rarity": "uncommon", "kind": "drink", "color": "#4aa8ff", "look": "Tall blue bottle with a little wing on the neck", "text": "Gain 1 mana now.", "effects": [{"op": "mana", "amount": 1}]},
+ {"id": "iron_skin", "name": "Iron Skin", "rarity": "common", "kind": "drink", "color": "#a8b4c4", "look": "Heavy steel-grey flask with rivets", "text": "Gain 8 Block.", "effects": [{"op": "block", "amount": 8}]},
+ {"id": "giants_brew", "name": "Giant's Brew", "rarity": "uncommon", "kind": "drink", "color": "#c0602a", "look": "Huge brown tankard-bottle, foam on top", "text": "Gain 2 Power for this fight.", "effects": [{"op": "gain", "status": "power", "amount": 2}]},
+ {"id": "clarity", "name": "Clarity", "rarity": "common", "kind": "drink", "color": "#b89aff", "look": "Lilac flask with sparkling stars inside", "text": "Draw 2 cards.", "effects": [{"op": "draw", "amount": 2}]},
+ {"id": "phoenix_tonic", "name": "Phoenix Tonic", "rarity": "rare", "kind": "drink", "color": "#ffb020", "look": "Golden flask with a phoenix feather inside, glowing", "text": "This fight, the next time you would drop to 0 HP, heal to half your max HP instead.", "short": "Revive once this fight at half your max HP.", "effects": [{"op": "phoenix", "amount": 50}]}
 ]

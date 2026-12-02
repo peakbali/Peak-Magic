@@ -9,7 +9,8 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
-import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
+import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
+import { POTION_BY_ID } from './game/potions';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
@@ -192,6 +193,9 @@ async function main(): Promise<void> {
           index: 0,
           total: 1,
           seed,
+          // ?potions=fire_flask,clarity tests the potion belt in a quick fight
+          potions: params.get('potions')?.split(',').filter((id) => !!POTION_BY_ID[id]).slice(0, 3) ?? [],
+          potionSlots: 3,
         }, () => fightOnce());
         void s.start();
         return s;
@@ -205,7 +209,7 @@ async function main(): Promise<void> {
   // the Library remembers every material, rune and relic a run has held
   const persist = (): void => {
     save(run);
-    if (run) noteFound(Object.keys(run.mats), Object.keys(run.runes), run.relics);
+    if (run) noteFound(Object.keys(run.mats), Object.keys(run.runes), run.relics, run.potions ?? []);
   };
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
@@ -327,6 +331,12 @@ async function main(): Promise<void> {
             house: r.house,
             tier: tierOf(r),
             origin: r.origin,
+            potions: potionsOf(r),
+            potionSlots: potionSlots(r),
+            onPotion: (slot) => {
+              removePotion(r, slot);
+              persist();
+            },
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,

@@ -1,4 +1,4 @@
-// The Library (title screen): every material, rune, spell and relic you have
+// The Library (title screen): every material, rune, spell, relic and potion you have
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
@@ -15,22 +15,25 @@ import { icon, matIcon } from './Spellbook';
 import { inspectCard } from './overlays';
 import { PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
 import { paintedPanel } from '../uiArt';
+import { POTIONS, POTION_BY_ID } from '../../game/potions';
+import { potionIcon } from '../potionArt';
 
-type Tab = 'mats' | 'runes' | 'spells' | 'relics';
+type Tab = 'mats' | 'runes' | 'spells' | 'relics' | 'potions';
 const TABS: [Tab, string][] = [
   ['mats', 'Materials'],
   ['runes', 'Runes'],
   ['spells', 'Spells'],
   ['relics', 'Relics'],
+  ['potions', 'Potions'],
 ];
 
 /** What the Library counts as found: what meta saw, plus runes inside known spells. */
-export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells: Set<string>; relics: Set<string> } {
+export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells: Set<string>; relics: Set<string>; potions: Set<string> } {
   const m = meta();
   const spells = new Set(spellbook());
   const runes = new Set(m.found.runes);
   for (const id of spells) for (const r of cardDef(id)?.runes ?? []) runes.add(r);
-  return { mats: new Set(m.found.mats), runes, spells, relics: new Set(m.found.relics) };
+  return { mats: new Set(m.found.mats), runes, spells, relics: new Set(m.found.relics), potions: new Set(m.found.potions ?? []) };
 }
 
 export class LibraryScene extends PageScreen {
@@ -83,8 +86,9 @@ export class LibraryScene extends PageScreen {
       runes: RUNES.map((r) => r.id),
       spells: [...SPELLS, ...GRAND_SPELLS].map((s) => s.id),
       relics: [...new Set([...SUPPORTED_RELICS, ...f.relics])].filter((id) => RELIC_BY_ID[id]),
+      potions: POTIONS.map((p) => p.id),
     };
-    const have: Record<Tab, Set<string>> = { mats: f.mats, runes: f.runes, spells: f.spells, relics: f.relics };
+    const have: Record<Tab, Set<string>> = { mats: f.mats, runes: f.runes, spells: f.spells, relics: f.relics, potions: f.potions };
     const ids = lists[tab];
     const got = ids.filter((id) => have[tab].has(id)).length;
     const line = bodyText(`${got} / ${ids.length} found`, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
@@ -177,6 +181,7 @@ export class LibraryScene extends PageScreen {
   private pic(id: string, size: number, tab: Tab = this.tab): Container {
     if (tab === 'mats') return matIcon(id, size);
     if (tab === 'runes') return icon(`rune_${id}`, size);
+    if (tab === 'potions') return potionIcon(id, size * 1.1);
     const s = new Sprite(relicTex(id));
     s.anchor.set(0.5);
     s.width = s.height = size;
@@ -186,6 +191,7 @@ export class LibraryScene extends PageScreen {
   private nameOf(id: string, tab: Tab = this.tab): string {
     if (tab === 'mats') return MAT_BY_ID[id]?.name ?? id;
     if (tab === 'runes') return RUNE_BY_ID[id]?.name ?? id;
+    if (tab === 'potions') return POTION_BY_ID[id]?.name ?? id;
     return RELIC_BY_ID[id]?.name ?? id;
   }
 
@@ -217,7 +223,9 @@ export class LibraryScene extends PageScreen {
           ? 'Gather it at a gathering spot or win it in a fight to add it here.'
           : tab === 'runes'
             ? 'Craft it from materials in the spellbook during a run to add it here.'
-            : 'Win it from an elite or boss, or craft it at a rest site, to add it here.';
+            : tab === 'potions'
+              ? 'Get it from an elite, a boss, a shop or an event during a run to add it here.'
+              : 'Win it from an elite or boss, or craft it at a rest site, to add it here.';
       popup(this, (b, w) => this.textBlock(b, w, 'Not found yet', how, pic), [{ label: 'Close' }]);
       return;
     }
@@ -227,7 +235,10 @@ export class LibraryScene extends PageScreen {
       const r = RUNE_BY_ID[m.rune];
       text = `${m.look}.\n${r ? `Crafts the ${r.name} rune.` : id === 'house_thread' ? 'Two of it and any base material craft your house rune.' : id === 'moonsilver' ? 'Needed for the rare Time and Void runes.' : ''}`;
     } else if (tab === 'runes') text = runeText(RUNE_BY_ID[id]);
-    else {
+    else if (tab === 'potions') {
+      const p = POTION_BY_ID[id];
+      text = `${p.text}\n\n${p.rarity[0].toUpperCase()}${p.rarity.slice(1)} potion · ${p.kind === 'throw' ? 'thrown at the enemy' : 'drunk'} · free, one use`;
+    } else {
       const r = RELIC_BY_ID[id];
       text = `${r.text}\n\n${r.rarity[0].toUpperCase()}${r.rarity.slice(1)} relic`;
     }

@@ -293,6 +293,61 @@ export const SOUNDS: Record<string, { label: string; group: string; play: Recipe
       noise(v, { dur: 0.45, vol: 0.22, filter: 'lowpass', f: 700, f2: 90 });
     },
   },
+  // ---------------------------------------------------------------- potions
+  uncork: {
+    label: 'Potion uncorked',
+    group: 'Potions',
+    play: (v) => {
+      // a cork pop: a quick falling blip and a puff of air
+      tone(v, { f: 900, f2: 300, dur: 0.07, vol: 0.14, type: 'triangle' });
+      noise(v, { dur: 0.08, vol: 0.08, filter: 'bandpass', f: 1800, q: 2 });
+    },
+  },
+  drink: {
+    label: 'Potion drunk',
+    group: 'Potions',
+    play: (v) => {
+      // three gulps (low bubbly glides), then a little sparkle
+      for (let i = 0; i < 3; i++) {
+        tone(v, { f: 180, f2: 340, at: i * 0.13, dur: 0.1, vol: 0.12, type: 'sine' });
+        noise(v, { at: i * 0.13, dur: 0.08, vol: 0.05, filter: 'bandpass', f: 500, f2: 900, q: 4 });
+      }
+      [N.E5, N.G5, N.C6].forEach((f, i) => bell(v, f, 0.42 + i * 0.05, 0.4, 0.05));
+    },
+  },
+  throwPotion: {
+    label: 'Potion thrown',
+    group: 'Potions',
+    play: (v) => noise(v, { dur: 0.25, vol: 0.12, filter: 'bandpass', f: 500, f2: 2200, q: 1.5, attack: 0.05 }),
+  },
+  shatter: {
+    label: 'Potion shatters',
+    group: 'Potions',
+    play: (v) => {
+      // glass: a burst of bright noise and a few high clinks, then the splash
+      noise(v, { dur: 0.22, vol: 0.2, filter: 'highpass', f: 3500 });
+      [3136, 3951, 2637, 4699].forEach((f, i) => bell(v, f * (0.95 + Math.random() * 0.1), 0.01 + i * 0.035, 0.22, 0.05));
+      noise(v, { at: 0.05, dur: 0.35, vol: 0.12, filter: 'lowpass', f: 1400, f2: 300 });
+    },
+  },
+  cleanse: {
+    label: 'Statuses cleansed',
+    group: 'Potions',
+    play: (v) => {
+      // a cool rising wash with soft chimes
+      noise(v, { dur: 0.5, vol: 0.07, filter: 'bandpass', f: 600, f2: 4000, q: 1.2, attack: 0.15 });
+      [N.G5, N.B5, N.E6, N.G6].forEach((f, i) => bell(v, f, 0.12 + i * 0.06, 0.5, 0.05));
+    },
+  },
+  revive: {
+    label: 'Phoenix revive',
+    group: 'Potions',
+    play: (v) => {
+      tone(v, { f: 220, f2: 880, dur: 0.6, vol: 0.08, type: 'sawtooth', lp: 1800, attack: 0.2 });
+      noise(v, { dur: 0.6, vol: 0.1, filter: 'bandpass', f: 400, f2: 3000, attack: 0.25 });
+      [N.C5, N.E5, N.G5, N.C6, N.E6].forEach((f, i) => bell(v, f, 0.4 + i * 0.06, 0.8, 0.07));
+    },
+  },
   spirit: {
     label: 'Hearth Spirit acts',
     group: 'Battle',
