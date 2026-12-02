@@ -17,7 +17,7 @@
   "name": "Bleed",
   "kind": "debuff",
   "color": "#d6203c",
-  "text": "Takes 2 damage at the end of turn per stack, straight to HP (ignores Block and Armor), reduce stack by 1 each turn",
+  "text": "Takes 2 damage at the end of turn per stack (Block and Armor soak it first), reduce stack by 1 each turn",
   "houses": "Slytherwyn"
  },
  "cursed": {

@@ -109,11 +109,34 @@ describe('status damage vs Block and Armor', () => {
     expect(c.enemy.hp).toBe(50);
   });
 
-  it('Bleed skips Block and Armor and goes straight to HP', () => {
+  it('Bleed is soaked by Armor before HP (2 per stack)', () => {
     const { c, hit } = tick('bleed');
-    expect(hit).toMatchObject({ armorHit: 0, blocked: 0, hpLoss: 6 });
-    expect(c.enemy.hp).toBe(44);
-    expect(c.enemy.armor).toBe(10);
+    expect(hit).toMatchObject({ armorHit: 6, blocked: 0, hpLoss: 0 });
+    expect(c.enemy.hp).toBe(50);
+    expect(c.enemy.armor).toBe(4);
+  });
+
+  it('Bleed on the player hits Block first', () => {
+    const c = new Combat('grumpy_muffin', { seed: 9, deck: ['002', '002', '002', '002', '002'] });
+    c.start();
+    c.player.status.bleed = 2;
+    c.player.block = 5;
+    c.enemy.hp = 50;
+    const hp = c.player.hp;
+    const ev = c.endTurn();
+    const hit = ev.find((e) => e.t === 'hit' && e.target === 'player' && e.status === 'bleed');
+    expect(hit).toMatchObject({ blocked: 4, hpLoss: 0 });
+    expect(c.player.hp).toBeLessThanOrEqual(hp);
+  });
+
+  it('Ritual HP costs still go straight to HP', () => {
+    const c = new Combat('grumpy_muffin', { seed: 9, deck: ['002', '002', '002', '002', '002'] });
+    c.start();
+    c.player.block = 5;
+    const hp = c.player.hp;
+    (c as unknown as { hit: (w: unknown, d: number, s: string, st?: string) => void }).hit(c.player, 2, 'status', 'ritual');
+    expect(c.player.block).toBe(5);
+    expect(c.player.hp).toBe(hp - 2);
   });
 
   it('Burn on the player hits Block first', () => {
