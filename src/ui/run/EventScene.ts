@@ -19,6 +19,7 @@ import { pickFromDeck } from './overlays';
 import { NodeScreen, matStrip, relicSprite } from './NodeScenes';
 import { icon } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
+import { sfx } from '../../audio/audio';
 
 type Fit = 'very' | 'useful' | 'none';
 
@@ -226,6 +227,7 @@ export class EventScene extends NodeScreen {
     c.on('pointerupoutside', () => gsap.to(c, { alpha: fit === 'none' ? 0.7 : 1, duration: 0.1 }));
     c.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx(fit === 'none' ? 'deny' : 'tap');
       if (fit === 'none') {
         const traits = spellTraits(def).join(' and ');
         this.tip.show(def.name, `No effect here. Its runes give it ${traits}, and this event wants something else.`);
@@ -281,6 +283,7 @@ export class EventScene extends NodeScreen {
       row.on('pointerupoutside', () => gsap.to(row, { alpha: 1, duration: 0.1 }));
       row.on('pointertap', (e) => {
         e.stopPropagation();
+        sfx('tap');
         onTap();
       });
     }

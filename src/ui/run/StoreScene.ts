@@ -16,6 +16,7 @@ import { crest } from './QuizScene';
 import { inspectCard, close as closeLayer } from './overlays';
 import { wandTab } from './WandShop';
 import { PageScreen, ScrollBox, coinBadge, popup, tabRow } from './widgets';
+import { sfx } from '../../audio/audio';
 
 type Tab = 'wands' | 'cards' | 'recipes';
 const TABS: [Tab, string][] = [
@@ -202,6 +203,7 @@ export class StoreScene extends PageScreen {
       const buy = new Btn(st === 'owned' ? (free ? 'Free' : 'Owned') : `Buy · ${price} COIN`, 200, 50, () => {
         if (!buyHouseCard(id)) return;
         closeLayer(layer);
+        sfx('coin');
         this.toast(`${cardDef(id).name} unlocked!`);
         this.build();
       }, 'gold');
@@ -350,6 +352,7 @@ export class StoreScene extends PageScreen {
               enabled: st === 'buy',
               onTap: () => {
                 if (!buyRecipe(id)) return;
+                sfx('coin');
                 this.toast(`Recipe learned: ${g.name}!`);
                 this.build();
               },

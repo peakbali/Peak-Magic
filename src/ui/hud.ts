@@ -5,6 +5,7 @@ import type { IntentPart } from '../game/engine';
 import { T, has, iconFor, painted, paintedIcon } from './assets';
 import { face, hslice, paintedPanel, piece } from './uiArt';
 import { setGlossMaker } from './gloss';
+import { sfx } from '../audio/audio';
 import { glossary, richBody } from './richText';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
 
@@ -70,6 +71,7 @@ export class IconChip extends Container {
       this.cursor = 'pointer';
       this.on('pointertap', (e) => {
         e.stopPropagation();
+        sfx('intent');
         onTap();
       });
     }
@@ -252,6 +254,7 @@ export class TopBar extends Container {
       o.cursor = 'pointer';
       o.on('pointertap', (e) => {
         e.stopPropagation();
+        sfx('intent');
         onInfo();
       });
     }
@@ -326,6 +329,7 @@ export class PileTile extends Container {
     this.cursor = 'pointer';
     this.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx('intent');
       onTap();
     });
   }
@@ -335,7 +339,7 @@ export class PileTile extends Container {
 }
 
 /** Round sprite button (end turn, settings) that squashes when pressed. */
-export function roundButton(tex: string, size: number, onTap: () => void): Container {
+export function roundButton(tex: string, size: number, onTap: () => void, sound = 'tap'): Container {
   const c = new Container();
   const s = new Sprite(T(tex));
   s.anchor.set(0.5);
@@ -345,6 +349,7 @@ export function roundButton(tex: string, size: number, onTap: () => void): Conta
   c.cursor = 'pointer';
   c.on('pointertap', (e) => {
     e.stopPropagation();
+    sfx(sound);
     onTap();
   });
   return c;
@@ -415,6 +420,7 @@ export class IntentView extends Container {
     this.cursor = 'pointer';
     this.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx('intent');
       onTap();
     });
     gsap.to(this.tiles, { y: -4, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
@@ -532,6 +538,7 @@ export class Button extends Container {
     this.on('pointerupoutside', () => gsap.to(this.scale, { x: 1, y: 1, duration: 0.2 }));
     this.on('pointertap', (e) => {
       e.stopPropagation();
+      sfx('tap');
       onTap();
     });
   }

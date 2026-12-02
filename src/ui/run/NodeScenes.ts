@@ -18,6 +18,7 @@ import { pickFromDeck, showDeck } from './overlays';
 import { ScrollBox } from './widgets';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
+import { sfx } from '../../audio/audio';
 
 /** Display name of a material (House Thread in your house's name). */
 function matName(id: string): string {
@@ -175,6 +176,7 @@ export class RewardScene extends NodeScreen {
     const node = s.kind === 'reward' ? run.map[s.node] : undefined;
     super(ctx, run, save, node?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, 0.55);
     if (s.kind !== 'reward') return;
+    gsap.delayedCall(0.45, () => sfx('coin'));
     const y = this.heading('Spoils', `${enemyName(node?.enemy)} is beaten. Monsters drop materials: craft them into runes and spells.`);
     const w = this.W - 32;
     // materials panel
@@ -198,6 +200,7 @@ export class RewardScene extends NodeScreen {
         takeRelic(run, s.relic!);
         row.setState('✓', true);
         this.changed();
+        sfx('relic');
         this.toast(`${r.name} found!`);
       });
       if (s.relicTaken) row.setState('✓', true);
@@ -272,6 +275,7 @@ export class RestScene extends NodeScreen {
       if (sb.dragged()) return;
       const got = rest(run);
       this.changed();
+      sfx('heal');
       this.toast(`+${got} HP`, 0x8af08a);
       this.build();
     }, 'gold', `Heal ${heal} HP (${run.hp} → ${Math.min(run.maxHp, run.hp + heal)} of ${run.maxHp})`);
@@ -397,6 +401,7 @@ export class RestScene extends NodeScreen {
         if (this.dragged()) return;
         if (!pickCraftedRelic(run, id)) return;
         this.changed();
+        sfx('relic');
         this.toast(`${d.name} crafted!`);
         this.build();
       });
@@ -507,6 +512,7 @@ export class ShopScene extends NodeScreen {
     const pick = await this.modal(name, `${what}\nBuy it for ${item.price} gold?`, [{ label: `Buy · ${item.price} gold`, tone: 'green' }, { label: 'Not now' }]);
     if (pick !== 0 || !buy(run, i)) return;
     this.changed();
+    sfx('coin');
     this.toast(`${name} bought`);
     this.build();
   }
@@ -557,6 +563,7 @@ export class ActEndScene extends NodeScreen {
     const sp = new Container();
     const sh = 118;
     sp.addChild(panel(w, sh, 12, 0.92));
+    if (first) gsap.delayedCall(0.45, () => sfx('coin'));
     const st = headText(`Spoils · +${s.gold} gold`, 22);
     st.position.set(w / 2, 18);
     sp.addChild(st);
@@ -627,6 +634,7 @@ export class ActEndScene extends NodeScreen {
           if (box.dragged()) return;
           if (!pickBossRelic(run, id)) return;
           this.changed();
+          sfx('relic');
           this.toast(`${d.name} found!`);
           this.build();
         });
@@ -704,6 +712,7 @@ export class EndScene extends RunScreen {
       ['New recipes', String(run.discovered?.length ?? 0)],
       ['COIN earned', `+${run.coin ?? 0}  (${meta().coin} total)`],
     ];
+    if (run.coin) gsap.delayedCall(0.8, () => sfx('coin'));
     const pw = this.W - 48;
     const p = new Container();
     const rowH = 30;

@@ -15,6 +15,7 @@ import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
 import { SPOTS, spotIn } from '../../game/craft';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
+import { sfx } from '../../audio/audio';
 
 /** What each kind of node does, in the words of the year you are in. */
 function kindInfo(run: RunState, k: NodeKind): [string, string] {
@@ -370,6 +371,7 @@ export class MapScene extends RunScreen {
     v.on('pointertap', (e) => {
       e.stopPropagation();
       if (this.moved || this.busy) return;
+      sfx('tap');
       if (this.picked === n.id && this.state.get(n.id) === 'open') this.go(n);
       else this.showPeek(n);
     });
