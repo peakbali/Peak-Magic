@@ -59,6 +59,10 @@ export class ScrollBox extends Container {
     this.maxScroll = Math.max(0, total - this.h);
     this.setScroll(this.scrollY);
   }
+  /** How far down the content is scrolled. */
+  get scroll(): number {
+    return this.scrollY;
+  }
   scrollTo(y: number): void {
     this.setScroll(y);
   }
