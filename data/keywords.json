@@ -35,7 +35,8 @@
   "name": "Foresight",
   "text": "Look at the top X cards of your draw pile, discard any of them"
  },
-"name": "Bond",
+ "bond": {
+  "name": "Bond",
   "text": "At the end of your turn, the Hearth Spirit deals half your Bond in damage and grants half your Bond in Block (rounded up). Loses 1 stack at the start of your turn."
  },
  "ritual": {
