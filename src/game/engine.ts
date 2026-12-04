@@ -348,19 +348,21 @@ export class Combat {
     this.emit({ t: 'intent' });
   }
 
-  /**
-   * Bond (Huffleball): the Hearth Spirit stays while you have Bond. At the end
-   * of each of your turns it deals X damage and gives you X Block, where X is
-   * your Bond (Hearthfire: it also applies X Burn; Ancient Grove: it heals X).
+ /**
+- Bond (Huffleball): the Hearth Spirit stays while you have Bond. At the end
+- of each of your turns it deals half X damage and gives you half X Block
+- (rounded up), where X is your Bond (Hearthfire: it also applies X Burn;
+- Ancient Grove: it heals X).
    */
   private hearthSpirit(): void {
     const p = this.player;
     const x = this.st(p, 'bond');
     if (x <= 0) return;
+    const half = Math.ceil(x / 2);
     this.emit({ t: 'spirit', bond: x });
-    this.hit(this.enemy, x, 'spirit');
+    this.hit(this.enemy, half, 'spirit');
     if (this.over) return;
-    this.gainBlock(p, x);
+    this.gainBlock(p, half);
     if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', x);
     if (this.st(p, 'spirit_mend') > 0) this.heal(p, x);
   }
