@@ -1,13 +1,13 @@
 {
  "_notes": "HP, patterns and gimmicks come from workbook v5 sections 9 and 10. Elite and boss attack numbers were not in the doc; they are first guesses tuned for 10 HP and marked 'guessed' here. Each action: name + ops. Ops: attack{amount,times}, block, armor, apply{status,amount} (on the player), gain{status,amount} (on itself), heal, add_card{card,where,count}, steal_mana, house_spell. 'telegraph' shows a warning one turn early. 'anim' picks the unique animation in scripts/ui/enemy_view.gd.",
  "grumpy_muffin": {
-  "name": "Grumpy Muffin", "act": 1, "tier": "normal", "hp": 5, "anim": "hop",
+  "name": "Grumpy Muffin", "act": 1, "tier": "normal", "hp": 6, "anim": "hop",
   "gimmick": "+1 damage every 3 turns",
   "look": "Blueberry muffin with tiny fists",
   "pattern": [
    {"name": "Tiny Punch", "ops": [{"op": "attack", "amount": 1}]},
-   {"name": "Tiny Punch", "ops": [{"op": "attack", "amount": 1}]},
-   {"name": "Puff Up", "ops": [{"op": "block", "amount": 2}]}
+   {"name": "Tiny Punch", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Puff Up", "ops": [{"op": "block", "amount": 3}]}
   ],
   "passives": [{"trigger": "turn_start", "every": 3, "ops": [{"op": "gain", "status": "power", "amount": 1}]}]
  },
@@ -20,7 +20,7 @@
   ]
  },
  "runaway_roast": {
-  "name": "Runaway Roast", "act": 1, "tier": "normal", "hp": 7, "anim": "waddle",
+  "name": "Runaway Roast", "act": 1, "tier": "normal", "hp": 8, "anim": "waddle",
   "gimmick": "Gains Block every other turn", "look": "Roast chicken on little legs",
   "pattern": [
    {"name": "Drumstick Kick", "ops": [{"op": "attack", "amount": 2}]},
@@ -37,7 +37,7 @@
   "passives": [{"trigger": "turn_start", "ops": [{"op": "heal", "amount": 1}]}]
  },
  "weeping_book_ghost": {
-  "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 9, "anim": "float_weep",
+  "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 12, "anim": "float_weep",
   "gimmick": "Takes 1 less damage from each hit", "look": "Ghost librarian",
   "hit_reduction": 1,
   "pattern": [
@@ -46,7 +46,7 @@
   ]
  },
  "floating_inkpot": {
-  "name": "Floating Inkpot", "act": 2, "tier": "normal", "hp": 9, "anim": "bob_spill",
+  "name": "Floating Inkpot", "act": 2, "tier": "normal", "hp": 12, "anim": "bob_spill",
   "gimmick": "Adds Ink Blot (Jinx) to your deck", "look": "Glowing ink bottle",
   "pattern": [
    {"name": "Ink Flick", "ops": [{"op": "attack", "amount": 1, "times": 2}]},
@@ -54,7 +54,7 @@
   ]
  },
  "prankster_poltergeist": {
-  "name": "Prankster Poltergeist", "act": 2, "tier": "normal", "hp": 10, "anim": "flicker",
+  "name": "Prankster Poltergeist", "act": 2, "tier": "normal", "hp": 14, "anim": "flicker",
   "gimmick": "Steals mana", "look": "Ghost with a whoopee cushion",
   "pattern_mode": "random",
   "pattern": [
@@ -64,7 +64,7 @@
   ]
  },
  "thornback_boar": {
-  "name": "Thornback Boar", "act": 3, "tier": "normal", "hp": 12, "anim": "stomp",
+  "name": "Thornback Boar", "act": 3, "tier": "normal", "hp": 18, "anim": "stomp",
   "gimmick": "Big charge shown a turn early", "look": "Boar with thorny back",
   "pattern": [
    {"name": "Gore", "ops": [{"op": "attack", "amount": 2}]},
@@ -73,7 +73,7 @@
   ]
  },
  "whisper_moth_swarm": {
-  "name": "Whisper Moth Swarm", "act": 3, "tier": "normal", "hp": 11, "anim": "swarm",
+  "name": "Whisper Moth Swarm", "act": 3, "tier": "normal", "hp": 18, "anim": "swarm",
   "gimmick": "Paralyze", "look": "Cloud of pale moths",
   "pattern": [
    {"name": "Dust Cloud", "ops": [{"op": "apply", "status": "paralyze", "amount": 1}]},
@@ -81,7 +81,7 @@
   ]
  },
  "mossy_grumblestump": {
-  "name": "Mossy Grumblestump", "act": 3, "tier": "normal", "hp": 14, "anim": "creak",
+  "name": "Mossy Grumblestump", "act": 3, "tier": "normal", "hp": 18, "anim": "creak",
   "gimmick": "Armor stays", "look": "Grumpy mossy stump",
   "pattern": [
    {"name": "Bark Up", "ops": [{"op": "armor", "amount": 4}]},
@@ -106,7 +106,7 @@
   ]
  },
  "grey_lady_of_the_stacks": {
-  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 20, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
+  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 22, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
   "pattern": [
    {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 4}]},
    {"name": "Mournful Wail", "ops": [{"op": "apply", "status": "frail", "amount": 3}, {"op": "attack", "amount": 2}]},
@@ -117,7 +117,7 @@
   "name": "Animated Armor", "act": 2, "tier": "elite", "hp": 5, "anim": "clank", "signature": "weak", "gimmick": "Starts with 15 Armor that stays until broken. Makes you Weak", "start_armor": 15, "look": "Clanky suit of armor",
   "pattern": [
    {"name": "Gauntlet Swing", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "weak", "amount": 2}]},
-   {"name": "Polish", "ops": [{"op": "armor", "amount": 4}]},
+   {"name": "Polish", "ops": [{"op": "armor", "amount": 5}]},
    {"name": "Double Clank", "ops": [{"op": "attack", "amount": 2, "times": 3}, {"op": "apply", "status": "weak", "amount": 1}]}
   ]
  },
@@ -130,11 +130,11 @@
   ]
  },
  "thornqueen_spider": {
-  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 26, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 4 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
+  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 30, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 4 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
   "pattern": [
-   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 1, "cap": 4}]},
-   {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 1}, {"op": "attack", "amount": 2}]},
-   {"name": "Toxic Bloom", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 4}]}
+   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "poison", "amount": 2, "cap": 6}]},
+   {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 2}, {"op": "attack", "amount": 3}]},
+   {"name": "Toxic Bloom", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 6}]}
   ]
  },
  "bobby": {
@@ -166,18 +166,18 @@
  "acro": {
   "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 40, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 6 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.", "outro": "Acro scuttles away. The path to the headmaster's office is open.",
   "pattern": [
-   {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 6}]},
-   {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 1}]},
-   {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 5}]},
-   {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 6}, {"op": "apply", "status": "paralyze", "amount": 2}]}
+   {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
+   {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
+   {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 6}]},
+   {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 3, "cap": 9}, {"op": "apply", "status": "paralyze", "amount": 2}]}
   ],
   "phases": [
    {"below": 0.5, "name": "Acro (eggs hatching!)", "enter_text": "The eggs hatch!", "passives": [{"trigger": "turn_start", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 6}]}], "pattern": [
-    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 6}]},
+    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
     {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 1}]},
-    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 6}]},
+    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
     {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 5}]},
-    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 6}]},
+    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
     {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 6}, {"op": "apply", "status": "paralyze", "amount": 2}]}
    ]}
   ]
@@ -185,22 +185,22 @@
  "cleverdore": {
   "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "hp": 60, "anim": "levitate", "signature": "stun", "borrows_spell": true, "gimmick": "Borrows one of your spells each phase and turns your house's magic on you. Stuns, Curses, Bleeds and Burns", "look": "Old wizard, long grey-white beard", "intro": "'Ah, my favourite student. Just one more little exam...'", "outro": "Cleverdore's exam plan is ruined. The whole school throws a feast in your honour. You graduate!",
   "pattern": [
-   {"name": "Gentle Lecture", "ops": [{"op": "attack", "amount": 4}]},
-   {"name": "Kindly Smile", "ops": [{"op": "block", "amount": 10}]},
-   {"name": "Borrow Your Magic", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 2}]},
+   {"name": "Gentle Lecture", "ops": [{"op": "attack", "amount": 8}]},
+   {"name": "Kindly Smile", "ops": [{"op": "armor", "amount": 10}]},
+   {"name": "Borrow Your Magic", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 4}]},
    {"name": "Pop Quiz", "telegraph": true, "ops": [{"op": "apply", "status": "stun", "amount": 1}]}
   ],
   "phases": [
    {"below": 0.66, "name": "Cleverdore Revealed", "enter_text": "The kind smile cracks. 'Your magic belongs to ME.'", "pattern": [
-    {"name": "Hex of Ages", "ops": [{"op": "apply", "status": "cursed", "amount": 1}, {"op": "attack", "amount": 4}]},
+    {"name": "Hex of Ages", "ops": [{"op": "apply", "status": "cursed", "amount": 3}, {"op": "attack", "amount": 6}]},
     {"name": "Your Own Spell", "ops": [{"op": "house_spell"}]},
     {"name": "Paper Cuts", "ops": [{"op": "apply", "status": "bleed", "amount": 2}, {"op": "apply", "status": "paralyze", "amount": 2}]},
-    {"name": "Detention", "telegraph": true, "ops": [{"op": "apply", "status": "stun", "amount": 1}, {"op": "attack", "amount": 2}]}
+    {"name": "Detention", "telegraph": true, "ops": [{"op": "apply", "status": "stun", "amount": 1}, {"op": "attack", "amount": 4}]}
    ]},
    {"below": 0.33, "name": "Desperate Cleverdore", "enter_text": "'Impossible! I will not be stopped by a first-year!'", "pattern": [
-    {"name": "Griffin Flame", "ops": [{"op": "block", "amount": 3}, {"op": "attack", "amount": 3}, {"op": "apply", "status": "burn", "amount": 3}]},
+    {"name": "Griffin Flame", "ops": [{"op": "armor", "amount": 3}, {"op": "attack", "amount": 3}, {"op": "apply", "status": "burn", "amount": 3}]},
     {"name": "Serpent and Badger", "ops": [{"op": "apply", "status": "poison", "amount": 3}, {"op": "apply", "status": "bleed", "amount": 2}]},
-    {"name": "Raven Hex", "ops": [{"op": "apply", "status": "weak", "amount": 3}, {"op": "apply", "status": "exposed", "amount": 3}]},
+    {"name": "Raven Hex", "ops": [{"op": "apply", "status": "weak", "amount": 4}, {"op": "apply", "status": "exposed", "amount": 3}]},
     {"name": "Grand Finale", "telegraph": true, "ops": [{"op": "attack", "amount": 8}]}
    ]}
   ]
