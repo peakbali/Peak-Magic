@@ -5,7 +5,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Start each fight with 2 Block.",
+  "text": "Start each fight with 4 Block.",
   "link": "any",
   "runes": [
    "water"
@@ -17,7 +17,7 @@
     "ops": [
      {
       "op": "block",
-      "amount": 2
+      "amount": 4
      }
     ]
    }
@@ -130,7 +130,7 @@
   "rarity": "rare",
   "source": "Boss",
   "pool": "boss",
-  "text": "Each Fury you gain also gives 1 Block.",
+  "text": "Each Fury you gain also gives 2 Block.",
   "link": "griffindale",
   "runes": [
    "courage"
@@ -139,7 +139,7 @@
    {
     "op": "mod",
     "key": "fury_block",
-    "value": 1
+    "value": 2
    }
   ],
   "art": "res://assets/art/relics/roaring_medal.svg"
@@ -171,7 +171,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Start each fight with 2 armor.",
+  "text": "Start each fight with 5 armor.",
   "link": "any",
   "runes": [
    "earth"
@@ -183,7 +183,7 @@
     "ops": [
      {
       "op": "armor",
-      "amount": 2
+      "amount": 5
      }
     ]
    }
@@ -196,7 +196,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "The first time your deck reshuffles each fight, draw 1 card.",
+  "text": "The first time your deck reshuffles each fight, draw 2 card.",
   "link": "any",
   "runes": [
    "mind"
@@ -205,7 +205,7 @@
    {
     "op": "mod",
     "key": "reshuffle_draw",
-    "value": 1
+    "value": 2
    }
   ],
   "art": "res://assets/art/relics/inkwell_of_plenty.svg"
@@ -216,7 +216,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Max HP +2.",
+  "text": "Max HP +4.",
   "link": "any",
   "runes": [
    "life"
@@ -224,7 +224,7 @@
   "effects": [
    {
     "op": "max_hp",
-    "amount": 2
+    "amount": 4
    }
   ],
   "art": "res://assets/art/relics/woolly_scarf.svg"
@@ -255,7 +255,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Gain 5 extra gold after each fight.",
+  "text": "Gain 15 extra gold after each fight.",
   "link": "any",
   "runes": [
    "light"
@@ -264,7 +264,7 @@
    {
     "op": "mod",
     "key": "gold_bonus",
-    "value": 5
+    "value": 15
    }
   ],
   "art": "res://assets/art/relics/gold_button.svg"
@@ -275,7 +275,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Whenever you drink a potion, gain 2 Block.",
+  "text": "Whenever you drink a potion, gain 4 Block.",
   "link": "any",
   "runes": [
    "water",
@@ -288,7 +288,7 @@
     "ops": [
      {
       "op": "block",
-      "amount": 2
+      "amount": 4
      }
     ]
    }
@@ -301,7 +301,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "Rest sites heal 2 more HP.",
+  "text": "Rest sites heal 3 more HP.",
   "link": "any",
   "runes": [
    "life"
@@ -310,7 +310,7 @@
    {
     "op": "mod",
     "key": "rest_heal",
-    "value": 2
+    "value": 3
    }
   ],
   "art": "res://assets/art/relics/soft_slippers.svg"
