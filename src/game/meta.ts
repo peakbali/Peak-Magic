@@ -31,8 +31,8 @@ export interface TierDef {
 export const TIERS: Record<Tier, TierDef> = {
   easy: { id: 'easy', name: 'Easy', hp: 0.8, dmg: 0.75, coin: 0.6, blurb: 'Gentler foes for learning the ropes.' },
   normal: { id: 'normal', name: 'Normal', hp: 1, dmg: 1, coin: 1, blurb: 'The school year as it was meant to be.' },
-  hard: { id: 'hard', name: 'Hard', hp: 1.25, dmg: 1.25, coin: 1.5, blurb: 'Tougher foes that hit harder.' },
-  nightmare: { id: 'nightmare', name: 'Nightmare', hp: 1.5, dmg: 1.5, coin: 2, blurb: 'Only the boldest wizards survive.' },
+  hard: { id: 'hard', name: 'Hard', hp: 1.5, dmg: 1.5, coin: 1.5, blurb: 'Tougher foes that hit harder.' },
+  nightmare: { id: 'nightmare', name: 'Nightmare', hp: 2, dmg: 2, coin: 2, blurb: 'Only the boldest wizards survive.' },
 };
 
 /** Enemy HP on a tier (never below 1). */
