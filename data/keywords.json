@@ -33,7 +33,7 @@
  },
  "foresight": {
   "name": "Foresight",
-  "text": "Look at the top X cards of your draw pile, discard any of them, and gain 1 Mana next turn."
+  "text": "Look at the top X cards of your draw pile, discard any of them"
  },
  "bond": {
   "name": "Bond",
