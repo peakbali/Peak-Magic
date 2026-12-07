@@ -11,7 +11,7 @@
 import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
-  BASE_RUNES, GATHER, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
+  BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
@@ -202,7 +202,7 @@ export type Screen =
       potionTaken?: boolean;
     }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
-  | { kind: 'shop'; node: number; stock: ShopItem[]; removed?: boolean }
+  | { kind: 'shop'; node: number; stock: ShopItem[]; /** Old saves only: removal used to be once per shop. */ removed?: boolean }
   | { kind: 'rest'; node: number; healed?: boolean; offers?: string[]; crafted?: string }
   | {
       /** After a year's boss: spoils, the bonus pick and 1 of 3 relics, then the next year. */
@@ -995,7 +995,10 @@ export function rest(run: RunState): number {
 
 // ------------------------------------------------------------------ shop
 
-/** 4 season materials (~15 gold), House Thread (20) and sometimes a ready-made base rune (45). */
+/**
+ * 4 season materials (~15 gold), House Thread (20), sometimes a ready-made base
+ * rune (45), the 3 other houses' runes (90 each, Khen 2026-12-07) and potions.
+ */
 function shopStock(run: RunState, r: () => number): ShopItem[] {
   const P = CONFIG.prices;
   const off = 1 - mod(run, 'shop_discount') / 100;
@@ -1012,6 +1015,12 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
   if (run.house) items.push({ kind: 'mat', id: THREAD, price: Math.round(P.thread * off) });
   items.push({ kind: 'mat', id: MOONSILVER, price: Math.round(P.moonsilver * off) });
   if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: Math.round(P.rune * off) });
+  // the other 3 houses' runes, always, in a random order (their own roll, so the rest stays as it was)
+  if (run.house) {
+    const hr = rng(hash(run.seed, run.path[run.path.length - 1] ?? 0, 53));
+    const others = RUNES.filter((x) => x.group === 'house' && x.house !== run.house).sort(() => hr() - 0.5);
+    for (const o of others.slice(0, 3)) items.push({ kind: 'rune', id: o.id, price: Math.round(P.house_rune * off) });
+  }
   // potions: their own roll, so the rest of the stock stays as it was
   const pr = rng(hash(run.seed, run.path[run.path.length - 1] ?? 0, 47));
   const seen: string[] = [];
@@ -1024,6 +1033,7 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
   return items;
 }
 
+/** Removing a card costs 40 gold, +10 for every card removed in a shop this run (no limit per visit). */
 export function removePrice(run: RunState): number {
   return Math.round((CONFIG.prices.remove + CONFIG.prices.remove_step * run.removes) * (1 - mod(run, 'shop_discount') / 100));
 }
@@ -1047,10 +1057,9 @@ export function buy(run: RunState, i: number, replace?: number): boolean {
 export function buyRemove(run: RunState, index: number): boolean {
   const s = run.screen;
   const price = removePrice(run);
-  if (s.kind !== 'shop' || s.removed || run.gold < price || run.deck.length <= 1) return false;
+  if (s.kind !== 'shop' || run.gold < price || run.deck.length <= 1) return false;
   run.gold -= price;
   run.removes++;
-  s.removed = true;
   removeCard(run, index);
   return true;
 }

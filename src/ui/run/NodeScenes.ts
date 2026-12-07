@@ -4,8 +4,8 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES, RELIC_BY_ID, cardDef } from '../../game/data';
-import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes, runeCost } from '../../game/craft';
+import { ENEMIES, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
+import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
@@ -576,9 +576,9 @@ export class ShopScene extends NodeScreen {
         this.toast(`${name} removed`);
         this.build();
       }
-    }, 'dark', s.removed ? 'Sold out' : `Thin your deck · ${rp} gold`);
+    }, 'dark', `Thin your deck · ${rp} gold`);
     rem.position.set(this.W / 2, by);
-    rem.setEnabled(!s.removed && run.gold >= rp && run.deck.length > 1);
+    rem.setEnabled(run.gold >= rp && run.deck.length > 1);
     inner.addChild(rem);
     box.setContentHeight(by + 40);
     box.scrollTo(this.scrolled);
@@ -593,7 +593,9 @@ export class ShopScene extends NodeScreen {
     const name = isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
     const what = isPotion
       ? `${POTION_BY_ID[item.id].text} A potion: free to use in battle, one use, this run only.`
-      : isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you ${runeCost(run)} materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
+      : isRune && isBorrowed(run, item.id)
+        ? `${HOUSES[RUNE_BY_ID[item.id].house ?? '']?.name ?? 'Another house'}'s rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Combine it with your own runes to cast that house's spells. Used up like any rune, and it can't be crafted from materials.`
+        : isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you ${runeCost(run)} materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
     if (run.gold < item.price) {
       this.tip.show(name, `${what} You need ${item.price} gold (you have ${run.gold}).`);
       return;

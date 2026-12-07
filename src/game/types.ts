@@ -181,6 +181,8 @@ export interface GameConfig {
     thread: number;
     moonsilver: number;
     rune: number;
+    /** Another house's rune in the shop (3 always on offer). */
+    house_rune: number;
     upgrade: number;
     upgrade_step: number;
   };
