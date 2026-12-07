@@ -2,7 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } f
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import type { Tier } from '../game/meta';
-import { RELIC_BY_ID, STATUSES } from '../game/data';
+import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
@@ -286,7 +286,8 @@ export class CombatScene extends Container {
     this.portrait.eventMode = 'static';
     this.portrait.on('pointertap', (e) => {
       e.stopPropagation();
-      this.tip('You', `${this.combat.player.hp} of ${this.combat.player.maxHp} HP. Block is removed at the start of your turn; Armor stays.`, 'WIZARD', C.gold);
+      if (ORIGINS[this.setup.origin ?? '']) this.showOrigin();
+      else this.tip('You', `${this.combat.player.hp} of ${this.combat.player.maxHp} HP. Block is removed at the start of your turn; Armor stays.`, 'WIZARD', C.gold);
     });
 
     // HP in an iron shield, overlapping the ring's lower right
@@ -1491,6 +1492,80 @@ export class CombatScene extends Container {
       closeInfo();
     });
     onBack(layer, closeInfo);
+  }
+
+  /**
+   * Who you are (tap your portrait): the portrait's name, your origin, and the
+   * origin's stats, passive and starting relic, worded as on the origin screen.
+   * Tap anywhere to close.
+   */
+  private showOrigin(): void {
+    if (this.inspecting || this.drag) return;
+    const o = ORIGINS[this.setup.origin ?? ''];
+    if (!o) return;
+    this.tooltip.hide();
+    const p = this.combat.player;
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    layer.addChild(dim);
+    const pw = this.W - 40;
+    const box = new Container();
+    const items: Container[] = [];
+    const who = o.portraits?.[this.setup.face ?? '']?.name ?? 'You';
+    const title = headText(who, 30);
+    title.position.set(pw / 2, 32);
+    items.push(title);
+    const sub = new Text({ text: `${o.name.toUpperCase()} · ${p.hp}/${p.maxHp} HP`, style: { fontFamily: FONT_HEAD, fontSize: 14, fill: 0x8ae08a, letterSpacing: 2 } });
+    sub.anchor.set(0.5, 0);
+    sub.position.set(pw / 2, 54);
+    items.push(sub);
+    let y = 84;
+    const fs = 16;
+    const line = (label: string, text: string, icon?: Sprite): void => {
+      const tag = bodyText(label, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 2 });
+      tag.position.set(18, y);
+      items.push(tag);
+      y += tag.height + 2;
+      const x = icon ? 58 : 18;
+      if (icon) {
+        icon.anchor.set(0.5);
+        icon.width = icon.height = 32;
+        icon.position.set(36, y + 14);
+        items.push(icon);
+      }
+      const t = richBody(text, fs, C.text, { wordWrapWidth: pw - x - 18, lineHeight: Math.round(fs * 1.25) });
+      t.position.set(x, y);
+      items.push(t);
+      y += Math.max(t.height, icon ? 30 : 0) + 10;
+    };
+    line('STATS', o.stat_text);
+    line('PASSIVE', o.passive_text);
+    const relic = RELIC_BY_ID[o.relic];
+    if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text, new Sprite(relicTex(relic.id)));
+    y += 2;
+    const hint = bodyText('Block is removed at the start of your turn; Armor stays. Tap anywhere to close.', 13, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40 });
+    hint.anchor.set(0.5, 0);
+    hint.alpha = 0.8;
+    hint.position.set(pw / 2, y);
+    items.push(hint);
+    const ph = y + hint.height + 14;
+    box.addChild(panel(pw, ph, 10, 0.97), ...items);
+    box.position.set(20, Math.max(this.top + 60, (this.H - ph) / 2 - 40));
+    layer.addChild(box);
+    this.overlay.addChild(layer);
+    layer.alpha = 0;
+    gsap.to(layer, { alpha: 1, duration: 0.2 });
+    gsap.from(box.scale, { x: 0.9, y: 0.9, duration: 0.25, ease: 'back.out(2)' });
+    layer.eventMode = 'static';
+    const close = (): void => {
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    };
+    layer.on('pointertap', (e) => {
+      e.stopPropagation();
+      close();
+    });
+    onBack(layer, close);
   }
 
   /**
