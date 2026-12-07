@@ -111,6 +111,8 @@ export class CombatScene extends Container {
   private manaGem!: Container;
   private deckChip!: PileTile;
   private discardChip!: PileTile;
+  /** Small row over the dashboard: mana per turn, draw per turn, max hand size. */
+  private statTexts: { mana: Text; draw: Text; hand: Text } | null = null;
   private endBtn!: Container;
   private endGlow!: Graphics;
   private portrait!: Container;
@@ -352,6 +354,10 @@ export class CombatScene extends Container {
 
     // statuses last, so they draw over the rings if they ever touch
     this.dash.addChild(this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn, this.pStatusArea);
+
+    // mana per turn, draw per turn and max hand size: one small row on the
+    // wood between the two rings, below the hero's statuses (their bottom is H - 107)
+    this.dash.addChild(this.buildStatsRow());
 
     // settings cog, top right (above the enemy bar)
     const gear = roundButton('hud_gear', 32, () => openSettings(this.overlay, { W: this.W, H: this.H, ext: this.ext }));
@@ -827,6 +833,7 @@ export class CombatScene extends Container {
         else {
           this.playerStatus.set(e.all);
           this.layoutPlayerStatus();
+          this.updateStats();
         }
         break;
       case 'heal': {
@@ -1094,9 +1101,107 @@ export class CombatScene extends Container {
     }
   }
 
+  /** One row of three icon + number stats, each tappable for a short explanation. */
+  private buildStatsRow(): Container {
+    const row = new Container();
+    const ICON = 18;
+    const GAP = 14;
+    const items: Container[] = [];
+    const texts: Text[] = [];
+    const make = (icon: (c: Container) => void, onTap: () => void): void => {
+      const c = new Container();
+      icon(c);
+      const t = numText('', 16);
+      t.anchor.set(0, 0.5);
+      t.position.set(ICON / 2 + 3, 0);
+      c.addChild(t);
+      c.eventMode = 'static';
+      c.cursor = 'pointer';
+      c.on('pointertap', (e) => {
+        e.stopPropagation();
+        sfx('intent');
+        onTap();
+      });
+      items.push(c);
+      texts.push(t);
+    };
+    const sprite = (name: string, w: number, h = w): Sprite => {
+      const sp = new Sprite(T(name));
+      sp.anchor.set(0.5);
+      sp.width = w;
+      sp.height = h;
+      return sp;
+    };
+    // mana crystal
+    make(
+      (c) => c.addChild(sprite('hud_mana', ICON)),
+      () => {
+        const n = this.combat.manaPerTurn();
+        this.tip('Mana per turn', `You gain ${n} mana at the start of each turn after the first. Unspent mana carries over.`, 'RESOURCE', C.mana);
+      },
+    );
+    // draw pile
+    make(
+      (c) => c.addChild(sprite('pile_draw', ICON * 0.8, ICON * 1.1)),
+      () => {
+        const n = this.combat.drawPerTurn();
+        this.tip('Draw per turn', `You draw ${n} card${n === 1 ? '' : 's'} at the start of each turn. With fewer than 2 cards in hand you draw up to ${this.combat.drawWhenLow()} instead. A full hand draws nothing.`, 'DECK', C.gold);
+      },
+    );
+    // a small fan of cards: your hand
+    make(
+      (c) => {
+        for (const a of [-0.35, 0, 0.35]) {
+          const b = sprite('card_back', ICON * 0.62, ICON * 0.85);
+          b.anchor.set(0.5, 0.85);
+          b.rotation = a;
+          b.y = ICON * 0.35;
+          c.addChild(b);
+        }
+      },
+      () => this.tip('Max hand size', `You can hold up to ${this.combat.maxHand()} cards. With a full hand you skip your draw.`, 'DECK', C.gold),
+    );
+    this.statTexts = { mana: texts[0], draw: texts[1], hand: texts[2] };
+    this.updateStats();
+    // lay out centred on the screen, with a dark pill behind
+    const widths = items.map((_c, i) => ICON + 3 + texts[i].width);
+    const total = widths.reduce((a, b) => a + b, 0) + GAP * (items.length - 1);
+    const padX = 9;
+    const bgW = total + padX * 2 + 6;
+    const bg = new Graphics()
+      .roundRect(-bgW / 2, -12, bgW, 24, 12)
+      .fill({ color: 0x120a07, alpha: 0.72 })
+      .stroke({ width: 1.5, color: C.goldDark, alpha: 0.9 });
+    bg.eventMode = 'none';
+    row.addChild(bg);
+    let x = -total / 2;
+    items.forEach((c, i) => {
+      c.position.set(x + ICON / 2, 0);
+      // a tap area a little bigger than the icon and number
+      c.hitArea = new Rectangle(-ICON / 2 - GAP / 2, -14, widths[i] + GAP, 28);
+      x += widths[i] + GAP;
+      row.addChild(c);
+    });
+    row.position.set(this.W / 2, this.H - 92);
+    return row;
+  }
+
+  /** Refreshes the stats row (relics, Growth powers and Web change these mid-fight). */
+  private updateStats(): void {
+    if (!this.statTexts) return;
+    const c = this.combat;
+    const { mana, draw, hand } = this.statTexts;
+    mana.text = `+${c.manaPerTurn()}`;
+    draw.text = `+${c.drawPerTurn()}`;
+    hand.text = String(c.maxHand());
+    // Web shrinks the hand for a turn: show it in red
+    hand.tint = c.st(c.player, 'web') > 0 ? 0xff9a8a : 0xffffff;
+  }
+
   private updatePiles(): void {
     this.deckChip.setValue(this.combat.draw.length);
     this.discardChip.setValue(this.combat.discard.length);
+    this.updateStats();
   }
 
   private refreshIntent(animate = false): void {
