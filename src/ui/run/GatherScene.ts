@@ -2,7 +2,7 @@
 // fill the bar; sparkles that pop up on it count as 3 taps. Half a bar adds 1
 // material, a full bar adds 2 (Year 1 yield: 2 to 4, +1 per later year).
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Point, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { GATHER, MAT_BY_ID, RUNE_BY_ID, gatherYield, spotIn } from '../../game/craft';
 import { actOf, finishGather, type RunState } from '../../game/run';
@@ -31,6 +31,17 @@ export class GatherScene extends NodeScreen {
   private sparkles = new Container();
   private colors: number[] = [];
   private center = { x: 0, y: 0 };
+  private timerY = 0;
+  /** Where the mouse last was (scene space), so Space can tap there. */
+  private mouseAt: { x: number; y: number } | null = null;
+  private sparkleHits = new Map<Container, () => void>();
+  private onKey = (e: KeyboardEvent): void => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    e.preventDefault();
+    // holding Space down does not auto-tap: one press, one tap
+    if (e.repeat || this.destroyed || this.over || this.objLayer.eventMode === 'none') return;
+    this.keyTap();
+  };
 
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     super(ctx, run, save, SCREEN_BG.gather, 0.45);
@@ -54,7 +65,14 @@ export class GatherScene extends NodeScreen {
     yields.position.set(this.W / 2 - 88, y + 16);
     this.content.addChild(yields);
 
-    this.center = { x: this.W / 2, y: this.H * 0.5 };
+    // the countdown sits under the rune row (never over it), the spot under the countdown
+    this.timerY = Math.max(this.H * 0.28, y + 16 + 56);
+    const top = this.timerY + 28;
+    const bottom = this.H * 0.68 - 18; // the "tap to start" hint and the bar below
+    const objSize = Math.max(140, Math.min(260, this.W * 0.66, bottom - top));
+    // the spot's art is anchored a little below its middle (0.55)
+    const cy = Math.min(Math.max(this.H * 0.5, top + objSize * 0.55), bottom - objSize * 0.45);
+    this.center = { x: this.W / 2, y: cy };
     this.content.addChild(this.objLayer, this.sparkles);
     // soft glow in the spot's rune colours behind the object
     const glow = new Graphics();
@@ -65,7 +83,7 @@ export class GatherScene extends NodeScreen {
     // each year reskins the spot; Year 1's look until a year's painting is in
     this.obj = new Sprite(T(has(`gather_${s.spot}_act${act}`) ? `gather_${s.spot}_act${act}` : `gather_${s.spot}_act1`));
     this.obj.anchor.set(0.5, 0.55);
-    this.obj.width = this.obj.height = Math.min(260, this.W * 0.66);
+    this.obj.width = this.obj.height = objSize;
     this.obj.position.copyFrom(this.center);
     this.objLayer.addChild(this.obj);
 
@@ -82,6 +100,11 @@ export class GatherScene extends NodeScreen {
       e.stopPropagation();
       this.tap(1, e.global ? this.toLocal(e.global) : this.center);
     });
+    // keyboard: Space taps where the mouse is, so you don't wear your mouse out
+    this.on('globalpointermove', (e) => {
+      this.mouseAt = this.toLocal(e.global);
+    });
+    window.addEventListener('keydown', this.onKey);
     gsap.to(this.obj.scale, { x: this.obj.scale.x * 1.04, y: this.obj.scale.y * 1.04, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   }
 
@@ -92,7 +115,7 @@ export class GatherScene extends NodeScreen {
     this.content.addChild(this.hud);
     // countdown above the object
     this.timerText = numText(GATHER.seconds.toFixed(1), 46, 0xfff0c0);
-    this.timerText.position.set(W / 2, this.H * 0.28);
+    this.timerText.position.set(W / 2, this.timerY);
     this.hud.addChild(this.timerText);
     // the bar, with marks where the yield goes up
     const by = this.H * 0.76;
@@ -165,6 +188,28 @@ export class GatherScene extends NodeScreen {
     }
   }
 
+  /**
+   * Space bar: a tap at the mouse. A sparkle under the mouse counts triple;
+   * anywhere else taps the spot itself (with no mouse, its middle).
+   */
+  private keyTap(): void {
+    const at = this.mouseAt ?? this.center;
+    const g = this.toGlobal(new Point(at.x, at.y));
+    for (const [sp, hit] of [...this.sparkleHits].reverse()) {
+      if (sp.destroyed) continue;
+      const l = sp.toLocal(g);
+      if (sp.hitArea?.contains(l.x, l.y)) return hit();
+    }
+    const l = this.objLayer.toLocal(g);
+    const onSpot = !!this.objLayer.hitArea?.contains(l.x, l.y);
+    this.tap(1, onSpot ? at : this.center);
+  }
+
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    window.removeEventListener('keydown', this.onKey);
+    super.destroy(options);
+  }
+
   private start(): void {
     this.started = true;
     gsap.killTweensOf(this.hint);
@@ -210,16 +255,22 @@ export class GatherScene extends NodeScreen {
     s.cursor = 'pointer';
     s.hitArea = { contains: (x: number, y: number) => x * x + y * y < 34 * 34 };
     let used = false;
-    s.on('pointerdown', (e) => {
-      e.stopPropagation();
+    const hit = (): void => {
       if (used || this.over) return;
       used = true;
       this.tap(GATHER.sparkle, s.position);
       floatText(this.overlay, s.x, s.y - 20, '+3', 0xffe08a, 34, 40);
       gsap.killTweensOf(s);
       gsap.killTweensOf(s.scale);
+      this.sparkleHits.delete(s);
       kill(s);
+    };
+    s.on('pointerdown', (e) => {
+      e.stopPropagation();
+      hit();
     });
+    this.sparkleHits.set(s, hit);
+    s.on('destroyed', () => this.sparkleHits.delete(s));
     this.sparkles.addChild(s);
     gsap.from(s.scale, { x: 0, y: 0, duration: 0.2, ease: 'back.out(3)' });
     gsap.to(s, { rotation: 1.2, duration: 1.3, ease: 'none' });
@@ -231,6 +282,8 @@ export class GatherScene extends NodeScreen {
     this.over = true;
     this.timerText.text = '0.0';
     for (const s of [...this.sparkles.children]) kill(s as Container);
+    this.sparkleHits.clear();
+    window.removeEventListener('keydown', this.onKey);
     sfx('gatherDone');
     const t = headText("Time's up!", 54);
     t.position.set(this.W / 2, this.H * 0.4);

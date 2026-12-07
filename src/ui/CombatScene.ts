@@ -1189,6 +1189,9 @@ export class CombatScene extends Container {
     this.cards = this.cards.filter((c) => c !== cv);
     this.updatePiles();
     const v = cv;
+    v.eventMode = 'none';
+    // a card that leaves the hand while it is enlarged takes its close-up with it
+    if (this.inspecting?.source === v) this.closeInspect();
     if (how === 'vanish') {
       flashAt(this.fxLayer, v.x, v.y, 0xc8a0ff, 2);
       burst(this.fxLayer, v.x, v.y, 0xc8a0ff, 16, 90, 0.2);
@@ -1210,7 +1213,9 @@ export class CombatScene extends Container {
   private onDown(cv: CardView, e: FederatedPointerEvent): void {
     e.stopPropagation();
     this.tooltip.hide();
-    if (this.busy || this.inspecting) return;
+    // only a live card still in your hand can be picked up: a card that was just
+    // played or discarded can linger on screen for a moment while it flies away
+    if (this.busy || this.inspecting || cv.destroyed || !this.cards.includes(cv)) return;
     const p = this.local(e);
     this.drag = { card: cv, start: p, off: { x: p.x - cv.x, y: p.y - cv.y }, moved: false, hist: [{ y: p.y, t: performance.now() }] };
   }
@@ -1244,7 +1249,7 @@ export class CombatScene extends Container {
     gsap.to(this.castZone, { alpha: 0, duration: 0.2 });
     d.card.glow.tint = 0x7af6ff;
     if (!d.moved) {
-      this.inspect(d.card);
+      if (!this.busy && !d.card.destroyed && this.cards.includes(d.card)) this.inspect(d.card);
       return;
     }
     const p = this.local(e);
@@ -1274,6 +1279,8 @@ export class CombatScene extends Container {
 
   private async cast(cv: CardView): Promise<void> {
     this.busy = true;
+    // the played card can no longer be tapped while it flies off
+    cv.eventMode = 'none';
     this.refreshPlayable();
     this.cards = this.cards.filter((c) => c !== cv);
     this.layoutHand(true);
@@ -1317,6 +1324,7 @@ export class CombatScene extends Container {
 
   // ================================================================ inspect & info
   private inspect(src: CardView): void {
+    if (this.inspecting || src.destroyed) return;
     const layer = new Container();
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
     layer.addChild(dim);
@@ -1399,6 +1407,11 @@ export class CombatScene extends Container {
     this.inspecting = null;
     const { view, source, layer } = ins;
     layer.eventMode = 'none';
+    if (source.destroyed) {
+      // the card is gone (played or discarded meanwhile): just fade the close-up out
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+      return;
+    }
     gsap.to(view, { x: source.x, y: source.y, rotation: source.rotation, duration: 0.22, ease: 'power2.inOut' });
     gsap.to(view.scale, {
       x: source.scale.x,
@@ -1406,8 +1419,8 @@ export class CombatScene extends Container {
       duration: 0.22,
       ease: 'power2.inOut',
       onComplete: () => {
-        source.visible = true;
-        layer.destroy({ children: true });
+        if (!source.destroyed) source.visible = true;
+        kill(layer);
       },
     });
     gsap.to(layer.children[0], { alpha: 0, duration: 0.2 });
@@ -1418,6 +1431,11 @@ export class CombatScene extends Container {
     if (!ins) return;
     this.inspecting = null;
     const { view, source, layer } = ins;
+    if (this.busy || source.destroyed || !this.cards.includes(source)) {
+      this.inspecting = ins;
+      this.closeInspect();
+      return;
+    }
     layer.eventMode = 'none';
     // swap the real card into the big card's place, then cast it
     source.visible = true;

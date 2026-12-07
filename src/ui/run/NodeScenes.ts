@@ -473,6 +473,8 @@ export class RestScene extends NodeScreen {
 
 export class ShopScene extends NodeScreen {
   private onDone: () => void;
+  /** Kept across rebuilds (after a purchase) so the list does not jump back to the top. */
+  private scrolled = 0;
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     super(ctx, run, save, SCREEN_BG.shop, 0.35);
     this.onDone = onDone;
@@ -489,6 +491,13 @@ export class ShopScene extends NodeScreen {
     const gap = 10;
     const cw = (this.W - 32 - gap * (cols - 1)) / cols;
     const ch = 138;
+    // the stock and the Remove button scroll in a box that ends above Leave shop,
+    // so nothing ever hides behind it
+    const boxTop = y - 6;
+    const box = new ScrollBox(this.W, this.H - 96 - boxTop);
+    box.position.set(0, boxTop);
+    this.content.addChild(box);
+    const inner = box.inner;
     s.stock.forEach((item, i) => {
       const c = new Container();
       const afford = run.gold >= item.price;
@@ -527,17 +536,21 @@ export class ShopScene extends NodeScreen {
         c.cursor = 'pointer';
         c.on('pointertap', (e) => {
           e.stopPropagation();
+          if (box.dragged()) return;
+          this.scrolled = box.scroll;
           void this.offer(i, item);
         });
       }
-      c.position.set(16 + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap));
-      this.content.addChild(c);
+      c.position.set(16 + (i % cols) * (cw + gap), 6 + Math.floor(i / cols) * (ch + gap));
+      inner.addChild(c);
       gsap.from(c, { alpha: 0, y: c.y + 16, duration: 0.3, delay: i * 0.05 });
     });
     const rowsH = Math.ceil(s.stock.length / cols) * (ch + gap);
-    const by = Math.min(y + rowsH + 44, this.H - 150);
+    const by = 6 + rowsH + 38;
     const rp = removePrice(run);
     const rem = new Btn('Remove a card', 260, 64, async () => {
+      if (box.dragged()) return;
+      this.scrolled = box.scroll;
       const i = await pickFromDeck(this, run, 'remove', 'Remove a card');
       if (i === null) return;
       const name = cardDef(run.deck[i]).name;
@@ -549,7 +562,9 @@ export class ShopScene extends NodeScreen {
     }, 'dark', s.removed ? 'Sold out' : `Thin your deck · ${rp} gold`);
     rem.position.set(this.W / 2, by);
     rem.setEnabled(!s.removed && run.gold >= rp && run.deck.length > 1);
-    this.content.addChild(rem);
+    inner.addChild(rem);
+    box.setContentHeight(by + 40);
+    box.scrollTo(this.scrolled);
     const go = new Btn('Leave shop', 240, 56, this.onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
     this.content.addChild(go);

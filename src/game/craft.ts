@@ -413,12 +413,21 @@ export function book(): Book {
     const raw = localStorage.getItem(BOOK_KEY);
     if (raw) {
       const b = JSON.parse(raw) as Partial<Book>;
-      if (Array.isArray(b.spells)) return { spells: b.spells, clues: b.clues ?? {}, duds: b.duds ?? [] };
+      if (Array.isArray(b.spells)) return { spells: b.spells, clues: b.clues ?? {}, duds: liveDuds(b.duds ?? []) };
     }
   } catch {
     /* no storage (tests, private mode): keep it in memory */
   }
-  return memoryBook;
+  return { ...memoryBook, duds: liveDuds(memoryBook.duds) };
+}
+
+/**
+ * Saved duds are only trusted while they are still duds. A mix tried before an
+ * update that later made it a Grand Spell recipe must be tryable again, so any
+ * stored dud that is now a real recipe is dropped when the book is read.
+ */
+function liveDuds(duds: string[]): string[] {
+  return duds.filter((k) => !GRAND_BY_KEY[k]);
 }
 
 function saveBook(b: Book): void {
@@ -470,6 +479,7 @@ export function grandFor(rs: string[]): CardDef | undefined {
 }
 
 export function isKnownDud(rs: string[]): boolean {
+  if (grandFor(rs)) return false;
   return book().duds.includes(tripleKey(rs));
 }
 
