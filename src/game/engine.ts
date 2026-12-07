@@ -173,6 +173,10 @@ export class Combat {
   private firstSpellDone = false;
   /** Muggle origin: set once the first attack of the fight lands. */
   private firstAttackDone = false;
+  /** Gravewatch origin: HP you come back with the first time you fall this run (0 = used up). */
+  private deathSave = 0;
+  /** Gravewatch origin: true once the once-per-run save happened in this fight. */
+  deathSaved = false;
 
   constructor(
     enemyId: string,
@@ -188,6 +192,8 @@ export class Combat {
       mods?: Record<string, number>;
       /** Your house (Cleverdore turns its spells against you). */
       house?: string;
+      /** Gravewatch: once per run, fall to 0 HP and come back with this much (0 once used). */
+      deathSave?: number;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -210,16 +216,19 @@ export class Combat {
     this.shuffle(this.draw);
     // Relics (and the wand, passed in the same list): fight-start effects,
     // start-of-turn powers and rule mods (max hand).
-    // the origin's passive works like a relic's rule mod (Muggle, Pure blood)
-    for (const e of ORIGINS[opts.origin ?? '']?.effects ?? []) if (e.op === 'mod' && e.key) this.mods[e.key] = (this.mods[e.key] ?? 0) + (e.value ?? 0);
-    for (const rid of opts.relics ?? []) {
-      for (const e of (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? []) {
+    // the origin's passive works like a relic: rule mods and powers
+    const originFx = (ORIGINS[opts.origin ?? '']?.effects ?? []) as Op[];
+    for (const effects of [originFx, ...(opts.relics ?? []).map((rid) => (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? [])]) {
+      for (const e of effects) {
         if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
         else if (e.op === 'power' && e.trigger === 'fight_start') this.fightStartOps.push(...(e.ops ?? []));
         else if (e.op === 'power' && e.trigger === 'turn_start') this.powers.push(e);
-        else if (e.op === 'power' && e.trigger) (this.triggers[e.trigger] ??= []).push({ ops: e.ops ?? [], once: !!e.once, used: false });
+        else if (e.op === 'power' && e.trigger) (this.triggers[e.trigger] ??= []).push({ ops: e.ops ?? [], once: !!(e as Op & { once?: boolean }).once, used: false });
       }
     }
+    // Stormborn: start each fight with Paralyze (checked when turn 1's mana comes in)
+    if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
+    this.deathSave = opts.deathSave ?? 0;
   }
 
   /**
@@ -306,8 +315,14 @@ export class Combat {
     return Math.max(0, c.def.cost - this.st(this.player, 'discount') - pouch);
   }
 
-  canPlay(c: CardInst): boolean {
+  /** HP a Ritual card costs right now (Keeper's Lantern: 1 less, never below 1). */
+  hpCostOf(c: CardInst): number {
     const hp = c.def.hp_cost ?? 0;
+    return hp > 0 ? Math.max(1, hp - (this.mods.ritual_discount ?? 0)) : 0;
+  }
+
+  canPlay(c: CardInst): boolean {
+    const hp = this.hpCostOf(c);
     return !this.over && !this.peek && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
@@ -346,7 +361,8 @@ export class Combat {
       else delete this.enemy.status.ethereal;
       this.emit({ t: 'statusSync', target: 'enemy', all: { ...this.enemy.status } });
     }
-    let gain = (this.turn === 1 ? CONFIG.start_mana : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
+    // Stormborn: 1 more mana on turn 1
+    let gain = (this.turn === 1 ? CONFIG.start_mana + (this.mods.start_mana_bonus ?? 0) : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
     // Paralyze on you: 25% per stack to get 1 less mana this turn, loses 1 stack per check
     if (this.st(this.player, 'paralyze') > 0) {
       if (this.rand() < 0.25 * this.st(this.player, 'paralyze')) gain = Math.max(0, gain - 1);
@@ -677,7 +693,7 @@ export class Combat {
     this.log[this.log.length - 1]?.cards.push(c.def.name);
     if (cost) this.emit({ t: 'mana', amount: -cost, total: this.mana });
     // Ritual (Slytherwyn): the card also costs HP
-    if (c.def.hp_cost) this.hit(this.player, c.def.hp_cost, 'status', 'ritual');
+    if (c.def.hp_cost) this.hit(this.player, this.hpCostOf(c), 'status', 'ritual');
     const times = c.def.keywords.includes('echo') ? 2 : 1;
     const ops: Op[] = [];
     for (let i = 0; i < times; i++) ops.push(...c.def.effects);
@@ -729,6 +745,8 @@ export class Combat {
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
     this.playedThisTurn++;
+    // Thunder Jar: the third card in one turn
+    if (this.playedThisTurn === 3 && !this.over) this.fire('third_card');
     const base = c.def.id.split('@')[0];
     this.plays[base] = (this.plays[base] ?? 0) + 1;
     if (this.over) {
@@ -983,10 +1001,12 @@ export class Combat {
       this.attackedThisTurn = true;
       medal = this.mods.first_attack_turn_bonus ?? 0;
     }
-    // Muggle origin: the first attack you play each fight deals +1
+    // Muggle origin: the first attack you play each fight deals +1 (Emberkin: it also Burns)
+    let firstBurn = 0;
     if (from === this.player && source === 'card' && !this.firstAttackDone) {
       this.firstAttackDone = true;
       medal += this.mods.first_attack_fight_bonus ?? 0;
+      firstBurn = this.mods.first_attack_fight_burn ?? 0;
     }
     if (pierce) {
       // ignores Block: set it aside for this hit
@@ -995,6 +1015,7 @@ export class Combat {
       this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
       to.block = kept;
     } else this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
+    if (firstBurn > 0 && !this.over) this.applyStatus(to, 'burn', firstBurn);
     const thorns = this.st(to, 'thorns');
     if (thorns > 0 && !this.over && to === this.player) {
       delete to.status.thorns;
@@ -1068,6 +1089,13 @@ export class Combat {
       delete who.status.phoenix;
       this.emit({ t: 'revive', hp: who.hp });
       this.emit({ t: 'statusSync', target: 'player', all: { ...who.status } });
+    }
+    // Gravewatch: once per run, the ghosts pull you back
+    if (who.hp <= 0 && who === this.player && this.deathSave > 0) {
+      who.hp = Math.min(who.maxHp, this.deathSave);
+      this.deathSave = 0;
+      this.deathSaved = true;
+      this.emit({ t: 'revive', hp: who.hp });
     }
     if (who.hp <= 0) {
       this.over = true;

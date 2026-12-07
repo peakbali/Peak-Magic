@@ -12,7 +12,7 @@ import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
-import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, RelicDef, StatusDef } from './types';
+import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 /** Crafted spells (v6): cards made from 2 runes. Not in CARDS, so they never show up as random rewards. */
@@ -90,10 +90,19 @@ export interface OriginDef {
   max_hp: number;
   stat_text: string;
   passive_text: string;
-  effects: { op: string; key?: string; value?: number }[];
+  /** Rule mods (read by Combat and the run) and powers (fight_start / turn_start, like a relic's). */
+  effects: Op[];
   relic: string;
   /** Portrait ids (src/art/players/player_<face>). */
   faces: string[];
+  /** Each portrait's name and backstory. */
+  portraits?: Record<string, { name: string; story: string }>;
+  /** Gravewatch: once per run, falling to 0 HP heals you to this instead. */
+  death_save?: number;
+  /** Runewright: gold the run starts with (instead of config gold.start). */
+  start_gold?: number;
+  /** Runewright: random base runes the run starts with. */
+  start_rune?: number;
 }
 export const ORIGINS: Record<string, OriginDef> = Object.fromEntries(
   Object.entries(originsJson as unknown as Record<string, Omit<OriginDef, 'id'>>).map(([id, o]) => [id, { ...o, id }]),

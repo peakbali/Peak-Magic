@@ -1,24 +1,312 @@
 {
  "muggle": {
-  "name": "Muggle", "alt_name_idea": "Hedgeborn",
+  "name": "Muggle",
+  "alt_name_idea": "Hedgeborn",
   "concept": "From a non-magical family, adaptable.",
   "look": "Plain patched robes, hand-me-down bag, curious grin.",
   "max_hp": 1,
   "stat_text": "Max HP +1. Your first attack each fight deals +1 damage.",
   "passive_text": "Gathering spots yield +1 material in Year 1.",
-  "effects": [{"op": "mod", "key": "first_attack_fight_bonus", "value": 1}, {"op": "mod", "key": "gather_bonus_year1", "value": 1}],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_attack_fight_bonus",
+    "value": 1
+   },
+   {
+    "op": "mod",
+    "key": "gather_bonus_year1",
+    "value": 1
+   }
+  ],
   "relic": "lucky_charm",
-  "faces": ["muggle_1", "muggle_2", "muggle_3"]
+  "faces": [
+   "muggle_1",
+   "muggle_2",
+   "muggle_3"
+  ],
+  "portraits": {
+   "muggle_1": {
+    "name": "Juniper Mott",
+    "story": "Grew up above a busy bakery, always with a pencil behind her ear. Her school letter turned up tucked inside a library book."
+   },
+   "muggle_2": {
+    "name": "Alfie Brook",
+    "story": "Fixes radios and bikes for the whole street with his grandad. Now he badly wants to see what a wand looks like inside."
+   },
+   "muggle_3": {
+    "name": "Rin Hollis",
+    "story": "Reads three books a day and wrote down every strange thing that happened to her. The notebook ran out the week her letter came."
+   }
+  }
  },
  "pure_blood": {
-  "name": "Pure blood", "alt_name_idea": "Highborn",
+  "name": "Pure blood",
+  "alt_name_idea": "Highborn",
   "concept": "From a magical family.",
   "look": "Fine embroidered robes, family crest, heirloom brooch.",
   "max_hp": -1,
   "stat_text": "Max HP -1.",
   "passive_text": "Start each fight with 4 cards in hand instead of 3.",
-  "effects": [{"op": "mod", "key": "extra_start_card", "value": 1}],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_start_card",
+    "value": 1
+   }
+  ],
   "relic": "wing_dust_pouch",
-  "faces": ["pure_blood_1", "pure_blood_2", "pure_blood_3"]
+  "faces": [
+   "pure_blood_1",
+   "pure_blood_2",
+   "pure_blood_3"
+  ],
+  "portraits": {
+   "pure_blood_1": {
+    "name": "Anaya Vale",
+    "story": "Twelve generations of wizards hang on her family's hallway walls, and every portrait has an opinion about her."
+   },
+   "pure_blood_2": {
+    "name": "Theo Ashcombe",
+    "story": "Learned to levitate a teacup before he could walk. He has never carried a teacup since."
+   },
+   "pure_blood_3": {
+    "name": "Rosalind Thorne",
+    "story": "Wears the family brooch everywhere, mostly so it stops whispering complaints from the drawer."
+   }
+  }
+ },
+ "stormborn": {
+  "name": "Stormborn",
+  "concept": "Born on the sky-cliffs where lightning strikes twice a day.",
+  "look": "Wind-blown hair, goggles, storm-grey robes with spark burns.",
+  "max_hp": 0,
+  "stat_text": "Start each fight with 1 Paralyze.",
+  "passive_text": "You have 3 mana on turn 1 instead of 2.",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "start_mana_bonus",
+    "value": 1
+   },
+   {
+    "op": "mod",
+    "key": "start_paralyze",
+    "value": 1
+   }
+  ],
+  "relic": "thunder_jar",
+  "faces": [
+   "stormborn_1",
+   "stormborn_2",
+   "stormborn_3"
+  ],
+  "portraits": {
+   "stormborn_1": {
+    "name": "Vela Skyhook",
+    "story": "Kite-runner of the cliff villages. She was struck by lightning at age six and her hair never laid flat again."
+   },
+   "stormborn_2": {
+    "name": "Oren Bolt",
+    "story": "Son of a lighthouse keeper who stores lightning in glass jars to light the coast. He brought one jar to school."
+   },
+   "stormborn_3": {
+    "name": "Pip Thunderwhistle",
+    "story": "Smallest bell-ringer of the Storm Temple. Can whistle a thunderclap and is not allowed to."
+   }
+  }
+ },
+ "tideborn": {
+  "name": "Tideborn",
+  "concept": "Raised in a drowned harbor town where houses stand on shells.",
+  "look": "Damp hair, shell trinkets, fisherman knits under the robes.",
+  "max_hp": -1,
+  "stat_text": "Max HP -1.",
+  "passive_text": "Start each fight with 2 Armor.",
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "armor",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "relic": "drowned_bell",
+  "faces": [
+   "tideborn_1",
+   "tideborn_2",
+   "tideborn_3"
+  ],
+  "portraits": {
+   "tideborn_1": {
+    "name": "Marisol Reef",
+    "story": "Pearl-diver's daughter who can hold her breath for four minutes. She learned magic to talk to the coral."
+   },
+   "tideborn_2": {
+    "name": "Bram Barnacle",
+    "story": "Built like a sea wall. The harbor kids say waves turn around when they see him."
+   },
+   "tideborn_3": {
+    "name": "Nell Shellwright",
+    "story": "Grew up inside a giant whelk shell her grandmother enchanted into a house."
+   }
+  }
+ },
+ "emberkin": {
+  "name": "Emberkin",
+  "concept": "Descended from the smith-clans who once bargained with dragons.",
+  "look": "Soot smudges, leather apron, faint heat shimmer.",
+  "max_hp": 0,
+  "stat_text": "Rest sites heal 30% instead of 50%.",
+  "passive_text": "Your first attack each fight also applies 2 Burn.",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "first_attack_fight_burn",
+    "value": 2
+   },
+   {
+    "op": "mod",
+    "key": "rest_heal_pct",
+    "value": -20
+   }
+  ],
+  "relic": "ember_satchel",
+  "faces": [
+   "emberkin_1",
+   "emberkin_2",
+   "emberkin_3"
+  ],
+  "portraits": {
+   "emberkin_1": {
+    "name": "Kael Ashforge",
+    "story": "Apprentice blacksmith whose hammer swings left little scorch marks. He came to school to learn why."
+   },
+   "emberkin_2": {
+    "name": "Saffi Cinder",
+    "story": "Raised by her great-aunt, who keeps a dragon tooth on the mantel and stories she won't finish."
+   },
+   "emberkin_3": {
+    "name": "Tamsin Coalbrook",
+    "story": "Nobody in the family has been cold for nine generations. Tamsin has never owned a scarf."
+   }
+  }
+ },
+ "gravewatch": {
+  "name": "Gravewatch",
+  "concept": "Raised by the lantern-keepers of an old cemetery, among polite ghosts.",
+  "look": "Pale, candle-wax stains, a lantern always at hand.",
+  "max_hp": -2,
+  "stat_text": "Max HP -2.",
+  "passive_text": "Once per run, when you would drop to 0 HP, heal to 3 HP instead.",
+  "effects": [],
+  "death_save": 3,
+  "relic": "keepers_lantern",
+  "faces": [
+   "gravewatch_1",
+   "gravewatch_2",
+   "gravewatch_3"
+  ],
+  "portraits": {
+   "gravewatch_1": {
+    "name": "Edda Hollow",
+    "story": "Fell asleep on a grave at age five and woke up able to see the dead. They taught her to read."
+   },
+   "gravewatch_2": {
+    "name": "Silas Morrow",
+    "story": "The gravedigger's son. Ghosts tip him in old coins to keep their headstones clean."
+   },
+   "gravewatch_3": {
+    "name": "Wren Lantern",
+    "story": "Was declared dead for three minutes as a baby. Has been very calm ever since."
+   }
+  }
+ },
+ "runewright": {
+  "name": "Runewright",
+  "concept": "From a guild of rune-carvers: magic is a craft, not a birthright.",
+  "look": "Tool belt of tiny chisels, stone dust, ink-stained fingers.",
+  "max_hp": 0,
+  "stat_text": "Start with 0 gold (it all went on tools).",
+  "passive_text": "Start with 1 random base rune. Base runes cost 2 materials instead of 3.",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "rune_discount",
+    "value": 1
+   }
+  ],
+  "start_gold": 0,
+  "start_rune": 1,
+  "relic": "apprentice_chisel",
+  "faces": [
+   "runewright_1",
+   "runewright_2",
+   "runewright_3"
+  ],
+  "portraits": {
+   "runewright_1": {
+    "name": "Ivo Chiselhand",
+    "story": "Carved his first working rune at nine and set the guild hall's curtains on fire. Promoted anyway."
+   },
+   "runewright_2": {
+    "name": "Mira Etchwell",
+    "story": "Fourth daughter of a rune-carving family. The guild ignored her, so she taught herself from their scraps."
+   },
+   "runewright_3": {
+    "name": "Toma Gristle",
+    "story": "The old guild master's grandkid. Can tell a rune's mood by tapping it."
+   }
+  }
+ },
+ "starfallen": {
+  "name": "Starfallen",
+  "concept": "Found as a baby in a meteor crater and raised by observatory monks.",
+  "look": "Faintly glowing freckles, star charts, a humming stone pendant.",
+  "max_hp": 0,
+  "stat_text": "Start each fight with 2 cards in hand instead of 3.",
+  "passive_text": "Foresight 2 at the start of each fight.",
+  "effects": [
+   {
+    "op": "mod",
+    "key": "extra_start_card",
+    "value": -1
+   },
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "turn": 1,
+    "ops": [
+     {
+      "op": "foresight",
+      "amount": 2
+     }
+    ]
+   }
+  ],
+  "relic": "comet_shard",
+  "faces": [
+   "starfallen_1",
+   "starfallen_2",
+   "starfallen_3"
+  ],
+  "portraits": {
+   "starfallen_1": {
+    "name": "Lyra Quill",
+    "story": "The monks named her after the constellation that went missing the night she landed."
+   },
+   "starfallen_2": {
+    "name": "Cassius Dimm",
+    "story": "Glows faintly in the dark, which makes him terrible at hide-and-seek and great at night reading."
+   },
+   "starfallen_3": {
+    "name": "Nova Pell",
+    "story": "Still keeps a tiny piece of the meteor she arrived in. It hums when danger is near."
+   }
+  }
  }
 }

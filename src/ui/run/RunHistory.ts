@@ -11,7 +11,7 @@ import { T, faceTex, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, RunScreen, kill, panel, relicTex } from './kit';
 import { onBack } from '../back';
-import { tabRow } from './widgets';
+import { ScrollBox, tabRow } from './widgets';
 import { crest } from './QuizScene';
 import { TIER_COLOR } from './DifficultyScene';
 import { facePortrait } from './OriginScene';
@@ -199,22 +199,27 @@ function achievements(layer: Container, m: Meta, W: number, y0: number, height: 
   const gap = 6;
   const tw = (W - 24 - gap * (houses.length - 1)) / houses.length;
   const headH = 40;
-  let y = sum.y + sum.height + 12;
-  const room = y0 + height - y;
-  const th = Math.min(176, (room - ORIGIN_ORDER.length * (headH + 10)) / ORIGIN_ORDER.length);
+  // 8 origins x 4 houses: a fixed tile size in a list you drag to scroll
+  const boxTop = sum.y + sum.height + 12;
+  const box = new ScrollBox(W, y0 + height - boxTop);
+  box.position.set(0, boxTop);
+  layer.addChild(box);
+  const inner = box.inner;
+  let y = 0;
+  const th = 136;
   const k = Math.min(1, th / 160);
   ORIGIN_ORDER.forEach((oid, oi) => {
     const o = ORIGINS[oid];
     // origin heading with its first portrait
     const pic = facePortrait(o.faces[0], 15, 2);
     pic.position.set(28, y + headH / 2);
-    layer.addChild(pic);
+    inner.addChild(pic);
     const name = headText(o.name, 28);
     name.anchor.set(0, 0.5);
     name.position.set(52, y + headH / 2 + 1);
-    layer.addChild(name);
+    inner.addChild(name);
     const line = new Graphics().rect(name.x + name.width + 12, y + headH / 2, W - 24 - (name.x + name.width), 1.5).fill({ color: C.gold, alpha: 0.4 });
-    layer.addChild(line);
+    inner.addChild(line);
     y += headH;
     houses.forEach((hid, hi) => {
       const won = m.wins[winKey(oid, hid)] ?? [];
@@ -247,9 +252,10 @@ function achievements(layer: Container, m: Meta, W: number, y0: number, height: 
         if (tn.width > tw - 38) tn.scale.set((tw - 38) / tn.width);
         c.addChild(tn);
       });
-      layer.addChild(c);
-      gsap.from(c, { alpha: 0, y: c.y + 12, duration: 0.25, delay: 0.03 * (oi * houses.length + hi) });
+      inner.addChild(c);
+      gsap.from(c, { alpha: 0, y: c.y + 12, duration: 0.25, delay: Math.min(0.5, 0.03 * (oi * houses.length + hi)) });
     });
     y += th + 10;
   });
+  box.setContentHeight(y);
 }

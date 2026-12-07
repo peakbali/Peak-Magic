@@ -9,7 +9,7 @@
 
 import runesJson from '../../data/runes.json';
 import materialsJson from '../../data/materials.json';
-import { GRAND_SPELLS, SPELLS } from './data';
+import { GRAND_SPELLS, ORIGINS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
 import { buyRecipe, meta, ownsRecipe, recipeState, wandMod, type BuyState, type Meta } from './meta';
@@ -41,6 +41,13 @@ export const MAT_BY_ID: Record<string, MaterialDef> = Object.fromEntries(MATERIA
 export const SPELL_TOTAL = 105;
 export const THREAD = 'house_thread';
 const RUNE_COST = 3;
+
+/** Materials a base rune takes for this run: 3, or 2 for a Runewright (origin mod rune_discount). */
+export function runeCost(run: RunState): number {
+  let off = 0;
+  for (const e of ORIGINS[run.origin ?? '']?.effects ?? []) if (e.op === 'mod' && e.key === 'rune_discount') off += e.value ?? 0;
+  return Math.max(1, RUNE_COST - off);
+}
 const THREAD_COST = 2;
 
 const order = (id: string): number => RUNES.findIndex((r) => r.id === id);
@@ -109,7 +116,7 @@ export function runeMissing(run: RunState, rune: string): number {
     const base = BASE_RUNES.some((b) => runeMaterialCount(run, b.id) > 0) ? 0 : 1;
     return Math.max(0, THREAD_COST - count(run.mats, THREAD)) + base;
   }
-  if (r.group === 'base') return Math.max(0, RUNE_COST - runeMaterialCount(run, rune));
+  if (r.group === 'base') return Math.max(0, runeCost(run) - runeMaterialCount(run, rune));
   return Math.max(0, 2 - count(run.mats, RARE_MAIN[rune])) + Math.max(0, 1 - count(run.mats, MOONSILVER));
 }
 
@@ -126,7 +133,7 @@ export function spareMaterial(run: RunState): string | undefined {
   for (const r of BASE_RUNES) {
     const total = runeMaterialCount(run, r.id);
     if (!total) continue;
-    const loose = total % RUNE_COST; // materials not part of a full set
+    const loose = total % runeCost(run); // materials not part of a full set
     for (const m of materialsOf(r.id)) {
       const n = count(run.mats, m.id);
       if (!n) continue;
@@ -156,7 +163,7 @@ export function craftRune(run: RunState, rune: string): string[] | null {
     take(run, spare);
     used.push(THREAD, THREAD, spare);
   } else {
-    for (let i = 0; i < RUNE_COST; i++) {
+    for (let i = 0, n = runeCost(run); i < n; i++) {
       // use the kind you have more of first
       const m = materialsOf(rune).sort((a, b) => count(run.mats, b.id) - count(run.mats, a.id))[0];
       take(run, m.id);
@@ -284,11 +291,12 @@ export function rollRare(run: RunState, r: () => number): string {
 
 /** The base rune you are closest to finishing (most materials toward the next one). */
 export function closestRune(run: RunState, extra: string[] = []): string {
+  const cost = runeCost(run);
   const tally = (rune: string): number => runeMaterialCount(run, rune) + extra.filter((m) => MAT_BY_ID[m]?.rune === rune).length;
   let best = BASE_RUNES[0].id;
   let bestN = -1;
   for (const b of BASE_RUNES) {
-    const n = tally(b.id) % RUNE_COST;
+    const n = tally(b.id) % cost;
     // ties go to the more plentiful rune this season
     const score = n * 10 + (run.season?.plenty.includes(b.id) ? 1 : 0);
     if (score > bestN) {
@@ -302,13 +310,14 @@ export function closestRune(run: RunState, extra: string[] = []): string {
 /** Materials that would finish the given rune, avoiding this season's missing one. */
 export function topUp(run: RunState, rune: string, extra: string[] = []): string[] {
   const have = runeMaterialCount(run, rune) + extra.filter((m) => MAT_BY_ID[m]?.rune === rune).length;
-  const need = (RUNE_COST - (have % RUNE_COST)) % RUNE_COST || RUNE_COST;
+  const cost = runeCost(run);
+  const need = (cost - (have % cost)) % cost || cost;
   const kind = materialsOf(rune).find((m) => matWeight(run, m.id) > 0) ?? materialsOf(rune)[0];
   return Array.from({ length: need }, () => kind.id);
 }
 
 function canMakeBaseRune(run: RunState, extra: string[]): boolean {
-  return BASE_RUNES.some((b) => runeMaterialCount(run, b.id) + extra.filter((m) => MAT_BY_ID[m]?.rune === b.id).length >= RUNE_COST);
+  return BASE_RUNES.some((b) => runeMaterialCount(run, b.id) + extra.filter((m) => MAT_BY_ID[m]?.rune === b.id).length >= runeCost(run));
 }
 
 /**

@@ -9,7 +9,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
-import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
+import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -337,6 +337,7 @@ async function main(): Promise<void> {
             house: r.house,
             tier: tierOf(r),
             origin: r.origin,
+            deathSave: deathSaveOf(r),
             potions: potionsOf(r),
             potionSlots: potionSlots(r),
             onPotion: (slot) => {
@@ -350,9 +351,9 @@ async function main(): Promise<void> {
               loseText: `The ${def.name} got the better of you. This run is over.`,
               loseButton: 'END RUN',
             },
-          }, (win, hp, plays) => {
+          }, (win, hp, plays, deathSaved) => {
             if (win) noteEnemy(id, true);
-            fightOver(r, win, hp, plays);
+            fightOver(r, win, hp, plays, deathSaved);
             persist();
             route();
           });

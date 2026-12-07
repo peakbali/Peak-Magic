@@ -1063,5 +1063,125 @@
    }
   ],
   "art": "res://assets/art/relics/heirloom_ring.svg"
+ },
+ {
+  "id": "thunder_jar",
+  "name": "Thunder Jar",
+  "rarity": "origin",
+  "source": "Start (Stormborn)",
+  "pool": "origin",
+  "text": "The first time each fight you play 3 cards in one turn, deal 3 damage.",
+  "link": "stormborn",
+  "runes": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "third_card",
+    "once": true,
+    "ops": [
+     {
+      "op": "damage",
+      "amount": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "drowned_bell",
+  "name": "Drowned Bell",
+  "rarity": "origin",
+  "source": "Start (Tideborn)",
+  "pool": "origin",
+  "text": "Start each fight with 1 Focus.",
+  "link": "tideborn",
+  "runes": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "fight_start",
+    "ops": [
+     {
+      "op": "gain",
+      "status": "focus",
+      "amount": 1
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ember_satchel",
+  "name": "Ember Satchel",
+  "rarity": "origin",
+  "source": "Start (Emberkin)",
+  "pool": "origin",
+  "text": "Start the run with 2 Ember Coal and 1 Dragon Pepper.",
+  "link": "emberkin",
+  "runes": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "start_satchel",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "id": "keepers_lantern",
+  "name": "Keeper's Lantern",
+  "rarity": "origin",
+  "source": "Start (Gravewatch)",
+  "pool": "origin",
+  "text": "Ritual cards cost 1 less HP (minimum 1).",
+  "link": "gravewatch",
+  "runes": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "ritual_discount",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "id": "apprentice_chisel",
+  "name": "Apprentice's Chisel",
+  "rarity": "origin",
+  "source": "Start (Runewright)",
+  "pool": "origin",
+  "text": "Gain 1 extra material after each elite fight.",
+  "link": "runewright",
+  "runes": [],
+  "effects": [
+   {
+    "op": "mod",
+    "key": "elite_mats",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "id": "comet_shard",
+  "name": "Comet Shard",
+  "rarity": "origin",
+  "source": "Start (Starfallen)",
+  "pool": "origin",
+  "text": "On turn 2 of each fight, draw 1 extra card.",
+  "link": "starfallen",
+  "runes": [],
+  "effects": [
+   {
+    "op": "power",
+    "trigger": "turn_start",
+    "turn": 2,
+    "ops": [
+     {
+      "op": "draw",
+      "amount": 1
+     }
+    ]
+   }
+  ]
  }
 ]
