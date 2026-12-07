@@ -287,6 +287,8 @@ export interface RunState {
   bonus?: Partial<Record<BonusId, number>>;
   /** Potions on the belt (single use, this run only). */
   potions?: string[];
+  /** Play time so far in ms (game/clock.ts). Older saves have none. */
+  time?: number;
 }
 
 export function actOf(run: RunState): number {
@@ -524,6 +526,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
   const o = origin ? ORIGINS[origin] : undefined;
   const run: RunState = {
     v: 2,
+    time: 0,
     seed,
     hp: CONFIG.start_hp,
     maxHp: CONFIG.start_hp,
@@ -1280,6 +1283,19 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
 // ------------------------------------------------------------------ save
 
 const KEY = 'peak-magic-run-v2';
+
+/** Writes only the play time into the saved run (for when the app is hidden mid-screen). */
+export function saveTime(time: number): void {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const run = JSON.parse(raw) as RunState;
+    run.time = Math.max(run.time ?? 0, time);
+    localStorage.setItem(KEY, JSON.stringify(run));
+  } catch {
+    /* nothing saved */
+  }
+}
 
 export function save(run: RunState | null): void {
   try {
