@@ -3,6 +3,7 @@ import { closeTopOverlay } from './ui/back';
 import '@fontsource/bebas-neue/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/cormorant-garamond/600-italic.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
@@ -14,7 +15,7 @@ import { POTION_BY_ID } from './game/potions';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
-import { FONT_BODY, FONT_HEAD } from './ui/theme';
+import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
 import { SCREEN_BG, actBg, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
@@ -74,6 +75,7 @@ async function main(): Promise<void> {
     document.fonts.load(`40px "${FONT_HEAD}"`),
     document.fonts.load(`500 20px "${FONT_BODY}"`),
     document.fonts.load(`600 20px "${FONT_BODY}"`),
+    document.fonts.load(`italic 600 20px "${FONT_STORY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
     loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)], Object.keys(SPOTS)),
