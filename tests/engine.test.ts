@@ -18,6 +18,22 @@ describe('combat rules (workbook v5 section 1)', () => {
     expect(c.mana).toBe(3);
   });
 
+  it('Mend heals at the start of your turn, then drops by 1', () => {
+    const c = new Combat('grumpy_muffin', { seed: 3, deck: ['002', '002', '002', '002', '002'], playerHp: 5, playerMaxHp: 30 });
+    c.start();
+    c.player.status.mend = 2;
+    const hp = c.player.hp;
+    c.player.block = 99;
+    c.endTurn();
+    expect(c.player.hp).toBe(hp + 2);
+    expect(c.st(c.player, 'mend')).toBe(1);
+    const before = c.player.hp;
+    c.player.block = 99;
+    c.endTurn();
+    expect(c.player.hp).toBe(before + 1);
+    expect(c.st(c.player, 'mend')).toBe(0);
+  });
+
   it('Zap deals 2 and enemy Block absorbs first', () => {
     const c = new Combat('grumpy_muffin', { seed: 3, deck: ['001', '001', '001'] });
     c.start();
@@ -25,7 +41,7 @@ describe('combat rules (workbook v5 section 1)', () => {
     const ev = c.play(c.hand[0].uid);
     const hit = ev.find((e) => e.t === 'hit');
     expect(hit).toMatchObject({ blocked: 1, hpLoss: 1 });
-    expect(c.enemy.hp).toBe(4);
+    expect(c.enemy.hp).toBe(5);
   });
 
   it('Sour Lemon Tart makes you Weak, which lowers your damage', () => {

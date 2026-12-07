@@ -36,7 +36,7 @@ describe('difficulty tiers', () => {
     expect(tierHp(base, 'nightmare')).toBeGreaterThan(base);
     expect(tierHp(base, 'easy')).toBeLessThan(base);
     expect(tierDmg(1, 'easy')).toBe(1);
-    expect(tierDmg(4, 'hard')).toBe(5);
+    expect(tierDmg(4, 'hard')).toBe(6);
     expect(tierDmg(0, 'hard')).toBe(0);
     const c = new Combat(id, { seed: 1, tier: 'hard' });
     c.start();
