@@ -58,6 +58,28 @@ export type FxEvent =
 
 export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion';
 
+/**
+ * Where damage came from, for the battle history: 'spell' (your cards),
+ * 'attack' (the enemy's moves), a status ('poison', 'burn', 'bleed'),
+ * 'ritual' (HP paid for a card), 'spirit', 'thorns' or 'potion'.
+ */
+export type DmgKind = string;
+/** Damage by kind: the full amount, and how much of it Block or Armor soaked. */
+export type DmgTally = Record<DmgKind, { dmg: number; blocked: number }>;
+
+/** One round for the battle history: your turn N and the enemy turn after it. */
+export interface RoundLog {
+  turn: number;
+  /** Cards you played, in order. */
+  cards: string[];
+  /** Potions you drank or threw. */
+  potions: string[];
+  /** The enemy's move ('Stunned' when it lost the turn). */
+  enemy: string[];
+  toEnemy: DmgTally;
+  toPlayer: DmgTally;
+}
+
 export interface IntentPart {
   kind: 'attack' | 'block' | 'armor' | 'debuff' | 'buff' | 'heal' | 'steal' | 'unknown';
   value?: number;
@@ -106,6 +128,8 @@ export class Combat {
   discard: CardInst[] = [];
   vanished: CardInst[] = [];
   events: FxEvent[] = [];
+  /** Battle history, one entry per round (your turn and the enemy turn after it), oldest first. */
+  log: RoundLog[] = [];
   over = false;
   won = false;
   playedThisTurn = 0;
@@ -221,6 +245,41 @@ export class Combat {
   }
   private emit(e: FxEvent): void {
     this.events.push(e);
+    this.record(e);
+  }
+
+  /** Keeps the battle history (log) up to date from the events. */
+  private record(e: FxEvent): void {
+    if (e.t === 'turn' && e.who === 'player') {
+      this.log.push({ turn: e.n, cards: [], potions: [], enemy: [], toEnemy: {}, toPlayer: {} });
+      return;
+    }
+    const r = this.log[this.log.length - 1];
+    if (!r) return;
+    if (e.t === 'enemyAction') r.enemy.push(e.action.name);
+    else if (e.t === 'potion') r.potions.push(POTION_BY_ID[e.id]?.name ?? e.id);
+    else if (e.t === 'hit') {
+      const kind = e.status ?? (e.source === 'card' ? 'spell' : e.source);
+      const tally = e.target === 'enemy' ? r.toEnemy : r.toPlayer;
+      const t = (tally[kind] ??= { dmg: 0, blocked: 0 });
+      t.dmg += e.dmg;
+      t.blocked += e.blocked + e.armorHit;
+    }
+  }
+
+  /** Damage over the whole fight so far, by kind. */
+  logTotals(): { toEnemy: DmgTally; toPlayer: DmgTally } {
+    const sum = (pick: (r: RoundLog) => DmgTally): DmgTally => {
+      const out: DmgTally = {};
+      for (const r of this.log)
+        for (const [k, v] of Object.entries(pick(r))) {
+          const t = (out[k] ??= { dmg: 0, blocked: 0 });
+          t.dmg += v.dmg;
+          t.blocked += v.blocked;
+        }
+      return out;
+    };
+    return { toEnemy: sum((r) => r.toEnemy), toPlayer: sum((r) => r.toPlayer) };
   }
   /** Takes the events produced since the last call. */
   flush(): FxEvent[] {
@@ -615,6 +674,7 @@ export class Combat {
     this.mana -= cost;
     this.hand.splice(this.hand.indexOf(c), 1);
     this.emit({ t: 'play', uid });
+    this.log[this.log.length - 1]?.cards.push(c.def.name);
     if (cost) this.emit({ t: 'mana', amount: -cost, total: this.mana });
     // Ritual (Slytherwyn): the card also costs HP
     if (c.def.hp_cost) this.hit(this.player, c.def.hp_cost, 'status', 'ritual');
