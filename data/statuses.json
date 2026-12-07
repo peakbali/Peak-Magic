@@ -141,21 +141,21 @@
   "name": "Bond",
   "kind": "buff",
   "color": "#ffc21a",
-  "text": "The Hearth Spirit is with you while you have Bond. At the end of each of your turns it deals damage and grants half your Bond in Block (rounded up). Bond goes down by 1 at the start of your turn.",
+  "text": "The Hearth Spirit is with you while you have Bond. At the end of each of your turns it deals half your Bond in damage and grants half your Bond in Block (rounded up). Bond goes down by 1 at the start of your turn.",
   "houses": "Huffleball"
  },
  "spirit_burn": {
   "name": "Hearthfire",
   "kind": "buff",
   "color": "#ff8a3a",
-  "text": "While the Hearth Spirit is here, it also applies Burn equal to your Bond.",
+  "text": "While the Hearth Spirit is here, it also applies Burn equal to half your Bond (rounded up).",
   "houses": "Huffleball"
  },
  "spirit_mend": {
   "name": "Ancient Grove",
   "kind": "buff",
   "color": "#6ad86a",
-  "text": "While the Hearth Spirit is here, it also heals you equal to your Bond.",
+  "text": "While the Hearth Spirit is here, it also heals you equal to half your Bond (rounded up).",
   "houses": "Huffleball"
  },
  "retain": {

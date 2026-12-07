@@ -196,7 +196,7 @@
   "rarity": "common",
   "source": "Elite",
   "pool": "elite",
-  "text": "The first time your deck reshuffles each fight, draw 2 card.",
+  "text": "The first time your deck reshuffles each fight, draw 2 cards.",
   "link": "any",
   "runes": [
    "mind"
@@ -998,7 +998,7 @@
   "rarity": "origin",
   "source": "Start (Muggle)",
   "pool": "origin",
-  "text": "Gain extra gold from fights.",
+  "text": "Gain 5 extra gold after each fight.",
   "link": "muggle",
   "runes": [],
   "effects": [

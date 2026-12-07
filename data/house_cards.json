@@ -482,7 +482,7 @@
    "upgrade": null,
    "price": 400,
    "tier": 5,
-   "why": "Bond 2, and Rebound lets you play it twice on turn 1 or 2: 6 Block, Mend 2 and Bond 4, so the Hearth Spirit deals 4, 3, 2, then 1 damage and Block over four turns.",
+   "why": "Bond 2, and Rebound lets you play it twice on turn 1 or 2: 6 Block, Mend 2 and Bond 4, so the Hearth Spirit deals 2, 2, 1, then 1 damage and Block over four turns (half your Bond, rounded up).",
    "art_file": "card_355.png"
   },
   {

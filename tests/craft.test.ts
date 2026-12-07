@@ -239,12 +239,12 @@ describe('spells in battle', () => {
     expect(hit2 && hit2.t === 'hit' && hit2.dmg).toBe(1); // ceil(2 / 2)
   });
 
-  it('Hearthfire: the spirit also applies X Burn', () => {
+  it('Hearthfire: the spirit also applies half X Burn (rounded up)', () => {
     const c = fight(['sp_hearthfire', '002', '002', '002', '002', '002'], 'grey_lady_of_the_stacks');
     play(c, 'sp_hearthfire');
     const ev = c.endTurn();
     const burn = ev.find((e) => e.t === 'status' && e.target === 'enemy' && e.status === 'burn');
-    expect(burn && burn.t === 'status' && burn.amount).toBe(2);
+    expect(burn && burn.t === 'status' && burn.amount).toBe(1); // Bond 2 -> 1 Burn
   });
 
   it('Bond gained this turn adds to X; the spirit leaves when Bond hits 0', () => {
@@ -385,7 +385,7 @@ describe('Grand Spells, duds and clues', () => {
     expect(clueText('gs_sunburst', 'riddle')).toBe('Something of Heat, Wind and Glow');
   });
 
-  it('Ancient Grove: the Hearth Spirit also heals X (your Bond) each turn', () => {
+  it('Ancient Grove: the Hearth Spirit also heals half X (your Bond, rounded up) each turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 5, deck: ['gs_ancient_grove', '002', '002', '002', '002', '002'] });
     c.start();
     c.mana = 10;
@@ -398,7 +398,7 @@ describe('Grand Spells, duds and clues', () => {
     c.play(card.uid);
     const ev = c.endTurn();
     const heal = ev.find((e) => e.t === 'heal' && e.target === 'player');
-    expect(heal && heal.t === 'heal' && heal.amount).toBe(5);
+    expect(heal && heal.t === 'heal' && heal.amount).toBe(3); // Bond 5 -> heals 3
     expect(c.st(c.player, 'spirit_mend')).toBe(1);
   });
 });

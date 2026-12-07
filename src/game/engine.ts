@@ -348,11 +348,11 @@ export class Combat {
     this.emit({ t: 'intent' });
   }
 
- /**
-- Bond (Huffleball): the Hearth Spirit stays while you have Bond. At the end
-- of each of your turns it deals half X damage and gives you half X Block
-- (rounded up), where X is your Bond (Hearthfire: it also applies X Burn;
-- Ancient Grove: it heals X).
+  /**
+   * Bond (Huffleball): the Hearth Spirit stays while you have Bond. At the end
+   * of each of your turns it deals half X damage and gives you half X Block,
+   * where X is your Bond, rounded up (Hearthfire: it also applies half X Burn;
+   * Ancient Grove: it heals half X).
    */
   private hearthSpirit(): void {
     const p = this.player;
@@ -363,8 +363,8 @@ export class Combat {
     this.hit(this.enemy, half, 'spirit');
     if (this.over) return;
     this.gainBlock(p, half);
-    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', x);
-    if (this.st(p, 'spirit_mend') > 0) this.heal(p, x);
+    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', half);
+    if (this.st(p, 'spirit_mend') > 0) this.heal(p, half);
   }
 
   /** Bond goes down by 1 at the start of each of your turns; at 0 the spirit leaves. */
@@ -889,7 +889,7 @@ export class Combat {
     }
   }
 
-  /** An enemy status op with a cap adds only up to the cap (Spider's Poison stops at 4, Rick's Rally at +4 Power). */
+  /** An enemy status op with a cap adds only up to the cap (Spider's Poison stops at 6, Rick's Rally at +4 Power). */
   private capped(o: Op, who: Fighter, amount: number): number {
     return o.cap === undefined ? amount : Math.max(0, Math.min(amount, o.cap - this.st(who, o.status!)));
   }
