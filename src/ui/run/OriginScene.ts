@@ -1,12 +1,12 @@
 // New run, step one: where your student comes from (origin) and which
 // portrait they wear. The wand carousel comes next.
 
-import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
 import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID } from '../../game/data';
 import { faceTex, has as artHas } from '../assets';
 import { richBody } from '../richText';
-import { C, bodyText, headText } from '../theme';
+import { C, FONT_STORY, bodyText, headText } from '../theme';
 import { paintedPanel } from '../uiArt';
 import { Btn, SCREEN_BG, kill, panel, relicTex, type Ctx } from './kit';
 import { PageScreen, tabRow } from './widgets';
@@ -56,6 +56,29 @@ function facePlaceholder(face: string, r: number): Container {
   return c;
 }
 
+/** A portrait's backstory: centred serif italic, light on dark, with a soft
+ *  shadow so it reads over the painted background without a panel. */
+function storyText(text: string, size: number, width: number): Text {
+  const t = new Text({
+    text,
+    style: {
+      fontFamily: FONT_STORY,
+      fontStyle: 'italic',
+      fontWeight: '600',
+      fontSize: size,
+      fill: 0xf6e7c8,
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: width,
+      lineHeight: Math.round(size * 1.2),
+      stroke: { color: 0x120a07, width: Math.max(2, size * 0.14), join: 'round' },
+      dropShadow: { color: 0x000000, alpha: 0.85, blur: 6, distance: 0, angle: 0 },
+    },
+  });
+  t.anchor.set(0.5, 0);
+  return t;
+}
+
 export class OriginScene extends PageScreen {
   private originId: string;
   private face: string;
@@ -96,9 +119,9 @@ export class OriginScene extends PageScreen {
     tabs.position.set(24, this.headY + 10);
     this.dyn.addChild(tabs);
 
-    // The info panel is measured first so the portrait can take the room
-    // left. On short phones its text steps down a size or two so the
-    // portrait stays big.
+    // The info panel and the portrait's story are measured first so the
+    // portrait can take the room left. On short phones their text steps
+    // down a size or two so the portrait stays big.
     const pw = W - 32;
     const who = o.portraits?.[this.face];
     const top = tabs.y + tabs.height + 10;
@@ -106,17 +129,22 @@ export class OriginScene extends PageScreen {
     const wantR = Math.min(132, W * 0.32);
     let info!: Container;
     let ih = 0;
-    for (const fs of [16, 15, 14, 13]) {
+    let story: Text | null = null;
+    let storyH = 0;
+    for (const [fs, ss] of [[16, 21], [15, 20], [14, 19], [13, 18]]) {
       if (info) kill(info);
-      ({ info, ih } = this.infoPanel(o, who, pw, fs));
-      if ((btnY - 40 - ih - 12 - top - nameH) / 2 >= wantR) break;
+      if (story) story.destroy();
+      ({ info, ih } = this.infoPanel(o, pw, fs));
+      story = who ? storyText(who.story, ss, W - 56) : null;
+      storyH = story ? story.height + 14 : 0;
+      if ((btnY - 40 - ih - 12 - storyH - top - nameH) / 2 >= wantR) break;
     }
     info.position.set(16, btnY - 40 - ih);
     this.dyn.addChild(info);
 
     // The chosen portrait, big, with the other two peeking in at its sides.
     // Swipe left or right (or tap a side one) to change.
-    const room = info.y - 12 - top;
+    const room = info.y - 12 - storyH - top;
     const bigR = Math.max(56, Math.min(wantR, (room - nameH) / 2));
     const cy = top + bigR + 4;
     const faces = o.faces;
@@ -154,6 +182,13 @@ export class OriginScene extends PageScreen {
       dots.circle(x, name.y + 24, i === idx ? 4.5 : 3.5).fill({ color: i === idx ? C.gold : 0xffffff, alpha: i === idx ? 1 : 0.35 });
     });
     this.dyn.addChild(dots);
+    // the portrait's own story, told straight over the gate, no panel,
+    // centred in the gap between the dots and the info panel
+    if (story) {
+      const gapTop = name.y + 30;
+      story.position.set(W / 2, Math.round((gapTop + info.y - story.height) / 2));
+      this.dyn.addChild(story);
+    }
 
     // the swipe zone: the whole portrait band, edge to edge
     const zone = new Container();
@@ -182,21 +217,18 @@ export class OriginScene extends PageScreen {
 
     if (animate) {
       gsap.from(big.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
-      gsap.from([big, sides, name, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
+      gsap.from([big, sides, name, ...(story ? [story] : []), info], { alpha: 0, duration: 0.3, stagger: 0.05 });
     } else if (slide) {
       gsap.from(big, { x: big.x + slide * sideDx * 0.6, alpha: 0.3, duration: 0.25, ease: 'power2.out' });
       gsap.from(sides, { alpha: 0, duration: 0.25 });
+      if (story) gsap.from(story, { alpha: 0, duration: 0.25 });
     } else gsap.from(big, { alpha: 0.4, duration: 0.2 });
   }
 
-  /** Concept, portrait story, stats, passive and starting relic on a dark panel. */
-  private infoPanel(o: (typeof ORIGINS)[string], who: { name: string; story: string } | undefined, pw: number, fs: number): { info: Container; ih: number } {
+  /** Stats, passive and starting relic on a dark panel. */
+  private infoPanel(o: (typeof ORIGINS)[string], pw: number, fs: number): { info: Container; ih: number } {
     const info = new Container();
-    const concept = bodyText(o.concept, fs + 1, C.goldLight, { fontStyle: 'italic', align: 'center', wordWrap: true, wordWrapWidth: pw - 32 });
-    concept.anchor.set(0.5, 0);
-    concept.position.set(pw / 2, 12);
-    info.addChild(concept);
-    let y = concept.y + concept.height + 8;
+    let y = 16;
     const gap = fs >= 16 ? 8 : 5;
     const line = (label: string, text: string, icon?: Sprite): void => {
       const tag = bodyText(label, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 2 });
@@ -215,7 +247,6 @@ export class OriginScene extends PageScreen {
       info.addChild(t);
       y += Math.max(t.height, icon ? 28 : 0) + gap;
     };
-    if (who) line(`PORTRAIT · ${who.name.toUpperCase()}`, who.story);
     line('STATS', o.stat_text);
     line('PASSIVE', o.passive_text);
     const relic = RELIC_BY_ID[o.relic];
