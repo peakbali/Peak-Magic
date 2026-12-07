@@ -6,7 +6,7 @@ import '@fontsource/barlow-condensed/600.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
-import { CONFIG, ENEMIES, HOUSES, cardDef } from './game/data';
+import { CONFIG, ENEMIES, HOUSES, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
 import { actDef, actOf, backToMap, battleDeck, combatMods, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
@@ -196,6 +196,8 @@ async function main(): Promise<void> {
           // ?potions=fire_flask,clarity tests the potion belt in a quick fight
           potions: params.get('potions')?.split(',').filter((id) => !!POTION_BY_ID[id]).slice(0, 3) ?? [],
           potionSlots: 3,
+          // ?relics=ember_core,... (or ?relics=all) tests the battle relic row in a quick fight
+          relics: params.get('relics') === 'all' ? Object.keys(RELIC_BY_ID) : (params.get('relics')?.split(',').filter((id) => !!RELIC_BY_ID[id]) ?? []),
         }, () => fightOnce());
         void s.start();
         return s;
