@@ -243,6 +243,8 @@ export class RewardScene extends NodeScreen {
     strip.position.set(10, 46);
     mp.addChild(strip);
     const rows: Container[] = [mp];
+    // set below when the rows have to scroll: a drag must not take the relic
+    let sb: ScrollBox | null = null;
     const gold = new Row(w, iconSprite('hud_coin', 40), `${s.gold} gold`, 'Added to your purse.', () => {});
     gold.setState('✓', true);
     gold.alpha = 1;
@@ -250,6 +252,7 @@ export class RewardScene extends NodeScreen {
     if (s.relic) {
       const r = RELIC_BY_ID[s.relic];
       const row = new Row(w, relicSprite(s.relic, 42), r.name, r.text, () => {
+        if (sb?.dragged()) return;
         takeRelic(run, s.relic!);
         row.setState('✓', true);
         this.changed();
@@ -260,22 +263,35 @@ export class RewardScene extends NodeScreen {
       rows.push(row);
     }
     if (s.potion && POTION_BY_ID[s.potion]) rows.push(potionRow(this, w, s.potion, !!s.potionTaken));
-    const total = rows.reduce((n, r) => n + (r === mp ? ph : 70) + 12, 0);
-    let ry = Math.max(y + 6, (y + this.H - 170) / 2 - total / 2);
+    const crafty = canCraftAnything(run);
+    // the rows sit between the heading and the buttons. On a short screen the
+    // two buttons go side by side and the rows close up; if they still don't
+    // fit, they scroll. Nothing ever sits under a button.
+    const rowsH = (gap: number): number => rows.reduce((n, r) => n + (r === mp ? ph : 70) + gap, 0);
+    const stackedTop = this.H - (crafty ? 128 + 30 : 60 + 30) - 8;
+    const sideBySide = crafty && rowsH(12) > stackedTop - (y + 6);
+    const btnTop = sideBySide ? this.H - 60 - 30 - 8 : stackedTop;
+    const gap = rowsH(12) > btnTop - (y + 6) ? 6 : 12;
+    const block = new Container();
+    let ry = 0;
     rows.forEach((r, i) => {
       r.position.set(16, ry);
-      ry += (r === mp ? ph : 70) + 12;
-      this.content.addChild(r);
+      ry += (r === mp ? ph : 70) + gap;
+      block.addChild(r);
       gsap.from(r, { alpha: 0, x: r.x + 30, duration: 0.3, delay: 0.1 + i * 0.1 });
     });
-    if (canCraftAnything(run)) {
-      const craft = new Btn('Open spellbook', 260, 54, () => this.openBook(), 'gold', 'You can craft something now');
-      craft.position.set(this.W / 2, this.H - 128);
+    sb = fitAbove(this, block, ry, y + 6, btnTop);
+    const half = (this.W - 40) / 2;
+    if (crafty) {
+      const craft = sideBySide
+        ? new Btn('Spellbook', half, 56, () => this.openBook(), 'gold', 'Craft now')
+        : new Btn('Open spellbook', 260, 54, () => this.openBook(), 'gold', 'You can craft something now');
+      craft.position.set(sideBySide ? 16 + half / 2 : this.W / 2, sideBySide ? this.H - 60 : this.H - 128);
       this.content.addChild(craft);
       gsap.to(craft.scale, { x: 1.04, y: 1.04, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
-    const go = new Btn('Continue', 240, 56, onDone, 'green');
-    go.position.set(this.W / 2, this.H - 60);
+    const go = new Btn('Continue', sideBySide ? half : 240, 56, onDone, 'green');
+    go.position.set(sideBySide ? this.W - 16 - half / 2 : this.W / 2, this.H - 60);
     this.content.addChild(go);
     // spells that evolved in this fight glow up on top of the spoils
     if (hasEvolutions(run)) gsap.delayedCall(0.7, () => void showEvolutions(this, run, () => this.changed()));
@@ -764,6 +780,32 @@ export class ActEndScene extends NodeScreen {
 
 // ------------------------------------------------------------------ end of run
 
+/**
+ * Puts `block` (height h) between `top` and `bottom`: centred when it fits
+ * (moved down by up to `lift` to keep a roomy layout), else in a ScrollBox so
+ * nothing ever slides under the buttons below.
+ */
+function fitAbove(s: RunScreen, block: Container, h: number, top: number, bottom: number, lift = Infinity): ScrollBox | null {
+  const room = bottom - top;
+  if (h <= room) {
+    block.y = top + Math.min(lift, (room - h) / 2);
+    s.content.addChild(block);
+    return null;
+  }
+  const box = new ScrollBox(s.W - 16, room);
+  box.position.set(8, top);
+  block.x = -8;
+  box.inner.addChild(block);
+  box.setContentHeight(h);
+  // a fade at the bottom edge shows there is more below
+  const fade = new Graphics();
+  for (let i = 0; i < 10; i++) fade.rect(0, room - 20 + i * 2, s.W - 16, 2).fill({ color: 0x05030a, alpha: (i / 10) * 0.8 });
+  fade.eventMode = 'none';
+  box.addChild(fade);
+  s.content.addChild(box);
+  return box;
+}
+
 export class EndScene extends RunScreen {
   constructor(ctx: Ctx, run: RunState, onTitle: () => void, onNew: () => void) {
     super(ctx);
@@ -771,11 +813,14 @@ export class EndScene extends RunScreen {
     this.paintBg(bgTexture(actBg(won ? SCREEN_BG.won : SCREEN_BG.lost, actOf(run))), 0.3);
     this.vignette(200, 300);
     if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x3a0000, alpha: 0.25 }));
-    const cy = this.H * 0.26;
+    // the heading, story and stats sit in a block above the two buttons; on a
+    // short screen the block scrolls rather than slide under them
+    const block = new Container();
+    const cy = 44;
     const t = headText(won ? 'You graduated!' : 'Run over', won ? 58 : 70, won ? {} : { fill: 0xff5a4a });
     t.position.set(this.W / 2, cy);
     if (t.width > this.W - 30) t.scale.set((this.W - 30) / t.width);
-    this.content.addChild(t);
+    block.addChild(t);
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
     let story = won
@@ -788,7 +833,7 @@ export class EndScene extends RunScreen {
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);
-    this.content.addChild(sub);
+    block.addChild(sub);
     // stats
     const stats: [string, string][] = [
       ['Difficulty', TIERS[tierOf(run)].name],
@@ -823,8 +868,11 @@ export class EndScene extends RunScreen {
       p.addChild(a, b);
     });
     p.position.set(24, sub.y + sub.height + 26);
-    this.content.addChild(p);
+    block.addChild(p);
     gsap.from(p, { alpha: 0, y: p.y + 20, duration: 0.4, delay: 0.3 });
+    const blockH = p.y + p.height + 12;
+    const btnTop = this.H - 124 - 28 - 12;
+    fitAbove(this, block, blockH, this.top + 12, btnTop, this.H * 0.26 - cy);
     const nb = new Btn('New run', 260, 56, onNew, 'green');
     nb.position.set(this.W / 2, this.H - 124);
     const tb = new Btn('Title screen', 260, 48, onTitle);
