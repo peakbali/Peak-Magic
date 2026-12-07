@@ -218,7 +218,7 @@ describe('spells in battle', () => {
     expect(c.enemy.hp).toBe(8 - 4);
   });
 
-  it('Bond calls the Hearth Spirit: X damage and X Block at the end of your turn, X = Bond', () => {
+  it('Bond calls the Hearth Spirit: half X damage and half X Block (rounded up) at the end of your turn, X = Bond', () => {
     const c = fight(['sp_loyal_bond', '002', '002', '002', '002', '002', '002']);
     play(c, 'sp_loyal_bond');
     expect(c.st(c.player, 'bond')).toBe(3);
@@ -229,14 +229,14 @@ describe('spells in battle', () => {
     expect(spirit).toBeGreaterThanOrEqual(0);
     expect(spirit).toBeLessThan(enemyTurn);
     const hit = ev.find((e) => e.t === 'hit' && e.source === 'spirit');
-    expect(hit && hit.t === 'hit' && hit.dmg).toBe(3);
+    expect(hit && hit.t === 'hit' && hit.dmg).toBe(2); // ceil(3 / 2)
     const blk = ev.slice(spirit).find((e) => e.t === 'block' && e.target === 'player');
-    expect(blk && blk.t === 'block' && blk.amount).toBe(3);
+    expect(blk && blk.t === 'block' && blk.amount).toBe(2);
     // Bond drops by 1 at the start of your next turn
     expect(c.st(c.player, 'bond')).toBe(2);
     const ev2 = c.endTurn();
     const hit2 = ev2.find((e) => e.t === 'hit' && e.source === 'spirit');
-    expect(hit2 && hit2.t === 'hit' && hit2.dmg).toBe(2);
+    expect(hit2 && hit2.t === 'hit' && hit2.dmg).toBe(1); // ceil(2 / 2)
   });
 
   it('Hearthfire: the spirit also applies X Burn', () => {

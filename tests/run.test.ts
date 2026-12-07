@@ -143,7 +143,7 @@ describe('run flow', () => {
   it('Woolly Scarf raises max HP', () => {
     const run = newRun(10);
     takeRelic(run, 'woolly_scarf');
-    expect(run.maxHp).toBe(12);
+    expect(run.maxHp).toBe(14);
   });
 });
 
@@ -264,10 +264,10 @@ describe('house mechanics', () => {
 });
 
 describe('relics in combat', () => {
-  it('Chipped Teacup gives 2 Block at the start of a fight', () => {
+  it('Chipped Teacup gives 4 Block at the start of a fight', () => {
     const c = new Combat('grumpy_muffin', { seed: 1, relics: ['chipped_teacup'] });
     c.start();
-    expect(c.player.block).toBe(2);
+    expect(c.player.block).toBe(4);
   });
 
   it('Bobby shuffles a Dust Bunny into the draw pile', () => {

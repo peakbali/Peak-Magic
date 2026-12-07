@@ -169,11 +169,11 @@ describe('potions: effects in battle', () => {
     expect(c.won).toBe(false);
   });
 
-  it('Toad Charm gives 2 Block whenever you use a potion', () => {
+  it('Toad Charm gives 4 Block whenever you use a potion', () => {
     const c = fight('jelly_wobbler', { relics: ['toad_charm'] });
     const b = c.player.block;
     c.usePotion('clarity');
-    expect(c.player.block).toBe(b + 2);
+    expect(c.player.block).toBe(b + 4);
   });
 
   it('Birch Wand makes potions 50% stronger (rounded up)', () => {

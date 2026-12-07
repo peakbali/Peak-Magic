@@ -10,7 +10,7 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     const c = new Combat('weeping_book_ghost', { seed: 1, deck: zaps(6) });
     c.start();
     c.play(c.hand[0].uid);
-    expect(c.enemy.hp).toBe(9 - 1);
+    expect(c.enemy.hp).toBe(12 - 1);
     expect(c.st(c.enemy, 'intangible')).toBe(1);
   });
 
@@ -20,7 +20,7 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.enemy.armor).toBe(15);
     expect(c.enemy.hp).toBe(5);
     expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'easy' }).enemy.armor).toBe(12);
-    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'nightmare' }).enemy.armor).toBe(23);
+    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'nightmare' }).enemy.armor).toBe(30);
   });
 
   it('Grey Lady takes half damage on every other turn', () => {
@@ -75,16 +75,16 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.st(c.player, 'bleed')).toBe(1);
   });
 
-  it('Thornqueen Spider Poison stops at 4 and starts over once cleansed', () => {
+  it('Thornqueen Spider Poison stops at 6 and starts over once cleansed', () => {
     const c = new Combat('thornqueen_spider', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 99, playerMaxHp: 99 });
     c.start();
     for (let i = 0; i < 9; i++) c.endTurn();
-    expect(c.st(c.player, 'poison')).toBe(4);
+    expect(c.st(c.player, 'poison')).toBe(6);
     // Healing Spring cleanses it
     const h = new Combat('thornqueen_spider', { seed: 1, deck: Array(6).fill('sp_healing_spring'), playerHp: 99, playerMaxHp: 99 });
     h.start();
     h.endTurn();
-    expect(h.st(h.player, 'poison')).toBe(1);
+    expect(h.st(h.player, 'poison')).toBe(2);
     h.play(h.hand[0].uid);
     expect(h.st(h.player, 'poison')).toBe(0);
   });
@@ -102,8 +102,8 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.maxHand()).toBe(6);
     c.endTurn(); // Thorn Fang
     c.endTurn(); // Web Throw
-    expect(c.st(c.player, 'web')).toBe(1);
-    expect(c.maxHand()).toBe(5);
+    expect(c.st(c.player, 'web')).toBe(2);
+    expect(c.maxHand()).toBe(4);
   });
 
   it('Thornback Boar announces its charge a turn early', () => {
@@ -178,7 +178,7 @@ describe('boss phases', () => {
     expect(c.phase).toBe(1);
     expect(c.pattern().filter((a) => a.name === 'Venom Bite').length).toBe(3);
     for (let i = 0; i < 12; i++) c.endTurn();
-    expect(c.st(c.player, 'poison')).toBe(6);
+    expect(c.st(c.player, 'poison')).toBe(9);
   });
 
   it('Every elite has 3 moves and every boss 4, and all enemy statuses are covered', () => {
