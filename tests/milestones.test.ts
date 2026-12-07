@@ -249,3 +249,37 @@ describe('titles', () => {
     expect(c.hpTaken).toBe(CONFIG.start_hp - c.player.hp);
   });
 });
+
+describe('Milestones tab order and Claim all', () => {
+  it('pins Completionist first, then highest tier, then closest to the next tier, ties in list order', async () => {
+    const { sortedProgress, progressScore } = await import('../src/game/milestones');
+    setStats({ runs: 3, wins: 0 });
+    const list = sortedProgress();
+    expect(list[0].def.id).toBe('completionist');
+    for (let i = 2; i < list.length; i++) expect(progressScore(list[i - 1])).toBeGreaterThanOrEqual(progressScore(list[i]));
+    // equal scores keep the original order
+    const idx = (id: string): number => MILESTONES.findIndex((d) => d.id === id);
+    for (let i = 2; i < list.length; i++) if (progressScore(list[i - 1]) === progressScore(list[i])) expect(idx(list[i - 1].def.id)).toBeLessThan(idx(list[i].def.id));
+  });
+
+  it('a higher tier outranks a closer bar on a lower tier', async () => {
+    const { progressScore } = await import('../src/game/milestones');
+    const base = progress('completionist');
+    expect(progressScore({ ...base, reached: 2, frac: 0.05 })).toBeGreaterThan(progressScore({ ...base, reached: 1, frac: 0.95 }));
+  });
+
+  it('claims every waiting tier at once and keeps the order', async () => {
+    const { claimAll, sortedProgress, unclaimedCoin } = await import('../src/game/milestones');
+    expect(claimAll()).toBe(0);
+    setStats({ runs: 1000, wins: 1000 });
+    const order = sortedProgress().map((p) => p.def.id);
+    const waiting = unclaimedCoin();
+    expect(waiting).toBeGreaterThan(0);
+    const coin0 = meta().coin;
+    expect(claimAll()).toBe(waiting);
+    expect(meta().coin).toBe(coin0 + waiting);
+    expect(unclaimed()).toBe(0);
+    expect(unclaimedCoin()).toBe(0);
+    expect(sortedProgress().map((p) => p.def.id)).toEqual(order);
+  });
+});

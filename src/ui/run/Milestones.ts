@@ -5,7 +5,7 @@
 
 import { Container, Graphics, Sprite, Ticker } from 'pixi.js';
 import gsap from 'gsap';
-import { GROUP_NAME, TIER_COIN, TIER_NAMES, allProgress, claim, ctxNow, progressOf, type Group, type Progress } from '../../game/milestones';
+import { TIER_COIN, TIER_NAMES, allProgress, claim, claimAll, ctxNow, progressOf, sortedProgress, unclaimedCoin, type Progress } from '../../game/milestones';
 import { T, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn } from './kit';
@@ -246,67 +246,84 @@ export function milestoneBox(p: Progress, w: number, onClaim: () => void): Box {
 }
 
 /**
- * The Milestones tab: a summary line, then a scrolling list grouped by kind,
- * Completionist first. `onCoin` is told when a claim adds COIN.
+ * The Milestones tab: a summary line, then a scrolling list sorted by
+ * progress (Completionist pinned first, then highest tier, then closest to
+ * the next tier). The order is fixed while the tab is open, so claiming never
+ * makes boxes jump. `onCoin` is told when a claim adds COIN. `claimAt` centres
+ * a small (100 wide) Claim all button, shown only while COIN waits.
  */
-export function milestonesPane(layer: Container, W: number, y0: number, height: number, onCoin?: (coin: number) => void): void {
+export function milestonesPane(layer: Container, W: number, y0: number, height: number, onCoin?: (coin: number) => void, claimAt?: { x: number; y: number }): void {
   const sum = bodyText('', 16, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40, lineHeight: 20 });
   sum.anchor.set(0.5, 0);
   sum.position.set(W / 2, y0);
   layer.addChild(sum);
+  let claimBtn: Btn | null = null;
   const summary = (): void => {
     const all = allProgress();
     const reached = all.reduce((n, p) => n + p.reached, 0);
-    const waiting = all.reduce((n, p) => n + (p.reached > p.claimed ? TIER_COIN.slice(p.claimed, p.reached).reduce((a, b) => a + b, 0) : 0), 0);
+    const waiting = unclaimedCoin();
     sum.text = `${reached} of ${all.length * 4} tiers reached${waiting ? ` · ${waiting} COIN to claim` : ''}\nEach tier pays COIN. Some grant a title at Diamond.`;
+    if (claimBtn) {
+      claimBtn.visible = waiting > 0;
+      claimBtn.setSub(`+${waiting} COIN`);
+    }
   };
-  summary();
   const boxTop = y0 + 50;
   const box = new ScrollBox(W, y0 + height - boxTop);
   box.position.set(0, boxTop);
   layer.addChild(box);
   const inner = box.inner;
   const bw = W - 24;
-  const ctx = ctxNow();
   const boxes: Box[] = [];
+  const make = (pr: Progress, at: number): Box => {
+    const b = milestoneBox(pr, bw, () => {
+      if (box.dragged()) return;
+      const coin = claim(pr.def.id);
+      if (!coin) return;
+      onCoin?.(coin);
+      rebuild(b, pr.def, at);
+      summary();
+    });
+    b.position.set(12, at);
+    return b;
+  };
+  /** Swaps a box for a fresh one showing the milestone's current state. */
+  const rebuild = (b: Box, def: Progress['def'], at: number): Box => {
+    const nb = make(progressOf(def), at);
+    boxes[boxes.indexOf(b)] = nb;
+    inner.addChildAt(nb, inner.getChildIndex(b));
+    gsap.killTweensOf(b);
+    b.destroy({ children: true });
+    gsap.from(nb.scale, { x: 1.03, y: 1.03, duration: 0.3, ease: 'back.out(2)' });
+    return nb;
+  };
+  const defs: Progress['def'][] = [];
   let y = 0;
-  let group: Group | null = null;
-  allProgress(ctx).forEach((p, i) => {
-    if (p.def.group !== group) {
-      group = p.def.group;
-      const gh = headText(GROUP_NAME[group], 24);
-      gh.anchor.set(0, 0.5);
-      gh.position.set(14, y + 18);
-      inner.addChild(gh);
-      inner.addChild(new Graphics().rect(gh.x + gh.width + 12, y + 18, W - 12 - (gh.x + gh.width + 12), 1.5).fill({ color: C.gold, alpha: 0.4 }));
-      y += 38;
-    }
-    const at = y;
-    const make = (pr: Progress): Box => {
-      const b = milestoneBox(pr, bw, () => {
-        if (box.dragged()) return;
-        const coin = claim(pr.def.id);
-        if (!coin) return;
-        onCoin?.(coin);
-        const nb = make(progressOf(pr.def));
-        const idx = boxes.indexOf(b);
-        boxes[idx] = nb;
-        inner.addChildAt(nb, inner.getChildIndex(b));
-        gsap.killTweensOf(b);
-        b.destroy({ children: true });
-        gsap.from(nb.scale, { x: 1.03, y: 1.03, duration: 0.3, ease: 'back.out(2)' });
-        summary();
-      });
-      b.position.set(12, at);
-      return b;
-    };
-    const b = make(p);
+  sortedProgress(ctxNow()).forEach((p, i) => {
+    const b = make(p, y);
     boxes.push(b);
+    defs.push(p.def);
     inner.addChild(b);
     if (i < 6) gsap.from(b, { alpha: 0, duration: 0.25, delay: i * 0.04 });
     y += BOX_H + 12;
   });
   box.setContentHeight(y);
+  if (claimAt) {
+    claimBtn = new Btn('Claim all', 100, 46, () => {
+      const before = boxes.map((b, i) => {
+        const p = progressOf(defs[i]);
+        return { b, def: defs[i], at: b.y, can: p.claimed < p.reached };
+      });
+      const coin = claimAll();
+      if (!coin) return;
+      onCoin?.(coin);
+      for (const e of before) if (e.can) rebuild(e.b, e.def, e.at);
+      summary();
+    }, 'green', ' ');
+    claimBtn.position.set(claimAt.x, claimAt.y);
+    layer.addChild(claimBtn);
+  }
+  summary();
   // one ticker for every tube; only boxes in view are animated
   let t = 0;
   const tick = (tk: Ticker): void => {
