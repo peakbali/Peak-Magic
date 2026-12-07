@@ -2,7 +2,7 @@
 // browse every recipe you have discovered. Opens over any run screen (never in
 // battle) from the book button in the run bar.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, FillGradient, Graphics, Matrix, Sprite, type Texture } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
@@ -56,6 +56,25 @@ function badge(n: number | string, color = C.gold): Container {
   c.addChild(t);
   return c;
 }
+
+/** A Grand Spell's painting (src/art/spells/spell_<name>), or null when it has none. */
+export function grandArt(id: string): Texture | null {
+  const key = `spell_${id.replace(/^gs_/, '')}`;
+  return has(key) ? T(key) : null;
+}
+
+/** Dark wash over a Grand row's painting: darkest on the left under the runes and title. */
+const GRAND_SHADE = new FillGradient({
+  type: 'linear',
+  start: { x: 0, y: 0 },
+  end: { x: 1, y: 0 },
+  textureSpace: 'local',
+  colorStops: [
+    { offset: 0, color: 'rgba(10,6,2,0.84)' },
+    { offset: 0.55, color: 'rgba(10,6,2,0.74)' },
+    { offset: 1, color: 'rgba(10,6,2,0.6)' },
+  ],
+});
 
 /** Height of one row in the Grand Spells list (it scrolls). */
 export const GRAND_ROW_H = 74;
@@ -854,12 +873,24 @@ export class Spellbook extends Container {
       const crafted = isDiscovered(g.id);
       const clue = clueFor(g.id);
       const ok = reach.has(g.id);
-      row.addChild(
-        new Graphics()
-          .roundRect(0, 0, W - 32, rowH - 6, 10)
-          .fill({ fill: vGrad(found ? [[0, '#3a2a10'], [1, '#1a1006']] : clue ? [[0, '#2a1e3a'], [1, '#120c1a']] : [[0, '#1a1410'], [1, '#0e0a08']]) })
-          .stroke({ width: 1.5, color: found ? C.gold : clue ? 0xb89aff : 0x3a2e24 }),
-      );
+      const boxW = W - 32;
+      const boxH = rowH - 6;
+      // a known spell shows its painting behind the row, darkened so the text and runes read
+      const art = found ? grandArt(g.id) : null;
+      const box = new Graphics();
+      if (art) {
+        // cover-crop, centred: the spell's painting already sits in the game, so no extra memory
+        const k = Math.max(boxW / art.width, boxH / art.height);
+        const m = new Matrix().scale(k, k).translate((boxW - art.width * k) / 2, (boxH - art.height * k) / 2);
+        box.roundRect(0, 0, boxW, boxH, 10).fill({ texture: art, matrix: m, textureSpace: 'global' });
+        box.roundRect(0, 0, boxW, boxH, 10).fill({ fill: GRAND_SHADE });
+      } else {
+        box
+          .roundRect(0, 0, boxW, boxH, 10)
+          .fill({ fill: vGrad(found ? [[0, '#3a2a10'], [1, '#1a1006']] : clue ? [[0, '#2a1e3a'], [1, '#120c1a']] : [[0, '#1a1410'], [1, '#0e0a08']]) });
+      }
+      box.roundRect(0, 0, boxW, boxH, 10).stroke({ width: 1.5, color: found ? C.gold : clue ? 0xb89aff : 0x3a2e24 });
+      row.addChild(box);
       // three rune spots: shown when known
       const shown = found ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
       for (let k = 0; k < 3; k++) {
