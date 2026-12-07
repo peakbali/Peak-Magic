@@ -6,6 +6,7 @@
 import wandsJson from '../../data/wands.json';
 import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
+import originsJson from '../../data/origins.json';
 import type { CardDef, Op } from './types';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
@@ -108,6 +109,15 @@ function houseCardsFrom(json: unknown): HouseCardDef[] {
 export const HOUSE_CARDS: HouseCardDef[] = houseCardsFrom(houseCardsJson);
 export const HOUSE_CARD_BY_ID: Record<string, HouseCardDef> = Object.fromEntries(HOUSE_CARDS.map((c) => [c.id, c]));
 
+/**
+ * Origin unlock prices (the "price" field in data/origins.json; Khen,
+ * 2026-12-07: Muggle free, two at 100, three at 200, two at 250). Read
+ * straight from the JSON because data.ts imports this file.
+ */
+export const ORIGIN_PRICE: Record<string, number> = Object.fromEntries(
+  Object.entries(originsJson as unknown as Record<string, { price?: number }>).map(([id, o]) => [id, o.price ?? 0]),
+);
+
 /** Grand Spell recipe prices (the "price" field in data/grand_spells.json). */
 export const RECIPE_PRICE: Record<string, number> = Object.fromEntries(
   (grandJson as unknown as { id: string; price?: number }[]).map((g) => [g.id, g.price ?? 300]),
@@ -144,6 +154,8 @@ export interface Meta {
   found: Found;
   /** Tiers won with each origin and house, keyed "origin:house" (Achievements and difficulty unlocks). */
   wins: Record<string, Tier[]>;
+  /** Origins bought in the Store (free ones, like Muggle, are always open and not listed). */
+  origins: string[];
 }
 
 export const winKey = (origin: string, house: string): string => `${origin}:${house}`;
@@ -185,6 +197,7 @@ const fresh = (): Meta => ({
   beaten: [],
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
+  origins: [],
 });
 let memoryMeta: Meta = fresh();
 
@@ -225,6 +238,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     if ((TIER_ORDER as string[]).includes(t) && !had.includes(t)) wins[k] = TIER_ORDER.filter((x) => x === t || had.includes(x));
   }
   return {
+    origins: migrateOrigins(m, history, wins),
     coin: Math.max(0, Number(m.coin) || 0),
     wands,
     wand,
@@ -237,6 +251,21 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     beaten: strs(m.beaten),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
+}
+
+/**
+ * Origins became COIN unlocks on 2026-12-07; before that all were open. A
+ * save from before then (no `origins` field) keeps every origin it already
+ * played or won with, and Pure blood, which was free from the start.
+ */
+function migrateOrigins(m: Partial<Meta>, history: RunRecord[], wins: Record<string, Tier[]>): string[] {
+  const paid = (id: string): boolean => (ORIGIN_PRICE[id] ?? 0) > 0;
+  if (Array.isArray(m.origins)) return [...new Set(strs(m.origins).filter(paid))];
+  const old = new Set<string>();
+  for (const r of history) if (r.origin) old.add(r.origin);
+  for (const k of Object.keys(wins)) old.add(k.split(':')[0]);
+  if (history.length) old.add('pure_blood');
+  return Object.keys(ORIGIN_PRICE).filter((id) => paid(id) && old.has(id));
 }
 
 export function meta(): Meta {
@@ -338,6 +367,23 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
 }
 
 // ------------------------------------------------------------------ store
+
+/** Whether an origin can be picked for a new run (free ones always can). */
+export function originOpen(id: string, m: Meta = meta()): boolean {
+  if (!(id in ORIGIN_PRICE)) return false;
+  return !ORIGIN_PRICE[id] || m.origins.includes(id);
+}
+
+export function originState(id: string, m: Meta = meta()): BuyState {
+  return buyState(originOpen(id, m), ORIGIN_PRICE[id] ?? Infinity, m);
+}
+
+export function buyOrigin(id: string): boolean {
+  const m = meta();
+  if (originState(id, m) !== 'buy') return false;
+  saveMeta({ ...m, coin: m.coin - ORIGIN_PRICE[id], origins: [...m.origins, id] });
+  return true;
+}
 
 export type BuyState = 'owned' | 'buy' | 'poor';
 

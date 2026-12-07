@@ -103,6 +103,8 @@ export interface OriginDef {
   start_gold?: number;
   /** Runewright: random base runes the run starts with. */
   start_rune?: number;
+  /** COIN to unlock it in the Store. No price = open from the start (Muggle). */
+  price?: number;
 }
 export const ORIGINS: Record<string, OriginDef> = Object.fromEntries(
   Object.entries(originsJson as unknown as Record<string, Omit<OriginDef, 'id'>>).map(([id, o]) => [id, { ...o, id }]),

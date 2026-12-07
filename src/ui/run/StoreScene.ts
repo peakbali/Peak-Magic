@@ -1,12 +1,12 @@
 // The Store (title screen): COIN from finished runs buys wands, extra house
-// starter cards and Grand Spell recipes. Three tabs.
+// starter cards, origins and Grand Spell recipes. Four tabs.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { ColorMatrixFilter, Container, Graphics, Sprite } from 'pixi.js';
 import { T as artT } from '../assets';
-import { CONFIG, HOUSES, GRAND_SPELLS, cardDef } from '../../game/data';
+import { CONFIG, HOUSES, GRAND_SPELLS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, cardDef } from '../../game/data';
 import { RUNE_BY_ID, buyGrandRecipe, clueFor, clueText, grandRecipeState } from '../../game/craft';
 import {
-  HOUSE_CARDS, RECIPE_PRICE, buyHouseCard, houseCardState, meta, type BuyState,
+  HOUSE_CARDS, ORIGIN_PRICE, RECIPE_PRICE, buyHouseCard, buyOrigin, houseCardState, meta, originState, type BuyState,
 } from '../../game/meta';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
@@ -15,12 +15,15 @@ import { icon } from './Spellbook';
 import { crest } from './QuizScene';
 import { inspectCard, close as closeLayer } from './overlays';
 import { wandTab } from './WandShop';
-import { PageScreen, ScrollBox, coinBadge, popup, tabRow } from './widgets';
+import { PageScreen, ScrollBox, coinBadge, padlock, popup, tabRow } from './widgets';
+import { facePortrait } from './OriginScene';
 import { sfx } from '../../audio/audio';
 
-type Tab = 'wands' | 'cards' | 'recipes';
+export type StoreTab = 'wands' | 'origins' | 'cards' | 'recipes';
+type Tab = StoreTab;
 const TABS: [Tab, string][] = [
   ['wands', 'Wands'],
+  ['origins', 'Origins'],
   ['cards', 'House cards'],
   ['recipes', 'Recipes'],
 ];
@@ -56,6 +59,7 @@ export class StoreScene extends PageScreen {
     this.warmLater([
       ...TABS.map(([t], i): [string, string, (c: Container) => void] => ['tabs', t, (c) => this.tabs(c, i)]),
       ['tab', 'wands', (c) => this.wands(c)],
+      ['tab', 'origins', (c) => this.origins(c)],
       ['tab', 'cards', (c) => this.cards(c)],
       ['tab', 'recipes', (c) => this.recipes(c)],
       ...HOUSE_ORDER.map((h): [string, string, (c: Container) => void] => ['house', h, (c) => this.houseCards(c, h)]),
@@ -69,7 +73,13 @@ export class StoreScene extends PageScreen {
   private show(): void {
     const i = TABS.findIndex(([t]) => t === this.tab);
     this.pane('tabs', this.tab, (c) => this.tabs(c, i));
-    this.pane('tab', this.tab, (c) => (this.tab === 'wands' ? this.wands(c) : this.tab === 'cards' ? this.cards(c) : this.recipes(c)));
+    const fill: Record<Tab, (c: Container) => void> = {
+      wands: (c) => this.wands(c),
+      origins: (c) => this.origins(c),
+      cards: (c) => this.cards(c),
+      recipes: (c) => this.recipes(c),
+    };
+    this.pane('tab', this.tab, fill[this.tab]);
     if (this.tab === 'cards') this.pane('house', this.house, (c) => this.houseCards(c, this.house));
     else this.pane('house', '', () => {});
   }
@@ -211,6 +221,150 @@ export class StoreScene extends PageScreen {
       buy.position.set(this.W / 2 + 69, rowY);
       layer.addChild(buy);
     });
+  }
+
+  // ---------------------------------------------------------------- origins
+
+  /** Every origin, cheapest first: its first portrait, what it does and its price. */
+  private origins(p: Container): void {
+    const { W, H } = this;
+    const y0 = this.y0;
+    const note = bodyText('Muggle is open from the start. Unlock an origin once and it is yours for every run.', 14, C.textDim, {
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: W - 40,
+    });
+    note.anchor.set(0.5, 0);
+    note.position.set(W / 2, y0 - 4);
+    p.addChild(note);
+    const ly = note.y + note.height + 8;
+    const box = new ScrollBox(W - 32, H - ly - 10);
+    box.position.set(16, ly);
+    p.addChild(box);
+    const m = meta();
+    const list = [...ORIGIN_ORDER].sort((a, b) => (ORIGIN_PRICE[a] ?? 0) - (ORIGIN_PRICE[b] ?? 0));
+    const w = W - 32;
+    const priceW = 70;
+    const tx = 84;
+    let y = 0;
+    for (const id of list) {
+      const o = ORIGINS[id];
+      const st = originState(id, m);
+      const owned = st === 'owned';
+      const row = new Container();
+      const name = headText(o.name, 22);
+      name.anchor.set(0, 0);
+      name.position.set(tx, 8);
+      const t = richBody(`${o.passive_text} ${o.stat_text}`, 13, C.text, { wordWrapWidth: w - tx - priceW, lineHeight: 16 });
+      t.position.set(tx, 36);
+      const rh = Math.max(84, t.y + t.height + 10);
+      row.addChild(
+        new Graphics()
+          .roundRect(0, 0, w, rh, 10)
+          .fill({ fill: vGrad(owned ? [[0, '#3a2a10'], [1, '#1a1006']] : [[0, '#1e1712'], [1, '#0e0a08']]) })
+          .stroke({ width: 1.5, color: owned ? C.gold : 0x4a3a2a }),
+      );
+      const pic = facePortrait(o.faces[0], 30, 2.5);
+      pic.position.set(40, rh / 2);
+      if (!owned) {
+        const grey = new ColorMatrixFilter();
+        grey.desaturate();
+        grey.brightness(0.75, true);
+        pic.filters = [grey];
+        const lock = padlock(0.8, C.goldLight);
+        lock.position.set(62, rh / 2 + 22);
+        row.addChild(pic, lock);
+      } else row.addChild(pic);
+      row.addChild(name, t);
+      const free = !o.price;
+      const tag = bodyText(free ? 'FREE' : owned ? 'OWNED' : `${o.price}\nCOIN`, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
+        fontWeight: '600',
+        align: 'center',
+        letterSpacing: 1,
+      });
+      tag.anchor.set(0.5);
+      tag.position.set(w - priceW / 2 + 2, rh / 2);
+      row.addChild(tag);
+      row.position.set(0, y);
+      row.eventMode = 'static';
+      row.cursor = 'pointer';
+      row.on('pointertap', () => {
+        if (box.dragged()) return;
+        this.originScroll = -box.inner.y;
+        this.originDetail(id);
+      });
+      box.inner.addChild(row);
+      y += rh + 8;
+    }
+    box.setContentHeight(y);
+    box.scrollTo(this.originScroll);
+  }
+
+  private originScroll = 0;
+
+  private originDetail(id: string): void {
+    const o = ORIGINS[id];
+    const st = originState(id);
+    const price = o.price ?? 0;
+    const relic = RELIC_BY_ID[o.relic];
+    popup(
+      this,
+      (box, w) => {
+        const pic = facePortrait(o.faces[0], 46, 3);
+        pic.position.set(50, 50);
+        box.addChild(pic);
+        const n = headText(o.name, 28);
+        n.anchor.set(0, 0.5);
+        n.position.set(112, 34);
+        if (n.width > w - 112) n.scale.set((w - 112) / n.width);
+        box.addChild(n);
+        const sub = bodyText(o.concept, 14, C.textDim, { wordWrap: true, wordWrapWidth: w - 112 });
+        sub.position.set(112, 54);
+        box.addChild(sub);
+        let y = Math.max(108, sub.y + sub.height + 10);
+        const line = (label: string, text: string): void => {
+          const tag = bodyText(label, 12, C.gold, { fontWeight: '600', letterSpacing: 2 });
+          tag.position.set(0, y);
+          box.addChild(tag);
+          y += tag.height + 1;
+          const tt = richBody(text, 15, C.text, { wordWrapWidth: w, lineHeight: 19 });
+          tt.position.set(0, y);
+          box.addChild(tt);
+          y += tt.height + 8;
+        };
+        line('STATS', o.stat_text);
+        line('PASSIVE', o.passive_text);
+        if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text);
+        const end =
+          st === 'owned'
+            ? o.price
+              ? 'Unlocked. Pick it on the origin screen when you start a run.'
+              : 'Open from the start.'
+            : st === 'poor'
+              ? `You need ${price - meta().coin} more COIN.`
+              : 'Yours for every run once unlocked.';
+        const e = bodyText(end, 14, st === 'owned' ? 0x9ae07a : C.textDim, { wordWrap: true, wordWrapWidth: w });
+        e.position.set(0, y);
+        box.addChild(e);
+        return e.y + e.height;
+      },
+      st === 'owned'
+        ? [{ label: 'Close' }]
+        : [
+            {
+              label: `Unlock for ${price} COIN`,
+              tone: 'gold',
+              enabled: st === 'buy',
+              onTap: () => {
+                if (!buyOrigin(id)) return;
+                sfx('coin');
+                this.toast(`${o.name} unlocked!`);
+                this.build();
+              },
+            },
+            { label: 'Close' },
+          ],
+    );
   }
 
   // ---------------------------------------------------------------- Grand Spell recipes

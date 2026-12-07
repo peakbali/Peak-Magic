@@ -1,7 +1,7 @@
 // New run, step one: where your student comes from (origin) and which
 // portrait they wear. The wand carousel comes next.
 
-import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
+import { ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
 import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID } from '../../game/data';
 import { faceTex, has as artHas } from '../assets';
@@ -9,7 +9,8 @@ import { richBody } from '../richText';
 import { C, FONT_STORY, bodyText, headText } from '../theme';
 import { paintedPanel } from '../uiArt';
 import { Btn, SCREEN_BG, kill, panel, relicTex, type Ctx } from './kit';
-import { PageScreen, tabRow } from './widgets';
+import { PageScreen, coinBadge, padlock, popup, tabRow } from './widgets';
+import { buyOrigin, meta, originOpen, originState, ORIGIN_PRICE } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 
 /** A round portrait with a gold ring, centred on (0, 0). */
@@ -85,10 +86,18 @@ export class OriginScene extends PageScreen {
   private dyn = new Container();
   private headY: number;
   private onPick: (origin: string, face: string) => void;
+  private onStore?: () => void;
 
-  constructor(ctx: Ctx, onExit: () => void, onPick: (origin: string, face: string) => void, last: { origin: string; face: string } | null) {
+  constructor(
+    ctx: Ctx,
+    onExit: () => void,
+    onPick: (origin: string, face: string) => void,
+    last: { origin: string; face: string } | null,
+    onStore?: () => void,
+  ) {
     super(ctx, SCREEN_BG.newRun, onExit, 0.35);
     this.onPick = onPick;
+    this.onStore = onStore;
     this.originId = last && ORIGINS[last.origin] ? last.origin : ORIGIN_ORDER[0];
     this.face = last && ORIGINS[this.originId].faces.includes(last.face) ? last.face : ORIGINS[this.originId].faces[0];
     this.headY = this.header('Choose your origin');
@@ -101,6 +110,8 @@ export class OriginScene extends PageScreen {
     const { W, H } = this;
     const o = ORIGINS[this.originId];
     const btnY = H - 48;
+    const m = meta();
+    const open = originOpen(this.originId, m);
 
     // origins as tabs, 4 to a row (8 origins make two rows on a phone)
     const perRow = 4;
@@ -112,7 +123,7 @@ export class OriginScene extends PageScreen {
         this.originId = ids[i];
         this.face = ORIGINS[this.originId].faces[0];
         this.build(true);
-      });
+      }, ids.map((id) => !originOpen(id, m)));
       row.position.set(0, r * 44);
       tabs.addChild(row);
     }
@@ -170,6 +181,24 @@ export class OriginScene extends PageScreen {
       return c;
     });
     this.dyn.addChild(strip);
+    // a locked origin: the portraits greyed, a padlock and its price below them
+    if (!open) {
+      const grey = new ColorMatrixFilter();
+      grey.desaturate();
+      grey.brightness(0.7, true);
+      strip.filters = [grey];
+      const badge = new Container();
+      badge.eventMode = 'none';
+      const price = coinBadge(ORIGIN_PRICE[this.originId], 18);
+      const bw = price.width + 54;
+      badge.addChild(new Graphics().roundRect(-bw / 2, -19, bw, 38, 19).fill({ color: 0x120a07, alpha: 0.92 }).stroke({ width: 2, color: C.gold }));
+      const lock = padlock(1.05, C.goldLight);
+      lock.position.set(-bw / 2 + 20, 0);
+      price.position.set(12, 0);
+      badge.addChild(lock, price);
+      badge.position.set(W / 2, cy + bigR - 14);
+      this.dyn.addChild(badge);
+    }
 
     const name = headText('', 34);
     name.position.set(W / 2, cy + bigR + 22);
@@ -308,7 +337,9 @@ export class OriginScene extends PageScreen {
     zone.on('pointerupoutside', up);
     this.dyn.addChild(zone);
 
-    const go = new Btn('Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green');
+    const go = open
+      ? new Btn('Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green')
+      : new Btn(`Unlock · ${ORIGIN_PRICE[this.originId]} COIN`, 270, 56, () => this.unlock(), 'gold');
     go.position.set(W / 2, btnY);
     this.dyn.addChild(go);
 
@@ -317,6 +348,51 @@ export class OriginScene extends PageScreen {
       gsap.from(mid.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
       gsap.from([strip, name, story, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
     }
+  }
+
+  /** A locked origin's button: buy it here, or open the Store's Origins tab. */
+  private unlock(): void {
+    const id = this.originId;
+    const o = ORIGINS[id];
+    const price = ORIGIN_PRICE[id];
+    const st = originState(id);
+    popup(
+      this,
+      (box, w) => {
+        const t = headText(`${o.name} is locked`, 26);
+        t.anchor.set(0.5, 0);
+        t.position.set(w / 2, 0);
+        box.addChild(t);
+        const have = meta().coin;
+        const body = bodyText(
+          st === 'buy'
+            ? `Unlock it for ${price} COIN to play it in every run from now on. You have ${have} COIN.`
+            : `It costs ${price} COIN and you have ${have}. Finish runs to earn the other ${price - have}.`,
+          16,
+          C.text,
+          { align: 'center', wordWrap: true, wordWrapWidth: w, lineHeight: 21 },
+        );
+        body.anchor.set(0.5, 0);
+        body.position.set(w / 2, 40);
+        box.addChild(body);
+        return body.y + body.height;
+      },
+      [
+        {
+          label: `Unlock for ${price} COIN`,
+          tone: 'gold',
+          enabled: st === 'buy',
+          onTap: () => {
+            if (!buyOrigin(id)) return;
+            sfx('coin');
+            this.toast(`${o.name} unlocked!`);
+            this.build(true);
+          },
+        },
+        ...(this.onStore ? [{ label: 'Open the Store', onTap: () => this.onStore?.() }] : []),
+        { label: 'Close' },
+      ],
+    );
   }
 
   /** Stats, passive and starting relic on a dark panel. */
