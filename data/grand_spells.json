@@ -487,5 +487,1425 @@
    }
   ],
   "price": 300
+ },
+ {
+  "id": "gs_phoenix_rite",
+  "name": "Phoenix Rite",
+  "runes": [
+   "fire",
+   "life",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Phoenix 5: the next time you would drop to 0 HP this fight, heal to 5 HP instead. Apply 3 Burn. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "phoenix",
+    "amount": 5
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 3
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_silver_mirror",
+  "name": "Silver Mirror",
+  "runes": [
+   "water",
+   "light",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 5 Block. Gain 6 Mirror.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 6
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_shatterpoint",
+  "name": "Shatterpoint",
+  "runes": [
+   "earth",
+   "air",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Remove all enemy Block and armor. Apply 3 Frail and 2 Exposed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "strip",
+    "status": "armor"
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_monsoon",
+  "name": "Monsoon",
+  "runes": [
+   "air",
+   "earth",
+   "water"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 2 damage three times. Gain 4 Block. Rebound.",
+  "keywords": [
+   "rebound"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": 3
+   },
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "price": 200
+ },
+ {
+  "id": "gs_singularity",
+  "name": "Singularity",
+  "runes": [
+   "mind",
+   "time",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 5 damage, ignoring Block. Overflow 2: deal 5 more, ignoring Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 5,
+    "pierce": true
+   },
+   {
+    "op": "damage",
+    "amount": 5,
+    "pierce": true,
+    "only": "overflow:2"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_plague_wind",
+  "name": "Plague Wind",
+  "runes": [
+   "air",
+   "life",
+   "shadow"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 2 Poison and 1 Weak. Draw 1 card. Echo.",
+  "keywords": [
+   "echo"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_eternal_hour",
+  "name": "Eternal Hour",
+  "runes": [
+   "time",
+   "time",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Next turn, gain 2 mana and draw 2 extra cards. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_last_stand",
+  "name": "Last Stand",
+  "runes": [
+   "courage",
+   "light",
+   "life"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 5 damage. Brave: deal 5 more and heal 3. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 5
+   },
+   {
+    "op": "damage",
+    "amount": 5,
+    "only": "brave"
+   },
+   {
+    "op": "heal",
+    "amount": 3,
+    "only": "brave"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_glacial_thesis",
+  "name": "Glacial Thesis",
+  "runes": [
+   "wisdom",
+   "water",
+   "time"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Stun the enemy. Apply 3 Frail. Foresight 3. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   },
+   {
+    "op": "foresight",
+    "amount": 3
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_hearth_haven",
+  "name": "Hearth Haven",
+  "runes": [
+   "loyalty",
+   "water",
+   "light"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 3. Gain 5 Block. Mend 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   },
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_blood_moon",
+  "name": "Blood Moon",
+  "runes": [
+   "ambition",
+   "shadow",
+   "life"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Apply 5 Bleed. Brave: heal 4.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 5
+   },
+   {
+    "op": "heal",
+    "amount": 4,
+    "only": "brave"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_spirit_storm",
+  "name": "Spirit Storm",
+  "runes": [
+   "loyalty",
+   "fire",
+   "air"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Bond 4. The Hearth Spirit acts now.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 4
+   },
+   {
+    "op": "spirit"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_cataclysm",
+  "name": "Cataclysm",
+  "runes": [
+   "fire",
+   "fire",
+   "fire"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Apply 6 Burn. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 6
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_deluge",
+  "name": "Deluge",
+  "runes": [
+   "water",
+   "water",
+   "water"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 10 Block. Apply 3 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 10
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 3
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_mountains_heart",
+  "name": "Mountain's Heart",
+  "runes": [
+   "earth",
+   "earth",
+   "earth"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 8 armor. Gain 2 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 8
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_tempest",
+  "name": "Tempest",
+  "runes": [
+   "air",
+   "air",
+   "air"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 1 damage six times. Apply 2 Exposed. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 6
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_solar_crown",
+  "name": "Solar Crown",
+  "runes": [
+   "light",
+   "light",
+   "light"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Heal 6. Apply 4 Exposed. Mend 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "heal",
+    "amount": 6
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_dread_hollow",
+  "name": "Dread Hollow",
+  "runes": [
+   "shadow",
+   "shadow",
+   "shadow"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 4 Bleed, 2 Cursed and 2 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_world_seed",
+  "name": "World Seed",
+  "runes": [
+   "life",
+   "life",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Mend 5. Apply 3 Poison.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 5
+   },
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 3
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_hivemind",
+  "name": "Hivemind",
+  "runes": [
+   "mind",
+   "mind",
+   "mind"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 3 Frail and 2 Paralyze. Draw 2 cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_event_horizon",
+  "name": "Event Horizon",
+  "runes": [
+   "void",
+   "void",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 12 damage, ignoring Block. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 12,
+    "pierce": true
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_paragon",
+  "name": "Paragon",
+  "runes": [
+   "courage",
+   "courage",
+   "courage"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 3 Power and 3 Focus. Fury. Vanish.",
+  "keywords": [
+   "fury",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 3
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_oracles_codex",
+  "name": "Oracle's Codex",
+  "runes": [
+   "wisdom",
+   "wisdom",
+   "wisdom"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Foresight 4. Draw 2 cards. Next turn, draw 2 extra cards. Your attacks this turn gain Fury.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 4
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "battle_plan",
+    "amount": 1
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_unbreakable_bond",
+  "name": "Unbreakable Bond",
+  "runes": [
+   "loyalty",
+   "loyalty",
+   "loyalty"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 6. Gain 4 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 6
+   },
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_crown_of_thorns",
+  "name": "Crown of Thorns",
+  "runes": [
+   "ambition",
+   "ambition",
+   "ambition"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "growth",
+  "cost": 0,
+  "hp_cost": 4,
+  "text": "Ritual. Gain 2 Power and 2 mana. Draw 2 cards. Vanish.",
+  "keywords": [
+   "ritual",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   },
+   {
+    "op": "mana",
+    "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_skyfall_charge",
+  "name": "Skyfall Charge",
+  "runes": [
+   "courage",
+   "air",
+   "light"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 2 damage three times. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2,
+    "times": 3
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_bulwark_vow",
+  "name": "Bulwark Vow",
+  "runes": [
+   "courage",
+   "water",
+   "earth"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 6 Block and 4 armor. Gain 2 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 6
+   },
+   {
+    "op": "armor",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_wrath_unbound",
+  "name": "Wrath Unbound",
+  "runes": [
+   "courage",
+   "shadow",
+   "void"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 6 damage, ignoring Block. Gain 2 Power. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 6,
+    "pierce": true
+   },
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_fortress_of_facts",
+  "name": "Fortress of Facts",
+  "runes": [
+   "wisdom",
+   "earth",
+   "mind"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Foresight 3. Gain 1 armor for each card in your hand (max 4). Gain 2 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "armor",
+    "amount": "hand_max4"
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_seers_warning",
+  "name": "Seer's Warning",
+  "runes": [
+   "wisdom",
+   "shadow",
+   "time"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Weak and 2 Frail. Foresight 3. Next turn, draw 2 extra cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
+   },
+   {
+    "op": "foresight",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_starfall_thesis",
+  "name": "Starfall Thesis",
+  "runes": [
+   "wisdom",
+   "fire",
+   "air"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Deal 1 damage for each card in your hand, twice. Apply 2 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": "hand"
+   },
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": "hand"
+   },
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_lantern_keep",
+  "name": "Lantern Keep",
+  "runes": [
+   "loyalty",
+   "earth",
+   "light"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 6 armor. Bond 3. Heal 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 6
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   },
+   {
+    "op": "heal",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_gentle_counsel",
+  "name": "Gentle Counsel",
+  "runes": [
+   "loyalty",
+   "mind",
+   "life"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Bond 3. Mend 3. Foresight 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 3
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_night_watch",
+  "name": "Night Watch",
+  "runes": [
+   "loyalty",
+   "time",
+   "light"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 4. Gain 5 Block that does not disappear next turn. Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 4
+   },
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_hexfire",
+  "name": "Hexfire",
+  "runes": [
+   "ambition",
+   "fire",
+   "shadow"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Apply 4 Burn and 4 Bleed.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 4
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_venom_tongue",
+  "name": "Venom Tongue",
+  "runes": [
+   "ambition",
+   "water",
+   "mind"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 4 Poison, 3 Weak and 2 Frail.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "poison",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_cobra_strike",
+  "name": "Cobra Strike",
+  "runes": [
+   "ambition",
+   "air",
+   "shadow"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Apply 3 Bleed and 2 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_heroes_wall",
+  "name": "Heroes' Wall",
+  "runes": [
+   "courage",
+   "loyalty",
+   "earth"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 8 Block and 4 armor. Bond 2. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 8
+   },
+   {
+    "op": "armor",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 2
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_conspiracy",
+  "name": "Conspiracy",
+  "runes": [
+   "wisdom",
+   "ambition",
+   "mind"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 1,
+  "text": "Ritual. Foresight 4. Draw 2 cards. Apply 3 Bleed.",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "foresight",
+    "amount": 4
+   },
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_paladins_verdict",
+  "name": "Paladin's Verdict",
+  "runes": [
+   "courage",
+   "wisdom",
+   "light"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Apply 3 Exposed. Foresight 2. Fury.",
+  "keywords": [
+   "fury"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 3
+   },
+   {
+    "op": "foresight",
+    "amount": 2
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_doomsday_clock",
+  "name": "Doomsday Clock",
+  "runes": [
+   "fire",
+   "time",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Apply 4 Burn. At the start of your next turn, apply 4 Burn again. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "burn",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "ember_clock",
+    "amount": 4
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_black_sun",
+  "name": "Black Sun",
+  "runes": [
+   "light",
+   "void",
+   "shadow"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 6 damage, ignoring Block. Apply 4 Exposed and 3 Weak.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 6,
+    "pierce": true
+   },
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "weak",
+    "amount": 3
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_petrified_forest",
+  "name": "Petrified Forest",
+  "runes": [
+   "earth",
+   "life",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Mend 4. Gain 4 armor. Apply 2 Paralyze.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mend",
+    "amount": 4
+   },
+   {
+    "op": "armor",
+    "amount": 4
+   },
+   {
+    "op": "apply",
+    "status": "paralyze",
+    "amount": 2
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_reapers_harvest",
+  "name": "Reaper's Harvest",
+  "runes": [
+   "life",
+   "void",
+   "shadow"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 5 damage. Heal 5. Apply 3 Bleed.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 5
+   },
+   {
+    "op": "heal",
+    "amount": 5
+   },
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   }
+  ],
+  "price": 300
  }
 ]
