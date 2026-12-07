@@ -144,6 +144,11 @@ export class CombatScene extends Container {
     this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
+    // The scene listens to every tap (hitArea covers the screen), which makes
+    // Pixi hit-test everything inside it. Art and effects must not catch taps,
+    // or a tap on the enemy lands on them instead (the invisible cast-zone hint
+    // covered the enemy).
+    for (const l of [this.bg, this.fxLayer, this.frontFx]) l.eventMode = 'none';
     this.build();
     this.eventMode = 'static';
     this.hitArea = { contains: () => true };
@@ -194,6 +199,7 @@ export class CombatScene extends Container {
     this.castZone.rect(-200, this.top, W + 400, this.playY - this.top).fill({ color: 0x8affff, alpha: 0.05 });
     this.castZone.rect(-200, this.playY - 2, W + 400, 3).fill({ color: 0x8affff, alpha: 0.5 });
     this.castZone.alpha = 0;
+    this.castZone.eventMode = 'none';
     this.world.addChild(this.castZone);
 
     // enemy
