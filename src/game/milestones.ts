@@ -309,6 +309,37 @@ export function claim(id: string): number {
   return coin;
 }
 
+/** COIN waiting in reached but unclaimed tiers, over all milestones. */
+export function unclaimedCoin(c: Ctx = ctxNow()): number {
+  return allProgress(c).reduce((n, p) => n + TIER_COIN.slice(p.claimed, p.reached).reduce((a, b) => a + b, 0), 0);
+}
+
+/** Claims every reached tier of every milestone. Returns the COIN gained. */
+export function claimAll(): number {
+  let coin = 0;
+  for (const d of MILESTONES) for (let got = claim(d.id); got; got = claim(d.id)) coin += got;
+  return coin;
+}
+
+/**
+ * How far along a milestone is, for sorting: tiers reached plus the share of
+ * the way to the next one (Gold at 90% = 3.9, Diamond done = 5).
+ */
+export function progressScore(p: Progress): number {
+  return p.reached + p.frac;
+}
+
+/**
+ * The list order on the Milestones tab: Completionist pinned first, then the
+ * highest tier reached, then the closest to its next tier. Ties keep the
+ * list's own order. Claiming never changes it (claims don't move the score).
+ */
+export function sortedProgress(c: Ctx = ctxNow()): Progress[] {
+  const all = allProgress(c);
+  const rank = (p: Progress): number => (p.def.id === 'completionist' ? Infinity : progressScore(p));
+  return all.map((p, i) => ({ p, i })).sort((a, b) => rank(b.p) - rank(a.p) || a.i - b.i).map((x) => x.p);
+}
+
 // ------------------------------------------------------------------ titles
 
 /** Titles you have earned (their milestone reached Diamond). */

@@ -119,7 +119,10 @@ export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): voi
     }
     if (i === 2 && !builtMiles) {
       builtMiles = true;
-      milestonesPane(milePane, W, paneTop, H - 80 - paneTop, (coin) => s.toast(`+${coin} COIN`));
+      milestonesPane(milePane, W, paneTop, H - 80 - paneTop, (coin) => s.toast(`+${coin} COIN`), {
+        x: W - 12 - 50,
+        y: H - 44,
+      });
     }
     tabs.removeChildren().forEach((ch) => ch.destroy({ children: true }));
     tabs.addChild(tabRow(['Runs', 'Achievements', 'Milestones'], i, W - 48, show));
@@ -130,7 +133,8 @@ export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): voi
   runList(runsPane, m, W, paneTop, H - 80 - paneTop);
   show(tab);
 
-  const back = new Btn('Back', 180, 48, close);
+  // 150 wide so the Milestones tab's Claim all fits beside it on a phone
+  const back = new Btn('Back', 150, 48, close);
   back.position.set(W / 2, H - 44);
   layer.addChild(back);
 }
