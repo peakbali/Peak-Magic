@@ -7,7 +7,7 @@ import '@fontsource/cormorant-garamond/600-italic.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
-import { CONFIG, ENEMIES, HOUSES, RELIC_BY_ID, cardDef } from './game/data';
+import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
 import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
@@ -180,6 +180,7 @@ async function main(): Promise<void> {
   // ?enemy=<id> is a quick single fight (testing any of the 20 enemies)
   const only = params.get('enemy');
   if (only && ENEMIES[only]) {
+    const quickOrigin = ORIGINS[params.get('origin') ?? ''] ? (params.get('origin') as string) : undefined;
     const seed = Number(params.get('seed')) || Date.now();
     playMusic(yearTrack(ENEMIES[only].act));
     await Promise.all([loadEnemyArt([only]), loadBackgrounds(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier))]);
@@ -200,6 +201,9 @@ async function main(): Promise<void> {
           potionSlots: 3,
           // ?relics=ember_core,... (or ?relics=all) tests the battle relic row in a quick fight
           relics: params.get('relics') === 'all' ? Object.keys(RELIC_BY_ID) : (params.get('relics')?.split(',').filter((id) => !!RELIC_BY_ID[id]) ?? []),
+          // ?origin=stormborn&face=stormborn_2 tests an origin (tap the portrait for its passive)
+          origin: quickOrigin,
+          face: params.get('face') ?? (quickOrigin ? ORIGINS[quickOrigin].faces[0] : undefined),
         }, () => fightOnce());
         void s.start();
         return s;
