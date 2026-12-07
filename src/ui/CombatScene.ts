@@ -40,6 +40,8 @@ export interface FightSetup {
   /** Difficulty (scales enemy HP and damage) and origin (its passive). */
   tier?: Tier;
   origin?: string;
+  /** Gravewatch: HP the once-per-run save brings you back with (0 = none left). */
+  deathSave?: number;
   banner?: string;
   /** Potion belt: what is on it, how many slots, and a call when one is used up (the run drops it). */
   potions?: string[];
@@ -79,7 +81,7 @@ export class CombatScene extends Container {
   private top: number;
   private combat: Combat;
   private setup: FightSetup;
-  private onDone: (win: boolean, hp: number, plays: Record<string, number>) => void;
+  private onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean) => void;
 
   // layers
   private bg = new Container();
@@ -133,7 +135,7 @@ export class CombatScene extends Container {
   /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
   private ext: number;
 
-  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<string, number>) => void) {
+  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean) => void) {
     super();
     this.ext = Math.max(0, ext);
     this.W = W;
@@ -141,7 +143,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -1617,7 +1619,7 @@ export class CombatScene extends Container {
     sub.position.set(this.W / 2, cy + 56);
     layer.addChild(sub);
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
-    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp, this.combat.plays), win ? 'green' : 'red');
+    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved), win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);
     this.overlay.addChild(layer);

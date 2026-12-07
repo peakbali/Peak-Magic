@@ -5,7 +5,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, RELIC_BY_ID, cardDef } from '../../game/data';
-import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes } from '../../game/craft';
+import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
@@ -561,7 +561,7 @@ export class ShopScene extends NodeScreen {
     const name = isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
     const what = isPotion
       ? `${POTION_BY_ID[item.id].text} A potion: free to use in battle, one use, this run only.`
-      : isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you 3 materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
+      : isRune ? `A ready-made rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Saves you ${runeCost(run)} materials.` : `${MAT_BY_ID[item.id].look}. ${matUse(item.id, run)}.`;
     if (run.gold < item.price) {
       this.tip.show(name, `${what} You need ${item.price} gold (you have ${run.gold}).`);
       return;

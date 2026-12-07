@@ -273,6 +273,8 @@ export interface RunState {
   face?: string;
   /** Origin picked before the wand (data/origins.json). */
   origin?: string;
+  /** Gravewatch: the once-per-run save from 0 HP has been used. */
+  deathSaveUsed?: boolean;
   /** Difficulty picked after the house card. Older saves have none: Normal. */
   tier?: Tier;
   /** The year you are in: 1-3, then 4 for Graduation (missing on old saves = 1). */
@@ -549,6 +551,15 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     run.maxHp = Math.max(1, run.maxHp + o.max_hp);
     run.hp = run.maxHp;
     if (RELIC_BY_ID[o.relic]) takeRelic(run, o.relic);
+    // Runewright: no gold, but a base rune to start with
+    if (o.start_gold !== undefined) run.gold = o.start_gold;
+    const or = rng(hash(seed, 37));
+    for (let i = 0; i < (o.start_rune ?? 0); i++) {
+      const rune = BASE_RUNES[Math.floor(or() * BASE_RUNES.length)].id;
+      run.runes[rune] = (run.runes[rune] ?? 0) + 1;
+    }
+    // Ember Satchel (Emberkin): fire materials to start with
+    if (mod(run, 'start_satchel')) addMaterials(run, ['ember_coal', 'ember_coal', 'dragon_pepper']);
   }
   const r = rng(hash(seed, 23));
   // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready
@@ -695,8 +706,13 @@ function mod(run: RunState, key: string): number {
   return v + wandMod(run, key);
 }
 
+/** Gravewatch: HP the once-per-run save brings you back with (0 when used or not your origin). */
+export function deathSaveOf(run: RunState): number {
+  return run.deathSaveUsed ? 0 : ORIGINS[run.origin ?? '']?.death_save ?? 0;
+}
+
 /** A rule mod from the run's origin (data/origins.json). */
-function originMod(run: RunState, key: string): number {
+export function originMod(run: RunState, key: string): number {
   let v = 0;
   for (const e of ORIGINS[run.origin ?? '']?.effects ?? []) if (e.op === 'mod' && e.key === key) v += e.value ?? 0;
   return v;
@@ -735,9 +751,10 @@ export function enter(run: RunState, id: number): void {
 }
 
 /** Called when a fight ends. */
-export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}): void {
+export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}, deathSaved = false): void {
   const s = run.screen;
   if (s.kind !== 'fight') return;
+  if (deathSaved) run.deathSaveUsed = true;
   if (win) recordPlays(run, plays);
   const n = run.map[s.node];
   if (!win) {
@@ -764,6 +781,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   // monsters drop materials, not cards (design doc 4.4)
   const rolled = rollMaterials(run, dropsFor(act, n.kind === 'elite' ? 'elite' : 'combat', r) + mod(run, 'battle_mats'), r);
   if (n.kind === 'elite') for (let i = 0; i < DROPS.eliteRare; i++) rolled.push(rollRare(run, r));
+  // Apprentice's Chisel (Runewright): an extra material from elites
+  if (n.kind === 'elite' && mod(run, 'elite_mats')) rolled.push(...rollMaterials(run, mod(run, 'elite_mats'), r));
   const { mats } = giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
   // elites sometimes drop a potion (own roll, so the other drops stay as they were)
@@ -867,7 +886,9 @@ export function removeCard(run: RunState, index: number): void {
 // ------------------------------------------------------------------ rest
 
 export function restHealAmount(run: RunState): number {
-  return Math.ceil((run.maxHp * CONFIG.rest_heal_pct) / 100) + mod(run, 'rest_heal');
+  // Emberkin: rest sites heal less
+  const pct = Math.max(0, CONFIG.rest_heal_pct + originMod(run, 'rest_heal_pct'));
+  return Math.ceil((run.maxHp * pct) / 100) + mod(run, 'rest_heal');
 }
 
 /** Rune kinds you hold (each counts once). */
