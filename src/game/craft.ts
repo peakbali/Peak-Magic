@@ -579,6 +579,7 @@ export function clueText(id: string, level: ClueLevel | undefined = clueFor(id))
   if (!g || !level) return '';
   const rs = g.runes!.map((r) => RUNE_BY_ID[r]);
   if (level === 'recipe') return rs.map((r) => r.name).join(' + ');
+  if (level === 'riddle' && new Set(g.runes).size === 1) return `Pure ${rs[0].trait}, three times over`;
   if (level === 'riddle') return `Something of ${rs.map((r) => r.trait).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
   return `Needs ${rs[0].name}, and two runes more`;
 }

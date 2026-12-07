@@ -783,6 +783,10 @@ export class Combat {
             this.emit({ t: 'statusSync', target: this.side(foe), all: { ...foe.status } });
           }
           break;
+        case 'spirit':
+          // Spirit Storm: the Hearth Spirit acts right now, not only at the end of your turn
+          this.hearthSpirit();
+          break;
         case 'replay':
           // Paradox: play the last card of this turn again, for free
           if (this.lastPlayed && ctx) this.runOps(this.lastPlayed.effects, self, { card: this.lastPlayed, firstCast: false });
