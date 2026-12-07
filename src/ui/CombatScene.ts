@@ -1,6 +1,6 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
-import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
+import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
 import type { Tier } from '../game/meta';
 import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
@@ -21,6 +21,7 @@ import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
+import { TITLE_BY_ID } from '../game/titles';
 
 export interface FightSetup {
   enemyId: string;
@@ -42,6 +43,8 @@ export interface FightSetup {
   origin?: string;
   /** Gravewatch: HP the once-per-run save brings you back with (0 = none left). */
   deathSave?: number;
+  /** The title you hold (milestone reward) and its passive. */
+  title?: string;
   banner?: string;
   /** Potion belt: what is on it, how many slots, and a call when one is used up (the run drops it). */
   potions?: string[];
@@ -81,7 +84,7 @@ export class CombatScene extends Container {
   private top: number;
   private combat: Combat;
   private setup: FightSetup;
-  private onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean) => void;
+  private onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean, stats: FightStats) => void;
 
   // layers
   private bg = new Container();
@@ -135,7 +138,7 @@ export class CombatScene extends Container {
   /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
   private ext: number;
 
-  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean) => void) {
+  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean, stats: FightStats) => void) {
     super();
     this.ext = Math.max(0, ext);
     this.W = W;
@@ -143,7 +146,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -1545,6 +1548,8 @@ export class CombatScene extends Container {
     line('PASSIVE', o.passive_text);
     const relic = RELIC_BY_ID[o.relic];
     if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text, new Sprite(relicTex(relic.id)));
+    const held = TITLE_BY_ID[this.setup.title ?? ''];
+    if (held) line(`TITLE · ${held.name.toUpperCase()}`, held.text);
     y += 2;
     const hint = bodyText('Block is removed at the start of your turn; Armor stays. Tap anywhere to close.', 13, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40 });
     hint.anchor.set(0.5, 0);
@@ -1697,7 +1702,7 @@ export class CombatScene extends Container {
     sub.position.set(this.W / 2, cy + 56);
     layer.addChild(sub);
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
-    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved), win ? 'green' : 'red');
+    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size }), win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);
     this.overlay.addChild(layer);

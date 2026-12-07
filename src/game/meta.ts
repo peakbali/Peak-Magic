@@ -156,7 +156,54 @@ export interface Meta {
   wins: Record<string, Tier[]>;
   /** Origins bought in the Store (free ones, like Muggle, are always open and not listed). */
   origins: string[];
+  /** Lifetime counters for the Milestones tab. */
+  stats: Stats;
+  /** Milestone tiers claimed so far (0-4), by milestone id. */
+  claimed: Record<string, number>;
+  /** The title held for the next run (milestone reward), if any. */
+  title?: string;
 }
+
+/**
+ * Lifetime counters for milestones (2026-12-07). Old saves fill what they can
+ * from the run history; counters the history can't tell (elites, runes
+ * crafted, perfect gathers...) start at 0 and count from now on.
+ */
+export interface Stats {
+  runs: number;
+  wins: number;
+  /** Wins per difficulty. */
+  tierWins: Partial<Record<Tier, number>>;
+  /** Wins per origin and per house. */
+  originWins: Record<string, number>;
+  houseWins: Record<string, number>;
+  /** Wins in a row on Normal or harder (Easy runs don't count either way), and the best run of them. */
+  streak: number;
+  bestStreak: number;
+  /** Fastest win, play time in ms (0 = none yet). */
+  bestTime: number;
+  bosses: number;
+  elites: number;
+  /** Bosses beaten without losing any HP to them. */
+  flawless: number;
+  /** COIN earned from runs (milestone claims not included). */
+  coinEarned: number;
+  /** Runes crafted, and every kind ever crafted. */
+  runes: number;
+  runeKinds: string[];
+  /** Gathering spots finished with a full bar. */
+  perfect: number;
+  /** Best single fight / single run: Bond reached, different Grand Spells cast, evolutions, different spells crafted. */
+  bestBond: number;
+  bestCombo: number;
+  bestEvos: number;
+  bestCrafts: number;
+}
+
+export const freshStats = (): Stats => ({
+  runs: 0, wins: 0, tierWins: {}, originWins: {}, houseWins: {}, streak: 0, bestStreak: 0, bestTime: 0, bosses: 0, elites: 0, flawless: 0,
+  coinEarned: 0, runes: 0, runeKinds: [], perfect: 0, bestBond: 0, bestCombo: 0, bestEvos: 0, bestCrafts: 0,
+});
 
 export const winKey = (origin: string, house: string): string => `${origin}:${house}`;
 
@@ -200,6 +247,8 @@ const fresh = (): Meta => ({
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
   origins: [],
+  stats: freshStats(),
+  claimed: {},
 });
 let memoryMeta: Meta = fresh();
 
@@ -239,8 +288,9 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     const t = r.tier ?? 'normal';
     if ((TIER_ORDER as string[]).includes(t) && !had.includes(t)) wins[k] = TIER_ORDER.filter((x) => x === t || had.includes(x));
   }
-  return {
-    origins: migrateOrigins(m, history, wins),
+  const origins = migrateOrigins(m, history, wins);
+  const base = {
+    origins,
     coin: Math.max(0, Number(m.coin) || 0),
     wands,
     wand,
@@ -253,6 +303,72 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     beaten: strs(m.beaten),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
+  const claimed: Record<string, number> = {};
+  for (const [k, v] of Object.entries(m.claimed ?? {})) if (Number(v) > 0) claimed[k] = Math.min(4, Math.floor(Number(v)));
+  const stats = m.stats ? cleanStats(m.stats) : statsFromHistory({ ...base, stats: freshStats(), claimed });
+  return { ...base, stats, claimed, ...(typeof m.title === 'string' ? { title: m.title } : {}) };
+}
+
+const num = (v: unknown): number => Math.max(0, Number(v) || 0);
+const nums = (v: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([k, x]) => [k, num(x)]).filter(([, x]) => (x as number) > 0));
+
+/** A saved Stats with every field present and sane. */
+function cleanStats(s: Partial<Stats>): Stats {
+  const f = freshStats();
+  const out = { ...f } as Record<string, unknown>;
+  for (const k of Object.keys(f) as (keyof Stats)[]) {
+    const fv = f[k];
+    if (typeof fv === 'number') out[k] = num(s[k]);
+  }
+  return { ...(out as unknown as Stats), tierWins: nums(s.tierWins), originWins: nums(s.originWins), houseWins: nums(s.houseWins), runeKinds: strs(s.runeKinds) };
+}
+
+/**
+ * Stats for a save from before milestones: what the run history (the last 30
+ * runs), the Achievements grid and the Store purchases can tell.
+ */
+export function statsFromHistory(m: Meta): Stats {
+  const s = freshStats();
+  const old = [...m.history].reverse();
+  for (const r of old) {
+    s.runs++;
+    s.coinEarned += r.coin ?? 0;
+    // a won run beat all 4 bosses; a lost one every boss before its year
+    s.bosses += r.won ? 4 : Math.max(0, (r.act ?? 1) - 1);
+    const tier = r.tier ?? 'normal';
+    if (tier !== 'easy') {
+      s.streak = r.won ? s.streak + 1 : 0;
+      s.bestStreak = Math.max(s.bestStreak, s.streak);
+    }
+    if (!r.won) continue;
+    s.wins++;
+    s.tierWins[tier] = (s.tierWins[tier] ?? 0) + 1;
+    if (r.origin) s.originWins[r.origin] = (s.originWins[r.origin] ?? 0) + 1;
+    if (r.house) s.houseWins[r.house] = (s.houseWins[r.house] ?? 0) + 1;
+    if (r.time && (!s.bestTime || r.time < s.bestTime)) s.bestTime = r.time;
+  }
+  // the history keeps only 30 runs: the Achievements grid can show more wins
+  let cells = 0;
+  for (const [k, tiers] of Object.entries(m.wins)) {
+    const [o, h] = k.split(':');
+    cells += tiers.length;
+    s.originWins[o] = Math.max(s.originWins[o] ?? 0, Object.entries(m.wins).filter(([kk]) => kk.startsWith(`${o}:`)).reduce((n, [, t]) => n + t.length, 0));
+    s.houseWins[h] = Math.max(s.houseWins[h] ?? 0, Object.entries(m.wins).filter(([kk]) => kk.endsWith(`:${h}`)).reduce((n, [, t]) => n + t.length, 0));
+    for (const t of tiers) s.tierWins[t] = Math.max(s.tierWins[t] ?? 0, Object.values(m.wins).filter((x) => x.includes(t)).length);
+  }
+  s.wins = Math.max(s.wins, cells);
+  s.runs = Math.max(s.runs, s.wins);
+  // COIN earned is at least what you hold plus what the Store took
+  const spent =
+    m.wands.reduce((n, id) => n + (id === STARTER_WAND ? 0 : WAND_BY_ID[id]?.price ?? 0), 0) +
+    m.houseCards.reduce((n, id) => n + (HOUSE_CARD_BY_ID[id]?.price ?? 0), 0) +
+    m.recipes.reduce((n, id) => n + (RECIPE_PRICE[id] ?? 0), 0) +
+    m.origins.reduce((n, id) => n + (ORIGIN_PRICE[id] ?? 0), 0);
+  s.coinEarned = Math.max(s.coinEarned, m.coin + spent);
+  // runes held in any run (the Library) stand in for runes crafted
+  s.runeKinds = [...m.found.runes];
+  return s;
 }
 
 /**
@@ -364,8 +480,82 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
     const had = wins[k] ?? [];
     if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
   }
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins });
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec) });
   return coin;
+}
+
+/** Lifetime counters after a finished run. */
+function runStats(old: Stats, r: RunResult, coin: number, rec?: { origin?: string; house?: string; time?: number }): Stats {
+  const s: Stats = { ...old, tierWins: { ...old.tierWins }, originWins: { ...old.originWins }, houseWins: { ...old.houseWins } };
+  const tier = r.tier ?? 'normal';
+  s.runs++;
+  s.coinEarned += coin;
+  if (tier !== 'easy') {
+    s.streak = r.won ? s.streak + 1 : 0;
+    s.bestStreak = Math.max(s.bestStreak, s.streak);
+  }
+  if (r.won) {
+    s.wins++;
+    s.tierWins[tier] = (s.tierWins[tier] ?? 0) + 1;
+    if (rec?.origin) s.originWins[rec.origin] = (s.originWins[rec.origin] ?? 0) + 1;
+    if (rec?.house) s.houseWins[rec.house] = (s.houseWins[rec.house] ?? 0) + 1;
+    if (rec?.time && (!s.bestTime || rec.time < s.bestTime)) s.bestTime = rec.time;
+  }
+  return s;
+}
+
+/** What a run did so far that milestones count (kept in the run, sent to meta as it grows). */
+export interface RunTally {
+  runes: number;
+  perfect: number;
+  elites: number;
+  bosses: number;
+  flawless: number;
+  kinds: string[];
+  /** Best in this run (sent as a best, not added up). */
+  bond: number;
+  combo: number;
+  evos: number;
+  crafts: number;
+}
+
+/** The run's tally, made on first use (older saves have none). */
+export function tallyOf(run: { tally?: RunTally }): RunTally {
+  return (run.tally ??= freshTally());
+}
+
+export const freshTally = (): RunTally => ({ runes: 0, perfect: 0, elites: 0, bosses: 0, flawless: 0, kinds: [], bond: 0, combo: 0, evos: 0, crafts: 0 });
+
+/**
+ * Adds what a run counted since the last call (`sent`) to the lifetime stats.
+ * Returns the tally to remember as sent. Called each time the run is saved.
+ */
+export function noteRun(now: RunTally, sent: RunTally = freshTally()): RunTally {
+  const m = meta();
+  const s = { ...m.stats };
+  const add = (k: 'runes' | 'perfect' | 'elites' | 'bosses' | 'flawless'): number => Math.max(0, now[k] - sent[k]);
+  const d = { runes: add('runes'), perfect: add('perfect'), elites: add('elites'), bosses: add('bosses'), flawless: add('flawless') };
+  s.runes += d.runes;
+  s.perfect += d.perfect;
+  s.elites += d.elites;
+  s.bosses += d.bosses;
+  s.flawless += d.flawless;
+  const kinds = now.kinds.filter((k) => !s.runeKinds.includes(k));
+  if (kinds.length) s.runeKinds = [...s.runeKinds, ...kinds];
+  s.bestBond = Math.max(s.bestBond, now.bond);
+  s.bestCombo = Math.max(s.bestCombo, now.combo);
+  s.bestEvos = Math.max(s.bestEvos, now.evos);
+  s.bestCrafts = Math.max(s.bestCrafts, now.crafts);
+  const changed = Object.values(d).some((x) => x > 0) || kinds.length || (Object.keys(s) as (keyof Stats)[]).some((k) => s[k] !== m.stats[k]);
+  if (changed) saveMeta({ ...m, stats: s });
+  return { ...now, kinds: [...now.kinds] };
+}
+
+/** Saves a changed meta (milestone claims and the held title live in milestones.ts). */
+export function updateMeta(change: (m: Meta) => Meta): Meta {
+  const next = change(meta());
+  saveMeta(next);
+  return next;
 }
 
 // ------------------------------------------------------------------ store

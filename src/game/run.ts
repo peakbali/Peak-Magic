@@ -16,7 +16,9 @@ import {
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, tierUnlocked, wandMod, type RunResult, type Tier } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
+import { TITLE_BY_ID, titleMod } from './titles';
+import type { FightStats } from './engine';
 import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
 
 export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
@@ -289,6 +291,13 @@ export interface RunState {
   potions?: string[];
   /** Play time so far in ms (game/clock.ts). Older saves have none. */
   time?: number;
+  /** The title held this run (milestone reward). */
+  title?: string;
+  /** What milestones count in this run, and how much of it is already in the lifetime stats. */
+  tally?: RunTally;
+  sent?: RunTally;
+  /** Different spells crafted this run (Alchemist's Day). */
+  made?: string[];
 }
 
 export function actOf(run: RunState): number {
@@ -522,7 +531,7 @@ export function mapProblems(nodes: MapNode[]): string[] {
 
 // ------------------------------------------------------------------ run
 
-export function newRun(seed: number, wand: string = STARTER_WAND, origin?: string, face?: string): RunState {
+export function newRun(seed: number, wand: string = STARTER_WAND, origin?: string, face?: string, title?: string): RunState {
   const o = origin ? ORIGINS[origin] : undefined;
   const run: RunState = {
     v: 2,
@@ -563,6 +572,19 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     }
     // Ember Satchel (Emberkin): fire materials to start with
     if (mod(run, 'start_satchel')) addMaterials(run, ['ember_coal', 'ember_coal', 'dragon_pepper']);
+  }
+  // the title held (milestone reward): its run-start passive
+  const t = TITLE_BY_ID[title ?? ''];
+  if (t) {
+    run.title = t.id;
+    run.maxHp += t.max_hp ?? 0;
+    run.hp = run.maxHp;
+    run.gold += t.start_gold ?? 0;
+    const tr = rng(hash(seed, 39));
+    for (let i = 0; i < (t.start_rune ?? 0); i++) {
+      const rune = BASE_RUNES[Math.floor(tr() * BASE_RUNES.length)].id;
+      run.runes[rune] = (run.runes[rune] ?? 0) + 1;
+    }
   }
   const r = rng(hash(seed, 23));
   // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready
@@ -706,7 +728,7 @@ export function choices(run: RunState): MapNode[] {
 function mod(run: RunState, key: string): number {
   let v = 0;
   for (const id of run.relics) for (const e of RELIC_BY_ID[id]?.effects ?? []) if (e.op === 'mod' && e.key === key) v += e.value ?? 0;
-  return v + wandMod(run, key);
+  return v + wandMod(run, key) + titleMod(run.title, key);
 }
 
 /** Gravewatch: HP the once-per-run save brings you back with (0 when used or not your origin). */
@@ -754,12 +776,23 @@ export function enter(run: RunState, id: number): void {
 }
 
 /** Called when a fight ends. */
-export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}, deathSaved = false): void {
+export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}, deathSaved = false, stats?: FightStats): void {
   const s = run.screen;
   if (s.kind !== 'fight') return;
   if (deathSaved) run.deathSaveUsed = true;
   if (win) recordPlays(run, plays);
   const n = run.map[s.node];
+  // milestones: elites and bosses beaten, flawless bosses, best Bond and Grand Spell combo
+  const t = tallyOf(run);
+  if (stats) {
+    t.bond = Math.max(t.bond, stats.maxBond);
+    if (win) t.combo = Math.max(t.combo, stats.grands);
+  }
+  if (win && n.kind === 'elite') t.elites++;
+  if (win && n.kind === 'boss') {
+    t.bosses++;
+    if (stats && stats.hpTaken === 0) t.flawless++;
+  }
   if (!win) {
     run.hp = 0;
     run.screen = { kind: 'lost', node: s.node };
@@ -1041,6 +1074,8 @@ export function finishGather(run: RunState, fill: number): string[] {
   const rolled = rollMaterials(run, gatherYield(f, year) + bonus, r, spot.runes);
   const g = giveMaterials(run, rolled, run.map[s.node]?.row === OPENING_ROWS - 1);
   s.done = { fill: f, mats: g.mats, toppedUp: g.toppedUp };
+  // a full bar is a perfect gather (milestones)
+  if (f >= 1) tallyOf(run).perfect++;
   return g.mats;
 }
 
@@ -1180,6 +1215,7 @@ export function checkEvolutions(run: RunState): void {
       const e: Evo = { stage: next as Evo['stage'], branch: cur.branch };
       run.evo = { ...(run.evo ?? {}), [id]: e };
       run.evoNew = [...(run.evoNew ?? []), `${id}@${evoTag(e)}`];
+      tallyOf(run).evos += next - cur.stage;
     }
   }
 }
