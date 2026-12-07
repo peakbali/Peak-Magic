@@ -681,9 +681,9 @@ export function toTierPick(run: RunState): void {
   run.screen = run.tier ? { kind: 'map' } : { kind: 'tier' };
 }
 
-/** Sets the run's difficulty (only tiers you have unlocked) and opens the map. */
+/** Sets the run's difficulty (only tiers unlocked for this origin and house) and opens the map. */
 export function chooseTier(run: RunState, t: Tier): boolean {
-  if (run.tier || run.path.length || !TIERS[t] || !tierUnlocked(t)) return false;
+  if (run.tier || run.path.length || !TIERS[t] || !tierUnlocked(t, originOf(run), run.house)) return false;
   run.tier = t;
   run.screen = { kind: 'map' };
   return true;

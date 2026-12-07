@@ -48,16 +48,25 @@ export function tierDmg(base: number, tier: Tier = 'normal'): number {
   return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].dmg));
 }
 
-/** Tiers you can pick: Easy, plus the one after each tier you have won. */
-export function tierUnlocked(t: Tier, m: Meta = meta()): boolean {
+/**
+ * Tiers you can pick with one origin and house (Khen, 2026-12-07): Easy is
+ * always open, and winning a tier with that pairing opens the next tier for
+ * that pairing only. Muggle Griffindale winning Hard opens Nightmare for
+ * Muggle Griffindale; every other pairing stays as it was.
+ */
+export function tierUnlocked(t: Tier, origin: string | undefined, house: string | undefined, m: Meta = meta()): boolean {
   const i = TIER_ORDER.indexOf(t);
-  return i === 0 || !!m.cleared[TIER_ORDER[i - 1]];
+  if (i === 0) return true;
+  if (i < 0 || !origin || !house) return false;
+  // a win on the tier below, or on any harder tier (an old save could win Hard
+  // with a pairing that never won Normal), opens it
+  return (m.wins[winKey(origin, house)] ?? []).some((w) => TIER_ORDER.indexOf(w) >= i - 1);
 }
 
-/** The hardest tier you can pick right now. */
-export function topTier(m: Meta = meta()): Tier {
+/** The hardest tier one origin and house can pick right now. */
+export function topTier(origin: string | undefined, house: string | undefined, m: Meta = meta()): Tier {
   let best: Tier = 'easy';
-  for (const t of TIER_ORDER) if (tierUnlocked(t, m)) best = t;
+  for (const t of TIER_ORDER) if (tierUnlocked(t, origin, house, m)) best = t;
   return best;
 }
 
@@ -117,6 +126,10 @@ export interface Meta {
   coin: number;
   wands: string[];
   wand: string;
+  /**
+   * Tiers won with ANY origin and house. Only wand unlocks (WandDef.needs) and
+   * the "hardest win" line read it; difficulty unlocks use wins per pairing.
+   */
   cleared: Partial<Record<Tier, boolean>>;
   /** Finished runs, newest first (at most HISTORY_MAX). */
   history: RunRecord[];
@@ -129,7 +142,7 @@ export interface Meta {
   beaten: string[];
   /** Materials, runes and relics ever held (Library). */
   found: Found;
-  /** Tiers won with each origin and house, keyed "origin:house" (Achievements). */
+  /** Tiers won with each origin and house, keyed "origin:house" (Achievements and difficulty unlocks). */
   wins: Record<string, Tier[]>;
 }
 
@@ -201,6 +214,15 @@ export function migrateMeta(m: Partial<Meta>): Meta {
   for (const [k, v] of Object.entries(m.wins ?? {})) {
     const list = strs(v).filter((t): t is Tier => (TIER_ORDER as string[]).includes(t));
     if (list.length) wins[k] = list;
+  }
+  // won runs in the history count for their pairing too (a save from before
+  // wins were kept); a global clear alone never opens a pairing
+  for (const r of history) {
+    if (!r.won || !r.origin || !r.house) continue;
+    const k = winKey(r.origin, r.house);
+    const had = wins[k] ?? [];
+    const t = r.tier ?? 'normal';
+    if ((TIER_ORDER as string[]).includes(t) && !had.includes(t)) wins[k] = TIER_ORDER.filter((x) => x === t || had.includes(x));
   }
   return {
     coin: Math.max(0, Number(m.coin) || 0),
