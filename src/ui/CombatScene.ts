@@ -502,7 +502,7 @@ export class CombatScene extends Container {
     gsap.from(layer, { alpha: 0, duration: 0.15 });
   }
 
-  /** A potion's details with Drink / Throw (on your turn) and Discard. Tap outside to close. */
+  /** A potion's details with Drink / Throw (on your turn) and Cancel (just closes it). Tap outside closes it too. */
   private openPotion(slot: number): void {
     const id = this.belt[slot];
     const def = POTION_BY_ID[id];
@@ -555,10 +555,7 @@ export class CombatScene extends Container {
       use.eventMode = 'none';
     }
     y += 62;
-    const toss = new Button('DISCARD', pw - 140, 42, () => {
-      close();
-      this.discardPotion(slot);
-    }, 'red');
+    const toss = new Button('CANCEL', pw - 140, 42, close, 'red');
     toss.position.set(pw / 2, y);
     y += 40;
     const hint = bodyText('Tap outside to close', 13, C.textDim);
@@ -575,18 +572,6 @@ export class CombatScene extends Container {
     gsap.from(layer, { alpha: 0, duration: 0.15 });
     gsap.from(box.scale, { x: 0.92, y: 0.92, duration: 0.25, ease: 'back.out(2)' });
     gsap.fromTo(ic, { rotation: -0.15 }, { rotation: 0.15, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  }
-
-  private discardPotion(slot: number): void {
-    const id = this.belt[slot];
-    if (!id) return;
-    this.belt.splice(slot, 1);
-    this.setup.onPotion?.(slot);
-    const p = this.beltPos(slot);
-    sfx('shatter', 0.5, 0.5);
-    burst(this.frontFx, p.x, p.y, potionColor(id), 10, 60, 0.18);
-    floatText(this.frontFx, p.x + 40, p.y, 'DISCARDED', 0xd0c0a0, 20, 30);
-    this.buildBelt();
   }
 
   /** Drinks or throws the potion in this slot: its own little animation, then its effects play out. */
