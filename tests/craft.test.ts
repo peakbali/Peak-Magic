@@ -3,7 +3,7 @@ import { Combat, rng } from '../src/game/engine';
 import { GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import {
   BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, canCombine, canCraftAnything, canCraftRune, craftRune,
-  craftSpell, craftTriple, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, reachableGrands, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
+  book, craftSpell, craftTriple, tripleKey, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, reachableGrands, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
 import {
   actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, visibleChoices,
@@ -364,6 +364,33 @@ describe('Grand Spells, duds and clues', () => {
     run.runes = { fire: 2, water: 1 };
     expect(craftTriple(run, ['fire', 'fire', 'water'])).toEqual({ dud: true, back: 'water' });
     expect(run.runes).toEqual({ water: 1 });
+  });
+
+  it('a dud saved before an update that made it a Grand Spell can be tried again', () => {
+    const g = GRAND_SPELLS[0];
+    const key = tripleKey(g.runes!);
+    const store: Record<string, string> = {
+      'peak-magic-spellbook-v1': JSON.stringify({ spells: [], clues: {}, duds: [key, 'not+a+recipe'] }),
+    };
+    const fake = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => { store[k] = v; },
+      removeItem: (k: string) => { delete store[k]; },
+    };
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { value: fake, configurable: true });
+    try {
+      expect(isKnownDud(g.runes!)).toBe(false);
+      expect(book().duds).toEqual(['not+a+recipe']);
+      const run = newRun(33);
+      run.runes = {};
+      for (const r of g.runes!) run.runes[r] = (run.runes[r] ?? 0) + 1;
+      const res = craftTriple(run, g.runes!)!;
+      expect('spell' in res && res.spell.id).toBe(g.id);
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'localStorage', had);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
   });
 
   it('clues only point at Grand Spells this run can reach, and only go up', () => {
