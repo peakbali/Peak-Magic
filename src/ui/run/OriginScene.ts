@@ -1,7 +1,7 @@
 // New run, step one: where your student comes from (origin) and which
 // portrait they wear. The wand carousel comes next.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
 import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID } from '../../game/data';
 import { faceTex, has as artHas } from '../assets';
@@ -73,7 +73,7 @@ export class OriginScene extends PageScreen {
     this.build(true);
   }
 
-  private build(animate = false): void {
+  private build(animate = false, slide = 0): void {
     for (const ch of this.dyn.removeChildren()) kill(ch as Container);
     const { W, H } = this;
     const o = ORIGINS[this.originId];
@@ -96,31 +96,124 @@ export class OriginScene extends PageScreen {
     tabs.position.set(24, this.headY + 10);
     this.dyn.addChild(tabs);
 
-    // the info panel is measured first so the portrait can take the room left
+    // The info panel is measured first so the portrait can take the room
+    // left. On short phones its text steps down a size or two so the
+    // portrait stays big.
     const pw = W - 32;
-    const info = new Container();
-    const concept = bodyText(o.concept, 17, C.goldLight, { fontStyle: 'italic', align: 'center', wordWrap: true, wordWrapWidth: pw - 32 });
-    concept.anchor.set(0.5, 0);
-    concept.position.set(pw / 2, 14);
-    info.addChild(concept);
-    let y = concept.y + concept.height + 10;
     const who = o.portraits?.[this.face];
+    const top = tabs.y + tabs.height + 10;
+    const nameH = 54;
+    const wantR = Math.min(132, W * 0.32);
+    let info!: Container;
+    let ih = 0;
+    for (const fs of [16, 15, 14, 13]) {
+      if (info) kill(info);
+      ({ info, ih } = this.infoPanel(o, who, pw, fs));
+      if ((btnY - 40 - ih - 12 - top - nameH) / 2 >= wantR) break;
+    }
+    info.position.set(16, btnY - 40 - ih);
+    this.dyn.addChild(info);
+
+    // The chosen portrait, big, with the other two peeking in at its sides.
+    // Swipe left or right (or tap a side one) to change.
+    const room = info.y - 12 - top;
+    const bigR = Math.max(56, Math.min(wantR, (room - nameH) / 2));
+    const cy = top + bigR + 4;
+    const faces = o.faces;
+    const idx = faces.indexOf(this.face);
+    const sideR = Math.round(bigR * 0.62);
+    const sideDx = bigR + sideR * 0.55;
+    const sides = new Container();
+    const pick = (dir: number): void => {
+      if (faces.length < 2) return;
+      sfx('tap');
+      this.face = faces[(idx + dir + faces.length) % faces.length];
+      this.build(false, dir);
+    };
+    if (faces.length > 1) {
+      for (const dir of faces.length > 2 ? [-1, 1] : [1]) {
+        const f = faces[(idx + dir + faces.length) % faces.length];
+        const t = facePortrait(f, sideR, 2);
+        t.position.set(W / 2 + dir * sideDx, cy + bigR * 0.08);
+        t.alpha = 0.55;
+        sides.addChild(t);
+      }
+    }
+    this.dyn.addChild(sides);
+    const big = facePortrait(this.face, bigR, 4);
+    big.position.set(W / 2, cy);
+    this.dyn.addChild(big);
+    const name = headText(who?.name ?? o.name, 34);
+    name.position.set(W / 2, cy + bigR + 22);
+    if (name.width > W - 40) name.scale.set((W - 40) / name.width);
+    this.dyn.addChild(name);
+    // one dot per portrait, the chosen one lit
+    const dots = new Graphics();
+    faces.forEach((_, i) => {
+      const x = W / 2 + (i - (faces.length - 1) / 2) * 16;
+      dots.circle(x, name.y + 24, i === idx ? 4.5 : 3.5).fill({ color: i === idx ? C.gold : 0xffffff, alpha: i === idx ? 1 : 0.35 });
+    });
+    this.dyn.addChild(dots);
+
+    // the swipe zone: the whole portrait band, edge to edge
+    const zone = new Container();
+    zone.eventMode = 'static';
+    zone.cursor = 'pointer';
+    zone.hitArea = new Rectangle(0, top, W, bigR * 2 + 12);
+    let downX: number | null = null;
+    zone.on('pointerdown', (e) => { downX = e.global.x; });
+    const up = (e: FederatedPointerEvent): void => {
+      if (downX === null) return;
+      const dx = e.global.x - downX;
+      downX = null;
+      if (Math.abs(dx) > 30) pick(dx < 0 ? 1 : -1);
+      else {
+        const lx = zone.toLocal(e.global).x - W / 2;
+        if (Math.abs(lx) > bigR) pick(lx > 0 ? 1 : faces.length > 2 ? -1 : 1);
+      }
+    };
+    zone.on('pointerup', up);
+    zone.on('pointerupoutside', up);
+    this.dyn.addChild(zone);
+
+    const go = new Btn('Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green');
+    go.position.set(W / 2, btnY);
+    this.dyn.addChild(go);
+
+    if (animate) {
+      gsap.from(big.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
+      gsap.from([big, sides, name, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
+    } else if (slide) {
+      gsap.from(big, { x: big.x + slide * sideDx * 0.6, alpha: 0.3, duration: 0.25, ease: 'power2.out' });
+      gsap.from(sides, { alpha: 0, duration: 0.25 });
+    } else gsap.from(big, { alpha: 0.4, duration: 0.2 });
+  }
+
+  /** Concept, portrait story, stats, passive and starting relic on a dark panel. */
+  private infoPanel(o: (typeof ORIGINS)[string], who: { name: string; story: string } | undefined, pw: number, fs: number): { info: Container; ih: number } {
+    const info = new Container();
+    const concept = bodyText(o.concept, fs + 1, C.goldLight, { fontStyle: 'italic', align: 'center', wordWrap: true, wordWrapWidth: pw - 32 });
+    concept.anchor.set(0.5, 0);
+    concept.position.set(pw / 2, 12);
+    info.addChild(concept);
+    let y = concept.y + concept.height + 8;
+    const gap = fs >= 16 ? 8 : 5;
     const line = (label: string, text: string, icon?: Sprite): void => {
-      const tag = bodyText(label, 13, C.gold, { fontWeight: '600', letterSpacing: 2 });
+      const tag = bodyText(label, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 2 });
       tag.position.set(16, y);
       info.addChild(tag);
       y += tag.height + 1;
       const x = icon ? 54 : 16;
       if (icon) {
         icon.anchor.set(0.5);
-        icon.width = icon.height = 32;
-        icon.position.set(32, y + 14);
+        icon.width = icon.height = 30;
+        icon.position.set(32, y + 13);
         info.addChild(icon);
       }
-      const t = richBody(text, 16, C.text, { wordWrapWidth: pw - x - 16, lineHeight: 20 });
+      const t = richBody(text, fs, C.text, { wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) });
       t.position.set(x, y);
       info.addChild(t);
-      y += Math.max(t.height, icon ? 30 : 0) + 8;
+      y += Math.max(t.height, icon ? 28 : 0) + gap;
     };
     if (who) line(`PORTRAIT · ${who.name.toUpperCase()}`, who.story);
     line('STATS', o.stat_text);
@@ -130,48 +223,6 @@ export class OriginScene extends PageScreen {
     const ih = y + 4;
     const frame = paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92);
     info.addChildAt(frame, 0);
-    info.position.set(16, btnY - 40 - ih);
-    this.dyn.addChild(info);
-
-    // big portrait and the three to choose from
-    const top = tabs.y + tabs.height + 12;
-    const thumbR = 30;
-    const room = info.y - 14 - top;
-    const name = headText(who?.name ?? o.name, 34);
-    const nameH = 40;
-    const bigR = Math.max(44, Math.min(112, (room - nameH - thumbR * 2 - 30) / 2));
-    const big = facePortrait(this.face, bigR, 4);
-    big.position.set(W / 2, top + bigR + 6);
-    this.dyn.addChild(big);
-    name.position.set(W / 2, big.y + bigR + 26);
-    if (name.width > W - 40) name.scale.set((W - 40) / name.width);
-    this.dyn.addChild(name);
-    const thumbsY = name.y + 22 + thumbR + 6;
-    o.faces.forEach((f, i) => {
-      const on = f === this.face;
-      const t = facePortrait(f, thumbR, on ? 3 : 2);
-      t.position.set(W / 2 + (i - (o.faces.length - 1) / 2) * (thumbR * 2 + 22), thumbsY);
-      t.alpha = on ? 1 : 0.55;
-      if (on) t.scale.set(1.08);
-      t.eventMode = 'static';
-      t.cursor = 'pointer';
-      t.hitArea = { contains: (x: number, yy: number) => x * x + yy * yy <= (thumbR + 6) ** 2 };
-      t.on('pointertap', () => {
-        if (this.face === f) return;
-        sfx('tap');
-        this.face = f;
-        this.build();
-      });
-      this.dyn.addChild(t);
-    });
-
-    const go = new Btn('Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green');
-    go.position.set(W / 2, btnY);
-    this.dyn.addChild(go);
-
-    if (animate) {
-      gsap.from(big.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
-      gsap.from([big, name, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
-    } else gsap.from(big, { alpha: 0.4, duration: 0.2 });
+    return { info, ih };
   }
 }
