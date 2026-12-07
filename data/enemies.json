@@ -130,7 +130,7 @@
   ]
  },
  "thornqueen_spider": {
-  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 30, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 4 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
+  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 30, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 6 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
   "pattern": [
    {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "poison", "amount": 2, "cap": 6}]},
    {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 2}, {"op": "attack", "amount": 3}]},
@@ -164,7 +164,7 @@
   ]
  },
  "acro": {
-  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 40, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 6 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.", "outro": "Acro scuttles away. The path to the headmaster's office is open.",
+  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 40, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 9 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.", "outro": "Acro scuttles away. The path to the headmaster's office is open.",
   "pattern": [
    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
    {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
@@ -172,13 +172,13 @@
    {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 3, "cap": 9}, {"op": "apply", "status": "paralyze", "amount": 2}]}
   ],
   "phases": [
-   {"below": 0.5, "name": "Acro (eggs hatching!)", "enter_text": "The eggs hatch!", "passives": [{"trigger": "turn_start", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 6}]}], "pattern": [
+   {"below": 0.5, "name": "Acro (eggs hatching!)", "enter_text": "The eggs hatch!", "passives": [{"trigger": "turn_start", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 9}]}], "pattern": [
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
-    {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 1}]},
+    {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
-    {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 5}]},
+    {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 6}]},
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
-    {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 6}, {"op": "apply", "status": "paralyze", "amount": 2}]}
+    {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 3, "cap": 9}, {"op": "apply", "status": "paralyze", "amount": 2}]}
    ]}
   ]
  },

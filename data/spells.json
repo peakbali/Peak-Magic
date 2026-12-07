@@ -2017,7 +2017,7 @@
   "type": "growth",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Bond 2. While the Hearth Spirit is here, it also applies Burn equal to your Bond.",
+  "text": "Bond 2. While the Hearth Spirit is here, it also applies Burn equal to half your Bond (rounded up).",
   "keywords": [],
   "effects": [
    {

@@ -472,7 +472,7 @@
   "type": "growth",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Bond 5. While the Hearth Spirit is here, it also heals you equal to your Bond.",
+  "text": "Bond 5. While the Hearth Spirit is here, it also heals you equal to half your Bond (rounded up).",
   "keywords": [],
   "effects": [
    {
