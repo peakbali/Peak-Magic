@@ -79,7 +79,25 @@ export class ScrollBox extends Container {
 }
 
 /** A row of painted tabs. `onPick` gets the tapped tab's index. */
-export function tabRow(labels: string[], active: number, w: number, onPick: (i: number) => void): Container {
+/** A small gold padlock, centred on (0, 0), about 16 x 20 at size 1. */
+export function padlock(size = 1, color = 0xc8b890): Graphics {
+  // the shackle's legs run into the body so it reads as closed
+  const g = new Graphics()
+    .moveTo(-5, 0)
+    .lineTo(-5, -4)
+    .arc(0, -4, 5, Math.PI, 0)
+    .lineTo(5, 0)
+    .stroke({ width: 2.6, color })
+    .roundRect(-8, -2, 16, 12, 2)
+    .fill(color)
+    .circle(0, 4, 1.8)
+    .fill(0x1a120a);
+  g.scale.set(size);
+  return g;
+}
+
+/** A row of tabs. Tabs flagged in `locked` get a dimmed label and a padlock (still tappable). */
+export function tabRow(labels: string[], active: number, w: number, onPick: (i: number) => void, locked?: boolean[]): Container {
   const row = new Container();
   const tw = w / labels.length;
   labels.forEach((label, i) => {
@@ -104,6 +122,13 @@ export function tabRow(labels: string[], active: number, w: number, onPick: (i: 
     const room = tw - (art ? face(name, th).cap * 2 : 12) - 4;
     if (l.width > room) l.scale.set(room / l.width);
     t.addChild(l);
+    // the chosen tab skips it: the page itself says it is locked
+    if (locked?.[i] && !on) {
+      l.alpha = 0.6;
+      const lock = padlock(0.62);
+      lock.position.set(tw - 12, 9);
+      t.addChild(lock);
+    }
     t.position.set(i * tw, 0);
     t.eventMode = 'static';
     t.cursor = 'pointer';

@@ -56,6 +56,7 @@
    }
   ],
   "relic": "wing_dust_pouch",
+  "price": 200,
   "faces": [
    "pure_blood_1",
    "pure_blood_2",
@@ -96,6 +97,7 @@
    }
   ],
   "relic": "thunder_jar",
+  "price": 200,
   "faces": [
    "stormborn_1",
    "stormborn_2",
@@ -136,6 +138,7 @@
    }
   ],
   "relic": "drowned_bell",
+  "price": 100,
   "faces": [
    "tideborn_1",
    "tideborn_2",
@@ -176,6 +179,7 @@
    }
   ],
   "relic": "ember_satchel",
+  "price": 100,
   "faces": [
    "emberkin_1",
    "emberkin_2",
@@ -206,6 +210,7 @@
   "effects": [],
   "death_save": 3,
   "relic": "keepers_lantern",
+  "price": 250,
   "faces": [
    "gravewatch_1",
    "gravewatch_2",
@@ -243,6 +248,7 @@
   "start_gold": 0,
   "start_rune": 1,
   "relic": "apprentice_chisel",
+  "price": 250,
   "faces": [
    "runewright_1",
    "runewright_2",
@@ -289,6 +295,7 @@
    }
   ],
   "relic": "comet_shard",
+  "price": 200,
   "faces": [
    "starfallen_1",
    "starfallen_2",

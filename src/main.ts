@@ -23,7 +23,7 @@ import { EventScene } from './ui/run/EventScene';
 import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
 import { QuizScene } from './ui/run/QuizScene';
-import { StoreScene } from './ui/run/StoreScene';
+import { StoreScene, type StoreTab } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
 import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
@@ -227,7 +227,7 @@ async function main(): Promise<void> {
     }));
   };
 
-  const store = (back: () => void = title): void => showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back));
+  const store = (back: () => void = title, tab?: StoreTab): void => showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back, tab));
 
   const bestiary = async (): Promise<void> => {
     // only the foes you have met show their picture
@@ -246,7 +246,7 @@ async function main(): Promise<void> {
       new OriginScene(ctx(), title, (origin, face) => {
         chosen = { origin, face };
         pickWand();
-      }, chosen),
+      }, chosen, () => store(pickOrigin, 'origins')),
     );
   };
   const pickWand = (): void => {

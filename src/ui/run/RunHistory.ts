@@ -5,13 +5,13 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { HOUSES, ORIGINS, ORIGIN_ORDER } from '../../game/data';
-import { TIERS, TIER_ORDER, WAND_BY_ID, meta, winKey, type Meta, type RunRecord } from '../../game/meta';
+import { TIERS, TIER_ORDER, WAND_BY_ID, meta, originOpen, winKey, type Meta, type RunRecord } from '../../game/meta';
 import { ACTS, enemyName } from '../../game/run';
 import { T, faceTex, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, RunScreen, kill, panel, relicTex } from './kit';
 import { onBack } from '../back';
-import { ScrollBox, tabRow } from './widgets';
+import { ScrollBox, padlock, tabRow } from './widgets';
 import { crest } from './QuizScene';
 import { TIER_COLOR } from './DifficultyScene';
 import { facePortrait } from './OriginScene';
@@ -210,15 +210,27 @@ function achievements(layer: Container, m: Meta, W: number, y0: number, height: 
   const k = Math.min(1, th / 160);
   ORIGIN_ORDER.forEach((oid, oi) => {
     const o = ORIGINS[oid];
+    // a locked origin still shows, dimmed, with a padlock by its name
+    const open = originOpen(oid, m);
+    const dim = open ? 1 : 0.45;
     // origin heading with its first portrait
     const pic = facePortrait(o.faces[0], 15, 2);
     pic.position.set(28, y + headH / 2);
+    pic.alpha = dim;
     inner.addChild(pic);
     const name = headText(o.name, 28);
     name.anchor.set(0, 0.5);
     name.position.set(52, y + headH / 2 + 1);
+    name.alpha = dim;
     inner.addChild(name);
-    const line = new Graphics().rect(name.x + name.width + 12, y + headH / 2, W - 24 - (name.x + name.width), 1.5).fill({ color: C.gold, alpha: 0.4 });
+    let lineX = name.x + name.width + 12;
+    if (!open) {
+      const lock = padlock(0.85);
+      lock.position.set(lineX + 6, y + headH / 2);
+      inner.addChild(lock);
+      lineX += 24;
+    }
+    const line = new Graphics().rect(lineX, y + headH / 2, W - 12 - lineX, 1.5).fill({ color: C.gold, alpha: 0.4 * dim });
     inner.addChild(line);
     y += headH;
     houses.forEach((hid, hi) => {
@@ -253,6 +265,7 @@ function achievements(layer: Container, m: Meta, W: number, y0: number, height: 
         c.addChild(tn);
       });
       inner.addChild(c);
+      c.alpha = dim;
       gsap.from(c, { alpha: 0, y: c.y + 12, duration: 0.25, delay: Math.min(0.5, 0.03 * (oi * houses.length + hi)) });
     });
     y += th + 10;
