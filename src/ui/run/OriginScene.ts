@@ -96,7 +96,7 @@ export class OriginScene extends PageScreen {
     this.build(true);
   }
 
-  private build(animate = false, slide = 0): void {
+  private build(animate = false): void {
     for (const ch of this.dyn.removeChildren()) kill(ch as Container);
     const { W, H } = this;
     const o = ORIGINS[this.originId];
@@ -121,74 +121,130 @@ export class OriginScene extends PageScreen {
 
     // The info panel and the portrait's story are measured first so the
     // portrait can take the room left. On short phones their text steps
-    // down a size or two so the portrait stays big.
+    // down a size or two so the portrait stays big. The story room is sized
+    // for the origin's longest story, so swiping portraits never re-lays out.
     const pw = W - 32;
-    const who = o.portraits?.[this.face];
+    const faces = o.faces;
+    const stories = faces.map((f) => o.portraits?.[f]?.story ?? '');
     const top = tabs.y + tabs.height + 10;
     const nameH = 54;
     const wantR = Math.min(132, W * 0.32);
     let info!: Container;
     let ih = 0;
-    let story: Text | null = null;
+    let ss = 21;
     let storyH = 0;
-    for (const [fs, ss] of [[16, 21], [15, 20], [14, 19], [13, 18]]) {
+    for (const [fs, s2] of [[16, 21], [15, 20], [14, 19], [13, 18]]) {
       if (info) kill(info);
-      if (story) story.destroy();
       ({ info, ih } = this.infoPanel(o, pw, fs));
-      story = who ? storyText(who.story, ss, W - 56) : null;
-      storyH = story ? story.height + 14 : 0;
+      ss = s2;
+      storyH = 0;
+      for (const st of stories) {
+        if (!st) continue;
+        const t = storyText(st, ss, W - 56);
+        storyH = Math.max(storyH, t.height + 14);
+        t.destroy();
+      }
       if ((btnY - 40 - ih - 12 - storyH - top - nameH) / 2 >= wantR) break;
     }
     info.position.set(16, btnY - 40 - ih);
     this.dyn.addChild(info);
 
-    // The chosen portrait, big, with the other two peeking in at its sides.
-    // Swipe left or right (or tap a side one) to change.
+    // The portraits sit on a strip: the chosen one big in the middle, its
+    // neighbours smaller and faded at the sides. Dragging moves the strip
+    // with the finger, each portrait growing as it nears the centre; on
+    // release it eases to the nearest one (a quick flick goes to the next).
     const room = info.y - 12 - storyH - top;
     const bigR = Math.max(56, Math.min(wantR, (room - nameH) / 2));
     const cy = top + bigR + 4;
-    const faces = o.faces;
-    const idx = faces.indexOf(this.face);
+    const n = faces.length;
+    const wrap = n > 2;
     const sideR = Math.round(bigR * 0.62);
     const sideDx = bigR + sideR * 0.55;
-    const sides = new Container();
-    const pick = (dir: number): void => {
-      if (faces.length < 2) return;
-      sfx('tap');
-      this.face = faces[(idx + dir + faces.length) % faces.length];
-      this.build(false, dir);
-    };
-    if (faces.length > 1) {
-      for (const dir of faces.length > 2 ? [-1, 1] : [1]) {
-        const f = faces[(idx + dir + faces.length) % faces.length];
-        const t = facePortrait(f, sideR, 2);
-        t.position.set(W / 2 + dir * sideDx, cy + bigR * 0.08);
-        t.alpha = 0.55;
-        sides.addChild(t);
-      }
-    }
-    this.dyn.addChild(sides);
-    const big = facePortrait(this.face, bigR, 4);
-    big.position.set(W / 2, cy);
-    this.dyn.addChild(big);
-    const name = headText(who?.name ?? o.name, 34);
+    const strip = new Container();
+    strip.sortableChildren = true;
+    strip.eventMode = 'none';
+    const cards = faces.map((f) => {
+      const c = facePortrait(f, bigR, 4);
+      c.eventMode = 'none';
+      strip.addChild(c);
+      return c;
+    });
+    this.dyn.addChild(strip);
+
+    const name = headText('', 34);
     name.position.set(W / 2, cy + bigR + 22);
-    if (name.width > W - 40) name.scale.set((W - 40) / name.width);
     this.dyn.addChild(name);
     // one dot per portrait, the chosen one lit
     const dots = new Graphics();
-    faces.forEach((_, i) => {
-      const x = W / 2 + (i - (faces.length - 1) / 2) * 16;
-      dots.circle(x, name.y + 24, i === idx ? 4.5 : 3.5).fill({ color: i === idx ? C.gold : 0xffffff, alpha: i === idx ? 1 : 0.35 });
-    });
     this.dyn.addChild(dots);
     // the portrait's own story, told straight over the gate, no panel,
     // centred in the gap between the dots and the info panel
-    if (story) {
-      const gapTop = name.y + 30;
+    const story = storyText('', ss, W - 56);
+    this.dyn.addChild(story);
+    const gapTop = name.y + 30;
+
+    let shown = -1;
+    const label = (i: number): void => {
+      if (i === shown) return;
+      shown = i;
+      this.face = faces[i];
+      const who = o.portraits?.[faces[i]];
+      name.text = who?.name ?? o.name;
+      name.scale.set(1);
+      if (name.width > W - 40) name.scale.set((W - 40) / name.width);
+      dots.clear();
+      faces.forEach((_, k) => {
+        const x = W / 2 + (k - (n - 1) / 2) * 16;
+        dots.circle(x, name.y + 24, k === i ? 4.5 : 3.5).fill({ color: k === i ? C.gold : 0xffffff, alpha: k === i ? 1 : 0.35 });
+      });
+      story.text = who?.story ?? '';
+      story.visible = !!who?.story;
       story.position.set(W / 2, Math.round((gapTop + info.y - story.height) / 2));
-      this.dyn.addChild(story);
-    }
+    };
+
+    const mod = (v: number): number => ((v % n) + n) % n;
+    const relOf = (i: number, p: number): number => {
+      if (!wrap) return i - p;
+      let r = mod(i - p);
+      if (r >= n / 2) r -= n;
+      return r;
+    };
+    const minScale = sideR / bigR;
+    let pos = Math.max(0, faces.indexOf(this.face));
+    const layout = (): void => {
+      cards.forEach((c, i) => {
+        const r = relOf(i, pos);
+        const t = Math.min(Math.abs(r), 1);
+        c.x = W / 2 + r * sideDx;
+        c.y = cy + t * bigR * 0.08;
+        c.scale.set(1 - t * (1 - minScale));
+        const far = Math.abs(r) - 1;
+        c.alpha = far <= 0 ? 1 - t * 0.45 : Math.max(0, 0.55 * (1 - far / 0.5));
+        c.zIndex = -Math.round(Math.abs(r) * 100);
+      });
+      label(wrap ? mod(Math.round(pos)) : Math.max(0, Math.min(n - 1, Math.round(pos))));
+    };
+    layout();
+
+    let tween: gsap.core.Tween | null = null;
+    let from = this.face;
+    const settle = (target: number, dur = 0.35): void => {
+      tween?.kill();
+      const o2 = { p: pos };
+      tween = gsap.to(o2, {
+        p: target,
+        duration: dur,
+        ease: 'power3.out',
+        onUpdate: () => { pos = o2.p; layout(); },
+        onComplete: () => {
+          tween = null;
+          pos = wrap ? mod(target) : target;
+          layout();
+          if (this.face !== from) sfx('tap');
+          from = this.face;
+        },
+      });
+    };
 
     // the swipe zone: the whole portrait band, edge to edge
     const zone = new Container();
@@ -196,16 +252,57 @@ export class OriginScene extends PageScreen {
     zone.cursor = 'pointer';
     zone.hitArea = new Rectangle(0, top, W, bigR * 2 + 12);
     let downX: number | null = null;
-    zone.on('pointerdown', (e) => { downX = e.global.x; });
+    let startPos = 0;
+    let moved = false;
+    let lastX = 0;
+    let lastT = 0;
+    let vel = 0; // px per ms, smoothed
+    // the browser's own event time, steadier than the clock when frames are slow
+    const stamp = (e: FederatedPointerEvent): number => (e.nativeEvent as Event | undefined)?.timeStamp ?? performance.now();
+    zone.on('pointerdown', (e) => {
+      if (n < 2) return;
+      tween?.kill();
+      tween = null;
+      downX = lastX = e.global.x;
+      lastT = stamp(e);
+      startPos = pos;
+      moved = false;
+      vel = 0;
+    });
+    zone.on('globalpointermove', (e) => {
+      if (downX === null) return;
+      const x = e.global.x;
+      const now = stamp(e);
+      const dt = Math.max(1, now - lastT);
+      vel = vel * 0.6 + ((x - lastX) / dt) * 0.4;
+      lastX = x;
+      lastT = now;
+      const dx = x - downX;
+      if (Math.abs(dx) > 6) moved = true;
+      if (!moved) return;
+      let p = startPos - dx / sideDx;
+      // no wrap: resist past the ends
+      if (!wrap && p < 0) p = p * 0.3;
+      if (!wrap && p > n - 1) p = n - 1 + (p - (n - 1)) * 0.3;
+      pos = p;
+      layout();
+    });
     const up = (e: FederatedPointerEvent): void => {
       if (downX === null) return;
-      const dx = e.global.x - downX;
       downX = null;
-      if (Math.abs(dx) > 30) pick(dx < 0 ? 1 : -1);
-      else {
+      const base = Math.round(startPos);
+      let target: number;
+      if (!moved) {
+        // a tap on a side portrait brings it to the middle
         const lx = zone.toLocal(e.global).x - W / 2;
-        if (Math.abs(lx) > bigR) pick(lx > 0 ? 1 : faces.length > 2 ? -1 : 1);
+        target = Math.abs(lx) > bigR * 0.8 ? base + (lx > 0 ? 1 : -1) : base;
+      } else {
+        if (stamp(e) - lastT > 80) vel = 0; // held still before letting go
+        const proj = pos - (vel * 140) / sideDx;
+        target = Math.max(base - 1, Math.min(base + 1, Math.round(proj)));
       }
+      if (!wrap) target = Math.max(0, Math.min(n - 1, target));
+      settle(target, moved ? 0.35 : 0.3);
     };
     zone.on('pointerup', up);
     zone.on('pointerupoutside', up);
@@ -216,13 +313,10 @@ export class OriginScene extends PageScreen {
     this.dyn.addChild(go);
 
     if (animate) {
-      gsap.from(big.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
-      gsap.from([big, sides, name, ...(story ? [story] : []), info], { alpha: 0, duration: 0.3, stagger: 0.05 });
-    } else if (slide) {
-      gsap.from(big, { x: big.x + slide * sideDx * 0.6, alpha: 0.3, duration: 0.25, ease: 'power2.out' });
-      gsap.from(sides, { alpha: 0, duration: 0.25 });
-      if (story) gsap.from(story, { alpha: 0, duration: 0.25 });
-    } else gsap.from(big, { alpha: 0.4, duration: 0.2 });
+      const mid = cards[faces.indexOf(this.face)] ?? cards[0];
+      gsap.from(mid.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
+      gsap.from([strip, name, story, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
+    }
   }
 
   /** Stats, passive and starting relic on a dark panel. */
