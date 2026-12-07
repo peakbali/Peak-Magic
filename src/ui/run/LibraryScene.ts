@@ -5,7 +5,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { GRAND_SPELLS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { SPELL_STEPS } from '../../game/evolve';
-import { SUPPORTED_RELICS } from '../../game/run';
+import { findableRelics } from '../../game/milestones';
 import { meta } from '../../game/meta';
 import { T as artT } from '../assets';
 import { richBody } from '../richText';
@@ -137,7 +137,8 @@ export class LibraryScene extends PageScreen {
       mats: MATERIALS.map((m) => m.id),
       runes: RUNES.map((r) => r.id),
       spells: [],
-      relics: [...new Set([...SUPPORTED_RELICS, ...f.relics])].filter((id) => RELIC_BY_ID[id]),
+      // same list as the Relic Hunter milestone: reward pool plus every origin's starting relic
+      relics: [...new Set([...findableRelics(), ...f.relics])].filter((id) => RELIC_BY_ID[id]),
       potions: POTIONS.map((p) => p.id),
     };
     const have: Record<Tab, Set<string>> = { mats: f.mats, runes: f.runes, spells: f.spells, relics: f.relics, potions: f.potions };
