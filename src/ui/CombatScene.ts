@@ -19,6 +19,7 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
+import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 
 export interface FightSetup {
@@ -205,7 +206,7 @@ export class CombatScene extends Container {
     this.enemy.on('pointertap', (e) => {
       e.stopPropagation();
       sfx('intent');
-      this.showEnemyInfo();
+      this.showHistory();
     });
     this.world.addChildAt(this.enemy, 0);
 
@@ -1482,6 +1483,94 @@ export class CombatScene extends Container {
       closeInfo();
     });
     onBack(layer, closeInfo);
+  }
+
+  /**
+   * Battle history (tap the enemy): last turn's moves and damage by source,
+   * this turn so far, and the whole fight. Tap anywhere to close.
+   */
+  private showHistory(): void {
+    if (this.inspecting || this.drag) return;
+    this.tooltip.hide();
+    const c = this.combat;
+    const layer = new Container();
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    layer.addChild(dim);
+    const pw = this.W - 40;
+    const box = new Container();
+    const items: Container[] = [];
+    const labelW = 86;
+    let y = 0;
+    const title = headText('Battle History', 32);
+    title.position.set(pw / 2, 32);
+    items.push(title);
+    const sub = new Text({ text: `${c.enemyDef.name.toUpperCase()} · TURN ${c.turn}`, style: { fontFamily: FONT_HEAD, fontSize: 14, fill: 0x8ae08a, letterSpacing: 2 } });
+    sub.anchor.set(0.5, 0);
+    sub.position.set(pw / 2, 54);
+    items.push(sub);
+    y = 84;
+    const section = (name: string): void => {
+      const line = new Graphics().rect(16, y + 9, pw - 32, 1).fill({ color: 0xc8a060, alpha: 0.35 });
+      const t = new Text({ text: name, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0xffc860, letterSpacing: 2 } });
+      t.anchor.set(0.5, 0);
+      t.position.set(pw / 2, y);
+      const back = new Graphics().rect(pw / 2 - t.width / 2 - 8, y, t.width + 16, 20).fill(0x1a120c);
+      items.push(line, back, t);
+      y += 28;
+    };
+    const row = (k: string, v: string, col: number = C.text): void => {
+      const a = bodyText(k, 15, C.textDim, { fontWeight: '600' });
+      a.position.set(18, y);
+      const b = bodyText(v, 15, col, { wordWrap: true, wordWrapWidth: pw - 36 - labelW });
+      b.position.set(18 + labelW, y);
+      items.push(a, b);
+      y += Math.max(22, b.height + 4);
+    };
+    const last = c.log.length >= 2 ? c.log[c.log.length - 2] : null;
+    const now = c.log[c.log.length - 1];
+    if (last) {
+      section(`LAST TURN (TURN ${last.turn})`);
+      row('You cast', castLine(last));
+      row('Enemy used', last.enemy.join(', ') || 'nothing');
+      row('You dealt', dmgLine(last.toEnemy), 0xffb070);
+      row('You took', dmgLine(last.toPlayer), 0xff8a8a);
+      y += 8;
+    }
+    if (now && (hasActivity(now) || !last)) {
+      section(`THIS TURN (TURN ${now.turn})`);
+      row('You cast', castLine(now));
+      row('You dealt', dmgLine(now.toEnemy), 0xffb070);
+      row('You took', dmgLine(now.toPlayer), 0xff8a8a);
+      y += 8;
+    }
+    const tot = c.logTotals();
+    section('WHOLE FIGHT');
+    row('You dealt', dmgLine(tot.toEnemy), 0xffb070);
+    row('You took', dmgLine(tot.toPlayer), 0xff8a8a);
+    y += 10;
+    const hint = bodyText("Tap anywhere to close. Tap the enemy's name for its moves.", 13, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40 });
+    hint.anchor.set(0.5, 0);
+    hint.alpha = 0.8;
+    hint.position.set(pw / 2, y);
+    items.push(hint);
+    const ph = y + hint.height + 14;
+    box.addChild(panel(pw, ph, 10, 0.97), ...items);
+    box.position.set(20, Math.max(this.top + 60, (this.H - ph) / 2 - 40));
+    layer.addChild(box);
+    this.overlay.addChild(layer);
+    layer.alpha = 0;
+    gsap.to(layer, { alpha: 1, duration: 0.2 });
+    gsap.from(box.scale, { x: 0.9, y: 0.9, duration: 0.25, ease: 'back.out(2)' });
+    layer.eventMode = 'static';
+    const close = (): void => {
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    };
+    layer.on('pointertap', (e) => {
+      e.stopPropagation();
+      close();
+    });
+    onBack(layer, close);
   }
 
   private showResult(win: boolean): void {
