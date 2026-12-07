@@ -2,7 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } f
 import gsap from 'gsap';
 import { Combat, type CardInst, type FxEvent, type Side } from '../game/engine';
 import type { Tier } from '../game/meta';
-import { STATUSES } from '../game/data';
+import { RELIC_BY_ID, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
@@ -17,6 +17,9 @@ import { statusSound } from '../audio/synth';
 import { openSettings } from './SettingsPanel';
 import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
+import { relicTex } from './run/kit';
+import { relicColumn } from './relicColumn';
+import { has as artHas } from './assets';
 
 export interface FightSetup {
   enemyId: string;
@@ -111,6 +114,8 @@ export class CombatScene extends Container {
   /** Potion belt: a column of slots on the left, under the enemy bar. */
   private belt: string[] = [];
   private beltLayer = new Container();
+  /** Relics: a column on the right, mirroring the potion belt. */
+  private relicLayer = new Container();
 
   private cards: CardView[] = [];
   private busy = true;
@@ -228,6 +233,8 @@ export class CombatScene extends Container {
     this.belt = [...(this.setup.potions ?? [])];
     this.hud.addChild(this.beltLayer);
     this.buildBelt();
+    this.hud.addChild(this.relicLayer);
+    this.buildRelics();
 
     this.tooltip = new Tooltip(W - 24);
     this.tooltip.x = 12;
@@ -368,6 +375,121 @@ export class CombatScene extends Container {
       });
       this.beltLayer.addChild(s);
     }
+  }
+
+  // ================================================================ relics
+  private static readonly RELIC_R = 17;
+  private static readonly RELIC_GAP = 40;
+  /** Relics shown in the fight (the wand rides in the same list for the engine, but is not a relic). */
+  private get relicIds(): string[] {
+    return (this.setup.relics ?? []).filter((id) => !!RELIC_BY_ID[id]);
+  }
+  private relicPos(slot: number): { x: number; y: number } {
+    return { x: this.W - 28, y: this.beltTop - 4 + slot * CombatScene.RELIC_GAP };
+  }
+
+  /** One relic in a dark ring with a gold edge, the same look as the map's relic row. */
+  private relicIcon(id: string, r: number): Container {
+    const s = new Container();
+    const ring = new Graphics().circle(0, 0, r).fill(0x1a120e).stroke({ width: 2, color: C.gold });
+    const ic = new Sprite(relicTex(id));
+    ic.anchor.set(0.5);
+    ic.width = ic.height = artHas(`relic_${id}`) ? r * 2 : r * 1.6;
+    s.addChild(ring, ic);
+    return s;
+  }
+
+  private tapRelic(o: Container, r: number, fn: () => void): void {
+    o.eventMode = 'static';
+    o.cursor = 'pointer';
+    o.hitArea = { contains: (x: number, y: number) => x * x + y * y < (r + 6) * (r + 6) };
+    o.on('pointertap', (e) => {
+      e.stopPropagation();
+      sfx('intent');
+      fn();
+    });
+  }
+
+  private showRelic(id: string): void {
+    const r = RELIC_BY_ID[id];
+    this.tip(r?.name ?? id, r?.text ?? '', 'RELIC', C.gold);
+  }
+
+  /** The relic column. When they do not all fit, the last slot opens the full list. */
+  private buildRelics(): void {
+    for (const ch of this.relicLayer.removeChildren()) kill(ch as Container);
+    const ids = this.relicIds;
+    const r = CombatScene.RELIC_R;
+    // the column runs from the potion belt's line down to just above the hand
+    const { shown, more: extra } = relicColumn(ids.length, this.relicPos(0).y, this.handY - 70 - r, CombatScene.RELIC_GAP);
+    ids.slice(0, shown).forEach((id, i) => {
+      const s = this.relicIcon(id, r);
+      const p = this.relicPos(i);
+      s.position.set(p.x, p.y);
+      this.tapRelic(s, r, () => this.showRelic(id));
+      this.relicLayer.addChild(s);
+    });
+    if (extra > 0) {
+      const more = new Container();
+      more.addChild(new Graphics().circle(0, 0, r).fill(0x1a120e).stroke({ width: 2, color: C.gold }));
+      const n = numText(`+${extra}`, 17, C.gold);
+      more.addChild(n);
+      const p = this.relicPos(shown);
+      more.position.set(p.x, p.y);
+      this.tapRelic(more, r, () => this.openRelics());
+      this.relicLayer.addChild(more);
+    }
+  }
+
+  /** Every relic in a grid. Tap one for what it does; tap outside to close. */
+  private openRelics(): void {
+    this.tooltip.hide();
+    const ids = this.relicIds;
+    const layer = new Container();
+    let closed = false;
+    const close = (): void => {
+      if (closed) return;
+      closed = true;
+      layer.eventMode = 'none';
+      this.tooltip.hide();
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+    };
+    onBack(layer, close);
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    dim.eventMode = 'static';
+    dim.on('pointertap', close);
+    layer.addChild(dim);
+    const pw = this.W - 32;
+    const cols = 6;
+    const cell = (pw - 24) / cols;
+    const r = Math.min(20, cell / 2 - 5);
+    const rows = Math.ceil(ids.length / cols);
+    const title = headText(`Relics (${ids.length})`, 30);
+    title.position.set(pw / 2, 30);
+    const box = new Container();
+    const grid = new Container();
+    ids.forEach((id, i) => {
+      const s = this.relicIcon(id, r);
+      s.position.set(12 + cell * ((i % cols) + 0.5), 62 + cell * (Math.floor(i / cols) + 0.5));
+      this.tapRelic(s, r, () => this.showRelic(id));
+      grid.addChild(s);
+    });
+    let y = 62 + rows * cell + 8;
+    const hint = bodyText('Tap a relic to see what it does. Tap outside to close.', 13, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40 });
+    hint.anchor.set(0.5, 0);
+    hint.alpha = 0.8;
+    hint.position.set(pw / 2, y);
+    y += hint.height + 14;
+    const bg = panel(pw, y, 12, 0.97);
+    bg.eventMode = 'static';
+    bg.on('pointertap', () => this.tooltip.hide());
+    box.addChild(bg, title, grid, hint);
+    // below the tooltip's spot, so a relic's text never covers the grid
+    box.position.set(16, Math.max(this.top + 150, (this.H - y) / 2));
+    layer.addChild(box);
+    // over banners and the like, but under the tooltip that a tapped relic opens
+    this.tipLayer.addChildAt(layer, 0);
+    gsap.from(layer, { alpha: 0, duration: 0.15 });
   }
 
   /** A potion's details with Drink / Throw (on your turn) and Discard. Tap outside to close. */
