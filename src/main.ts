@@ -10,7 +10,8 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound } from './game/meta';
-import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, tierOf, toTierPick, type RunState } from './game/run';
+import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
+import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -216,12 +217,27 @@ async function main(): Promise<void> {
   let run: RunState | null = load();
   // the Library remembers every material, rune and relic a run has held
   const persist = (): void => {
+    clockTick(run);
     save(run);
     if (run) noteFound(Object.keys(run.mats), Object.keys(run.runes), run.relics, run.potions ?? []);
   };
   (window as unknown as { __run: () => RunState | null }).__run = () => run;
 
+  // run timer: counts only while a run screen is open and the app is visible
+  /** Whether a run screen (not the title or its pages) is showing. */
+  let runScreen = false;
+  setInterval(() => clockTick(run), 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (!clockRunning()) return;
+      clockPause(run);
+      if (run) saveTime(run.time ?? 0);
+    } else if (run && runScreen) clockResume();
+  });
+
   const title = (): void => {
+    clockPause(run);
+    runScreen = false;
     playMusic('menu');
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickOrigin(), {
       store: () => store(),
@@ -291,6 +307,8 @@ async function main(): Promise<void> {
     const r = run;
     if (!r) return title();
     const s = r.screen;
+    runScreen = s.kind !== 'won' && s.kind !== 'lost';
+    if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
     // the menu tune for the Sorting and the end screens, each year's own tune in it
     playMusic(['quiz', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
@@ -395,6 +413,7 @@ async function main(): Promise<void> {
       case 'won':
       case 'lost':
         // COIN for the upgrade shop, given once per run
+        clockPause(r);
         if (r.coin === undefined)
           r.coin = endRun(runResult(r, s.kind === 'won'), {
             at: Date.now(),
@@ -406,6 +425,7 @@ async function main(): Promise<void> {
             deck: r.deck.length,
             killedBy: s.kind === 'lost' ? r.map[s.node]?.enemy : undefined,
             act,
+            time: r.time,
           });
         save(null);
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>

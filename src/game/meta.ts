@@ -178,6 +178,8 @@ export interface RunRecord {
   deck: number;
   /** Enemy that ended a lost run. */
   killedBy?: string;
+  /** Play time of the run in ms (missing on runs before the timer). */
+  time?: number;
   /** Year reached (4 = Graduation; missing on runs from before Year 2 existed = 1). */
   act?: number;
 }
