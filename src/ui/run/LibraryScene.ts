@@ -17,6 +17,10 @@ import { PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
 import { paintedPanel } from '../uiArt';
 import { POTIONS, POTION_BY_ID } from '../../game/potions';
 import { potionIcon } from '../potionArt';
+import { iconFor } from '../assets';
+import { crest } from './QuizScene';
+import { STATUSES } from '../../game/data';
+import { HOUSE_ORDER, SORTS, STATUS_FILTERS, emptyFilter, filterCount, filterSpells, type SpellFilter, type SpellSort } from '../../game/spellFilter';
 
 type Tab = 'mats' | 'runes' | 'spells' | 'relics' | 'potions';
 const TABS: [Tab, string][] = [
@@ -36,6 +40,39 @@ export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells:
   return { mats: new Set(m.found.mats), runes, spells, relics: new Set(m.found.relics), potions: new Set(m.found.potions ?? []) };
 }
 
+type SpellKind = 'spells' | 'grand';
+
+// kept between visits to the Library (for this session)
+const spellView: { kind: SpellKind; filter: SpellFilter; sort: SpellSort } = { kind: 'spells', filter: emptyFilter(), sort: 'found' };
+
+/** A small rounded toggle button. `set(on)` repaints it. */
+function chip(w: number, h: number, on: boolean, label?: string, pic?: Container, labelSize = 15): Container & { set: (on: boolean) => void } {
+  const c = new Container() as Container & { set: (on: boolean) => void };
+  const g = new Graphics();
+  c.addChild(g);
+  let t: ReturnType<typeof bodyText> | null = null;
+  if (pic) c.addChild(pic);
+  if (label) {
+    t = bodyText(label, labelSize, 0xfff0d0, { fontWeight: '700', align: 'center' });
+    t.anchor.set(0.5);
+    t.position.set(w / 2, pic ? h - labelSize * 0.62 - 3 : h / 2);
+    if (t.width > w - 8) t.scale.set((w - 8) / t.width);
+    c.addChild(t);
+  }
+  c.set = (v: boolean): void => {
+    g.clear()
+      .roundRect(0, 0, w, h, Math.min(10, h / 2))
+      .fill({ color: v ? 0x6a4a18 : 0x15100c, alpha: 0.94 })
+      .stroke({ width: v ? 2.5 : 1.5, color: v ? C.gold : 0x5a4a38 });
+    if (t) t.style.fill = v ? 0xffe9a8 : 0xc8b8a0;
+    if (pic) pic.alpha = v ? 1 : 0.6;
+  };
+  c.set(on);
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  return c;
+}
+
 export class LibraryScene extends PageScreen {
   private tab: Tab = 'mats';
 
@@ -51,17 +88,31 @@ export class LibraryScene extends PageScreen {
     this.headY = this.header('Library');
     this.show();
     // the other tabs are built in the background so switching is instant
-    this.warmLater(
-      TABS.flatMap(([t], i): [string, string, (c: Container) => void][] => [
+    this.warmLater([
+      ...TABS.flatMap(([t], i): [string, string, (c: Container) => void][] => [
         ['tabs', t, (c) => this.tabs(c, i)],
-        ['tab', t, (c) => this.tabBody(c, t)],
+        ['tab', this.key(t), (c) => this.tabBody(c, t)],
       ]),
-    );
+      ['tab', 'spells-grand', (c) => this.tabBody(c, 'spells', 'grand')],
+      ['tab', 'spells-spells', (c) => this.tabBody(c, 'spells', 'spells')],
+    ]);
+  }
+
+  /** Pane key: the spells tab has one pane per kind (Spells / Grand Spells). */
+  private key(t: Tab, kind = spellView.kind): string {
+    return t === 'spells' ? `spells-${kind}` : t;
   }
 
   private show(): void {
     this.pane('tabs', this.tab, (c) => this.tabs(c, TABS.findIndex(([t]) => t === this.tab)));
-    this.pane('tab', this.tab, (c) => this.tabBody(c, this.tab));
+    this.pane('tab', this.key(this.tab), (c) => this.tabBody(c, this.tab));
+  }
+
+  /** Rebuilds the spell panes after a filter or sort change. */
+  private refreshSpells(): void {
+    this.dropPanes('tab:spells-spells');
+    this.dropPanes('tab:spells-grand');
+    this.show();
   }
 
   private tabs(c: Container, active: number): void {
@@ -78,13 +129,14 @@ export class LibraryScene extends PageScreen {
     c.addChild(row);
   }
 
-  private tabBody(c: Container, tab: Tab): void {
+  private tabBody(c: Container, tab: Tab, kind = spellView.kind): void {
+    if (tab === 'spells') return this.spellsBody(c, kind);
     const y = this.headY;
     const f = libraryFound();
     const lists: Record<Tab, string[]> = {
       mats: MATERIALS.map((m) => m.id),
       runes: RUNES.map((r) => r.id),
-      spells: [...SPELLS, ...GRAND_SPELLS].map((s) => s.id),
+      spells: [],
       relics: [...new Set([...SUPPORTED_RELICS, ...f.relics])].filter((id) => RELIC_BY_ID[id]),
       potions: POTIONS.map((p) => p.id),
     };
@@ -101,8 +153,150 @@ export class LibraryScene extends PageScreen {
     c.addChild(box);
     // found first, then the rest in their usual order
     const sorted = [...ids.filter((id) => have[tab].has(id)), ...ids.filter((id) => !have[tab].has(id))];
-    const total = tab === 'spells' ? this.spellGrid(box, sorted, have.spells) : this.iconGrid(box, sorted, have[tab], tab);
-    box.setContentHeight(total);
+    box.setContentHeight(this.iconGrid(box, sorted, have[tab], tab));
+  }
+
+  /** Spells tab: Spells / Grand Spells toggle, Filter and Sort, then the cards. */
+  private spellsBody(c: Container, kind: SpellKind): void {
+    const y = this.headY + 52;
+    const w = this.W - 24;
+    const { filter, sort } = spellView;
+    const found = libraryFound().spells;
+    const all = (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((s) => s.id);
+    const got = all.filter((id) => found.has(id)).length;
+
+    // controls: kind toggle on the left, Filter and Sort on the right
+    const kw = Math.round(w * 0.46);
+    const kinds = tabRow(['Spells', 'Grand'], kind === 'grand' ? 1 : 0, kw, (i) => {
+      spellView.kind = i ? 'grand' : 'spells';
+      this.show();
+    });
+    kinds.position.set(12, y);
+    c.addChild(kinds);
+    const bw = (w - kw - 12) / 2;
+    const n = filterCount(filter);
+    const fb = chip(bw, 34, n > 0, n ? `Filter · ${n}` : 'Filter', undefined, 16);
+    fb.position.set(12 + kw + 6, y + 3);
+    fb.on('pointertap', (e) => {
+      e.stopPropagation();
+      this.filterPopup();
+    });
+    c.addChild(fb);
+    const sb = chip(bw, 34, sort !== 'found', `Sort: ${SORTS.find(([s]) => s === sort)![1]}`, undefined, 16);
+    sb.position.set(12 + kw + 6 + bw + 6, y + 3);
+    sb.on('pointertap', (e) => {
+      e.stopPropagation();
+      const i = SORTS.findIndex(([s]) => s === spellView.sort);
+      spellView.sort = SORTS[(i + 1) % SORTS.length][0];
+      this.refreshSpells();
+    });
+    c.addChild(sb);
+
+    const ids = filterSpells(all, found, filter, sort, cardDef);
+    const label = n ? `Showing ${ids.length} · ${got} / ${all.length} found` : `${got} / ${all.length} found`;
+    const line = bodyText(label, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
+    line.anchor.set(0.5);
+    line.position.set(this.W / 2, y + 54);
+    c.addChild(line);
+    const ly = y + 68;
+    const box = new ScrollBox(w, this.H - ly - 8);
+    box.position.set(12, ly);
+    c.addChild(box);
+    if (!ids.length) {
+      const none = bodyText(n ? 'No spell you have found matches.\nTap Filter to change it.' : 'None found yet.', 17, C.textDim, { align: 'center', lineHeight: 23 });
+      none.anchor.set(0.5, 0);
+      none.position.set(w / 2, 30);
+      box.inner.addChild(none);
+      box.setContentHeight(100);
+      return;
+    }
+    box.setContentHeight(this.spellGrid(box, ids, found));
+  }
+
+  /** Filter popup: house, runes used, statuses. Applies when it closes. */
+  private filterPopup(): void {
+    const f = spellView.filter;
+    const before = JSON.stringify(f);
+    const toggle = (list: string[], id: string): boolean => {
+      const i = list.indexOf(id);
+      if (i >= 0) list.splice(i, 1);
+      else list.push(id);
+      return i < 0;
+    };
+    const chips: (Container & { set: (on: boolean) => void })[] = [];
+    const heading = (box: Container, text: string, y: number, note?: string): number => {
+      const h = headText(text, 22);
+      h.anchor.set(0, 0);
+      h.position.set(0, y);
+      box.addChild(h);
+      if (note) {
+        const t = bodyText(note, 13, C.textDim, { fontWeight: '600' });
+        t.anchor.set(0, 0);
+        t.position.set(h.width + 10, y + 6);
+        box.addChild(t);
+      }
+      return y + 28;
+    };
+    const grid = (box: Container, ids: string[], list: string[], cols: number, ch: number, y: number, w: number, make: (id: string, cw: number) => [string | undefined, Container | undefined]): number => {
+      const gap = 6;
+      const cw = (w - gap * (cols - 1)) / cols;
+      ids.forEach((id, i) => {
+        const [label, pic] = make(id, cw);
+        const k = chip(cw, ch, list.includes(id), label, pic, 12);
+        k.position.set((i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap));
+        k.on('pointertap', (e) => {
+          e.stopPropagation();
+          k.set(toggle(list, id));
+        });
+        chips.push(k);
+        box.addChild(k);
+      });
+      return y + Math.ceil(ids.length / cols) * (ch + gap);
+    };
+    popup(
+      this,
+      (box, w) => {
+        let y = heading(box, 'House', 0);
+        y = grid(box, HOUSE_ORDER, f.houses, 5, 50, y, w, (h, cw) => {
+          if (h === 'neutral') {
+            const g = new Graphics().circle(0, 0, 11).fill(0x6a6058).stroke({ width: 2, color: 0x120a07 });
+            g.position.set(cw / 2, 18);
+            return ['Neutral', g];
+          }
+          const cr = crest(h, 22);
+          cr.position.set(cw / 2, 18);
+          return [h[0].toUpperCase() + h.slice(1), cr];
+        });
+        y = heading(box, 'Runes used', y + 6, 'has every rune picked');
+        y = grid(box, RUNES.map((r) => r.id), f.runes, 7, 50, y, w, (r, cw) => {
+          const ic = icon(`rune_${r}`, 30);
+          ic.position.set(cw / 2, 19);
+          return [RUNE_BY_ID[r]?.name ?? r, ic];
+        });
+        y = heading(box, 'Statuses', y + 6, 'applies or gives any picked');
+        y = grid(box, STATUS_FILTERS, f.statuses, 5, 44, y, w, (st, cw) => {
+          const s = new Sprite(iconFor(st));
+          s.anchor.set(0.5);
+          s.width = s.height = 22;
+          s.position.set(cw / 2, 15);
+          return [STATUSES[st]?.name ?? st, s];
+        });
+        return y;
+      },
+      [
+        {
+          label: 'Clear all',
+          onTap: () => {
+            f.houses.length = f.runes.length = f.statuses.length = 0;
+            this.refreshSpells();
+          },
+        },
+        { label: 'Done', tone: 'gold' },
+      ],
+      () => {
+        if (JSON.stringify(f) !== before) requestAnimationFrame(() => !this.destroyed && this.refreshSpells());
+      },
+    );
   }
 
   /** Materials, runes and relics: 4 framed tiles per row. */

@@ -401,7 +401,12 @@ export abstract class PageScreen extends RunScreen {
  * A centred popup panel: `fill(box, w)` draws the content into a box `w` wide
  * and returns its height; the buttons go under it. Back or a tap outside closes it.
  */
-export function popup(s: RunScreen, fill: (box: Container, w: number) => number, buttons: { label: string; tone?: Tone; enabled?: boolean; onTap?: () => void }[] = []): () => void {
+export function popup(
+  s: RunScreen,
+  fill: (box: Container, w: number) => number,
+  buttons: { label: string; tone?: Tone; enabled?: boolean; onTap?: () => void }[] = [],
+  onClose?: () => void,
+): () => void {
   const layer = new Container();
   layer.eventMode = 'static';
   const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x05030a, alpha: 0.8 });
@@ -415,7 +420,11 @@ export function popup(s: RunScreen, fill: (box: Container, w: number) => number,
   box.addChild(panel(pw, ph, 12, 0.97));
   inner.position.set(18, 20);
   box.addChild(inner);
+  let closed = false;
   const close = (): void => {
+    if (closed) return;
+    closed = true;
+    onClose?.();
     layer.eventMode = 'none';
     gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
   };
