@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { ENEMIES, cardDef } from '../src/game/data';
+import { houseRune, isBorrowed } from '../src/game/craft';
 import {
   ACTS, FINAL_ACT, actOf, bonusChoices, combatMods, floorsClimbed, nextAct, pickBonus, pickBossRelic, runResult,
-  actEvents, buy, buyRemove, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
+  actEvents, buy, buyRemove, removePrice, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
   pathsThrough, rest, ROWS, sortInto, takeRelic, visibleChoices,
 } from '../src/game/run';
 
@@ -138,6 +139,49 @@ describe('run flow', () => {
     const n = run.deck.length;
     expect(buyRemove(run, 0)).toBe(true);
     expect(run.deck.length).toBe(n - 1);
+  });
+
+  it('card removal can be bought again and again, +10 gold each time across the run', () => {
+    const run = newRun(9);
+    run.gold = 1000;
+    run.screen = { kind: 'shop', node: 0, stock: [] };
+    const n = run.deck.length;
+    const prices: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      prices.push(removePrice(run));
+      expect(buyRemove(run, 0)).toBe(true);
+    }
+    expect(prices).toEqual([40, 50, 60]);
+    expect(run.deck.length).toBe(n - 3);
+    expect(run.gold).toBe(1000 - 150);
+    // a later shop keeps the raised price
+    run.screen = { kind: 'shop', node: 1, stock: [] };
+    expect(removePrice(run)).toBe(70);
+    // never below one card
+    run.deck = ['000'];
+    expect(buyRemove(run, 0)).toBe(false);
+  });
+
+  it('the shop always offers the 3 other houses\' runes for 90 gold', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const run = newRun(seed);
+      sortInto(run, ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'][seed % 4]);
+      const shop = run.map.find((n) => n.kind === 'shop');
+      if (!shop) continue;
+      shop.row = 0;
+      enter(run, shop.id);
+      if (run.screen.kind !== 'shop') throw new Error('no shop');
+      const own = houseRune(run.house)!.id;
+      const hr = run.screen.stock.filter((i) => i.kind === 'rune' && isBorrowed(run, i.id));
+      expect(hr).toHaveLength(3);
+      expect(new Set(hr.map((i) => i.id)).size).toBe(3);
+      expect(hr.every((i) => i.price === 90 && i.id !== own)).toBe(true);
+      run.gold = 90;
+      const at = run.screen.stock.indexOf(hr[0]);
+      expect(buy(run, at)).toBe(true);
+      expect(run.runes[hr[0].id]).toBe(1);
+      expect(run.gold).toBe(0);
+    }
   });
 
   it('Woolly Scarf raises max HP', () => {
