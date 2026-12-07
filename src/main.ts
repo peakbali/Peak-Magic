@@ -10,7 +10,8 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { endRun, meta, noteEnemy, noteFound } from './game/meta';
+import { endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
+import { heldTitle } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
 import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
@@ -206,6 +207,8 @@ async function main(): Promise<void> {
           // ?origin=stormborn&face=stormborn_2 tests an origin (tap the portrait for its passive)
           origin: quickOrigin,
           face: params.get('face') ?? (quickOrigin ? ORIGINS[quickOrigin].faces[0] : undefined),
+          // ?title=archmage tests a milestone title's passive
+          title: params.get('title') ?? undefined,
         }, () => fightOnce());
         void s.start();
         return s;
@@ -219,6 +222,8 @@ async function main(): Promise<void> {
   // the Library remembers every material, rune and relic a run has held
   const persist = (): void => {
     clockTick(run);
+    // milestones: what the run counted since the last save goes to the lifetime stats
+    if (run) run.sent = noteRun(tallyOf(run), run.sent);
     save(run);
     if (run) noteFound(Object.keys(run.mats), Object.keys(run.runes), run.relics, run.potions ?? []);
   };
@@ -275,7 +280,7 @@ async function main(): Promise<void> {
     if (!c) return pickOrigin();
     showWithBg(SCREEN_BG.newRun, () =>
       new WandPickScene(ctx(), pickOrigin, (wand) => {
-        run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand, c.origin, c.face);
+        run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand, c.origin, c.face, heldTitle()?.id);
         persist();
         route();
       }, () => store(pickWand)),
@@ -362,6 +367,7 @@ async function main(): Promise<void> {
             house: r.house,
             tier: tierOf(r),
             origin: r.origin,
+            title: r.title,
             deathSave: deathSaveOf(r),
             potions: potionsOf(r),
             potionSlots: potionSlots(r),
@@ -376,9 +382,9 @@ async function main(): Promise<void> {
               loseText: `The ${def.name} got the better of you. This run is over.`,
               loseButton: 'END RUN',
             },
-          }, (win, hp, plays, deathSaved) => {
+          }, (win, hp, plays, deathSaved, stats) => {
             if (win) noteEnemy(id, true);
-            fightOver(r, win, hp, plays, deathSaved);
+            fightOver(r, win, hp, plays, deathSaved, stats);
             persist();
             route();
           });

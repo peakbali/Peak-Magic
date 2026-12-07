@@ -6,7 +6,9 @@ import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, 
 import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
 import { meta } from '../../game/meta';
+import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
+import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
@@ -19,10 +21,16 @@ export interface TitleNav {
 
 declare const __BUILD__: string;
 
+/** Room the held-title row takes above Continue. */
+const TITLE_ROW = 52;
+
 export class TitleScene extends RunScreen {
   private installRow = new Container();
   private wandRow = new Container();
   private hasSave: boolean;
+  /** A title is earned: its row sits above Continue. */
+  private titled = unlockedTitles().length > 0;
+  private titleRow = new Container();
   private onContinue: () => void;
   private onNew: () => void;
   private nav: TitleNav;
@@ -54,7 +62,7 @@ export class TitleScene extends RunScreen {
     // the install row (and its label) takes the bottom 176 units when shown
     const bottom = this.H - (isInstalled() || isNativeApp() ? 46 : 176);
     // Continue / New run, then the Library and Bestiary row
-    return bottom - (this.hasSave ? 120 : 64) - 58;
+    return bottom - (this.hasSave ? 120 : 64) - 58 - (this.titled ? TITLE_ROW : 0);
   }
 
   private logo(): void {
@@ -98,8 +106,19 @@ export class TitleScene extends RunScreen {
     }
   }
 
+  /** The held title (milestone reward) above Continue: tap to read it or pick another. */
+  private drawTitleRow(): void {
+    for (const ch of this.titleRow.removeChildren()) ch.destroy({ children: true });
+    if (!this.titled) return;
+    const pill = titlePill(heldTitle(), 270, () => openTitlePicker(this, () => this.drawTitleRow()));
+    pill.position.set(this.W / 2, this.buttonsTop + 26);
+    this.titleRow.addChild(pill);
+  }
+
   private buttons(): void {
-    const by = this.buttonsTop + 30;
+    this.content.addChild(this.titleRow);
+    this.drawTitleRow();
+    const by = this.buttonsTop + 30 + (this.titled ? TITLE_ROW : 0);
     if (this.hasSave) {
       const c = new Btn('Continue', 270, 60, this.onContinue, 'green');
       c.position.set(this.W / 2, by);
@@ -137,7 +156,9 @@ export class TitleScene extends RunScreen {
     this.wandRow.addChild(b);
     // top left: past runs
     const n = m.history.length;
-    const h = new Btn('History', 150, 56, () => openRunHistory(this), 'dark', n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
+    // milestone tiers waiting to be claimed show on the button and open that tab
+    const claim = unclaimed();
+    const h = new Btn('History', 150, 56, () => openRunHistory(this, () => this.drawWandRow(), claim ? 2 : 0), 'dark', claim ? `${claim} to claim!` : n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
     h.position.set(88, this.top + 42);
     this.wandRow.addChild(h);
     // top middle: settings (music and sound)

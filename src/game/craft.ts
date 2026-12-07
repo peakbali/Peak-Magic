@@ -12,7 +12,7 @@ import materialsJson from '../../data/materials.json';
 import { GRAND_SPELLS, ORIGINS, SPELLS } from './data';
 import type { CardDef } from './types';
 import type { RunState } from './run';
-import { buyRecipe, meta, ownsRecipe, recipeState, wandMod, type BuyState, type Meta } from './meta';
+import { buyRecipe, meta, ownsRecipe, recipeState, tallyOf, wandMod, type BuyState, type Meta } from './meta';
 
 export interface RuneDef {
   id: string;
@@ -171,6 +171,9 @@ export function craftRune(run: RunState, rune: string): string[] | null {
     }
   }
   run.runes[rune] = count(run.runes, rune) + 1;
+  const t = tallyOf(run);
+  t.runes++;
+  if (!t.kinds.includes(rune)) t.kinds.push(rune);
   return used;
 }
 
@@ -190,9 +193,16 @@ export function craftSpell(run: RunState, a: string, b: string): { spell: CardDe
   }
   run.deck.push(spell.id);
   run.crafted = (run.crafted ?? 0) + 1;
+  noteMade(run, spell.id);
   const isNew = discover(spell.id);
   if (isNew) run.discovered = [...(run.discovered ?? []), spell.id];
   return { spell, isNew };
+}
+
+/** Different spells crafted this run (Alchemist's Day milestone). */
+function noteMade(run: RunState, id: string): void {
+  if (!(run.made ??= []).includes(id)) run.made.push(id);
+  tallyOf(run).crafts = run.made.length;
 }
 
 /** True if any rune can be crafted or any two held runes can be combined. */
@@ -532,6 +542,7 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
     for (const r of rs) use(r);
     run.deck.push(g.id);
     run.crafted = (run.crafted ?? 0) + 1;
+    noteMade(run, g.id);
     const isNew = discover(g.id);
     if (isNew) run.discovered = [...(run.discovered ?? []), g.id];
     // the full recipe is now known

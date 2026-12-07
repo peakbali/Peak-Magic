@@ -1,6 +1,7 @@
 // Balance simulator for elites and bosses (not part of the normal test run).
 // A simple bot plays the starting deck (plus any EXTRA cards) 400 times per house.
 // Run: SIM=1 TIERS=easy,normal EXTRA=sp_sunflare,sp_tidal_wall npx vitest run tests/balance.sim.test.ts --silent=false
+// TITLE=archmage (a milestone title id) plays with that title's passive.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
@@ -9,10 +10,11 @@ import { CONFIG } from '../src/game/data';
 const IDS = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro', 'cleverdore'];
 const HOUSES = ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'];
 const extra = (ENV.EXTRA ?? '').split(',').filter(Boolean);
+const title = ENV.TITLE || undefined;
 
 function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare') {
   const deck = [...CONFIG.starting_deck, CONFIG.house_starters[house], ...extra];
-  const c = new Combat(id, { seed, deck, house, tier });
+  const c = new Combat(id, { seed, deck, house, tier, title });
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
@@ -41,7 +43,7 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
 
 it.skipIf(!ENV.SIM)('balance sim', () => {
   for (const tier of (ENV.TIERS ?? 'normal').split(',') as ('easy' | 'normal' | 'hard' | 'nightmare')[]) {
-    console.log(`\n== ${tier} ${extra.length ? '+ ' + extra.join(',') : ''}`);
+    console.log(`\n== ${tier} ${extra.length ? '+ ' + extra.join(',') : ''}${title ? ' title ' + title : ''}`);
     for (const id of IDS) {
       const row: string[] = [];
       let w = 0, n = 0, lost = 0, t = 0;

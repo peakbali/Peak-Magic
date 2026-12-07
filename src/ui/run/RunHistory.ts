@@ -15,6 +15,7 @@ import { ScrollBox, padlock, tabRow } from './widgets';
 import { crest } from './QuizScene';
 import { TIER_COLOR } from './DifficultyScene';
 import { facePortrait } from './OriginScene';
+import { milestonesPane } from './Milestones';
 
 const ROW_H = 104;
 
@@ -83,7 +84,7 @@ function row(r: RunRecord, w: number): Container {
   return c;
 }
 
-export function openRunHistory(s: RunScreen): void {
+export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): void {
   const { W, H, ext, top } = s;
   const layer = new Container();
   layer.eventMode = 'static';
@@ -93,6 +94,7 @@ export function openRunHistory(s: RunScreen): void {
   const close = (): void => {
     layer.eventMode = 'none';
     gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+    onClose?.();
   };
   onBack(layer, close);
 
@@ -102,24 +104,31 @@ export function openRunHistory(s: RunScreen): void {
   layer.addChild(head);
   const runsPane = new Container();
   const achPane = new Container();
-  layer.addChild(runsPane, achPane);
+  const milePane = new Container();
+  layer.addChild(runsPane, achPane, milePane);
   const paneTop = top + 124;
   let built = false;
+  let builtMiles = false;
   const show = (i: number): void => {
     runsPane.visible = i === 0;
     achPane.visible = i === 1;
+    milePane.visible = i === 2;
     if (i === 1 && !built) {
       built = true;
       achievements(achPane, m, W, paneTop, H - 80 - paneTop);
     }
+    if (i === 2 && !builtMiles) {
+      builtMiles = true;
+      milestonesPane(milePane, W, paneTop, H - 80 - paneTop, (coin) => s.toast(`+${coin} COIN`));
+    }
     tabs.removeChildren().forEach((ch) => ch.destroy({ children: true }));
-    tabs.addChild(tabRow(['Runs', 'Achievements'], i, W - 48, show));
+    tabs.addChild(tabRow(['Runs', 'Achievements', 'Milestones'], i, W - 48, show));
   };
   const tabs = new Container();
   tabs.position.set(24, top + 70);
   layer.addChild(tabs);
   runList(runsPane, m, W, paneTop, H - 80 - paneTop);
-  show(0);
+  show(tab);
 
   const back = new Btn('Back', 180, 48, close);
   back.position.set(W / 2, H - 44);

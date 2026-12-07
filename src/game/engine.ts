@@ -10,6 +10,14 @@ import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, STATUSES, cardDef, randomCommonP
 import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, Op } from './types';
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
+import { TITLE_BY_ID } from './titles';
+
+/** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
+export interface FightStats {
+  hpTaken: number;
+  maxBond: number;
+  grands: number;
+}
 
 export type Side = 'player' | 'enemy';
 
@@ -171,6 +179,12 @@ export class Combat {
   readonly tier: Tier;
   /** Wing-dust Pouch: set once the first card that costs mana is played. */
   private firstSpellDone = false;
+  /** Archivist title: set once the first Grand Spell is played. */
+  private firstGrandDone = false;
+  /** For milestones: HP lost to the enemy (not Ritual costs), the highest Bond, and the Grand Spells cast. */
+  hpTaken = 0;
+  maxBond = 0;
+  grandsCast = new Set<string>();
   /** Muggle origin: set once the first attack of the fight lands. */
   private firstAttackDone = false;
   /** Gravewatch origin: HP you come back with the first time you fall this run (0 = used up). */
@@ -194,6 +208,8 @@ export class Combat {
       house?: string;
       /** Gravewatch: once per run, fall to 0 HP and come back with this much (0 once used). */
       deathSave?: number;
+      /** The title you hold (milestone reward): its passive works like the origin's. */
+      title?: string;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -218,7 +234,8 @@ export class Combat {
     // start-of-turn powers and rule mods (max hand).
     // the origin's passive works like a relic: rule mods and powers
     const originFx = (ORIGINS[opts.origin ?? '']?.effects ?? []) as Op[];
-    for (const effects of [originFx, ...(opts.relics ?? []).map((rid) => (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? [])]) {
+    const titleFx = TITLE_BY_ID[opts.title ?? '']?.effects ?? [];
+    for (const effects of [originFx, titleFx, ...(opts.relics ?? []).map((rid) => (RELIC_BY_ID[rid] ?? WAND_BY_ID[rid])?.effects ?? [])]) {
       for (const e of effects) {
         if (e.op === 'mod') this.mods[e.key!] = (this.mods[e.key!] ?? 0) + (e.value ?? 0);
         else if (e.op === 'power' && e.trigger === 'fight_start') this.fightStartOps.push(...(e.ops ?? []));
@@ -312,7 +329,9 @@ export class Combat {
     if (c.def.cost <= 0) return c.def.cost;
     // Wing-dust Pouch: the first card that costs mana each fight is 1 cheaper
     const pouch = this.firstSpellDone ? 0 : this.mods.first_spell_discount ?? 0;
-    return Math.max(0, c.def.cost - this.st(this.player, 'discount') - pouch);
+    // Archivist title: the first Grand Spell each fight is 1 cheaper
+    const grand = c.def.grand && !this.firstGrandDone ? this.mods.first_grand_discount ?? 0 : 0;
+    return Math.max(0, c.def.cost - this.st(this.player, 'discount') - pouch - grand);
   }
 
   /** HP a Ritual card costs right now (Keeper's Lantern: 1 less, never below 1). */
@@ -683,6 +702,10 @@ export class Combat {
     const firstCast = this.playedThisTurn === 0;
     const cost = this.costOf(c);
     if (c.def.cost > 0) this.firstSpellDone = true;
+    if (c.def.grand) {
+      this.firstGrandDone = true;
+      this.grandsCast.add(c.def.id.split('@')[0]);
+    }
     if (c.def.cost > 0 && this.st(this.player, 'discount') > 0) {
       delete this.player.status.discount;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
@@ -1052,7 +1075,10 @@ export class Combat {
     if (who === this.player) {
       // Roaring Medal: each Fury also gives Block
       if (s === 'fury' && this.mods.fury_block) this.gainBlock(who, n * this.mods.fury_block);
-      if (s === 'bond') this.fire('familiar_summon');
+      if (s === 'bond') {
+        this.maxBond = Math.max(this.maxBond, this.st(who, 'bond'));
+        this.fire('familiar_summon');
+      }
     }
   }
 
@@ -1082,6 +1108,7 @@ export class Combat {
     }
     who.hp = Math.max(0, who.hp - left);
     const hurt = left > 0 && who === this.player;
+    if (hurt && status !== 'ritual') this.hpTaken += left;
     this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
     // Phoenix (Phoenix Tonic, Rebirth): the first fall to 0 HP this fight heals you instead
     if (who.hp <= 0 && who === this.player && this.st(who, 'phoenix') > 0) {
