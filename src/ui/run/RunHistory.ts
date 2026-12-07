@@ -187,7 +187,7 @@ function achievements(layer: Container, m: Meta, W: number, y0: number, height: 
   for (const o of ORIGIN_ORDER) for (const h of houses) got += (m.wins[winKey(o, h)] ?? []).length;
   const best = [...TIER_ORDER].reverse().find((t) => m.cleared[t]);
   const sum = bodyText(
-    `${got} of ${total} won${best ? ` · hardest win: ${TIERS[best].name}` : ''}\nWin a run to tick its origin, house and difficulty.`,
+    `${got} of ${total} won${best ? ` · hardest win: ${TIERS[best].name}` : ''}\nWin a run to tick its origin, house and difficulty.\nEach pairing unlocks its next difficulty on its own.`,
     16,
     C.textDim,
     { align: 'center', wordWrap: true, wordWrapWidth: W - 40, lineHeight: 20 },

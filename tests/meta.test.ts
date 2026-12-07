@@ -106,6 +106,13 @@ describe('wands and COIN', () => {
     expect(wandState('sunwood')).toBe('locked');
   });
 
+  it('opens a tier-locked wand when ANY origin and house clears that tier', () => {
+    const need = Object.values(WAND_BY_ID).find((w) => w.needs && !w.soon)!;
+    expect(wandState(need.id)).toBe('locked');
+    endRun({ ...win, tier: need.needs }, { at: 1, origin: 'muggle', house: 'huffleball', relics: [], deck: 5 });
+    expect(wandState(need.id)).not.toBe('locked');
+  });
+
   it('counts elites beaten but not an elite that ended the run', () => {
     const run = newRun(3);
     const elite = run.map.find((n) => n.kind === 'elite')!;

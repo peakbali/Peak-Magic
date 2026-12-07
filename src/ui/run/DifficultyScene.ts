@@ -1,10 +1,12 @@
 // New run, last step before the map: the difficulty. Easy is open from the
-// start; winning a run on a tier opens the next one (meta.cleared).
+// start; winning a run on a tier opens the next one for that origin and house
+// only (meta.wins), so each of the 32 pairings climbs on its own.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { TIERS, TIER_ORDER, meta, tierUnlocked, topTier, type Tier } from '../../game/meta';
-import { chooseTier, type RunState } from '../../game/run';
+import { HOUSES, ORIGINS } from '../../game/data';
+import { TIERS, TIER_ORDER, meta, tierUnlocked, topTier, winKey, type Tier } from '../../game/meta';
+import { chooseTier, originOf, type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
 import { paintedPanel } from '../uiArt';
 import { Btn, RunScreen, SCREEN_BG, bgTexture, kill, panel, titleRibbon, type Ctx } from './kit';
@@ -59,7 +61,11 @@ export class DifficultyScene extends RunScreen {
     this.paintBg(bgTexture(SCREEN_BG.quiz), 0.5, 'top');
     this.vignette(220, 260);
     const m = meta();
-    this.pick = topTier(m);
+    const origin = originOf(run);
+    const house = run.house;
+    this.pick = topTier(origin, house, m);
+    const won = origin && house ? m.wins[winKey(origin, house)] ?? [] : [];
+    const combo = [origin && ORIGINS[origin]?.name, house && HOUSES[house]?.name].filter(Boolean).join(' ');
     const { W, H } = this;
 
     const t = headText('Choose difficulty', 34);
@@ -72,7 +78,9 @@ export class DifficultyScene extends RunScreen {
     }
     t.position.set(W / 2, y);
     this.content.addChild(t);
-    const sub = bodyText('Harder years pay more COIN. Win a run on a difficulty to open the next one.', 16, C.textDim, {
+    const sub = bodyText(
+      `Harder years pay more COIN. Win a run on a difficulty to open the next one${combo ? ` for ${combo}` : ''}.`,
+      16, C.textDim, {
       align: 'center',
       wordWrap: true,
       wordWrapWidth: W - 60,
@@ -88,7 +96,7 @@ export class DifficultyScene extends RunScreen {
     const rw = W - 32;
     TIER_ORDER.forEach((tier, i) => {
       const def = TIERS[tier];
-      const open = tierUnlocked(tier, m);
+      const open = tierUnlocked(tier, origin, house, m);
       const c = new Container();
       c.position.set(16, listTop + i * (rowH + gap));
       const back = new Container();
@@ -122,19 +130,20 @@ export class DifficultyScene extends RunScreen {
         stats.position.set(28, rowH - 12 - stats.height);
         if (stats.width > rw - 44) stats.scale.set((rw - 44) / stats.width);
         c.addChild(stats);
-        if (m.cleared[tier]) {
-          const won = bodyText('WON', 12, 0x9ae07a, { fontWeight: '600', letterSpacing: 2 });
-          won.anchor.set(1, 0.5);
-          won.position.set(rw - 16, rowH - 18);
-          c.addChild(won);
+        if (won.includes(tier)) {
+          const tag = bodyText('WON', 12, 0x9ae07a, { fontWeight: '600', letterSpacing: 2 });
+          tag.anchor.set(1, 0.5);
+          tag.position.set(rw - 16, rowH - 18);
+          c.addChild(tag);
         }
       } else {
         const lock = padlock(1.3);
         lock.position.set(rw - 30, rowH * 0.66);
         c.addChild(lock);
         const prev = TIERS[TIER_ORDER[i - 1]].name;
-        const why = bodyText(`Win a run on ${prev} to unlock`, 16 * Math.max(0.9, s), 0x9a8a72, { fontStyle: 'italic' });
+        const why = bodyText(`Win a run on ${prev}${combo ? ` as ${combo}` : ''} to unlock`, 16 * Math.max(0.9, s), 0x9a8a72, { fontStyle: 'italic' });
         why.position.set(28, rowH * 0.3 + 18 * s);
+        if (why.width > rw - 72) why.scale.set((rw - 72) / why.width);
         c.addChild(why);
       }
       c.eventMode = 'static';
