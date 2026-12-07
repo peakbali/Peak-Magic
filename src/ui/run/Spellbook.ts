@@ -57,6 +57,9 @@ function badge(n: number | string, color = C.gold): Container {
   return c;
 }
 
+/** Height of one row in the Grand Spells list (it scrolls). */
+export const GRAND_ROW_H = 74;
+
 export class Spellbook extends Container {
   private s: RunScreen;
   private run: RunState;
@@ -130,12 +133,12 @@ export class Spellbook extends Container {
     // tabs
     const tw = (W - 40) / 3;
     const known = spellbook().filter((id) => id.startsWith('sp_')).length;
-    const grands = reachableGrands(this.run);
-    const grandKnown = grands.filter((g) => knowsRecipe(g.id)).length;
+    // like Spells, the Grand count is every recipe you know out of all of them
+    const grandKnown = GRAND_SPELLS.filter((g) => knowsRecipe(g.id)).length;
     const tabs: [Tab, string][] = [
       ['craft', 'Craft'],
       ['book', `Spells ${known}/${SPELL_TOTAL}`],
-      ['grand', `Grand ${grandKnown}/${grands.length}`],
+      ['grand', `Grand ${grandKnown}/${GRAND_SPELLS.length}`],
     ];
     tabs.forEach(([id, label], i) => {
       const t = new Container();
@@ -833,12 +836,19 @@ export class Spellbook extends Container {
   private buildGrand(y0: number): void {
     const { W, H } = this.s;
     const reach = new Set(reachableGrands(this.run).map((g) => g.id));
-    const list = [...GRAND_SPELLS].sort((a, b) => Number(reach.has(b.id)) - Number(reach.has(a.id)));
+    // this run's reachable spells first, and within each group the ones you know most about
+    const rank = (id: string): number => (reach.has(id) ? 0 : 4) + (knowsRecipe(id) ? 0 : clueFor(id) ? 1 : 2);
+    const list = [...GRAND_SPELLS].sort((a, b) => rank(a.id) - rank(b.id));
     const duds = book().duds.length;
-    this.sectionLabel('Grand Spells', y0, `3 runes each · ${duds} known dud${duds === 1 ? '' : 's'}`);
-    const rowH = Math.min(62, (H - y0 - 70) / list.length);
+    this.sectionLabel('Grand Spells', y0, `${reach.size} reachable this run · ${duds} known dud${duds === 1 ? '' : 's'}`);
+    // Fixed-height rows in a scroll box: squeezing every row onto one screen broke once
+    // there were 60 (rows ~10px tall, overlapping, text flipped by a negative scale).
+    const rowH = GRAND_ROW_H;
+    const ly = y0 + 20;
+    const sb = new ScrollBox(W - 32, H - ly - 12);
+    sb.position.set(16, ly);
+    this.body.addChild(sb);
     list.forEach((g, i) => {
-      const y = y0 + 20 + i * rowH;
       const row = new Container();
       const found = knowsRecipe(g.id);
       const crafted = isDiscovered(g.id);
@@ -866,9 +876,11 @@ export class Spellbook extends Container {
           row.addChild(q);
         }
       }
+      const tw = W - 32 - 128;
       const name = headText(found ? g.name : clue ? 'Unknown Grand Spell' : '???', 20, found ? {} : { fill: clue ? 0xe0d0ff : 0x6a5a4a });
       name.anchor.set(0, 0);
       name.position.set(118, 6);
+      if (name.width > tw) name.scale.set(tw / name.width);
       row.addChild(name);
       const line = crafted
         ? g.text
@@ -879,23 +891,33 @@ export class Spellbook extends Container {
             : ok
               ? 'Guess its 3 runes, buy the recipe in the Store, or find clues in events.'
               : "Needs another house's rune.";
-      const t = richBody(line, 14, found ? C.text : C.textDim, { wordWrapWidth: W - 32 - 128 });
+      const t = richBody(line, 14, found ? C.text : C.textDim, { wordWrapWidth: tw });
       t.position.set(118, 30);
-      if (t.height > rowH - 34) t.scale.set((rowH - 34) / t.height);
+      const room = rowH - 6 - 30 - 4;
+      if (t.height > room) t.scale.set(room / t.height);
       row.addChild(t);
       if (!ok && !found) row.alpha = 0.55;
-      row.position.set(16, y);
+      row.position.set(0, i * rowH);
       row.eventMode = 'static';
       row.cursor = 'pointer';
       row.on('pointertap', (e) => {
         e.stopPropagation();
+        if (sb.dragged()) return;
         if (found) this.tip.show(g.name, `${g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')}. Cost ${g.cost}. ${g.text}`);
         else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Combine the right 3 runes to craft it.`);
         else this.tip.show('Undiscovered Grand Spell', 'Combine the right 3 runes to craft it. The Store on the title screen sells recipes as a shortcut. Events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
       });
-      this.body.addChild(row);
+      sb.inner.addChild(row);
     });
+    sb.setContentHeight(list.length * rowH - 6);
+    sb.scrollTo(this.grandScroll);
+    const keep = (): void => {
+      this.grandScroll = sb.scroll;
+    };
+    sb.on('pointerup', keep).on('pointerupoutside', keep).on('wheel', keep);
   }
+
+  private grandScroll = 0;
 
   private showRecipe(id: string, y: number): void {
     this.picked = id;
