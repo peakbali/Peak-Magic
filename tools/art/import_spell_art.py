@@ -146,6 +146,52 @@ SOURCES = {
     'GRAND SPELL (14)': 'great_garden',
     'GRAND SPELL (15)': 'meteor',
     'GRAND SPELL (16)': 'thunderstorm',
+    # 44 new Grand Spells (PR #61; project folder "GRAND SPELL", .jpeg), matched by eye
+    # against design/grand-spell-art-prompts.md
+    '4h32il4h32il4h32(1)': 'conspiracy',
+    '4h32il4h32il4h32(2)': 'paladins_verdict',
+    '4h32il4h32il4h32(3)': 'doomsday_clock',
+    '4h32il4h32il4h32(4)': 'black_sun',
+    '4h32il4h32il4h32(5)': 'petrified_forest',
+    '4h32il4h32il4h32(6)': 'reapers_harvest',
+    '4h32il4h32il4h32': 'heroes_wall',
+    '5uvu495uvu495uvu': 'lantern_keep',
+    '6d190y6d190y6d19': 'night_watch',
+    '6jmyej6jmyej6jmy': 'seers_warning',
+    '6m9r966m9r966m9r': 'cobra_strike',
+    '8d93638d93638d93(1)': 'silver_mirror',
+    '8d93638d93638d93(2)': 'shatterpoint',
+    '8d93638d93638d93(3)': 'monsoon',
+    '8d93638d93638d93(4)': 'singularity',
+    '8d93638d93638d93(5)': 'plague_wind',
+    '8d93638d93638d93(6)': 'eternal_hour',
+    '8d93638d93638d93(7)': 'last_stand',
+    '8d93638d93638d93(8)': 'glacial_thesis',
+    '8d93638d93638d93(9)': 'hearth_haven',
+    '8d93638d93638d93': 'phoenix_rite',
+    '9oo9qe9oo9qe9oo9': 'oracles_codex',
+    '9p1lts9p1lts9p1l': 'hexfire',
+    'clhljnclhljnclhl': 'starfall_thesis',
+    'fojxrnfojxrnfojx': 'venom_tongue',
+    'pyao8gpyao8gpyao': 'gentle_counsel',
+    'rbg4rorbg4rorbg4': 'fortress_of_facts',
+    't05a4ot05a4ot05a(1)': 'spirit_storm',
+    't05a4ot05a4ot05a': 'blood_moon',
+    'um5cu5um5cu5um5c(1)': 'bulwark_vow',
+    'um5cu5um5cu5um5c(2)': 'wrath_unbound',
+    'um5cu5um5cu5um5c': 'skyfall_charge',
+    'vgqmr3vgqmr3vgqm': 'unbreakable_bond',
+    'w3b15cw3b15cw3b1(1)': 'deluge',
+    'w3b15cw3b15cw3b1(2)': 'mountains_heart',
+    'w3b15cw3b15cw3b1(3)': 'tempest',
+    'w3b15cw3b15cw3b1(4)': 'solar_crown',
+    'w3b15cw3b15cw3b1(5)': 'dread_hollow',
+    'w3b15cw3b15cw3b1(6)': 'world_seed',
+    'w3b15cw3b15cw3b1(7)': 'hivemind',
+    'w3b15cw3b15cw3b1(8)': 'event_horizon',
+    'w3b15cw3b15cw3b1(9)': 'paragon',
+    'w3b15cw3b15cw3b1': 'cataclysm',
+    'y5x1oby5x1oby5x1': 'crown_of_thorns',
 }
 
 # Picture area to keep (fractions of the upload) before the cover crop: Gemini
@@ -158,6 +204,48 @@ CROP = {
     # Loyal Bond came inside a thin painted frame; Kindred Breeze has a dark band on top
     'yw76ypyw76ypyw76 (3)': (0.025, 0.03, 0.975, 0.72),
     'yw76ypyw76ypyw76 (7)': (0.0, 0.115, 1.0, 0.86),
+    # new Grand Spells: Gemini painted a dark caption band under most, and framed a few
+    # (centre panel between blurred copies, parchment border)
+    '4h32il4h32il4h32(1)': (0.0, 0.0, 1.0, 0.83),  # conspiracy
+    '4h32il4h32il4h32(2)': (0.02, 0.01, 0.98, 0.81),  # paladins_verdict
+    '4h32il4h32il4h32(3)': (0.0, 0.0, 1.0, 0.92),  # doomsday_clock
+    '4h32il4h32il4h32(4)': (0.315, 0.0, 0.685, 0.85),  # black_sun
+    '4h32il4h32il4h32(5)': (0.0, 0.0, 1.0, 0.8),  # petrified_forest
+    '4h32il4h32il4h32(6)': (0.315, 0.0, 0.685, 0.77),  # reapers_harvest
+    '4h32il4h32il4h32': (0.0, 0.0, 1.0, 0.83),  # heroes_wall
+    '6d190y6d190y6d19': (0.0, 0.0, 1.0, 0.77),  # night_watch
+    '6m9r966m9r966m9r': (0.0, 0.0, 1.0, 0.79),  # cobra_strike
+    '8d93638d93638d93(1)': (0.0, 0.0, 1.0, 0.8),  # silver_mirror
+    '8d93638d93638d93(2)': (0.0, 0.0, 1.0, 0.78),  # shatterpoint
+    '8d93638d93638d93(3)': (0.305, 0.0, 0.685, 0.79),  # monsoon
+    '8d93638d93638d93(4)': (0.03, 0.02, 0.97, 0.765),  # singularity
+    '8d93638d93638d93(5)': (0.0, 0.0, 1.0, 0.73),  # plague_wind
+    '8d93638d93638d93(6)': (0.0, 0.0, 1.0, 0.77),  # eternal_hour
+    '8d93638d93638d93(7)': (0.0, 0.0, 1.0, 0.77),  # last_stand
+    '8d93638d93638d93(8)': (0.0, 0.0, 1.0, 0.83),  # glacial_thesis
+    '8d93638d93638d93(9)': (0.05, 0.0, 0.75, 0.76),  # hearth_haven
+    '9oo9qe9oo9qe9oo9': (0.0, 0.0, 1.0, 0.78),  # oracles_codex
+    '9p1lts9p1lts9p1l': (0.0, 0.0, 1.0, 0.8),  # hexfire
+    'fojxrnfojxrnfojx': (0.0, 0.0, 1.0, 0.77),  # venom_tongue
+    'pyao8gpyao8gpyao': (0.0, 0.0, 1.0, 0.78),  # gentle_counsel
+    't05a4ot05a4ot05a(1)': (0.0, 0.0, 1.0, 0.77),  # spirit_storm
+    't05a4ot05a4ot05a': (0.0, 0.0, 1.0, 0.81),  # blood_moon
+    'um5cu5um5cu5um5c(1)': (0.0, 0.0, 1.0, 0.79),  # bulwark_vow
+    'um5cu5um5cu5um5c(2)': (0.0, 0.0, 1.0, 0.79),  # wrath_unbound
+    'um5cu5um5cu5um5c': (0.0, 0.0, 1.0, 0.8),  # skyfall_charge
+    'vgqmr3vgqmr3vgqm': (0.305, 0.0, 0.69, 0.62),  # unbreakable_bond
+    'w3b15cw3b15cw3b1(1)': (0.0, 0.0, 1.0, 0.8),  # deluge
+    'w3b15cw3b15cw3b1(2)': (0.0, 0.0, 1.0, 0.77),  # mountains_heart
+    'w3b15cw3b15cw3b1(3)': (0.0, 0.0, 1.0, 0.8),  # tempest
+    'w3b15cw3b15cw3b1(4)': (0.045, 0.03, 0.955, 0.8),  # solar_crown
+    'w3b15cw3b15cw3b1(5)': (0.035, 0.02, 0.965, 0.8),  # dread_hollow
+    'w3b15cw3b15cw3b1(6)': (0.0, 0.0, 1.0, 0.75),  # world_seed
+    'w3b15cw3b15cw3b1(7)': (0.015, 0.02, 0.985, 0.835),  # hivemind
+    'w3b15cw3b15cw3b1(8)': (0.0, 0.0, 1.0, 0.76),  # event_horizon
+    'w3b15cw3b15cw3b1(9)': (0.0, 0.0, 1.0, 0.78),  # paragon
+    'w3b15cw3b15cw3b1': (0.0, 0.0, 1.0, 0.86),  # cataclysm
+    'y5x1oby5x1oby5x1': (0.0, 0.0, 1.0, 0.83),  # crown_of_thorns
+    'rbg4rorbg4rorbg4': (0.0, 0.0, 1.0, 0.5),  # fortress_of_facts
 }
 
 
@@ -206,6 +294,8 @@ def main() -> None:
         if only and name not in only:
             continue
         path = os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg')
+        if not os.path.exists(path):
+            path = os.path.join(src, f'Gemini_Generated_Image_{stem}.jpeg')
         if not os.path.exists(path):
             path = os.path.join(src, f'{stem}.jpg')
         out = convert(path, CROP.get(stem))
