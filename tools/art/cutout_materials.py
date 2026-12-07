@@ -37,6 +37,8 @@ PEEL_HUE = {'owl_quill': 170, 'river_reed': 90, 'house_thread_huffleball': 24}  
 WORK = 768
 # enclosed background (inside a ring or a U shape): discs (x, y, radius as fractions) that are surely background
 HOLE_SEEDS: dict = {}
+# parts GrabCut drops (a cork, a wooden handle): discs (x, y, radius as fractions) that are surely foreground
+FG_SEEDS: dict = {}
 # icons on a plain flat background: enclosed patches of that colour are cut out too
 FLAT_BG: set = set()
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'materials')
@@ -70,7 +72,8 @@ SOURCES = {
 
 
 def find(folder: str, stem: str) -> str:
-    for name in (f'Gemini_Generated_Image_{stem}.jpg', f'{stem}.jpg'):
+    for name in (f'Gemini_Generated_Image_{stem}.jpg', f'{stem}.jpg',
+                 f'Gemini_Generated_Image_{stem}.jpeg', f'{stem}.jpeg'):
         p = os.path.join(folder, name)
         if os.path.exists(p):
             return p
@@ -93,6 +96,8 @@ def cutout(path: str, mid: str = '') -> Image.Image:
     mask[:, :ring] = mask[:, -ring:] = cv2.GC_BGD
     for fx, fy, fr in HOLE_SEEDS.get(mid, ()):
         mask[np.hypot(xx - fx * WORK, yy - fy * WORK) < fr * WORK] = cv2.GC_BGD
+    for fx, fy, fr in FG_SEEDS.get(mid, ()):
+        mask[np.hypot(xx - fx * WORK, yy - fy * WORK) < fr * WORK] = cv2.GC_FGD
     bgm = np.zeros((1, 65), np.float64)
     fgm = np.zeros((1, 65), np.float64)
     cv2.grabCut(bgr, mask, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)

@@ -15,6 +15,19 @@ cm.PEEL_SAT.update({k: 110 for k in ('bent_spoon', 'chalk_stub', 'spare_quill', 
 
 cm.HOLE_SEEDS.update({'lucky_horseshoe': [(0.5, 0.4, 0.07), (0.5, 0.25, 0.05), (0.5, 0.55, 0.04)]})
 
+# origin starting relics (2026-12-07): smooth cork / wood would be peeled as glow, so those skip the
+# generic peel, peel their glow by hue, and seed the parts GrabCut drops
+cm.PEEL_GRAD_FOR.update({'apprentice_chisel': 0, 'thunder_jar': 0})
+cm.PEEL_HUE.update({'drowned_bell': 85, 'thunder_jar': 135})
+cm.PEEL_SAT.update({'drowned_bell': 60, 'thunder_jar': 60})
+cm.FG_SEEDS.update({
+    'thunder_jar': [(0.55, 0.245, 0.03), (0.46, 0.197, 0.012), (0.54, 0.195, 0.012), (0.62, 0.2, 0.012)],
+    'apprentice_chisel': [(0.72, 0.28, 0.035), (0.65, 0.35, 0.025), (0.78, 0.22, 0.03), (0.4, 0.62, 0.03)],
+})
+cm.HOLE_SEEDS.update({'apprentice_chisel': [
+    (0.3, 0.3, 0.15), (0.7, 0.7, 0.15), (0.42, 0.2, 0.08), (0.2, 0.45, 0.08),
+    (0.61, 0.53, 0.06), (0.43, 0.35, 0.06), (0.52, 0.62, 0.05), (0.33, 0.47, 0.05)]})
+
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'relics')
 
 # Uploaded file (Gemini_Generated_Image_ prefix dropped) -> relic id, matched by looking at each image
@@ -68,6 +81,13 @@ SOURCES = {
     'cfb8g5cfb8g5cfb8 (4)': 'wing_dust_pouch',
     'cfb8g5cfb8g5cfb8 (5)': 'lucky_horseshoe',
     'cfb8g5cfb8g5cfb8 (6)': 'heirloom_ring',
+    # starting relics of the 6 origins added in PR #67 (project folder "starting relic/")
+    '43yra643yra643yr': 'thunder_jar',
+    '43yra643yra643yr(1)': 'drowned_bell',
+    '43yra643yra643yr(2)': 'ember_satchel',
+    '43yra643yra643yr(3)': 'keepers_lantern',
+    '43yra643yra643yr(4)': 'apprentice_chisel',
+    '43yra643yra643yr(5)': 'comet_shard',
 }
 
 
