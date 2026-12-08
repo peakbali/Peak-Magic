@@ -16,6 +16,7 @@ import { C, bodyText, headText, hex } from '../theme';
 import { Btn, Ctx, RunBar, SCREEN_BG, divider, kill, panel, titleRibbon, vGrad } from './kit';
 import { T, has } from '../assets';
 import { pickFromDeck } from './overlays';
+import { ScrollBox } from './widgets';
 import { NodeScreen, matStrip, relicSprite } from './NodeScenes';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionIcon } from '../potionArt';
@@ -33,6 +34,8 @@ const FIT_STYLE: Record<Fit, { label: string; color: number; fill: [number, stri
 
 export class EventScene extends NodeScreen {
   private onDone: () => void;
+  /** Scrolls the panel when it is taller than the screen (else null). */
+  private sb: ScrollBox | null = null;
   private chips = new Map<string, Container>();
   constructor(ctx: Ctx, run: RunState, save: () => void, onDone: () => void) {
     super(ctx, run, save, SCREEN_BG.event, 0.3);
@@ -113,9 +116,31 @@ export class EventScene extends NodeScreen {
       y += p.height + 10;
     }
     const bottomSpace = s.chosen !== undefined ? 96 : 16;
-    box.position.set(12, Math.max(this.top + 56 + RunBar.relicRow(this.run), this.H - bottomSpace - h));
-    this.content.addChild(box);
-    if (first || s.chosen !== undefined) gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
+    const top = this.top + 56 + RunBar.relicRow(this.run);
+    const room = this.H - bottomSpace - top;
+    // many spells make the panel taller than the screen: it scrolls between
+    // the run bar and the Continue button instead of running off the bottom
+    let shown: Container = box;
+    this.sb = null;
+    if (h > room) {
+      const sb = new ScrollBox(this.W - 16, room);
+      sb.position.set(8, top);
+      box.position.set(4, 0);
+      sb.inner.addChild(box);
+      sb.setContentHeight(h + 8);
+      // a fade at the bottom edge shows there is more below
+      const fade = new Graphics();
+      for (let i = 0; i < 10; i++) fade.rect(0, room - 20 + i * 2, this.W - 16, 2).fill({ color: 0x05030a, alpha: (i / 10) * 0.8 });
+      fade.eventMode = 'none';
+      sb.addChild(fade);
+      this.content.addChild(sb);
+      this.sb = sb;
+      shown = sb;
+    } else {
+      box.position.set(12, Math.max(top, this.H - bottomSpace - h));
+      this.content.addChild(box);
+    }
+    if (first || s.chosen !== undefined) gsap.from(shown, { alpha: 0, y: shown.y + 20, duration: 0.3 });
     if (s.chosen !== undefined) {
       const go = new Btn('Continue', 240, 56, this.onDone, 'green');
       go.position.set(this.W / 2, this.H - 50);
@@ -167,6 +192,7 @@ export class EventScene extends NodeScreen {
         t.eventMode = 'static';
         t.on('pointertap', (e) => {
           e.stopPropagation();
+          if (this.sb?.dragged()) return;
           this.tip.show('No effect here', 'Each spell carries the traits of its runes. This event wants the traits named above.');
         });
         c.addChild(t);
@@ -229,6 +255,10 @@ export class EventScene extends NodeScreen {
     c.on('pointerupoutside', () => gsap.to(c, { alpha: fit === 'none' ? 0.7 : 1, duration: 0.1 }));
     c.on('pointertap', (e) => {
       e.stopPropagation();
+      if (this.sb?.dragged()) {
+        gsap.to(c, { alpha: fit === 'none' ? 0.7 : 1, duration: 0.1 });
+        return;
+      }
       sfx(fit === 'none' ? 'deny' : 'tap');
       if (fit === 'none') {
         const traits = spellTraits(def).join(' and ');
@@ -286,6 +316,10 @@ export class EventScene extends NodeScreen {
       row.on('pointerupoutside', () => gsap.to(row, { alpha: 1, duration: 0.1 }));
       row.on('pointertap', (e) => {
         e.stopPropagation();
+        if (this.sb?.dragged()) {
+          gsap.to(row, { alpha: 1, duration: 0.1 });
+          return;
+        }
         sfx('tap');
         onTap();
       });
@@ -352,6 +386,7 @@ export class EventScene extends NodeScreen {
         row.cursor = 'pointer';
         row.on('pointertap', (e) => {
           e.stopPropagation();
+          if (this.sb?.dragged()) return;
           void this.takePotion().then((ok) => ok && this.build());
         });
       }
