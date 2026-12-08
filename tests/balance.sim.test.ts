@@ -1,15 +1,18 @@
 // Balance simulator for elites and bosses (not part of the normal test run).
 // A simple bot plays the starting deck (plus any EXTRA cards) 400 times per house.
-// Run: SIM=1 TIERS=easy,normal EXTRA=sp_sunflare,sp_tidal_wall npx vitest run tests/balance.sim.test.ts --silent=false
+// Run: SIM=1 [NORMALS=1] TIERS=easy,normal EXTRA=sp_sunflare,sp_tidal_wall npx vitest run tests/balance.sim.test.ts --silent=false
 // TITLE=archmage (a milestone title id) plays with that title's passive.
 // FAMILIAR=teacup_dragon plays with that familiar. FAMILIAR=all compares every
 // familiar (and none) on the Year 1 elites and Bobby, 100 fights per house each.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
-import { CONFIG, FAMILIARS } from '../src/game/data';
+import { CONFIG, ENEMIES, FAMILIARS } from '../src/game/data';
 
-const IDS = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro', 'cleverdore'];
+// NORMALS=1 runs every normal enemy instead (Year order); IDS=a,b runs just those.
+const BOSSES = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro', 'cleverdore'];
+const NORMALS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].tier === 'normal').sort((a, b) => ENEMIES[a].act - ENEMIES[b].act);
+const IDS = ENV.IDS ? ENV.IDS.split(',') : ENV.NORMALS ? NORMALS : BOSSES;
 const HOUSES = ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'];
 const extra = (ENV.EXTRA ?? '').split(',').filter(Boolean);
 const title = ENV.TITLE || undefined;

@@ -44,6 +44,8 @@ export interface CardDef {
   grand?: boolean;
   /** Evolution stage (design doc 6), on evolved cards only. */
   evo?: { stage: number; branch?: 'a' | 'b' };
+  /** Ops run on you the moment the card is drawn (Homesick: lose 1 mana). */
+  on_draw?: Op[];
   /** Use another card's painting until this one has its own (Store house cards). */
   art_id?: string;
 }

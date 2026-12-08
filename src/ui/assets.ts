@@ -104,10 +104,67 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
         try {
           tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}enemies/${n}.webp`, data: SMOOTH });
         } catch {
-          /* missing art falls back to a blank texture */
+          // not painted yet: a shadowy stand-in (variants like _angry stay missing, so they are skipped)
+          if (ids.includes(n.slice('enemy_'.length))) {
+            const ph = enemyPlaceholder();
+            if (ph) tex[n] = ph;
+          }
         }
       }),
   );
+}
+
+let placeholderTex: Texture | undefined;
+/**
+ * Stand-in for an enemy whose painting is not in public/art/enemies yet: a dark
+ * hooded silhouette with a question mark, in the same cut-out style (bold
+ * outline, transparent background), so the fight and the Bestiary still read.
+ */
+function enemyPlaceholder(): Texture | undefined {
+  if (placeholderTex) return placeholderTex;
+  if (typeof document === 'undefined') return undefined;
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d');
+  if (!g) return undefined;
+  // body: a rounded, slightly lumpy blob sitting on the bottom edge
+  g.beginPath();
+  g.moveTo(96, 492);
+  g.bezierCurveTo(70, 360, 96, 150, 256, 120);
+  g.bezierCurveTo(416, 150, 442, 360, 416, 492);
+  g.quadraticCurveTo(376, 470, 336, 492);
+  g.quadraticCurveTo(296, 470, 256, 492);
+  g.quadraticCurveTo(216, 470, 176, 492);
+  g.quadraticCurveTo(136, 470, 96, 492);
+  g.closePath();
+  const grad = g.createLinearGradient(0, 120, 0, 492);
+  grad.addColorStop(0, '#4a3a66');
+  grad.addColorStop(1, '#1d1530');
+  g.fillStyle = grad;
+  g.fill();
+  g.lineWidth = 14;
+  g.lineJoin = 'round';
+  g.strokeStyle = '#0b0710';
+  g.stroke();
+  // two glowing eyes
+  g.fillStyle = '#ffd86a';
+  for (const x of [206, 306]) {
+    g.beginPath();
+    g.ellipse(x, 250, 18, 24, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  // a big question mark
+  g.font = 'bold 150px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10;
+  g.strokeStyle = '#0b0710';
+  g.strokeText('?', 256, 380);
+  g.fillStyle = '#c9b8f0';
+  g.fillText('?', 256, 380);
+  placeholderTex = Texture.from(cv);
+  return placeholderTex;
 }
 
 /**

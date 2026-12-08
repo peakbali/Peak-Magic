@@ -1,6 +1,6 @@
 """Cut the AI enemy illustrations out of their plain grey backgrounds.
 
-Usage:  python3 tools/art/cutout_enemies.py "<folder with the Gemini JPGs>" [enemy_id ...]
+Usage:  python3 tools/art/cutout_enemies.py "<folder with the Gemini JPGs or enemy_<id>.png files>" [enemy_id ...]
 Needs:  pip install numpy pillow opencv-python-headless
 
 For each enemy it:
@@ -159,10 +159,18 @@ def main() -> None:
     src = sys.argv[1]
     only = set(sys.argv[2:])
     os.makedirs(OUT, exist_ok=True)
-    for eid, name in SOURCES.items():
+    # Files already named enemy_<id>.png (or .jpg/.webp), as the batch-2 prompts ask, are picked up too.
+    jobs = {eid: os.path.join(src, 'Gemini_Generated_Image_' + name) for eid, name in SOURCES.items()}
+    for f in sorted(os.listdir(src)):
+        stem, ext = os.path.splitext(f)
+        if stem.startswith('enemy_') and ext.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
+            jobs[stem[len('enemy_'):]] = os.path.join(src, f)
+    for eid, path in jobs.items():
         if only and eid not in only:
             continue
-        out = cutout(os.path.join(src, 'Gemini_Generated_Image_' + name), eid)
+        if not os.path.exists(path):
+            continue
+        out = cutout(path, eid)
         dst = os.path.join(OUT, f'enemy_{eid}.webp')
         out.save(dst, 'WEBP', quality=QUALITY, method=6, alpha_quality=90)
         print(f'{eid:26s} {out.size[0]:4d}x{out.size[1]:<4d} {os.path.getsize(dst) // 1024:4d} KB')

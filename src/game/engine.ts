@@ -834,6 +834,8 @@ export class Combat {
       const c = this.draw.pop()!;
       this.hand.push(c);
       this.emit({ t: 'draw', uid: c.uid });
+      // Jinx cards with a sting when drawn (Homesick: lose 1 mana)
+      if (c.def.on_draw?.length && !this.over) this.runOps(c.def.on_draw, this.player, null);
     }
   }
 
