@@ -241,6 +241,7 @@ async function main(): Promise<void> {
   const only = params.get('enemy');
   if (only && ENEMIES[only]) {
     const quickOrigin = ORIGINS[params.get('origin') ?? ''] ? (params.get('origin') as string) : undefined;
+    const quickSlots = Math.min(6, Math.max(1, Number(params.get('slots')) || 3));
     const seed = Number(params.get('seed')) || Date.now();
     playMusic(yearTrack(ENEMIES[only].act));
     await Promise.all([loadEnemyArt([only]), loadBackgrounds(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier))]);
@@ -256,9 +257,10 @@ async function main(): Promise<void> {
           index: 0,
           total: 1,
           seed,
+          // ?slots=4 tests a longer belt (relics can add slots)
           // ?potions=fire_flask,clarity tests the potion belt in a quick fight
-          potions: params.get('potions')?.split(',').filter((id) => !!POTION_BY_ID[id]).slice(0, 3) ?? [],
-          potionSlots: 3,
+          potions: params.get('potions')?.split(',').filter((id) => !!POTION_BY_ID[id]).slice(0, quickSlots) ?? [],
+          potionSlots: quickSlots,
           // ?relics=ember_core,... (or ?relics=all) tests the battle relic row in a quick fight
           relics: params.get('relics') === 'all' ? Object.keys(RELIC_BY_ID) : (params.get('relics')?.split(',').filter((id) => !!RELIC_BY_ID[id]) ?? []),
           // ?origin=stormborn&face=stormborn_2 tests an origin (tap the portrait for its passive)
