@@ -87,7 +87,7 @@
   "name": "Fury",
   "kind": "buff",
   "color": "#ff9a1f",
-  "text": "Each Fury makes your attacks this turn deal x0.5 more damage, rounded up (1 Fury: x1.5, 2 Fury: x2). Resets at end of turn."
+  "text": "Each Fury adds +1.5 damage to your attacks this turn, rounded up (1 Fury: +1.5, 2 Fury: +3). Resets at end of turn."
  },
  "armor": {
   "name": "Armor",
