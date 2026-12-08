@@ -63,10 +63,14 @@ async function main(): Promise<void> {
   await app.init({
     resizeTo: window,
     background: 0x0b0806,
-    antialias: true,
-    // 3x phones used ~2.3x the graphics memory of 2x for a barely visible
-    // difference, and running out of it is what blanks the screen
-    resolution: Math.min(2, window.devicePixelRatio || 1),
+    // Draw at the screen's real pixel density (up to 3x): a 2x canvas on a 3x
+    // phone is stretched by the browser and every text looks blurry. The big
+    // memory cost behind the blank screens was the spell art (now loaded on
+    // demand), not the canvas. To keep the canvas lean on dense screens,
+    // multisample antialiasing is off there: at 2x+ the pixels are fine enough
+    // without it, and a 3x canvas without it uses less memory than a 2x one with it.
+    antialias: (window.devicePixelRatio || 1) < 2,
+    resolution: Math.min(3, window.devicePixelRatio || 1),
     autoDensity: true,
   });
   document.getElementById('app')!.appendChild(app.canvas);
