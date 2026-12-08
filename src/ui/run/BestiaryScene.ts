@@ -67,7 +67,7 @@ export class BestiaryScene extends PageScreen {
     const entries: { label: string; sub: string; art: (size: number) => Container; go: View }[] = [
       {
         label: 'Enemies',
-        sub: `${seen.size} / ${ENEMY_ORDER.length} met · ${new Set(m.beaten).size} beaten`,
+        sub: `${seen.size} / ${ENEMY_ORDER.length} met · ${Object.keys(m.beaten).length} beaten`,
         art: (size) => (foe ? fitSprite(T(`enemy_${foe}`), size) : headText('?', size * 0.6)),
         go: 'enemies',
       },
@@ -118,8 +118,7 @@ export class BestiaryScene extends PageScreen {
   private enemies(): void {
     const m = meta();
     const seen = new Set(m.seen);
-    const beaten = new Set(m.beaten);
-    const box = this.list('Enemies', `${seen.size} / ${ENEMY_ORDER.length} met · ${beaten.size} beaten`);
+    const box = this.list('Enemies', `${seen.size} / ${ENEMY_ORDER.length} met · ${Object.keys(m.beaten).length} beaten`);
     const cols = 3;
     const gap = 8;
     const w = this.W - 24;
@@ -139,7 +138,8 @@ export class BestiaryScene extends PageScreen {
       ids.forEach((id, i) => {
         const e = ENEMIES[id];
         const met = seen.has(id);
-        const won = beaten.has(id);
+        const wins = m.beaten[id] ?? 0;
+        const won = wins > 0;
         const t = new Container();
         const boss = e.tier === 'boss';
         t.addChild(
@@ -161,7 +161,7 @@ export class BestiaryScene extends PageScreen {
         // one line, shrunk to fit the frame
         if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
         t.addChild(name);
-        const tag = bodyText(won ? 'BEATEN' : met ? 'MET' : TIER[e.tier].toUpperCase(), 11, won ? 0x9ae07a : met ? C.goldLight : 0x6a5a4a, {
+        const tag = bodyText(won ? `BEATEN x${wins}` : met ? 'MET' : TIER[e.tier].toUpperCase(), 11, won ? 0x9ae07a : met ? C.goldLight : 0x6a5a4a, {
           fontWeight: '600',
           letterSpacing: 1,
         });
@@ -174,7 +174,7 @@ export class BestiaryScene extends PageScreen {
         t.on('pointertap', () => {
           if (box.dragged()) return;
           this.scroll.enemies = -box.inner.y;
-          this.detail(id, met, won);
+          this.detail(id, met, wins);
         });
         box.inner.addChild(t);
       });
@@ -256,7 +256,8 @@ export class BestiaryScene extends PageScreen {
     );
   }
 
-  private detail(id: string, met: boolean, won: boolean): void {
+  private detail(id: string, met: boolean, wins: number): void {
+    const won = wins > 0;
     const e = ENEMIES[id];
     const lore = LORE[id];
     const a = ACTS.find((x) => x.act === e.act);
@@ -279,9 +280,10 @@ export class BestiaryScene extends PageScreen {
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
         y += 22;
-        const sub = bodyText(`${TIER[e.tier]} · ${a?.name ?? `Year ${e.act}`}${met ? ` · ${e.hp} HP${e.start_armor ? ` + ${e.start_armor} Armor` : ''}` : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
+        const sub = bodyText(`${TIER[e.tier]} · ${a?.name ?? `Year ${e.act}`}${met ? ` · ${e.hp} HP${e.start_armor ? ` + ${e.start_armor} Armor` : ''}` : ''}${won ? ` · Beaten x${wins}` : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
         sub.anchor.set(0.5, 0);
         sub.position.set(w / 2, y);
+        if (sub.width > w) sub.scale.set(w / sub.width);
         box.addChild(sub);
         y += 26;
         const text = met

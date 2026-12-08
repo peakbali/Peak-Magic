@@ -229,6 +229,12 @@ describe('store, bestiary and library', () => {
     expect(m).toMatchObject({ coin: 120, wands: ['willow', 'pine'], wand: 'pine', houseCards: [], recipes: [] });
     expect(m.seen).toEqual(['grumpy_muffin']);
     expect(m.found.relics).toEqual(['chipped_teacup']);
+    expect(m.beaten).toEqual({});
+  });
+
+  it('turns an old beaten list into counts of 1 and keeps newer counts', () => {
+    expect(migrateMeta({ coin: 0, beaten: ['bobby', 'grumpy_muffin'] } as never).beaten).toEqual({ bobby: 1, grumpy_muffin: 1 });
+    expect(migrateMeta({ coin: 0, beaten: { bobby: 7, spider: 0, x: 'bad' } } as never).beaten).toEqual({ bobby: 7 });
   });
 
   it('sells 5 stronger house cards per house for 200 to 400 COIN', () => {
@@ -301,7 +307,11 @@ describe('store, bestiary and library', () => {
     noteEnemy('bobby');
     noteEnemy('grumpy_muffin', true);
     expect(meta().seen).toEqual(['bobby', 'grumpy_muffin']);
-    expect(meta().beaten).toEqual(['grumpy_muffin']);
+    expect(meta().beaten).toEqual({ grumpy_muffin: 1 });
+    noteEnemy('grumpy_muffin', true);
+    noteEnemy('salt_and_pepper', true);
+    expect(meta().beaten).toEqual({ grumpy_muffin: 2, salt_and_pepper: 1 });
+    expect(meta().seen).toEqual(['bobby', 'grumpy_muffin', 'salt_and_pepper']);
     noteFound(['ember_coal'], ['fire'], []);
     noteFound(['ember_coal', 'dew_pearl'], [], ['chipped_teacup']);
     expect(meta().found).toEqual({ mats: ['ember_coal', 'dew_pearl'], runes: ['fire'], relics: ['chipped_teacup'], potions: [] });
