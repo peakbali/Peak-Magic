@@ -29,7 +29,7 @@
  },
  "fury": {
   "name": "Fury",
-  "text": "Gains power each time you attack in a turn"
+  "text": "Gain 1 Fury when played. Each Fury adds +1.5 damage to your attacks this turn, rounded up."
  },
  "foresight": {
   "name": "Foresight",

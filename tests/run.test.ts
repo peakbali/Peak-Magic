@@ -278,14 +278,30 @@ describe('sorting quiz', () => {
 });
 
 describe('house mechanics', () => {
-  it('Fury adds +1 damage to attacks for the rest of the turn', () => {
+  it('Fury adds +1.5 damage per stack, rounded up', () => {
+    const c = new Combat('jelly_wobbler', { seed: 1 });
+    c.start();
+    const hits = (fury: number) => {
+      c.player.status = { fury };
+      return [1, 2, 3].map((b) => c.attackValue(c.player, c.enemy, b));
+    };
+    expect(hits(1)).toEqual([3, 4, 5]); // +1.5
+    expect(hits(2)).toEqual([4, 5, 6]); // +3
+    expect(hits(3)).toEqual([6, 7, 8]); // +4.5
+    expect(hits(4)).toEqual([7, 8, 9]); // +6
+    // Power and Weak count before rounding: 3 + 1 Power - 1 Weak + 1.5 = 4.5 -> 5
+    c.player.status = { fury: 1, power: 1, weak: 1 };
+    expect(c.attackValue(c.player, c.enemy, 3)).toBe(5);
+  });
+
+  it('Fury from a Fury card boosts the next attacks this turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 1, deck: ['101', '001', '001'] });
     c.start();
     c.mana = 5;
     c.play(c.hand.find((h) => h.def.id === '101')!.uid);
     expect(c.enemy.hp).toBe(8 - 3);
     c.play(c.hand.find((h) => h.def.id === '001')!.uid);
-    expect(c.enemy.hp).toBe(5 - 3);
+    expect(c.enemy.hp).toBe(5 - 4); // 2 + 1.5 Fury = 3.5, rounded up
     c.endTurn();
     expect(c.st(c.player, 'fury')).toBe(0);
   });
