@@ -4,7 +4,8 @@
 import { Container, Graphics } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
-import { ENEMIES } from '../../game/data';
+import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID } from '../../game/data';
+import { familiarBadge, everyText } from '../familiarArt';
 import { meta } from '../../game/meta';
 import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
@@ -99,8 +100,75 @@ export class BestiaryScene extends PageScreen {
       });
       cy += Math.ceil(ids.length / cols) * (th + gap) + 6;
     }
+    // familiars: found only in a run (Year 1 Familiar Den, shops)
+    const taken = new Set(m.familiars);
+    const fh = headText(`Familiars · ${taken.size} / ${FAMILIARS.length} taken`, 22);
+    fh.anchor.set(0, 0.5);
+    fh.position.set(4, cy + 16);
+    if (fh.width > w - 8) fh.scale.set((w - 8) / fh.width);
+    box.inner.addChild(fh);
+    cy += 34;
+    FAMILIARS.forEach((f, i) => {
+      const t = new Container();
+      const had = taken.has(f.id);
+      t.addChild(paintedPanel(tw, th, had ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
+      const b = familiarBadge(f.id, 70);
+      b.position.set(tw / 2, 48);
+      t.addChild(b);
+      const name = bodyText(f.name, 14, 0xfff0d0, { fontWeight: '600' });
+      name.anchor.set(0.5, 0);
+      name.position.set(tw / 2, 92);
+      if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
+      t.addChild(name);
+      const tag = bodyText(had ? 'TAKEN' : 'FAMILIAR', 11, had ? 0x9ae07a : 0x6a5a4a, { fontWeight: '600', letterSpacing: 1 });
+      tag.anchor.set(0.5, 0);
+      tag.position.set(tw / 2, th - 21);
+      t.addChild(tag);
+      t.position.set((i % cols) * (tw + gap), cy + Math.floor(i / cols) * (th + gap));
+      t.eventMode = 'static';
+      t.cursor = 'pointer';
+      t.on('pointertap', () => {
+        if (box.dragged()) return;
+        this.scrollY = -box.inner.y;
+        this.familiar(f.id, had);
+      });
+      box.inner.addChild(t);
+    });
+    cy += Math.ceil(FAMILIARS.length / cols) * (th + gap) + 6;
     box.setContentHeight(cy);
     box.scrollTo(this.scrollY);
+  }
+
+  /** A familiar's page: what it does and where to find one. */
+  private familiar(id: string, had: boolean): void {
+    const f = FAMILIAR_BY_ID[id];
+    popup(
+      this,
+      (box, w) => {
+        const b = familiarBadge(id, 140);
+        b.position.set(w / 2, 72);
+        box.addChild(b);
+        let y = 160;
+        const n = headText(f.name, 30);
+        n.position.set(w / 2, y);
+        if (n.width > w) n.scale.set(w / n.width);
+        box.addChild(n);
+        y += 22;
+        const when = everyText(f.every);
+        const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
+        sub.anchor.set(0.5, 0);
+        sub.position.set(w / 2, y);
+        box.addChild(sub);
+        y += 26;
+        const text = `${f.text}\n\n${f.look}.\n\nFound only during a run: the Familiar Den just before the Year 1 elites, or a shop (100 gold). You keep one familiar at a time; a new one replaces it.`;
+        const t = bodyText(text, 16, C.text, { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 });
+        t.anchor.set(0.5, 0);
+        t.position.set(w / 2, y);
+        box.addChild(t);
+        return y + t.height;
+      },
+      [{ label: 'Close' }],
+    );
   }
 
   private detail(id: string, met: boolean, won: boolean): void {

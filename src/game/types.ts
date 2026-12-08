@@ -153,6 +153,29 @@ export interface StatusDef {
   text: string;
 }
 
+/** A familiar (data/familiars.json): one per run, acts at the start of your turn. */
+export interface FamiliarDef {
+  id: string;
+  name: string;
+  /** What it looks like (art prompt hook). */
+  look: string;
+  text: string;
+  /** Acts on turns where turn % every == 0 (1 = every turn, 0 = never per turn). */
+  every: number;
+  effects: Op[];
+  /** Runs once at the start of each fight (Phoenix Chick). */
+  fight_start?: Op[];
+  /** Rule changes for the whole fight (Grove Fawn, Mana Wisp). */
+  mods?: Record<string, number>;
+  /** Special code in the engine (cleanse, first_card, held_block, vanish_hit, firefly, eat_jinx, ritual_discount). */
+  hook?: string;
+  /** Statuses and keywords this familiar stands for. */
+  covers: string[];
+  /** Status/keyword icon shown until it has its own painting. */
+  glyph: string;
+  color: string;
+}
+
 export interface KeywordDef {
   name: string;
   text: string;

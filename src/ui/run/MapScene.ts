@@ -34,14 +34,16 @@ function kindInfo(run: RunState, k: NodeKind): [string, string] {
     case 'event':
       return ['Unknown', `Something odd is happening in the ${place}. Make a choice; your spells can help.`];
     case 'shop':
-      return ['Merchant', 'Buy materials, sometimes a ready-made rune, or pay to remove a card.'];
+      return ['Merchant', 'Buy materials, potions, a familiar, sometimes a ready-made rune, or pay to remove a card.'];
+    case 'familiar':
+      return ['Familiar', 'Five familiars wait here. Take one home by paying one of two prices. A familiar helps you every turn.'];
     case 'rest':
       return ['Rest', 'Heal half your max HP, or craft a relic from 6 different runes.'];
     case 'boss':
       return [`Boss: ${boss}`, act >= 4 ? `${A.bossLine} Beat him to graduate.` : `${A.bossLine} Beat ${A.bossShort} to finish ${A.name}.`];
   }
 }
-const LEGEND: NodeKind[] = ['event', 'gather', 'shop', 'rest', 'fight', 'elite'];
+const LEGEND: NodeKind[] = ['event', 'gather', 'familiar', 'shop', 'rest', 'fight', 'elite'];
 
 // sheet layout (design px)
 const ROW_H = 84;

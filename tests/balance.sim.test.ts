@@ -2,19 +2,22 @@
 // A simple bot plays the starting deck (plus any EXTRA cards) 400 times per house.
 // Run: SIM=1 TIERS=easy,normal EXTRA=sp_sunflare,sp_tidal_wall npx vitest run tests/balance.sim.test.ts --silent=false
 // TITLE=archmage (a milestone title id) plays with that title's passive.
+// FAMILIAR=teacup_dragon plays with that familiar. FAMILIAR=all compares every
+// familiar (and none) on the Year 1 elites and Bobby, 100 fights per house each.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
-import { CONFIG } from '../src/game/data';
+import { CONFIG, FAMILIARS } from '../src/game/data';
 
 const IDS = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro', 'cleverdore'];
 const HOUSES = ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'];
 const extra = (ENV.EXTRA ?? '').split(',').filter(Boolean);
 const title = ENV.TITLE || undefined;
+const familiarEnv = ENV.FAMILIAR || undefined;
 
-function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare') {
+function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare', familiar = familiarEnv === 'all' ? undefined : familiarEnv) {
   const deck = [...CONFIG.starting_deck, CONFIG.house_starters[house], ...extra];
-  const c = new Combat(id, { seed, deck, house, tier, title });
+  const c = new Combat(id, { seed, deck, house, tier, title, familiar });
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
@@ -42,6 +45,23 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
 }
 
 it.skipIf(!ENV.SIM)('balance sim', () => {
+  if (familiarEnv === 'all') {
+    const y1 = ['head_chef_golem', 'cake_of_many_tiers', 'bobby'];
+    console.log(`\n== familiars, normal, Year 1 elites and Bobby (win %, starting deck)`);
+    console.log(`${'familiar'.padEnd(20)} ${y1.map((x) => x.slice(0, 12).padStart(13)).join('')}`);
+    for (const f of [undefined, ...FAMILIARS.map((x) => x.id)]) {
+      const cells = y1.map((id) => {
+        let w = 0, n = 0;
+        for (const h of HOUSES) for (let s = 0; s < 100; s++) {
+          n++;
+          if (fight(id, h, s * 7919 + 13, 'normal', f).win) w++;
+        }
+        return `${Math.round((100 * w) / n)}%`.padStart(13);
+      });
+      console.log(`${(f ?? '(none)').padEnd(20)} ${cells.join('')}`);
+    }
+    return;
+  }
   for (const tier of (ENV.TIERS ?? 'normal').split(',') as ('easy' | 'normal' | 'hard' | 'nightmare')[]) {
     console.log(`\n== ${tier} ${extra.length ? '+ ' + extra.join(',') : ''}${title ? ' title ' + title : ''}`);
     for (const id of IDS) {

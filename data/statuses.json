@@ -219,5 +219,17 @@
   "kind": "buff",
   "color": "#d8d0ff",
   "text": "Takes half damage from hits this turn (rounded up). Fades every other turn: strike hard when it is gone."
+ },
+ "echo_next": {
+  "name": "Echo",
+  "kind": "buff",
+  "color": "#c090ff",
+  "text": "Your next spell this turn plays twice."
+ },
+ "rebound_next": {
+  "name": "Bounce",
+  "kind": "buff",
+  "color": "#7ad850",
+  "text": "The next spell you play this turn comes back to your hand."
  }
 }

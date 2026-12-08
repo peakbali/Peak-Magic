@@ -1,14 +1,16 @@
 // One run through Act 1: the branching map, gold, deck, relics and what each
 // node gives. Pure logic (no drawing), saved to localStorage between screens.
 //
-// Map rules (v6 design section 7): 13 steps per act. Steps 1-3 are gathering
+// Map rules (v6 design section 7): 13 steps per act (Year 1: 14, see below). Steps 1-3 are gathering
 // and events only, step 4 is always a battle, steps 5-11 are mixed, step 12 is
 // a rest site and step 13 the boss. Every path has 2-3 gathering spots and as
 // many events as battles (give or take 1). Elites: 2 on the map, at most 1 on
 // any single path. Each act starts from exactly 2 points and every step
 // holds at most 3 nodes (2-3, except the rest step can narrow to 1).
+// Year 1 (Khen 2026-12-08) is one step longer: step 9 is all familiar events
+// and step 10 holds both elites, so every elite has a familiar event just before it.
 
-import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
 import {
   BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
@@ -16,12 +18,12 @@ import {
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
 import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
 
-export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss';
+export type NodeKind = 'fight' | 'elite' | 'event' | 'gather' | 'shop' | 'rest' | 'boss' | 'familiar';
 
 export interface MapNode {
   id: number;
@@ -37,15 +39,22 @@ export interface MapNode {
   spot?: string;
 }
 
-export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss
+export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss (Years 2 and 3)
+/** Year 1 is one step longer for the familiar event (Khen 2026-12-08). */
+export const ROWS_Y1 = 14;
+/** Year 1: the familiar event step (step 9) and the elite step right after it (step 10). */
+export const FAMILIAR_ROW = 8;
+export const ELITE_ROW = 9;
+/** Steps on a year's map, boss included (Graduation has its own short map). */
+export function rowsFor(act: number): number {
+  return act === 1 ? ROWS_Y1 : ROWS;
+}
 export const COLS = 5;
 /** Most choices on one step of the map (Khen, 2026-12-01: 2 starts, 2-3 per step). */
 export const MAX_PER_ROW = 3;
 /** Steps 1-3: gathering and events only (row index 0..2). */
 export const OPENING_ROWS = 3;
 const FIRST_FIGHT_ROW = OPENING_ROWS;
-const REST_ROW = ROWS - 2;
-const BOSS_ROW = ROWS - 1;
 
 export interface ActDef {
   act: number;
@@ -202,6 +211,8 @@ export type Screen =
       potionTaken?: boolean;
     }
   | { kind: 'gather'; node: number; spot: string; done?: { fill: number; mats: string[]; toppedUp?: string } }
+  /** Year 1 familiar event: 5 familiars to pick from, 2 ways to pay. */
+  | { kind: 'familiar'; node: number; offers: string[]; costs: FamiliarCost[]; took?: string; paid?: number }
   | { kind: 'shop'; node: number; stock: ShopItem[]; /** Old saves only: removal used to be once per shop. */ removed?: boolean }
   | { kind: 'rest'; node: number; healed?: boolean; offers?: string[]; crafted?: string }
   | {
@@ -222,9 +233,19 @@ export type Screen =
 /** A follow-up choice an event asks for (pick a card to remove). */
 export type Pick = { what: 'remove' };
 
-/** The shop sells materials, potions and, sometimes, a ready-made base rune (no cards in v6). */
+/**
+ * A way to pay for a familiar at the familiar event (Khen 2026-12-08): max HP,
+ * 2 specific runes, your house rune, or one of your Grand Spells.
+ */
+export type FamiliarCost =
+  | { kind: 'max_hp'; amount: number }
+  | { kind: 'runes'; runes: string[] }
+  | { kind: 'house_rune'; rune: string }
+  | { kind: 'grand'; card: string };
+
+/** The shop sells materials, potions, a ready-made base rune sometimes, and 2 familiars (no cards in v6). */
 export interface ShopItem {
-  kind: 'mat' | 'rune' | 'potion';
+  kind: 'mat' | 'rune' | 'potion' | 'familiar';
   id: string;
   price: number;
   sold?: boolean;
@@ -298,6 +319,8 @@ export interface RunState {
   sent?: RunTally;
   /** Different spells crafted this run (Alchemist's Day). */
   made?: string[];
+  /** Your familiar (one at a time; a new one replaces it). */
+  familiar?: string;
 }
 
 export function actOf(run: RunState): number {
@@ -366,6 +389,12 @@ export function finaleMap(seed: number): MapNode[] {
 
 export function tryMap(seed: number, act = 1): MapNode[] | null {
   const A = ACTS[act] ?? ACT1;
+  const ROWS = rowsFor(act);
+  const REST_ROW = ROWS - 2;
+  const BOSS_ROW = ROWS - 1;
+  /** Year 1: a familiar step, then the elite step. */
+  const famRow = act === 1 ? FAMILIAR_ROW : -1;
+  const eliteRow = act === 1 ? ELITE_ROW : -1;
   const r = rng(seed);
   const pick = <T>(a: T[]): T => a[Math.floor(r() * a.length)];
   // grid[row][col] -> node id
@@ -419,7 +448,8 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   // node types
   const kinds = (row: number): NodeKind[] => {
     if (row < OPENING_ROWS) return ['gather', 'event'];
-    if (row === FIRST_FIGHT_ROW) return ['fight'];
+    if (row === FIRST_FIGHT_ROW || row === eliteRow) return ['fight'];
+    if (row === famRow) return ['familiar'];
     if (row === REST_ROW) return ['rest'];
     return ['fight', 'fight', 'fight', 'event', 'event', 'event', 'gather', 'shop'];
   };
@@ -439,7 +469,8 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
         } else if (k === 'event') {
           ev++;
           if (i < OPENING_ROWS) openE = true;
-        } else if (k === 'fight') b++;
+        } else if (k === 'familiar') ev++;
+        else if (k === 'fight') b++;
         else if (k === 'shop') shop++;
       }
       if (!openG) c++;
@@ -449,7 +480,7 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
     }
     return c;
   };
-  const free = nodes.filter((n) => n.kind !== 'boss' && n.row !== FIRST_FIGHT_ROW && n.row !== REST_ROW);
+  const free = nodes.filter((n) => n.kind !== 'boss' && n.row !== FIRST_FIGHT_ROW && n.row !== REST_ROW && n.row !== famRow && n.row !== eliteRow);
   let c = cost();
   for (let it = 0; it < 3000 && c > 0; it++) {
     const n = pick(free);
@@ -460,8 +491,8 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
     else n.kind = was;
   }
   if (c > 0) return null;
-  // exactly 2 elites, in steps 6..10, on different paths
-  const eliteSpots = nodes.filter((n) => n.row >= FIRST_FIGHT_ROW + 2 && n.row <= REST_ROW - 2 && n.kind === 'fight');
+  // exactly 2 elites, on different paths: Year 1 on the step after the familiar event, later years in steps 6..10
+  const eliteSpots = nodes.filter((n) => (eliteRow >= 0 ? n.row === eliteRow : n.row >= FIRST_FIGHT_ROW + 2 && n.row <= REST_ROW - 2) && n.kind === 'fight');
   const shuffled = eliteSpots.sort(() => r() - 0.5);
   let placed = 0;
   for (const n of shuffled) {
@@ -503,6 +534,15 @@ export function pathsThrough(nodes: MapNode[]): number[][] {
 export function mapProblems(nodes: MapNode[]): string[] {
   const p: string[] = [];
   const paths = pathsThrough(nodes);
+  // Year 1 maps are one step longer, with the familiar step before the elite step
+  const ROWS = Math.max(...nodes.map((n) => n.row)) + 1;
+  const year1 = ROWS === ROWS_Y1;
+  if (year1) {
+    const fam = nodes.filter((n) => n.row === FAMILIAR_ROW);
+    if (!fam.length || fam.some((n) => n.kind !== 'familiar')) p.push('familiar step is not all familiar events');
+    if (nodes.some((n) => n.kind === 'familiar' && n.row !== FAMILIAR_ROW)) p.push('familiar event off its step');
+    if (nodes.some((n) => n.kind === 'elite' && n.row !== ELITE_ROW)) p.push('elite not right after the familiar step');
+  }
   if (nodes.filter((n) => n.row === 0).length !== 2) p.push('not exactly 2 starting points');
   for (let row = 1; row < ROWS - 1; row++) {
     const count = nodes.filter((n) => n.row === row).length;
@@ -522,7 +562,7 @@ export function mapProblems(nodes: MapNode[]): string[] {
     if (count('elite') > 1) p.push('2 elites on one path');
     if (count('gather') < 2 || count('gather') > 3) p.push('path without 2-3 gathering spots');
     const battles = count('fight') + count('elite');
-    if (Math.abs(count('event') - battles) > 1) p.push('events and battles out of balance');
+    if (Math.abs(count('event') + count('familiar') - battles) > 1) p.push('events and battles out of balance');
     if (battles < 3) p.push('path with fewer than 3 battles');
     if (count('shop') > 1) p.push('path with 2 shops');
   }
@@ -764,6 +804,9 @@ export function enter(run: RunState, id: number): void {
     case 'gather':
       run.screen = { kind: 'gather', node: id, spot: n.spot ?? 'tree' };
       break;
+    case 'familiar':
+      run.screen = { kind: 'familiar', node: id, ...familiarOffer(run, rng(hash(run.seed, id, 61))) };
+      break;
     case 'event': {
       const pool = actEvents(run);
       const fresh = pool.filter((e) => !run.seenEvents.includes(e.id));
@@ -993,6 +1036,120 @@ export function rest(run: RunState): number {
   return run.hp - before;
 }
 
+// ------------------------------------------------------------------ familiars
+
+/** Familiars at the Year 1 familiar event, and in each shop (Khen 2026-12-08). */
+export const FAMILIAR_EVENT_PICKS = 5;
+export const SHOP_FAMILIARS = 2;
+/** Max HP a familiar costs when that is one of the two ways to pay. */
+export const FAMILIAR_HP_COST = 3;
+
+/** Shop price of a familiar (config prices.familiar, 100 gold; shop discounts don't apply). */
+export function familiarPrice(): number {
+  return (CONFIG.prices as { familiar?: number }).familiar ?? 100;
+}
+
+/** `n` different familiars, never the one you already have. */
+export function rollFamiliars(run: RunState, n: number, r: () => number): string[] {
+  const pool = FAMILIARS.map((f) => f.id).filter((id) => id !== run.familiar);
+  const out: string[] = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  return out;
+}
+
+/** Base runes you hold, one entry per rune (2 Fire = ['fire', 'fire']). */
+function heldBaseRunes(run: RunState): string[] {
+  return BASE_RUNES.flatMap((b) => Array<string>(Math.max(0, run.runes[b.id] ?? 0)).fill(b.id));
+}
+
+/** Grand Spells in your deck (one entry per kind). */
+function grandsIn(run: RunState): string[] {
+  return [...new Set(run.deck.filter((id) => !!cardDef(id)?.grand))];
+}
+
+/** Can you pay this cost right now? */
+export function canPay(run: RunState, c: FamiliarCost): boolean {
+  switch (c.kind) {
+    case 'max_hp':
+      return run.maxHp > c.amount;
+    case 'runes': {
+      const need: Record<string, number> = {};
+      for (const x of c.runes) need[x] = (need[x] ?? 0) + 1;
+      return Object.entries(need).every(([x, k]) => (run.runes[x] ?? 0) >= k);
+    }
+    case 'house_rune':
+      return (run.runes[c.rune] ?? 0) >= 1;
+    case 'grand':
+      return run.deck.includes(c.card);
+  }
+}
+
+/**
+ * The familiar event's offer: 5 random familiars and 2 of the 4 ways to pay,
+ * picked at random. Ways you can pay come first; only when fewer than 2 fit
+ * does one you can't pay show up (greyed out).
+ */
+export function familiarOffer(run: RunState, r: () => number): { offers: string[]; costs: FamiliarCost[] } {
+  const offers = rollFamiliars(run, FAMILIAR_EVENT_PICKS, r);
+  const held = heldBaseRunes(run).sort(() => r() - 0.5);
+  const anyBase = (): string => BASE_RUNES[Math.floor(r() * BASE_RUNES.length)].id;
+  const grands = grandsIn(run);
+  const home = houseRune(run.house)?.id ?? 'courage';
+  const all: FamiliarCost[] = [
+    { kind: 'max_hp', amount: FAMILIAR_HP_COST },
+    { kind: 'runes', runes: held.length >= 2 ? [held[0], held[1]].sort() : [anyBase(), anyBase()].sort() },
+    { kind: 'house_rune', rune: home },
+    { kind: 'grand', card: grands.length ? grands[Math.floor(r() * grands.length)] : '' },
+  ].sort(() => r() - 0.5) as FamiliarCost[];
+  const usable = all.filter((c) => (c.kind !== 'grand' || c.card) && canPay(run, c));
+  const rest = all.filter((c) => !usable.includes(c) && (c.kind !== 'grand' || c.card));
+  return { offers, costs: [...usable, ...rest].slice(0, 2) };
+}
+
+/** Pays a familiar cost (checked first). */
+function pay(run: RunState, c: FamiliarCost): boolean {
+  if (!canPay(run, c)) return false;
+  const take = (x: string): void => {
+    run.runes[x] -= 1;
+    if (run.runes[x] <= 0) delete run.runes[x];
+  };
+  switch (c.kind) {
+    case 'max_hp':
+      run.maxHp -= c.amount;
+      run.hp = Math.min(run.hp, run.maxHp);
+      break;
+    case 'runes':
+      c.runes.forEach(take);
+      break;
+    case 'house_rune':
+      take(c.rune);
+      break;
+    case 'grand':
+      run.deck.splice(run.deck.indexOf(c.card), 1);
+      break;
+  }
+  return true;
+}
+
+/** Your familiar is now this one (the old one, if any, leaves). */
+export function setFamiliar(run: RunState, id: string): void {
+  if (!FAMILIAR_BY_ID[id]) return;
+  run.familiar = id;
+  noteFamiliar(id);
+}
+
+/** Familiar event: take one of the offered familiars, paying with cost `costIndex`. */
+export function takeFamiliar(run: RunState, id: string, costIndex: number): boolean {
+  const s = run.screen;
+  if (s.kind !== 'familiar' || s.took || !s.offers.includes(id)) return false;
+  const c = s.costs[costIndex];
+  if (!c || !pay(run, c)) return false;
+  s.took = id;
+  s.paid = costIndex;
+  setFamiliar(run, id);
+  return true;
+}
+
 // ------------------------------------------------------------------ shop
 
 /**
@@ -1030,6 +1187,10 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
     seen.push(id);
     items.push({ kind: 'potion', id, price: Math.round(potionPrice(id) * off) });
   }
+  // 2 familiars at 100 gold (their own roll too)
+  const fr = rng(hash(run.seed, run.path[run.path.length - 1] ?? 0, 59));
+  // shown first so they are seen without scrolling
+  items.unshift(...rollFamiliars(run, SHOP_FAMILIARS, fr).map((id): ShopItem => ({ kind: 'familiar', id, price: familiarPrice() })));
   return items;
 }
 
@@ -1049,6 +1210,9 @@ export function buy(run: RunState, i: number, replace?: number): boolean {
   item.sold = true;
   if (item.kind === 'potion') {
     /* already on the belt */
+  } else if (item.kind === 'familiar') {
+    // one familiar at a time: the new one replaces the old
+    setFamiliar(run, item.id);
   } else if (item.kind === 'mat') addMaterials(run, [item.id]);
   else run.runes[item.id] = (run.runes[item.id] ?? 0) + 1;
   return true;

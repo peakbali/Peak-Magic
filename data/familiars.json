@@ -1,406 +1,663 @@
-[
- {
-  "id": "griffin_chick",
-  "name": "Griffin Chick",
-  "look": "Fluffy gold chick with tiny wings",
-  "text": "Deal 2 damage",
-  "evolved_text": "Deal 3 damage, gain 1 Fury",
-  "best_with": "Griffindale",
-  "effects": [
-   {
-    "op": "hit",
-    "amount": 2
+{
+ "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png).",
+ "familiars": [
+  {
+   "id": "teacup_dragon",
+   "name": "Teacup Dragon",
+   "look": "A palm-sized red dragon puffing smoke from a chipped teacup",
+   "text": "Apply 1 Burn each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "burn",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "burn",
+    "ember_clock"
+   ],
+   "glyph": "burn",
+   "color": "#ff7a1a"
+  },
+  {
+   "id": "mist_toad",
+   "name": "Mist Toad",
+   "look": "A fat green toad sitting in its own little cloud of fog",
+   "text": "Every 2nd turn: apply 1 Poison.",
+   "every": 2,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "poison",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "poison"
+   ],
+   "glyph": "poison",
+   "color": "#7bd64a"
+  },
+  {
+   "id": "ribbon_snake",
+   "name": "Ribbon Snake",
+   "look": "A little green snake with a silver bow, fangs out",
+   "text": "Every 2nd turn: apply 1 Bleed.",
+   "every": 2,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "bleed",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "bleed"
+   ],
+   "glyph": "bleed",
+   "color": "#d6203c"
+  },
+  {
+   "id": "hex_newt",
+   "name": "Hex Newt",
+   "look": "A purple newt with a glowing curse mark on its back",
+   "text": "Every 3rd turn: apply 1 Cursed (the enemy loses 2 max HP).",
+   "every": 3,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "cursed",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "cursed"
+   ],
+   "glyph": "cursed",
+   "color": "#7b2fbf"
+  },
+  {
+   "id": "star_raven",
+   "name": "Star Raven",
+   "look": "A dark blue raven with starry feathers",
+   "text": "Apply 1 Weak each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "weak",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "weak"
+   ],
+   "glyph": "weak",
+   "color": "#9aa4b0"
+  },
+  {
+   "id": "ember_fox_kit",
+   "name": "Ember Fox Kit",
+   "look": "An orange fox kit with a smouldering tail tip",
+   "text": "Apply 1 Exposed each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "exposed",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "exposed"
+   ],
+   "glyph": "exposed",
+   "color": "#ffcf33"
+  },
+  {
+   "id": "frost_ferret",
+   "name": "Frost Ferret",
+   "look": "A white ferret with frost on its whiskers",
+   "text": "Apply 2 Frail each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "frail",
+     "amount": 2
+    }
+   ],
+   "covers": [
+    "frail"
+   ],
+   "glyph": "frail",
+   "color": "#7fb9ff"
+  },
+  {
+   "id": "thunder_hare",
+   "name": "Thunder Hare",
+   "look": "A grey hare with lightning-bolt ears",
+   "text": "Every 4th turn: Stun the enemy (it skips its next move).",
+   "every": 4,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "stun",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "stun"
+   ],
+   "glyph": "stun",
+   "color": "#7fe3ff"
+  },
+  {
+   "id": "static_eel",
+   "name": "Static Eel",
+   "look": "A small blue eel crackling inside a glass jar",
+   "text": "Every 2nd turn: apply 1 Paralyze.",
+   "every": 2,
+   "effects": [
+    {
+     "op": "apply",
+     "status": "paralyze",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "paralyze"
+   ],
+   "glyph": "paralyze",
+   "color": "#f2e641"
+  },
+  {
+   "id": "pebble_golem",
+   "name": "Pebble Golem",
+   "look": "A tiny rock golem wearing a moss hat",
+   "text": "Gain 1 Block each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "block",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "block"
+   ],
+   "glyph": "block",
+   "color": "#66c2ff"
+  },
+  {
+   "id": "prickle_hedgehog",
+   "name": "Prickle Hedgehog",
+   "look": "A hedgehog with shiny iron spines",
+   "text": "Gain 1 Armor each turn. Armor stays, so it builds up.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "armor",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "armor"
+   ],
+   "glyph": "armor",
+   "color": "#b0b8c4"
+  },
+  {
+   "id": "lantern_moth",
+   "name": "Lantern Moth",
+   "look": "A moth whose round body glows like a lantern",
+   "text": "Heal 1 each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "heal",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "heal"
+   ],
+   "glyph": "mend",
+   "color": "#ffe08a"
+  },
+  {
+   "id": "glowcap_sprite",
+   "name": "Glowcap Sprite",
+   "look": "A mushroom-cap sprite with glowing spots",
+   "text": "Every 2nd turn: gain 2 Mend (heal 2, then 1).",
+   "every": 2,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "mend",
+     "amount": 2
+    }
+   ],
+   "covers": [
+    "mend"
+   ],
+   "glyph": "mend",
+   "color": "#4be08a"
+  },
+  {
+   "id": "shell_turtle",
+   "name": "Shell Turtle",
+   "look": "A turtle with a blue crystal shell",
+   "text": "Every 2nd turn: Keep Block (your Block stays into your next turn).",
+   "every": 2,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "retain",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "retain",
+    "barricade"
+   ],
+   "glyph": "retain",
+   "color": "#8ab8d8"
+  },
+  {
+   "id": "mirror_magpie",
+   "name": "Mirror Magpie",
+   "look": "A magpie clutching a tiny hand mirror",
+   "text": "Gain 2 Mirror each turn (hit back for 2 once if you are hit).",
+   "every": 1,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "thorns",
+     "amount": 2
+    }
+   ],
+   "covers": [
+    "thorns"
+   ],
+   "glyph": "thorns",
+   "color": "#e0e0ff"
+  },
+  {
+   "id": "mist_kitten",
+   "name": "Mist Kitten",
+   "look": "A see-through kitten fading at the edges",
+   "text": "Every 4th turn: Phantom Step (the enemy's next attack misses).",
+   "every": 4,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "evade",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "evade"
+   ],
+   "glyph": "evade",
+   "color": "#c8c8ff"
+  },
+  {
+   "id": "phoenix_chick",
+   "name": "Phoenix Chick",
+   "look": "A fluffy red chick with a little flame crest",
+   "text": "Once per fight: the first time you would drop to 0 HP, heal to 3 instead.",
+   "every": 0,
+   "effects": [],
+   "covers": [
+    "phoenix"
+   ],
+   "glyph": "phoenix",
+   "color": "#ff8a00",
+   "fight_start": [
+    {
+     "op": "gain",
+     "status": "phoenix",
+     "amount": 3
+    }
+   ]
+  },
+  {
+   "id": "dust_bunny",
+   "name": "Dust Bunny",
+   "look": "A fluffy grey bunny munching cobwebs",
+   "text": "Each turn: remove 1 stack of a debuff from you (Stun and Web first).",
+   "every": 1,
+   "effects": [],
+   "covers": [
+    "web",
+    "stun"
+   ],
+   "glyph": "web",
+   "color": "#dddddd",
+   "hook": "cleanse"
+  },
+  {
+   "id": "griffin_chick",
+   "name": "Griffin Chick",
+   "look": "A fluffy gold chick with tiny wings",
+   "text": "Gain 1 Fury each turn (+1.5 damage on your attacks this turn).",
+   "every": 1,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "fury",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "fury",
+    "battle_plan"
+   ],
+   "glyph": "fury",
+   "color": "#ff9a1f"
+  },
+  {
+   "id": "lion_cub",
+   "name": "Lion Cub",
+   "look": "A red-maned lion cub mid-roar",
+   "text": "Every 3rd turn: gain 1 Power (lasts the fight).",
+   "every": 3,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "power",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "power"
+   ],
+   "glyph": "power",
+   "color": "#ff3b3b"
+  },
+  {
+   "id": "shield_beetle",
+   "name": "Shield Beetle",
+   "look": "A beetle whose shell is a tiny round shield",
+   "text": "Every 3rd turn: gain 1 Focus (lasts the fight).",
+   "every": 3,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "focus",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "focus"
+   ],
+   "glyph": "focus",
+   "color": "#3b8bff"
+  },
+  {
+   "id": "rage_imp",
+   "name": "Rage Imp",
+   "look": "A small red imp stamping its feet",
+   "text": "Every 4th turn: Wrath (your attacks deal double damage this turn).",
+   "every": 4,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "double_damage",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "double_damage"
+   ],
+   "glyph": "double_damage",
+   "color": "#ff2244"
+  },
+  {
+   "id": "hummingbird",
+   "name": "Hummingbird",
+   "look": "An emerald hummingbird, wings a blur",
+   "text": "Your first card each turn: +1 damage if it attacks, else gain 1 Block.",
+   "every": 1,
+   "effects": [],
+   "covers": [
+    "first_cast",
+    "next_attack",
+    "next_turn_attack"
+   ],
+   "glyph": "first_cast",
+   "color": "#3ad8a0",
+   "hook": "first_card"
+  },
+  {
+   "id": "badger_pup",
+   "name": "Badger Pup",
+   "look": "A round yellow-black badger pup in a scarf",
+   "text": "Gain 1 Bond each turn (the Hearth Spirit stays with you).",
+   "every": 1,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "bond",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "bond",
+    "together"
+   ],
+   "glyph": "bond",
+   "color": "#ffc21a"
+  },
+  {
+   "id": "grove_fawn",
+   "name": "Grove Fawn",
+   "look": "A fawn with tiny glowing antlers",
+   "text": "While the Hearth Spirit is with you, it always has Hearthfire and Ancient Grove.",
+   "every": 0,
+   "effects": [],
+   "covers": [
+    "spirit_burn",
+    "spirit_mend"
+   ],
+   "glyph": "spirit_mend",
+   "color": "#6ad86a",
+   "mods": {
+    "spirit_burn_always": 1,
+    "spirit_mend_always": 1
    }
-  ],
-  "evolved_effects": [
-   {
-    "op": "hit",
-    "amount": 3
-   },
-   {
-    "op": "gain",
-    "status": "fury",
-    "amount": 1
+  },
+  {
+   "id": "ink_owlet",
+   "name": "Ink Owlet",
+   "look": "An owlet with ink-stained feathers holding a quill",
+   "text": "Foresight 2 each turn.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "foresight",
+     "amount": 2
+    }
+   ],
+   "covers": [
+    "foresight"
+   ],
+   "glyph": "foresight",
+   "color": "#b89aff"
+  },
+  {
+   "id": "dream_sloth",
+   "name": "Dream Sloth",
+   "look": "A sleepy sloth hanging from a crescent moon",
+   "text": "Every 2nd turn: draw 1 extra card next turn.",
+   "every": 2,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "draw_next",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "draw_next"
+   ],
+   "glyph": "draw_next",
+   "color": "#9a8aff"
+  },
+  {
+   "id": "mana_wisp",
+   "name": "Mana Wisp",
+   "look": "A floating blue flame with a happy face",
+   "text": "Every 3rd turn: gain 1 extra mana next turn. Overflow counts 1 more mana.",
+   "every": 3,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "mana_next",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "mana_next",
+    "discount",
+    "overflow"
+   ],
+   "glyph": "mana_next",
+   "color": "#5ab8ff",
+   "mods": {
+    "overflow_bonus": 1
    }
-  ],
-  "art": "res://assets/art/familiars/griffin_chick.svg"
- },
- {
-  "id": "star_raven",
-  "name": "Star Raven",
-  "look": "Dark blue raven with starry feathers",
-  "text": "Foresight 2, apply 1 Weak",
-  "evolved_text": "Foresight 3, apply 1 Weak and 1 Frail",
-  "best_with": "Ravencrest",
-  "effects": [
-   {
-    "op": "foresight",
-    "amount": 2
-   },
-   {
-    "op": "apply",
-    "status": "weak",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "foresight",
-    "amount": 3
-   },
-   {
-    "op": "apply",
-    "status": "weak",
-    "amount": 1
-   },
-   {
-    "op": "apply",
-    "status": "frail",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/star_raven.svg"
- },
- {
-  "id": "badger_pup",
-  "name": "Badger Pup",
-  "look": "Round yellow-black pup in a scarf",
-  "text": "Gain 4 Block and Mend 1",
-  "evolved_text": "Gain 6 Block, Mend 2, apply 1 Weak",
-  "best_with": "Huffleball",
-  "effects": [
-   {
-    "op": "block",
-    "amount": 4
-   },
-   {
-    "op": "gain",
-    "status": "mend",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "block",
-    "amount": 6
-   },
-   {
-    "op": "gain",
-    "status": "mend",
-    "amount": 2
-   },
-   {
-    "op": "apply",
-    "status": "weak",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/badger_pup.svg"
- },
- {
-  "id": "ribbon_snake",
-  "name": "Ribbon Snake",
-  "look": "Little green snake with a silver bow",
-  "text": "Apply 2 Bleed",
-  "evolved_text": "Apply 3 Bleed and 1 Paralyze",
-  "best_with": "Slytherwyn",
-  "effects": [
-   {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 2
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 3
-   },
-   {
-    "op": "apply",
-    "status": "paralyze",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/ribbon_snake.svg"
- },
- {
-  "id": "teacup_dragon",
-  "name": "Teacup Dragon",
-  "look": "Palm-sized dragon living in a teacup",
-  "text": "Apply 2 Burn",
-  "evolved_text": "Apply 3 Burn",
-  "best_with": "Any house",
-  "effects": [
-   {
-    "op": "apply",
-    "status": "burn",
-    "amount": 2
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "apply",
-    "status": "burn",
-    "amount": 3
-   }
-  ],
-  "art": "res://assets/art/familiars/teacup_dragon.svg"
- },
- {
-  "id": "lantern_moth",
-  "name": "Lantern Moth",
-  "look": "Glowing moth with lamp-like wings",
-  "text": "Heal 1 HP",
-  "evolved_text": "Heal 2 HP, draw 1 card",
-  "best_with": "Any (good in Act 1)",
-  "effects": [
-   {
-    "op": "heal",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "heal",
-    "amount": 2
-   },
-   {
-    "op": "draw",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/lantern_moth.svg"
- },
- {
-  "id": "ember_fox_kit",
-  "name": "Ember Fox Kit",
-  "look": "Orange fox kit with a glowing ember tail",
-  "text": "Deal 1 damage, apply 1 Exposed",
-  "evolved_text": "Deal 2 damage, apply 2 Exposed",
-  "best_with": "Griffindale",
-  "effects": [
-   {
-    "op": "hit",
-    "amount": 1
-   },
-   {
-    "op": "apply",
-    "status": "exposed",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "hit",
-    "amount": 2
-   },
-   {
-    "op": "apply",
-    "status": "exposed",
-    "amount": 2
-   }
-  ],
-  "art": "res://assets/art/familiars/ember_fox_kit.svg"
- },
- {
-  "id": "ink_owlet",
-  "name": "Ink Owlet",
-  "look": "Tiny owl with ink-stained feathers",
-  "text": "Draw 1 card",
-  "evolved_text": "Draw 1 card, Foresight 2",
-  "best_with": "Ravencrest",
-  "effects": [
-   {
-    "op": "draw",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "draw",
-    "amount": 1
-   },
-   {
-    "op": "foresight",
-    "amount": 2
-   }
-  ],
-  "art": "res://assets/art/familiars/ink_owlet.svg"
- },
- {
-  "id": "prickle_hedgehog",
-  "name": "Prickle Hedgehog",
-  "look": "Round hedgehog with flower-tipped spines",
-  "text": "Gain 2 armor",
-  "evolved_text": "Gain 3 armor, apply 1 Poison",
-  "best_with": "Huffleball",
-  "effects": [
-   {
-    "op": "armor",
-    "amount": 2
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "armor",
-    "amount": 3
-   },
-   {
-    "op": "apply",
-    "status": "poison",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/prickle_hedgehog.svg"
- },
- {
-  "id": "glowcap_sprite",
-  "name": "Glowcap Sprite",
-  "look": "Little mushroom person with a glowing cap",
-  "text": "Mend 1",
-  "evolved_text": "Mend 2, gain 2 Block",
-  "best_with": "Huffleball",
-  "effects": [
-   {
-    "op": "gain",
-    "status": "mend",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "gain",
-    "status": "mend",
-    "amount": 2
-   },
-   {
-    "op": "block",
-    "amount": 2
-   }
-  ],
-  "art": "res://assets/art/familiars/glowcap_sprite.svg"
- },
- {
-  "id": "mist_toad",
-  "name": "Mist Toad",
-  "look": "Purple toad puffing pale mist",
-  "text": "Apply 1 Poison and 1 Weak",
-  "evolved_text": "Apply 2 Poison, 1 Weak and 1 Paralyze",
-  "best_with": "Huffleball, Slytherwyn",
-  "effects": [
-   {
-    "op": "apply",
-    "status": "poison",
-    "amount": 1
-   },
-   {
-    "op": "apply",
-    "status": "weak",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "apply",
-    "status": "poison",
-    "amount": 2
-   },
-   {
-    "op": "apply",
-    "status": "weak",
-    "amount": 1
-   },
-   {
-    "op": "apply",
-    "status": "paralyze",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/mist_toad.svg"
- },
- {
-  "id": "shadow_cat",
-  "name": "Shadow Cat",
-  "look": "Black cat with silver eyes",
-  "text": "Apply 1 Bleed; if the enemy was already Bleeding, gain 2 Block",
-  "evolved_text": "Apply 2 Bleed; if Bleeding, gain 3 Block",
-  "best_with": "Slytherwyn",
-  "effects": [
-   {
-    "op": "block",
-    "amount": 2,
-    "if": "enemy:bleed"
-   },
-   {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "block",
-    "amount": 3,
-    "if": "enemy:bleed"
-   },
-   {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 2
-   }
-  ],
-  "art": "res://assets/art/familiars/shadow_cat.svg"
- },
- {
-  "id": "pebble_golem",
-  "name": "Pebble Golem",
-  "look": "Fist-sized golem made of garden pebbles",
-  "text": "Gain 3 Block",
-  "evolved_text": "Gain 4 Block and 1 armor",
-  "best_with": "Any",
-  "effects": [
-   {
-    "op": "block",
-    "amount": 3
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "block",
-    "amount": 4
-   },
-   {
-    "op": "armor",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/pebble_golem.svg"
- },
- {
-  "id": "mana_wisp",
-  "name": "Mana Wisp",
-  "look": "Floating blue wisp with a sleepy face",
-  "text": "Gain 1 mana",
-  "evolved_text": "Gain 1 mana, draw 1 card",
-  "best_with": "Any (good with Overflow)",
-  "effects": [
-   {
-    "op": "mana",
-    "amount": 1
-   }
-  ],
-  "evolved_effects": [
-   {
-    "op": "mana",
-    "amount": 1
-   },
-   {
-    "op": "draw",
-    "amount": 1
-   }
-  ],
-  "art": "res://assets/art/familiars/mana_wisp.svg"
- }
-]
+  },
+  {
+   "id": "echo_bat",
+   "name": "Echo Bat",
+   "look": "A bat with huge sound-wave ears",
+   "text": "Every 4th turn: your next spell this turn plays twice.",
+   "every": 4,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "echo_next",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "echo"
+   ],
+   "glyph": "echo",
+   "color": "#c090ff"
+  },
+  {
+   "id": "moon_tortoise",
+   "name": "Moon Tortoise",
+   "look": "A slow tortoise with a moon on its shell",
+   "text": "Each turn: gain 1 Block for each card you kept in hand from last turn (max 3).",
+   "every": 1,
+   "effects": [],
+   "covers": [
+    "channel"
+   ],
+   "glyph": "channel",
+   "color": "#a8c0e8",
+   "hook": "held_block"
+  },
+  {
+   "id": "bounce_frog",
+   "name": "Bounce Frog",
+   "look": "A springy frog caught mid-hop",
+   "text": "Every 3rd turn: the next spell you play this turn comes back to your hand.",
+   "every": 3,
+   "effects": [
+    {
+     "op": "gain",
+     "status": "rebound_next",
+     "amount": 1
+    }
+   ],
+   "covers": [
+    "rebound"
+   ],
+   "glyph": "rebound",
+   "color": "#7ad850"
+  },
+  {
+   "id": "shadow_cat",
+   "name": "Shadow Cat",
+   "look": "A black cat with glowing eyes, half in shadow",
+   "text": "Once per turn, when one of your cards Vanishes, deal 2 damage.",
+   "every": 0,
+   "effects": [],
+   "covers": [
+    "vanish"
+   ],
+   "glyph": "vanish",
+   "color": "#6a5a8a",
+   "hook": "vanish_hit"
+  },
+  {
+   "id": "firefly_swarm",
+   "name": "Firefly Swarm",
+   "look": "A swirl of fireflies around a glass jar",
+   "text": "Each turn: add a Firefly to your hand (0 mana, deal 1 damage, gone after this turn).",
+   "every": 1,
+   "effects": [],
+   "covers": [
+    "fleeting"
+   ],
+   "glyph": "fleeting",
+   "color": "#e8f070",
+   "hook": "firefly"
+  },
+  {
+   "id": "crumb_mouse",
+   "name": "Crumb Mouse",
+   "look": "A mouse nibbling a torn Detention Slip",
+   "text": "Each turn: Vanish 1 Jinx from your hand and gain 2 Block.",
+   "every": 1,
+   "effects": [],
+   "covers": [
+    "jinx",
+    "unstable"
+   ],
+   "glyph": "jinx",
+   "color": "#c8a070",
+   "hook": "eat_jinx"
+  },
+  {
+   "id": "blood_bat",
+   "name": "Blood Bat",
+   "look": "A tiny red bat with a drop-shaped belly",
+   "text": "Your first Ritual spell each turn costs 1 less HP.",
+   "every": 0,
+   "effects": [],
+   "covers": [
+    "ritual"
+   ],
+   "glyph": "ritual",
+   "color": "#c02040",
+   "hook": "ritual_discount"
+  },
+  {
+   "id": "scrappy_mongoose",
+   "name": "Scrappy Mongoose",
+   "look": "A bandaged mongoose with its fists up",
+   "text": "Each turn you are at or below half HP: gain 3 Block.",
+   "every": 1,
+   "effects": [
+    {
+     "op": "block",
+     "amount": 3,
+     "only": "brave"
+    }
+   ],
+   "covers": [
+    "brave"
+   ],
+   "glyph": "brave",
+   "color": "#d89050"
+  }
+ ]
+}

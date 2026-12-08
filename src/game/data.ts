@@ -10,9 +10,14 @@ import housesJson from '../../data/houses.json';
 import spellsJson from '../../data/spells.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
+import familiarsJson from '../../data/familiars.json';
 import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
-import type { CardDef, EnemyDef, EventDef, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
+import type { CardDef, EnemyDef, EventDef, FamiliarDef, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
+
+/** The 36 familiars (data/familiars.json), in list order. */
+export const FAMILIARS: FamiliarDef[] = (familiarsJson as unknown as { familiars: FamiliarDef[] }).familiars;
+export const FAMILIAR_BY_ID: Record<string, FamiliarDef> = Object.fromEntries(FAMILIARS.map((f) => [f.id, f]));
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 /** Crafted spells (v6): cards made from 2 runes. Not in CARDS, so they never show up as random rewards. */

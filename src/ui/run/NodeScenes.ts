@@ -4,7 +4,8 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
+import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
+import { familiarBadge } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import {
@@ -503,7 +504,7 @@ export class ShopScene extends NodeScreen {
     const run = this.run;
     const s = run.screen;
     if (s.kind !== 'shop') return;
-    const y = this.heading('Supply cupboard', 'Materials for your runes and potions for your belt. Tap an item to buy it.', this.top + 88 + RunBar.relicRow(this.run));
+    const y = this.heading('Supply cupboard', 'Materials for your runes, potions for your belt and a familiar or two. Tap an item to buy it.', this.top + 88 + RunBar.relicRow(this.run));
     const cols = 3;
     const gap = 10;
     const cw = (this.W - 32 - gap * (cols - 1)) / cols;
@@ -521,14 +522,15 @@ export class ShopScene extends NodeScreen {
       c.addChild(panel(cw, ch, 10, 0.92));
       const isRune = item.kind === 'rune';
       const isPotion = item.kind === 'potion';
-      const col = isPotion ? potionColor(item.id) : hex(isRune ? RUNE_BY_ID[item.id].color : RUNE_BY_ID[MAT_BY_ID[item.id]?.rune]?.color ?? '#e0b25a');
+      const fam = item.kind === 'familiar' ? FAMILIAR_BY_ID[item.id] : undefined;
+      const col = fam ? hex(fam.color) : isPotion ? potionColor(item.id) : hex(isRune ? RUNE_BY_ID[item.id].color : RUNE_BY_ID[MAT_BY_ID[item.id]?.rune]?.color ?? '#e0b25a');
       const halo = new Graphics();
       for (let k = 4; k >= 1; k--) halo.circle(cw / 2, 46, 18 + k * 5).fill({ color: col, alpha: 0.07 });
       c.addChild(halo);
-      const ic = isPotion ? potionIcon(item.id, 64) : isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
+      const ic = fam ? familiarBadge(fam.id, 62) : isPotion ? potionIcon(item.id, 64) : isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
       ic.position.set(cw / 2, 46);
       c.addChild(ic);
-      const name = bodyText(isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
+      const name = bodyText(fam ? fam.name : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
       name.anchor.set(0.5, 0);
       name.position.set(cw / 2, 82);
       c.addChild(name);
@@ -590,8 +592,12 @@ export class ShopScene extends NodeScreen {
     const run = this.run;
     const isRune = item.kind === 'rune';
     const isPotion = item.kind === 'potion';
-    const name = isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
-    const what = isPotion
+    const fam = item.kind === 'familiar' ? FAMILIAR_BY_ID[item.id] : undefined;
+    const old = fam && run.familiar && run.familiar !== fam.id ? FAMILIAR_BY_ID[run.familiar] : undefined;
+    const name = fam ? `${fam.name} (familiar)` : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
+    const what = fam
+      ? `${fam.text} A familiar acts at the start of your turn, costs no mana and can't be hit. You keep one at a time.${old ? ` Your ${old.name} will leave.` : ''}`
+      : isPotion
       ? `${POTION_BY_ID[item.id].text} A potion: free to use in battle, one use, this run only.`
       : isRune && isBorrowed(run, item.id)
         ? `${HOUSES[RUNE_BY_ID[item.id].house ?? '']?.name ?? 'Another house'}'s rune, ${RUNE_BY_ID[item.id].trait.toLowerCase()} magic. Combine it with your own runes to cast that house's spells. Used up like any rune, and it can't be crafted from materials.`
