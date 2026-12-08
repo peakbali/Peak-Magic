@@ -150,6 +150,8 @@ export interface Meta {
   /** Enemies fought at least once, and enemies beaten (Bestiary). */
   seen: string[];
   beaten: string[];
+  /** Familiars ever taken in a run (Bestiary). */
+  familiars: string[];
   /** Materials, runes and relics ever held (Library). */
   found: Found;
   /** Tiers won with each origin and house, keyed "origin:house" (Achievements and difficulty unlocks). */
@@ -246,6 +248,7 @@ const fresh = (): Meta => ({
   recipes: [],
   seen: [],
   beaten: [],
+  familiars: [],
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
   origins: [],
@@ -303,6 +306,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     seen,
     beaten: strs(m.beaten),
+    familiars: strs(m.familiars),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
   const claimed: Record<string, number> = {};
@@ -635,6 +639,13 @@ export function noteEnemy(id: string, beaten = false): void {
   const won = beaten && !m.beaten.includes(id) ? [...m.beaten, id] : m.beaten;
   if (seen === m.seen && won === m.beaten) return;
   saveMeta({ ...m, seen, beaten: won });
+}
+
+/** Marks a familiar as taken in a run (Bestiary). */
+export function noteFamiliar(id: string): void {
+  const m = meta();
+  if (m.familiars.includes(id)) return;
+  saveMeta({ ...m, familiars: [...m.familiars, id] });
 }
 
 /** Adds materials, runes and relics a run holds to the Library. */

@@ -14,11 +14,12 @@ export const INK = {
   rest: 0xa8361a,
   shop: 0x6b4a12,
   gather: 0x2f5a2a,
+  familiar: 0x4a2a7a,
   paper: 0xead9b3,
 };
 
 export function inkFor(kind: NodeKind): number {
-  return kind === 'elite' ? INK.elite : kind === 'rest' ? INK.rest : kind === 'shop' ? INK.shop : kind === 'gather' ? INK.gather : INK.base;
+  return kind === 'elite' ? INK.elite : kind === 'rest' ? INK.rest : kind === 'shop' ? INK.shop : kind === 'gather' ? INK.gather : kind === 'familiar' ? INK.familiar : INK.base;
 }
 
 /** An icon of `size` px centred on 0,0. Uses src/art/map art when present. */
@@ -70,8 +71,20 @@ export function mapIcon(kind: NodeKind, size: number, spot?: string): Container 
     case 'boss':
       crown(g, INK.base);
       break;
+    case 'familiar':
+      paw(g, ink);
+      break;
   }
   return c;
+}
+
+function paw(g: Graphics, ink: number): void {
+  // a paw print: a big pad and four toes
+  g.moveTo(0, -2).bezierCurveTo(9, -2, 14, 8, 11, 13).bezierCurveTo(8, 18, 3, 15, 0, 15).bezierCurveTo(-3, 15, -8, 18, -11, 13).bezierCurveTo(-14, 8, -9, -2, 0, -2).fill(ink);
+  g.ellipse(-13, -6, 4.2, 5.4).fill(ink);
+  g.ellipse(-5, -14, 4.4, 5.8).fill(ink);
+  g.ellipse(5, -14, 4.4, 5.8).fill(ink);
+  g.ellipse(13, -6, 4.2, 5.4).fill(ink);
 }
 
 function sword(g: Graphics, side: 1 | -1, ink: number): void {

@@ -4,7 +4,8 @@
 import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { cardDef, RELIC_BY_ID } from '../../game/data';
+import { cardDef, FAMILIAR_BY_ID, RELIC_BY_ID } from '../../game/data';
+import { familiarBadge } from '../familiarArt';
 import { potionSlots, type RunState } from '../../game/run';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
@@ -467,7 +468,14 @@ export class RunBar extends Container {
     }
     // relics: their own row under HP and gold
     let x = 22;
-    const maxRelics = Math.floor((W - 60) / 34);
+    // your familiar sits at the right end of the relic row
+    const fam = run.familiar ? FAMILIAR_BY_ID[run.familiar] : undefined;
+    if (fam) {
+      const fb = familiarBadge(fam.id, 30);
+      fb.position.set(W - 22, 46 + RELIC_ROW_H / 2);
+      this.tap(fb, 32, () => this.tipFn(`Familiar: ${fam.name}`, `${fam.text} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.`));
+    }
+    const maxRelics = Math.floor((W - 60 - (fam ? 40 : 0)) / 34);
     for (const id of run.relics.slice(0, maxRelics)) {
       const r = RELIC_BY_ID[id];
       const s = new Container();

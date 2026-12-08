@@ -23,6 +23,7 @@ import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
 import { SCREEN_BG, actBg, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
+import { FamiliarScene } from './ui/run/FamiliarScene';
 import { EventScene } from './ui/run/EventScene';
 import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
@@ -265,6 +266,8 @@ async function main(): Promise<void> {
           face: params.get('face') ?? (quickOrigin ? ORIGINS[quickOrigin].faces[0] : undefined),
           // ?title=archmage tests a milestone title's passive
           title: params.get('title') ?? undefined,
+          // ?familiar=teacup_dragon tests a familiar
+          familiar: params.get('familiar') ?? undefined,
         }, () => fightOnce());
         void s.start();
         return s;
@@ -441,6 +444,7 @@ async function main(): Promise<void> {
             tier: tierOf(r),
             origin: r.origin,
             title: r.title,
+            familiar: r.familiar,
             deathSave: deathSaveOf(r),
             potions: potionsOf(r),
             potionSlots: potionSlots(r),
@@ -489,6 +493,9 @@ async function main(): Promise<void> {
         break;
       case 'gather':
         showWithBg(bgOf(SCREEN_BG.gather), () => new GatherScene(ctx(), r, persist, toMap));
+        break;
+      case 'familiar':
+        showWithBg(bgOf(SCREEN_BG.event), () => new FamiliarScene(ctx(), r, persist, toMap));
         break;
       case 'won':
       case 'lost':

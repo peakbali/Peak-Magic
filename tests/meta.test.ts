@@ -139,7 +139,7 @@ describe('wands and COIN', () => {
       run.path = [from.id];
       enter(run, shop.id);
       expect(run.screen.kind).toBe('shop');
-      return run.screen.kind === 'shop' ? run.screen.stock.reduce((t, i) => t + i.price, 0) : 0;
+      return run.screen.kind === 'shop' ? run.screen.stock.filter((i) => i.kind !== 'familiar').reduce((t, i) => t + i.price, 0) : 0;
     };
     expect(total('maple')).toBeLessThan(total() * 0.85);
     expect(removePrice(newRun(5, 'maple'))).toBeLessThan(removePrice(newRun(5)));

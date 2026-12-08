@@ -10,7 +10,7 @@ import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
-import { C, FONT_HEAD, bodyText, headText, numText } from './theme';
+import { C, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
 import { onBack } from './back';
 import { sfx } from '../audio/audio';
 import { statusSound } from '../audio/synth';
@@ -19,6 +19,7 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
+import { familiarBadge } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
@@ -45,6 +46,8 @@ export interface FightSetup {
   deathSave?: number;
   /** The title you hold (milestone reward) and its passive. */
   title?: string;
+  /** Your familiar (data/familiars.json). */
+  familiar?: string;
   banner?: string;
   /** Potion belt: what is on it, how many slots, and a call when one is used up (the run drops it). */
   potions?: string[];
@@ -116,6 +119,9 @@ export class CombatScene extends Container {
   private endBtn!: Container;
   private endGlow!: Graphics;
   private portrait!: Container;
+  /** Your familiar's badge beside the portrait, and its turns-left chip. */
+  private famBadge: Container | null = null;
+  private famCount: Container | null = null;
   private pBlock!: IconChip;
   private pArmor!: IconChip;
   private castZone!: Graphics;
@@ -148,7 +154,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -355,6 +361,27 @@ export class CombatScene extends Container {
     // statuses last, so they draw over the rings if they ever touch
     this.dash.addChild(this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn, this.pStatusArea);
 
+    // your familiar: a badge on the portrait ring's lower right, with the turns until it acts
+    const fam = this.combat.familiar;
+    if (fam) {
+      const b = new Container();
+      b.addChild(familiarBadge(fam.id, 38));
+      b.position.set(pp.x + 46, pp.y + 20);
+      b.eventMode = 'static';
+      b.cursor = 'pointer';
+      b.hitArea = { contains: (x: number, y: number) => x * x + y * y < 26 * 26 };
+      b.on('pointertap', (e) => {
+        e.stopPropagation();
+        sfx('intent');
+        const n = this.combat.familiarIn();
+        const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
+        this.tip(fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
+      });
+      this.famBadge = b;
+      this.dash.addChild(b);
+      this.refreshFamiliar();
+    }
+
     // mana per turn, draw per turn and max hand size: one small row on the
     // wood between the two rings, below the hero's statuses (their bottom is H - 107)
     this.dash.addChild(this.buildStatsRow());
@@ -416,6 +443,22 @@ export class CombatScene extends Container {
     ic.width = ic.height = artHas(`relic_${id}`) ? r * 2 : r * 1.6;
     s.addChild(ring, ic);
     return s;
+  }
+
+  /** The small number on the familiar badge: turns until it acts again (hidden on its turn and for familiars that never act on a turn). */
+  private refreshFamiliar(): void {
+    const b = this.famBadge;
+    if (!b) return;
+    if (this.famCount) kill(this.famCount);
+    this.famCount = null;
+    const n = this.combat.familiarIn();
+    if (n <= 0) return;
+    const c = new Container();
+    c.addChild(new Graphics().circle(0, 0, 10).fill(0x15100c).stroke({ width: 2, color: C.gold }));
+    c.addChild(numText(String(n), 14, C.goldLight));
+    c.position.set(14, -15);
+    b.addChild(c);
+    this.famCount = c;
   }
 
   private tapRelic(o: Container, r: number, fn: () => void): void {
@@ -721,6 +764,7 @@ export class CombatScene extends Container {
     const c = this.combat;
     switch (e.t) {
       case 'turn':
+        if (e.who === 'player') this.refreshFamiliar();
         if (e.who === 'player' && e.n > 1) {
           this.setTurnUi(true);
           sfx('turn');
@@ -864,6 +908,20 @@ export class CombatScene extends Container {
         gsap.to(sp, { alpha: 0, y: sp.y - 30, delay: 0.9, duration: 0.35, onComplete: () => sp.destroy() });
         floatText(this.frontFx, p.x + 70, p.y - 100, 'HEARTH SPIRIT', 0xffc21a, 24, 30);
         await wait(0.35);
+        break;
+      }
+      case 'familiar': {
+        // the familiar acts: its badge hops and its name floats up
+        const b = this.famBadge;
+        const f = this.combat.familiar;
+        if (b && f) {
+          sfx('spirit');
+          gsap.killTweensOf(b.scale);
+          b.scale.set(1);
+          gsap.to(b.scale, { x: 1.35, y: 1.35, duration: 0.16, yoyo: true, repeat: 1, ease: 'sine.out' });
+          floatText(this.frontFx, b.x + 10, b.y - 60, f.name.toUpperCase(), hex(f.color), 20, 30);
+          await wait(0.3);
+        }
         break;
       }
       case 'foresight':

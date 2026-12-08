@@ -6,8 +6,8 @@
 // The engine is pure logic. Every change is pushed to `events`, and the UI
 // plays those events back as animations.
 
-import { CONFIG, ENEMIES, ORIGINS, RELIC_BY_ID, STATUSES, cardDef, randomCommonPool } from './data';
-import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, Op } from './types';
+import { CONFIG, ENEMIES, FAMILIAR_BY_ID, ORIGINS, RELIC_BY_ID, STATUSES, cardDef, randomCommonPool } from './data';
+import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, FamiliarDef, Op } from './types';
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
 import { TITLE_BY_ID } from './titles';
@@ -52,6 +52,8 @@ export type FxEvent =
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
   | { t: 'spirit'; bond: number }
+  /** Your familiar acts (start of your turn, or its hook fires). */
+  | { t: 'familiar'; id: string }
   /** A boss enters a new phase (new name, sometimes new moves). */
   | { t: 'phase'; name: string; text?: string }
   /** Cleverdore borrows one of your spells (and gives the last one back). */
@@ -64,7 +66,7 @@ export type FxEvent =
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
 
-export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion';
+export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar';
 
 /**
  * Where damage came from, for the battle history: 'spell' (your cards),
@@ -122,7 +124,9 @@ export const HOUSE_SPELLS: Record<string, EnemyAction> = {
   slytherwyn: { name: 'Stolen Serpent Bite', ops: [{ op: 'attack', amount: 2 }, { op: 'apply', status: 'poison', amount: 2 }] },
 };
 /** Buffs that last only for the turn they were gained in. */
-const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount'];
+const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount', 'double_damage', 'echo_next', 'rebound_next'];
+/** Dust Bunny: the debuffs it cleans off you, one stack a turn, first match first. */
+const BUNNY_ORDER = ['stun', 'web', 'paralyze', 'frail', 'weak', 'exposed', 'bleed', 'burn', 'poison'];
 
 export class Combat {
   readonly player: Fighter;
@@ -193,6 +197,14 @@ export class Combat {
   private deathSave = 0;
   /** Gravewatch origin: true once the once-per-run save happened in this fight. */
   deathSaved = false;
+  /** Your familiar this run (data/familiars.json), if you have one. */
+  readonly familiar: FamiliarDef | null;
+  /** Shadow Cat: already struck this turn. */
+  private catDone = false;
+  /** Blood Bat: a Ritual card was already played this turn. */
+  private ritualThisTurn = false;
+  /** Moon Tortoise: cards still in hand when this turn began. */
+  private kept = 0;
 
   constructor(
     enemyId: string,
@@ -212,6 +224,8 @@ export class Combat {
       deathSave?: number;
       /** The title you hold (milestone reward): its passive works like the origin's. */
       title?: string;
+      /** Your familiar (data/familiars.json). */
+      familiar?: string;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -245,6 +259,10 @@ export class Combat {
         else if (e.op === 'power' && e.trigger) (this.triggers[e.trigger] ??= []).push({ ops: e.ops ?? [], once: !!(e as Op & { once?: boolean }).once, used: false });
       }
     }
+    // the familiar: rule changes (Grove Fawn, Mana Wisp) and fight-start effects (Phoenix Chick)
+    this.familiar = FAMILIAR_BY_ID[opts.familiar ?? ''] ?? null;
+    for (const [k, v] of Object.entries(this.familiar?.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
+    if (this.familiar?.fight_start) this.fightStartOps.push(...this.familiar.fight_start);
     // Stormborn: start each fight with Paralyze (checked when turn 1's mana comes in)
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;
@@ -366,7 +384,9 @@ export class Combat {
   hpCostOf(c: CardInst): number {
     const hp = c.def.hp_cost ?? 0;
     if (hp > 0 && !this.firstRitualDone && (this.mods.first_ritual_free ?? 0) > 0) return 0;
-    return hp > 0 ? Math.max(1, hp - (this.mods.ritual_discount ?? 0)) : 0;
+    const n = hp > 0 ? Math.max(1, hp - (this.mods.ritual_discount ?? 0)) : 0;
+    // Blood Bat: the first Ritual card each turn costs 1 less HP (can be free)
+    return n > 0 && this.hook('ritual_discount') && !this.ritualThisTurn ? n - 1 : n;
   }
 
   canPlay(c: CardInst): boolean {
@@ -398,6 +418,9 @@ export class Combat {
     this.playedThisTurn = 0;
     this.attackedThisTurn = false;
     this.lastPlayed = null;
+    this.catDone = false;
+    this.ritualThisTurn = false;
+    this.kept = this.hand.length;
     this.emit({ t: 'turn', who: 'player', n: this.turn });
     // Fossil Ward / Unbreakable keep Block for one turn, Tide of Ages for the fight
     if (this.st(this.player, 'retain') > 0 && this.st(this.player, 'barricade') <= 0) {
@@ -413,6 +436,8 @@ export class Combat {
     }
     this.startOfTurnStatus(this.player);
     if (this.over) return;
+    // Dust Bunny cleans before the turn's Stun, Web and Paralyze checks
+    if (this.hook('cleanse') && this.familiarTurn()) this.bunny();
     // Grey Lady: half damage on every other one of your turns (2nd, 4th, ...)
     if (this.enemyDef.half_damage_alternate) {
       if (this.turn % 2 === 0) this.enemy.status.ethereal = 1;
@@ -470,6 +495,9 @@ export class Combat {
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
       this.drawCards(more);
     }
+    // the familiar acts once the turn's cards are drawn
+    this.familiarActs();
+    if (this.over) return;
     // a turn-start Foresight looks at the pile after this turn's draw
     // (on turn 1, start() adds the fight-start Foresight and shows them as one pick)
     if (this.laterPeek > 0 && !this.over && this.turn > 1) {
@@ -497,8 +525,9 @@ export class Combat {
     this.hit(this.enemy, half, 'spirit');
     if (this.over) return;
     this.gainBlock(p, half);
-    if (this.st(p, 'spirit_burn') > 0) this.applyStatus(this.enemy, 'burn', half);
-    if (this.st(p, 'spirit_mend') > 0) this.heal(p, half);
+    // Grove Fawn: Hearthfire and Ancient Grove always on
+    if (this.st(p, 'spirit_burn') > 0 || this.mods.spirit_burn_always) this.applyStatus(this.enemy, 'burn', half);
+    if (this.st(p, 'spirit_mend') > 0 || this.mods.spirit_mend_always) this.heal(p, half);
   }
 
   /** Bond goes down by 1 at the start of each of your turns; at 0 the spirit leaves. */
@@ -519,7 +548,10 @@ export class Combat {
     if (this.over || this.peek) return this.flush();
     // Fleeting cards vanish, jinxes are discarded; everything else stays in hand.
     for (const c of [...this.hand]) {
-      if (c.def.keywords.includes('fleeting')) this.moveOut(c, 'vanish');
+      if (c.def.keywords.includes('fleeting')) {
+        this.moveOut(c, 'vanish');
+        this.onVanish();
+      }
       else if (c.def.keywords.includes('jinx')) this.moveOut(c, 'discard');
     }
     // the Hearth Spirit acts as your turn ends, so its Block guards the enemy's turn
@@ -691,6 +723,83 @@ export class Combat {
     this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
   }
 
+  // ------------------------------------------------------------ familiar
+  private hook(h: string): boolean {
+    return this.familiar?.hook === h;
+  }
+
+  /** True on the turns the familiar acts (every Nth turn; never when every is 0). */
+  familiarTurn(turn = this.turn): boolean {
+    const every = this.familiar?.every ?? 0;
+    return every > 0 && turn % every === 0;
+  }
+
+  /** Turns until the familiar acts again (0 = it acts this turn), or -1 if it never acts on a turn. */
+  familiarIn(): number {
+    const every = this.familiar?.every ?? 0;
+    if (every <= 0) return -1;
+    return (every - (this.turn % every)) % every;
+  }
+
+  /** Start of your turn, after the draw: the familiar's per-turn effect. */
+  private familiarActs(): void {
+    const f = this.familiar;
+    if (!f || !this.familiarTurn() || this.over) return;
+    if (f.hook === 'cleanse') return;
+    if (f.hook === 'held_block') {
+      // Moon Tortoise: 1 Block per card kept from last turn (max 3)
+      const n = Math.min(3, this.kept);
+      if (n <= 0) return;
+      this.emit({ t: 'familiar', id: f.id });
+      this.gainBlock(this.player, n);
+      return;
+    }
+    if (f.hook === 'firefly') {
+      if (this.hand.length >= this.maxHand()) return;
+      this.emit({ t: 'familiar', id: f.id });
+      const c = { uid: this.uidSeq++, def: cardDef('fam_firefly') };
+      this.hand.push(c);
+      this.emit({ t: 'draw', uid: c.uid });
+      return;
+    }
+    if (f.hook === 'eat_jinx') {
+      // Crumb Mouse: one Jinx from your hand vanishes, and you gain 2 Block
+      const j = this.hand.find((c) => c.def.keywords.includes('jinx'));
+      if (!j) return;
+      this.emit({ t: 'familiar', id: f.id });
+      this.moveOut(j, 'vanish');
+      this.gainBlock(this.player, 2);
+      this.onVanish();
+      return;
+    }
+    // plain ops; a Scrappy Mongoose turn above half HP does nothing
+    const ops = f.effects.filter((o) => !o.only || this.cond(o.only, null, this.enemy));
+    if (!ops.length) return;
+    this.emit({ t: 'familiar', id: f.id });
+    this.turnStartPeek = true;
+    this.runOps(ops, this.player, null);
+    this.turnStartPeek = false;
+  }
+
+  /** Dust Bunny: 1 stack of one debuff comes off you (Stun and Web first). */
+  private bunny(): void {
+    const p = this.player;
+    const s = BUNNY_ORDER.find((k) => this.st(p, k) > 0);
+    if (!s) return;
+    this.emit({ t: 'familiar', id: this.familiar!.id });
+    p.status[s] -= 1;
+    if (p.status[s] <= 0) delete p.status[s];
+    this.emit({ t: 'statusSync', target: 'player', all: { ...p.status } });
+  }
+
+  /** Shadow Cat: once per turn, a card of yours vanishing deals 2 damage. */
+  private onVanish(): void {
+    if (!this.hook('vanish_hit') || this.catDone || this.over) return;
+    this.catDone = true;
+    this.emit({ t: 'familiar', id: this.familiar!.id });
+    this.hit(this.enemy, 2, 'familiar');
+  }
+
   // ------------------------------------------------------------ potions
   /** A potion can be used whenever a card could be: your turn, no Foresight waiting. Free, and not a card play. */
   canUsePotion(): boolean {
@@ -759,9 +868,25 @@ export class Combat {
     if (c.def.hp_cost) {
       const hp = this.hpCostOf(c);
       this.firstRitualDone = true;
+      this.ritualThisTurn = true;
       if (hp > 0) this.hit(this.player, hp, 'status', 'ritual');
     }
-    const times = c.def.keywords.includes('echo') ? 2 : 1;
+    let times = c.def.keywords.includes('echo') ? 2 : 1;
+    // Echo Bat: the next spell this turn plays twice
+    if (this.st(this.player, 'echo_next') > 0) {
+      delete this.player.status.echo_next;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+      this.emit({ t: 'familiar', id: this.familiar?.id ?? '' });
+      times = 2;
+    }
+    // Hummingbird: the first card each turn gets +1 damage if it attacks, else 1 Block
+    let birdBlock = false;
+    if (firstCast && this.hook('first_card')) {
+      this.emit({ t: 'familiar', id: this.familiar!.id });
+      if (c.def.effects.some((o) => o.op === 'damage')) this.applyStatus(this.player, 'next_attack', 1);
+      else birdBlock = true;
+    }
+    if (birdBlock) this.gainBlock(this.player, 1);
     const ops: Op[] = [];
     for (let i = 0; i < times; i++) ops.push(...c.def.effects);
     this.resume = { ops, i: 0, ctx: { card: c.def, firstCast }, finish: () => this.afterPlay(c) };
@@ -819,6 +944,13 @@ export class Combat {
     if (this.over) {
       this.discard.push(c);
       this.emit({ t: 'discard', uid });
+    } else if (this.st(this.player, 'rebound_next') > 0 && !c.def.keywords.includes('vanish')) {
+      // Bounce Frog: this spell comes back to your hand
+      delete this.player.status.rebound_next;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+      this.emit({ t: 'discard', uid });
+      this.hand.push(c);
+      this.emit({ t: 'draw', uid });
     } else if (c.def.keywords.includes('rebound') && !this.rebounded.has(uid)) {
       // Rebound (evolution 4B): the first time each fight, it comes back to your hand
       this.rebounded.add(uid);
@@ -828,6 +960,7 @@ export class Combat {
     } else if (c.def.keywords.includes('vanish')) {
       this.vanished.push(c);
       this.emit({ t: 'vanish', uid });
+      this.onVanish();
     } else {
       this.discard.push(c);
       this.emit({ t: 'discard', uid });
@@ -889,12 +1022,14 @@ export class Combat {
   }
 
   private cond(c: string | undefined, ctx: { firstCast: boolean } | null, foe?: Fighter): boolean {
-    if (!c || !ctx) return false;
+    if (!c) return false;
+    // Brave: at or below half your max HP (also asked by Scrappy Mongoose, outside a card)
+    if (c === 'brave') return this.player.hp * 2 <= this.player.maxHp;
+    if (!ctx) return false;
     if (c.startsWith('foe_has:')) return !!foe && this.st(foe, c.slice(8)) > 0;
     if (c === 'first_cast') return ctx.firstCast;
-    // Brave: at or below half your max HP
-    if (c === 'brave') return this.player.hp * 2 <= this.player.maxHp;
-    if (c.startsWith('overflow:')) return this.mana >= Number(c.split(':')[1]);
+    // Mana Wisp: Overflow counts 1 more mana
+    if (c.startsWith('overflow:')) return this.mana + (this.mods.overflow_bonus ?? 0) >= Number(c.split(':')[1]);
     return false;
   }
 
@@ -1049,7 +1184,8 @@ export class Combat {
    */
   attackValue(from: Fighter, to: Fighter, base: number, extra = 0): number {
     const raw = base + this.st(from, 'power') + 1.5 * this.st(from, 'fury') - this.st(from, 'weak') + this.st(to, 'exposed') + extra;
-    return Math.max(0, Math.ceil(raw));
+    // Wrath (Rage Imp): attacks deal double damage this turn
+    return Math.max(0, Math.ceil(raw) * (this.st(from, 'double_damage') > 0 ? 2 : 1));
   }
 
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack', pierce = false): void {

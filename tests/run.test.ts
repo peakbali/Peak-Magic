@@ -5,7 +5,7 @@ import { houseRune, isBorrowed } from '../src/game/craft';
 import {
   ACTS, FINAL_ACT, actOf, bonusChoices, combatMods, floorsClimbed, nextAct, pickBonus, pickBossRelic, runResult,
   actEvents, buy, buyRemove, removePrice, chooseEvent, choices, enter, fightOver, generateMap, mapProblems, newRun,
-  pathsThrough, rest, ROWS, sortInto, takeRelic, visibleChoices,
+  pathsThrough, rest, ROWS, ROWS_Y1, rowsFor, sortInto, takeRelic, visibleChoices,
 } from '../src/game/run';
 
 describe('Act 1 map', () => {
@@ -52,7 +52,7 @@ describe('run flow', () => {
           expect(r.mats.length).toBeGreaterThanOrEqual(2);
           run.screen = { kind: 'map' };
         } else if (r.kind === 'actEnd') {
-          expect(run.path.length).toBe(ROWS);
+          expect(run.path.length).toBe(rowsFor(actOf(run)));
           expect(r.relics.length).toBe(3);
           expect(r.mats.length).toBeGreaterThanOrEqual(5 + actOf(run));
           const want = bonusChoices(run).includes('mana') ? 'mana' : 'hand';
@@ -73,8 +73,8 @@ describe('run flow', () => {
     expect(run.bonus?.mana).toBe(2);
     expect(combatMods(run)).toEqual({ extra_mana: 2, max_hand: 1 });
     expect(bonusChoices(run)).toEqual(['draw', 'hand']);
-    expect(floorsClimbed(run)).toBe(ROWS * 3 + 2);
-    expect(runResult(run, true)).toMatchObject({ act: 4, floors: ROWS * 3 + 2, won: true });
+    expect(floorsClimbed(run)).toBe(ROWS_Y1 + ROWS * 2 + 2);
+    expect(runResult(run, true)).toMatchObject({ act: 4, floors: ROWS_Y1 + ROWS * 2 + 2, won: true });
   });
 
   it('Year 2 and 3 maps use their own foes and the same map rules', () => {

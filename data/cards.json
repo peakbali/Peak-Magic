@@ -5738,5 +5738,29 @@
    "text": "Your cards cost 0 mana for the rest of the fight. At the end of each turn, lose 1 HP. (Ritual 2 instead)",
    "hp_cost": 2
   }
+ },
+ {
+  "id": "fam_firefly",
+  "name": "Firefly",
+  "house": "neutral",
+  "type": "spell",
+  "rarity": "-",
+  "cost": 0,
+  "hp_cost": 0,
+  "text": "Deal 1 damage. Fleeting. Vanish.",
+  "keywords": [
+   "fleeting",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 1
+   }
+  ],
+  "art_note": "A single glowing firefly zipping forward",
+  "upgrade": null,
+  "sfx": "ZIP!",
+  "art_id": "000"
  }
 ]
