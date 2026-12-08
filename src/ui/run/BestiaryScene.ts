@@ -1,5 +1,8 @@
-// The Bestiary (title screen): every monster and boss, by year. A foe's page
-// opens once you meet it in a fight, and its battle tip once you beat it.
+// The Bestiary (title screen): a landing page with two big buttons, Enemies
+// and Familiars, each opening its own list. Enemies: every monster and boss,
+// by year; a foe's page opens once you meet it in a fight, and its battle tip
+// once you beat it. Familiars: all of them, marked once taken in a run.
+// Back from a list returns to the landing page, back from there to the title.
 
 import { Container, Graphics } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
@@ -19,20 +22,89 @@ const LORE = bestiaryJson as unknown as Record<string, { lore: string; tip: stri
 const ACTS = (configJson as unknown as { acts: { act: number; name: string; location: string }[] }).acts;
 const TIER: Record<string, string> = { normal: 'Monster', elite: 'Elite', boss: 'Boss' };
 
+type View = 'home' | 'enemies' | 'familiars';
+
 export class BestiaryScene extends PageScreen {
-  private scrollY = 0;
+  private view: View = 'home';
+  /** Scroll position of each list, kept while you look at a foe or go back to the landing page. */
+  private scroll: Record<Exclude<View, 'home'>, number> = { enemies: 0, familiars: 0 };
   constructor(ctx: Ctx, onExit: () => void) {
     super(ctx, SCREEN_BG.bestiary, onExit, 0.6);
     this.build();
   }
 
+  /** Phone back: a list goes back to the landing page, the landing page to the title. */
+  override onBackKey(): void {
+    if (this.view === 'home') this.onExit();
+    else this.open('home');
+  }
+
+  private open(view: View): void {
+    this.view = view;
+    this.build();
+  }
+
   build(): void {
     this.clear();
+    if (this.view === 'enemies') this.enemies();
+    else if (this.view === 'familiars') this.familiars();
+    else this.home();
+  }
+
+  /** The landing page: two big buttons, each with a cut-out and its count. */
+  private home(): void {
     const y = this.header('Bestiary');
     const m = meta();
+    const ly = y + 24;
+    const gap = 16;
+    const w = Math.min(this.W - 40, 420);
+    const h = Math.min(260, (this.H - ly - 24 - gap) / 2);
+    // the enemy shown: the first foe met that has a painting, else the first foe with one
     const seen = new Set(m.seen);
-    const beaten = new Set(m.beaten);
-    const line = bodyText(`${seen.size} / ${ENEMY_ORDER.length} met · ${beaten.size} beaten`, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
+    const withArt = ENEMY_ORDER.filter((id) => has(`enemy_${id}`));
+    const foe = withArt.find((id) => seen.has(id)) ?? withArt[0];
+    const pal = FAMILIARS.find((f) => m.familiars.includes(f.id))?.id ?? FAMILIAR_BY_ID.griffin_chick?.id ?? FAMILIARS[0]?.id;
+    const entries: { label: string; sub: string; art: (size: number) => Container; go: View }[] = [
+      {
+        label: 'Enemies',
+        sub: `${seen.size} / ${ENEMY_ORDER.length} met · ${new Set(m.beaten).size} beaten`,
+        art: (size) => (foe ? fitSprite(T(`enemy_${foe}`), size) : headText('?', size * 0.6)),
+        go: 'enemies',
+      },
+      {
+        label: 'Familiars',
+        sub: `${new Set(m.familiars).size} / ${FAMILIARS.length} taken`,
+        art: (size) => (pal ? familiarBadge(pal, size) : headText('?', size * 0.6)),
+        go: 'familiars',
+      },
+    ];
+    entries.forEach((e, i) => {
+      const t = new Container();
+      t.addChild(paintedPanel(w, h, 'dark', 18) ?? new Graphics().roundRect(0, 0, w, h, 10).fill(0x1a1410).stroke({ width: 2, color: C.gold }));
+      const size = Math.min(h - 70, w * 0.6);
+      const art = e.art(size);
+      art.eventMode = 'none';
+      art.position.set(w / 2, 14 + size / 2);
+      t.addChild(art);
+      const name = headText(e.label, 32);
+      name.position.set(w / 2, h - 46);
+      t.addChild(name);
+      const sub = bodyText(e.sub, 14, C.goldLight, { fontWeight: '600', letterSpacing: 1 });
+      sub.anchor.set(0.5, 0);
+      sub.position.set(w / 2, h - 30);
+      t.addChild(sub);
+      t.position.set((this.W - w) / 2, ly + i * (h + gap));
+      t.eventMode = 'static';
+      t.cursor = 'pointer';
+      t.on('pointertap', () => this.open(e.go));
+      this.body.addChild(t);
+    });
+  }
+
+  /** A list page: header with its own back (to the landing page), a count line and a scroll box. */
+  private list(title: string, count: string): ScrollBox {
+    const y = this.header(title, () => this.open('home'));
+    const line = bodyText(count, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
     line.anchor.set(0.5);
     line.position.set(this.W / 2, y + 16);
     this.body.addChild(line);
@@ -40,6 +112,14 @@ export class BestiaryScene extends PageScreen {
     const box = new ScrollBox(this.W - 24, this.H - ly - 8);
     box.position.set(12, ly);
     this.body.addChild(box);
+    return box;
+  }
+
+  private enemies(): void {
+    const m = meta();
+    const seen = new Set(m.seen);
+    const beaten = new Set(m.beaten);
+    const box = this.list('Enemies', `${seen.size} / ${ENEMY_ORDER.length} met · ${beaten.size} beaten`);
     const cols = 3;
     const gap = 8;
     const w = this.W - 24;
@@ -93,21 +173,27 @@ export class BestiaryScene extends PageScreen {
         t.cursor = 'pointer';
         t.on('pointertap', () => {
           if (box.dragged()) return;
-          this.scrollY = -box.inner.y;
+          this.scroll.enemies = -box.inner.y;
           this.detail(id, met, won);
         });
         box.inner.addChild(t);
       });
       cy += Math.ceil(ids.length / cols) * (th + gap) + 6;
     }
-    // familiars: found only in a run (Year 1 Familiar Den, shops)
-    const taken = new Set(m.familiars);
-    const fh = headText(`Familiars · ${taken.size} / ${FAMILIARS.length} taken`, 22);
-    fh.anchor.set(0, 0.5);
-    fh.position.set(4, cy + 16);
-    if (fh.width > w - 8) fh.scale.set((w - 8) / fh.width);
-    box.inner.addChild(fh);
-    cy += 34;
+    box.setContentHeight(cy);
+    box.scrollTo(this.scroll.enemies);
+  }
+
+  /** Familiars: found only in a run (Year 1 Familiar Den, shops). */
+  private familiars(): void {
+    const taken = new Set(meta().familiars);
+    const box = this.list('Familiars', `${taken.size} / ${FAMILIARS.length} taken · found only in a run`);
+    const cols = 3;
+    const gap = 8;
+    const w = this.W - 24;
+    const tw = (w - gap * (cols - 1)) / cols;
+    const th = 138;
+    const cy = 4;
     FAMILIARS.forEach((f, i) => {
       const t = new Container();
       const had = taken.has(f.id);
@@ -129,14 +215,13 @@ export class BestiaryScene extends PageScreen {
       t.cursor = 'pointer';
       t.on('pointertap', () => {
         if (box.dragged()) return;
-        this.scrollY = -box.inner.y;
+        this.scroll.familiars = -box.inner.y;
         this.familiar(f.id, had);
       });
       box.inner.addChild(t);
     });
-    cy += Math.ceil(FAMILIARS.length / cols) * (th + gap) + 6;
-    box.setContentHeight(cy);
-    box.scrollTo(this.scrollY);
+    box.setContentHeight(cy + Math.ceil(FAMILIARS.length / cols) * (th + gap) + 6);
+    box.scrollTo(this.scroll.familiars);
   }
 
   /** A familiar's page: what it does and where to find one. */

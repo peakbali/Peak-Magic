@@ -387,7 +387,7 @@ export abstract class PageScreen extends RunScreen {
     this.onExit();
   }
   /** Back arrow and ribbon title. Returns the y just below them. */
-  protected header(title: string): number {
+  protected header(title: string, back: () => void = () => this.onExit()): number {
     const t = headText(title, 34);
     const rib = titleRibbon(t, this.W - 120, 54);
     const y = this.top + 36;
@@ -398,7 +398,7 @@ export abstract class PageScreen extends RunScreen {
     }
     t.position.set(this.W / 2, y);
     this.body.addChild(t);
-    const b = backArrow(() => this.onExit());
+    const b = backArrow(back);
     b.position.set(30, y);
     this.body.addChild(b);
     return y + 30;
