@@ -77,8 +77,8 @@ export const ACTS: Record<number, ActDef> = {
     act: 1,
     name: 'Year 1',
     location: 'Welcoming Hall',
-    easy: ['grumpy_muffin', 'sour_lemon_tart', 'runaway_roast'],
-    hard: ['runaway_roast', 'jelly_wobbler', 'sour_lemon_tart', 'grumpy_muffin'],
+    easy: ['grumpy_muffin', 'sour_lemon_tart', 'runaway_roast', 'chili_imp', 'gingerbread_brawler'],
+    hard: ['runaway_roast', 'jelly_wobbler', 'sour_lemon_tart', 'chili_imp', 'gingerbread_brawler', 'sticky_toffee_pudding', 'salt_and_pepper'],
     elites: ['head_chef_golem', 'cake_of_many_tiers'],
     boss: 'bobby',
     bossShort: 'Bobby',
@@ -88,8 +88,8 @@ export const ACTS: Record<number, ActDef> = {
     act: 2,
     name: 'Year 2',
     location: 'Forbidden Wing',
-    easy: ['weeping_book_ghost', 'floating_inkpot'],
-    hard: ['floating_inkpot', 'prankster_poltergeist', 'weeping_book_ghost'],
+    easy: ['weeping_book_ghost', 'floating_inkpot', 'homesick_letter', 'prankster_poltergeist'],
+    hard: ['floating_inkpot', 'prankster_poltergeist', 'weeping_book_ghost', 'homesick_letter', 'brass_bookend_hound', 'detention_clock', 'chalk_and_duster'],
     elites: ['grey_lady_of_the_stacks', 'animated_armor'],
     boss: 'rick',
     bossShort: 'Rick',
@@ -99,8 +99,8 @@ export const ACTS: Record<number, ActDef> = {
     act: 3,
     name: 'Year 3',
     location: 'Cursed Forest',
-    easy: ['thornback_boar', 'whisper_moth_swarm'],
-    hard: ['whisper_moth_swarm', 'mossy_grumblestump', 'thornback_boar'],
+    easy: ['thornback_boar', 'whisper_moth_swarm', 'spiderling_brood'],
+    hard: ['whisper_moth_swarm', 'mossy_grumblestump', 'thornback_boar', 'spiderling_brood', 'briar_weasel', 'witchcap_toadstool', 'fox_and_crow'],
     elites: ['moonhowl_wolf', 'thornqueen_spider'],
     boss: 'acro',
     bossShort: 'Acro',
@@ -502,15 +502,40 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
     else placed++;
   }
   if (placed < 2) return null;
-  // enemies: easy foes early, the harder Act 1 normals later, never the same one twice in a row
-  let lastEnemy = '';
+  // enemies: picked at random from the Year's pools, easy foes early and the
+  // harder ones later, and never the same foe twice on any one path. Paths
+  // merge, so a foe must be new to every path through its node; a few random
+  // tries almost always find such a layout (else only back-to-back repeats are avoided).
   const elites = [...A.elites].sort(() => r() - 0.5);
-  for (const n of [...nodes].sort((a, b) => a.row - b.row || a.col - b.col)) {
-    if (n.kind === 'fight') {
-      const pool = (n.row <= FIRST_FIGHT_ROW + 2 ? A.easy : A.hard).filter((e) => e !== lastEnemy);
-      n.enemy = pick(pool);
-      lastEnemy = n.enemy;
-    } else if (n.kind === 'elite') n.enemy = elites.shift();
+  const ordered = [...nodes].sort((a, b) => a.row - b.row || a.col - b.col);
+  const parents = new Map<number, MapNode[]>();
+  for (const n of nodes) for (const nx of n.next) parents.set(nx, [...(parents.get(nx) ?? []), n]);
+  const assignFoes = (): boolean => {
+    let clean = true;
+    const met = new Map<number, Set<string>>(); // normals already fought on some path into a node
+    for (const n of ordered) {
+      const before = met.get(n.id) ?? new Set<string>();
+      if (n.kind === 'fight') {
+        const pool = n.row <= FIRST_FIGHT_ROW + 2 ? A.easy : A.hard;
+        const fresh = pool.filter((e) => !before.has(e));
+        if (fresh.length) n.enemy = pick(fresh);
+        else {
+          clean = false;
+          const prev = new Set((parents.get(n.id) ?? []).map((p) => p.enemy));
+          const notPrev = pool.filter((e) => !prev.has(e));
+          n.enemy = pick(notPrev.length ? notPrev : pool);
+        }
+      }
+      const after = n.kind === 'fight' && n.enemy ? new Set([...before, n.enemy]) : before;
+      for (const nx of n.next) met.set(nx, new Set([...(met.get(nx) ?? []), ...after]));
+    }
+    return clean;
+  };
+  for (let t = 0; t < 40 && !assignFoes(); t++) {
+    /* try another random layout */
+  }
+  for (const n of ordered) {
+    if (n.kind === 'elite') n.enemy = elites.shift();
     else if (n.kind === 'boss') n.enemy = A.boss;
     else if (n.kind === 'gather') n.spot = pick(Object.keys(SPOTS));
   }

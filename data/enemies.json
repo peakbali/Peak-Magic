@@ -36,6 +36,41 @@
   ],
   "passives": [{"trigger": "turn_start", "ops": [{"op": "heal", "amount": 1}]}]
  },
+ "chili_imp": {
+  "name": "Chili Imp", "act": 1, "tier": "normal", "hp": 7, "anim": "hop",
+  "gimmick": "Makes you Burn", "look": "Red chili pepper imp puffing fire",
+  "pattern": [
+   {"name": "Hot Breath", "ops": [{"op": "apply", "status": "burn", "amount": 2}]},
+   {"name": "Pepper Jab", "ops": [{"op": "attack", "amount": 2}]}
+  ]
+ },
+ "gingerbread_brawler": {
+  "name": "Gingerbread Brawler", "act": 1, "tier": "normal", "hp": 9, "anim": "hop",
+  "gimmick": "Leaves you Exposed", "look": "Gingerbread boxer with a bitten ear",
+  "pattern": [
+   {"name": "Crumble Taunt", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 2}]},
+   {"name": "Gumdrop Punch", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Icing Guard", "ops": [{"op": "block", "amount": 2}]}
+  ]
+ },
+ "sticky_toffee_pudding": {
+  "name": "Sticky Toffee Pudding", "act": 1, "tier": "normal", "hp": 9, "anim": "jiggle",
+  "gimmick": "Webs your hand. Its big Syrup Slam is shown a turn early", "look": "Gooey toffee pudding blob",
+  "pattern": [
+   {"name": "Sticky Glob", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "web", "amount": 1}]},
+   {"name": "Syrup Slam", "ops": [{"op": "attack", "amount": 3}], "telegraph": true},
+   {"name": "Ooze Over", "ops": [{"op": "block", "amount": 3}]}
+  ]
+ },
+ "salt_and_pepper": {
+  "name": "Salt & Pepper", "act": 1, "tier": "normal", "hp": 10, "anim": "waddle",
+  "gimmick": "Two shakers, one HP bar. Below half HP Salt cracks and Pepper gains Power", "look": "Bickering salt and pepper shakers",
+  "pattern": [
+   {"name": "Salt Shake", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "weak", "amount": 1}]},
+   {"name": "Pepper Sneeze", "ops": [{"op": "attack", "amount": 1, "times": 2}]}
+  ],
+  "phases": [{"below": 0.5, "name": "Pepper alone", "enter_text": "Salt cracks! Pepper sees red.", "pattern": [{"name": "Sneeze Fit", "ops": [{"op": "gain", "status": "power", "amount": 1, "cap": 2}]}, {"name": "Pepper Storm", "ops": [{"op": "attack", "amount": 1, "times": 3}]}]}]
+ },
  "weeping_book_ghost": {
   "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 12, "anim": "float_weep",
   "gimmick": "Takes 1 less damage from each hit", "look": "Ghost librarian",
@@ -63,6 +98,43 @@
    {"name": "Pickpocket", "ops": [{"op": "steal_mana", "amount": 1}]}
   ]
  },
+ "brass_bookend_hound": {
+  "name": "Brass Bookend Hound", "act": 2, "tier": "normal", "hp": 8, "anim": "clank", "start_armor": 4,
+  "gimmick": "Starts with 4 Armor that stays until broken", "look": "Brass dog-shaped bookend",
+  "pattern": [
+   {"name": "Bookend Bite", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Stand Firm", "ops": [{"op": "armor", "amount": 2}]},
+   {"name": "Heavy Thud", "ops": [{"op": "attack", "amount": 3}]}
+  ]
+ },
+ "homesick_letter": {
+  "name": "Homesick Letter", "act": 2, "tier": "normal", "hp": 10, "anim": "float_weep",
+  "gimmick": "Curses you and slips Homesick (lose 1 mana when drawn) into your deck", "look": "Crying envelope ghost",
+  "pattern": [
+   {"name": "Mail Call", "ops": [{"op": "attack", "amount": 1}, {"op": "add_card", "card": "039", "where": "deck", "count": 1}]},
+   {"name": "Paper Cut", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Guilt Trip", "ops": [{"op": "apply", "status": "cursed", "amount": 1, "cap": 2}]}
+  ]
+ },
+ "detention_clock": {
+  "name": "Detention Clock", "act": 2, "tier": "normal", "hp": 14, "anim": "creak",
+  "gimmick": "Rings DONG! (shown a turn early) to Stun you: you skip your next draw", "look": "Strict grandfather clock",
+  "pattern": [
+   {"name": "Tick", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Tock", "ops": [{"op": "block", "amount": 3}]},
+   {"name": "DONG!", "ops": [{"op": "apply", "status": "stun", "amount": 1}, {"op": "attack", "amount": 2}], "telegraph": true}
+  ]
+ },
+ "chalk_and_duster": {
+  "name": "Chalk & Duster", "act": 2, "tier": "normal", "hp": 14, "anim": "nervous_hop",
+  "gimmick": "Leaves you Exposed. Below half HP the Chalk snaps and hits three times", "look": "Screeching chalk and a smug board duster",
+  "pattern": [
+   {"name": "Screech", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 1}]},
+   {"name": "Dust Puff", "ops": [{"op": "block", "amount": 4}]},
+   {"name": "Scribble", "ops": [{"op": "attack", "amount": 2}]}
+  ],
+  "phases": [{"below": 0.5, "name": "Chalk alone", "enter_text": "The Duster drops. The Chalk snaps in two... and both halves are angry.", "pattern": [{"name": "Double Scribble", "ops": [{"op": "attack", "amount": 1, "times": 3}]}, {"name": "Screech", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 1}]}]}]
+ },
  "thornback_boar": {
   "name": "Thornback Boar", "act": 3, "tier": "normal", "hp": 18, "anim": "stomp",
   "gimmick": "Big charge shown a turn early", "look": "Boar with thorny back",
@@ -89,6 +161,43 @@
   ]
  },
 
+ "briar_weasel": {
+  "name": "Briar Weasel", "act": 3, "tier": "normal", "hp": 16, "anim": "prowl",
+  "gimmick": "Makes you Bleed", "look": "Weasel wrapped in thorny brambles",
+  "pattern": [
+   {"name": "Thorn Scratch", "ops": [{"op": "attack", "amount": 2}, {"op": "apply", "status": "bleed", "amount": 1}]},
+   {"name": "Frenzy", "ops": [{"op": "attack", "amount": 1, "times": 3}]},
+   {"name": "Burrow", "ops": [{"op": "block", "amount": 4}]}
+  ]
+ },
+ "witchcap_toadstool": {
+  "name": "Witchcap Toadstool", "act": 3, "tier": "normal", "hp": 15, "anim": "tier_wobble",
+  "gimmick": "Poisons you, up to 3 Poison, and heals itself with Mend", "look": "Witch-hat toadstool",
+  "pattern": [
+   {"name": "Spore Puff", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 3}]},
+   {"name": "Cap Bonk", "ops": [{"op": "attack", "amount": 2}]},
+   {"name": "Regrow", "ops": [{"op": "gain", "status": "mend", "amount": 2}]}
+  ]
+ },
+ "spiderling_brood": {
+  "name": "Spiderling Brood", "act": 3, "tier": "normal", "hp": 15, "anim": "skitter",
+  "gimmick": "Webs your hand and slips a Tangled Web into your deck", "look": "Heap of baby spiders",
+  "pattern": [
+   {"name": "Web Shot", "ops": [{"op": "apply", "status": "web", "amount": 1}, {"op": "add_card", "card": "040", "where": "deck", "count": 1}]},
+   {"name": "Nibble Swarm", "ops": [{"op": "attack", "amount": 1, "times": 3}]},
+   {"name": "Skitter", "ops": [{"op": "block", "amount": 3}, {"op": "attack", "amount": 1}]}
+  ]
+ },
+ "fox_and_crow": {
+  "name": "Fox & Crow", "act": 3, "tier": "normal", "hp": 17, "anim": "prowl",
+  "gimmick": "The crow steals mana. Below half HP the fox Pounces (shown a turn early)", "look": "Sly fox with a crow on its head",
+  "pattern": [
+   {"name": "Crow Peck", "ops": [{"op": "attack", "amount": 1, "times": 2}]},
+   {"name": "Shiny Snatch", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 1}]},
+   {"name": "Fox Feint", "ops": [{"op": "block", "amount": 3}, {"op": "apply", "status": "weak", "amount": 1}]}
+  ],
+  "phases": [{"below": 0.5, "name": "Fox alone", "enter_text": "The crow flaps off with your shiny button. The fox stops smiling.", "pattern": [{"name": "Snap", "ops": [{"op": "attack", "amount": 2}]}, {"name": "Lick Wounds", "ops": [{"op": "heal", "amount": 2}, {"op": "block", "amount": 2}]}, {"name": "Pounce", "ops": [{"op": "attack", "amount": 4}], "telegraph": true}]}]
+ },
  "head_chef_golem": {
   "name": "Head Chef Golem", "act": 1, "tier": "elite", "hp": 16, "anim": "clank_stir", "signature": "burn", "gimmick": "Sets you on fire, then bakes to heal and guard", "look": "Copper pot golem, chef hat",
   "pattern": [
