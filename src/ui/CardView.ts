@@ -2,7 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
 import type { CardDef } from '../game/types';
-import { T, cardArt, has, painted } from './assets';
+import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 
@@ -24,7 +24,7 @@ export function spellArt(d: CardDef): Container {
   // evolved cards ("sp_inferno@3a") keep their spell's painting
   const key = `spell_${d.id.split('@')[0].replace(/^(sp|gs)_/, '')}`;
   if (has(key)) {
-    const s = new Sprite(T(key));
+    const s = artSprite(key);
     s.width = ART.w;
     s.height = ART.h;
     c.addChild(s);
@@ -211,7 +211,7 @@ export class CardView extends Container {
     let art: Container;
     if (d.runes) art = spellArt(d);
     else {
-      const s = new Sprite(cardArt(has(`card_${baseId}`) || !d.art_id ? baseId : d.art_id, kind));
+      const s = artSprite(cardArtName(has(`card_${baseId}`) || !d.art_id ? baseId : d.art_id, kind));
       s.width = ART.w;
       s.height = ART.h;
       art = new Container();

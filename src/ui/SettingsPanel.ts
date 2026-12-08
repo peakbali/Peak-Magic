@@ -7,6 +7,7 @@ import { audioSettings, setAudio, sfx } from '../audio/audio';
 import { C, bodyText, headText } from './theme';
 import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
+import { logText, readLog } from '../crash';
 
 export interface SettingsBox {
   W: number;
@@ -71,7 +72,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   layer.addChild(dim);
 
   const pw = W - 40;
-  const ph = 306;
+  const ph = 362;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
   card.addChild(panel(pw, ph, 12, 0.97));
@@ -129,8 +130,17 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   row(92, 'Music', 'music', 'musicOn');
   row(182, 'Sound effects', 'sfx', 'sfxOn');
 
+  // testers send this to the developer when the screen went black or froze
+  const n = readLog().length;
+  const logBtn = new Btn(n ? `Copy problem log (${n})` : 'No problems logged', pw - 60, 40, () => {
+    if (!readLog().length) return;
+    void copyText(logText()).then((ok) => logBtn.setLabel(ok ? 'Copied! Paste it in a message' : 'Could not copy'));
+  }, 'dark');
+  logBtn.position.set(pw / 2, 262);
+  card.addChild(logBtn);
+
   const done = new Btn('Done', pw - 60, 48, close, 'green');
-  done.position.set(pw / 2, 268);
+  done.position.set(pw / 2, 322);
   card.addChild(done);
   card.eventMode = 'static';
   layer.addChild(card);
@@ -138,4 +148,21 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   gsap.from(layer, { alpha: 0, duration: 0.18 });
   gsap.from(card.scale, { x: 0.92, y: 0.92, duration: 0.25, ease: 'back.out(2)' });
   return layer;
+}
+
+/** Puts text on the clipboard (with an older fallback for some phone browsers). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
 }

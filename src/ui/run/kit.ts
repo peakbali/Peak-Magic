@@ -25,7 +25,12 @@ const tex: Record<string, Texture> = {};
 export async function loadRunArt(): Promise<void> {
   await Promise.all(
     RUN_ART.map(async (n) => {
-      tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}${n}.svg`, data: { resolution: 2 } });
+      // one missing file must not stop the game from starting (it showed "Loading…" forever)
+      try {
+        tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}${n}.svg`, data: { resolution: 2 } });
+      } catch (err) {
+        console.warn('missing art', n, err);
+      }
     }),
   );
 }
