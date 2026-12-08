@@ -5,7 +5,9 @@ import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
-import { meta } from '../../game/meta';
+import { meta, topFamiliars } from '../../game/meta';
+import { FAMILIAR_BY_ID } from '../../game/data';
+import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
 import { openTitlePicker, titlePill } from './TitlePick';
@@ -23,6 +25,10 @@ declare const __BUILD__: string;
 
 /** Room the held-title row takes above Continue. */
 const TITLE_ROW = 52;
+/** Room the most-picked familiars take under the logo; size of the top one and of #2 / #3. */
+const FAM_ROW = 108;
+const FAM_TOP = 90;
+const FAM_SIDE = 62;
 
 export class TitleScene extends RunScreen {
   private installRow = new Container();
@@ -31,6 +37,8 @@ export class TitleScene extends RunScreen {
   /** A title is earned: its row sits above Continue. */
   private titled = unlockedTitles().length > 0;
   private titleRow = new Container();
+  /** The 3 most picked familiars (picked at least once), most first. */
+  private topFams = topFamiliars(3).filter((id) => FAMILIAR_BY_ID[id]);
   private onContinue: () => void;
   private onNew: () => void;
   private nav: TitleNav;
@@ -69,9 +77,11 @@ export class TitleScene extends RunScreen {
     // The logo sits under the castle in bg_title (the top third of the painting)
     // and above the buttons: centred in the space between, shrunk if it is short.
     // Its block runs from 72 above the centre line to 146 below it (218 tall).
-    const areaTop = this.top + this.H * 0.3;
-    const areaBottom = this.buttonsTop - 18;
-    const k = Math.min(1, Math.max(0.6, (areaBottom - areaTop) / 218));
+    // with the familiar row under it, the logo may climb higher over the castle
+    const fams = this.topFams.length ? FAM_ROW : 0;
+    const areaTop = this.top + this.H * (fams ? 0.2 : 0.3);
+    const areaBottom = this.buttonsTop - 18 - fams;
+    const k = Math.min(1, Math.max(fams ? 0.5 : 0.6, (areaBottom - areaTop) / 218));
     const cy = Math.min(this.top + this.H * 0.43, (areaTop + areaBottom) / 2 - 37 * k);
     const box = new Container();
     box.position.set(this.W / 2, cy);
@@ -93,6 +103,42 @@ export class TitleScene extends RunScreen {
     this.content.addChild(box);
     gsap.from([peak, magic], { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
     gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
+    if (fams) {
+      // on short screens (Continue + a held title) the row shrinks to fit under the tagline
+      const under = cy + 146 * k + 8;
+      const f = Math.min(1, Math.max(0.5, (this.buttonsTop - 10 - under) / (FAM_TOP + 10)));
+      this.familiarRow(Math.min(this.buttonsTop - 10, under + (FAM_TOP + 8) * f), f);
+    }
+  }
+
+  /**
+   * The most picked familiars, between the tagline and the held title /
+   * Continue: #1 in the middle and bigger, #2 and #3 either side, smaller and
+   * see-through. Each moves in its own slow idle. `feet` is their ground line, `scale` shrinks the row on short screens.
+   */
+  private familiarRow(feet: number, scale = 1): void {
+    const row = new Container();
+    row.eventMode = 'none';
+    row.position.set(this.W / 2, feet);
+    row.scale.set(scale);
+    // #2 left, #3 right, drawn first so #1 sits in front
+    const spots: [number, number, number, number][] = [
+      [1, -FAM_TOP * 0.5 - FAM_SIDE * 0.62, FAM_SIDE, 0.6],
+      [2, FAM_TOP * 0.5 + FAM_SIDE * 0.62, FAM_SIDE, 0.6],
+      [0, 0, FAM_TOP, 1],
+    ];
+    for (const [rank, x, size, alpha] of spots) {
+      const id = this.topFams[rank];
+      if (!id) continue;
+      const shadow = new Graphics().ellipse(0, -2, size * 0.34, size * 0.07).fill({ color: 0x000000, alpha: 0.4 * alpha });
+      shadow.x = x;
+      const fig = familiarFigure(id, size, true);
+      fig.position.set(x, 0);
+      fig.alpha = alpha;
+      row.addChild(shadow, fig);
+    }
+    this.content.addChild(row);
+    gsap.from(row, { alpha: 0, duration: 0.8, delay: 0.6 });
   }
 
   private sparkles(): void {

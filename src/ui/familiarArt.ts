@@ -239,13 +239,115 @@ function idle(c: Container, anim: Anim, seed: number): gsap.core.Animation[] {
   return t;
 }
 
+// ------------------------------------------------------------------ title screen showcase
+
+/**
+ * One looping, yoyo-ing channel of a showcase idle: y/x in px (y < 0 is up),
+ * r rotation (swings -r..r), s/sx/sy scale, a alpha; d seconds per half swing.
+ * hop and twitch are timed moves that repeat after a rest.
+ */
+type Move =
+  | { y?: number; x?: number; r?: number; s?: number; sx?: number; sy?: number; a?: number; d: number }
+  | { hop: number; rest: number }
+  | { twitch: number; rest: number };
+
+/**
+ * Slow, unique idle of each familiar on the title screen (Khen 2026-12-08):
+ * every creature has its own mix of channels and timings, none alike.
+ */
+const SHOW: Record<string, Move[]> = {
+  teacup_dragon: [{ sx: 1.04, sy: 1.06, d: 2.6 }, { r: 0.03, d: 3.8 }],
+  mist_toad: [{ sx: 1.07, sy: 0.94, d: 1.9 }, { y: -2, d: 3.3 }],
+  ribbon_snake: [{ r: 0.07, d: 2.4 }, { x: 5, d: 3.6 }],
+  hex_newt: [{ twitch: 0.06, rest: 2.8 }, { y: -2, d: 2.2 }],
+  star_raven: [{ y: -5, d: 2.2 }, { r: 0.04, d: 3.1 }],
+  ember_fox_kit: [{ r: 0.05, d: 2.8 }, { sy: 1.03, d: 1.7 }],
+  frost_ferret: [{ twitch: 0.09, rest: 1.9 }, { x: 3, d: 2.6 }],
+  thunder_hare: [{ hop: 10, rest: 2.6 }],
+  static_eel: [{ a: 0.75, d: 1.3 }, { x: 4, d: 2.1 }, { y: -3, d: 3.2 }],
+  pebble_golem: [{ s: 1.03, d: 3.6 }, { r: 0.015, d: 5 }],
+  prickle_hedgehog: [{ sx: 1.06, sy: 0.95, d: 1.5 }],
+  lantern_moth: [{ y: -9, d: 1.7 }, { x: 6, d: 2.9 }, { sx: 0.94, d: 0.5 }],
+  glowcap_sprite: [{ s: 1.07, d: 2 }, { a: 0.85, d: 1.4 }],
+  shell_turtle: [{ x: 3, d: 4.2 }, { sy: 1.03, d: 2.8 }],
+  mirror_magpie: [{ twitch: 0.07, rest: 2.2 }, { y: -3, d: 1.9 }],
+  mist_kitten: [{ a: 0.6, d: 2.4 }, { y: -4, d: 3.4 }],
+  phoenix_chick: [{ s: 1.05, d: 1.6 }, { y: -6, d: 2.6 }, { r: 0.03, d: 2 }],
+  dust_bunny: [{ hop: 6, rest: 1.6 }, { r: 0.03, d: 1.3 }],
+  griffin_chick: [{ sx: 1.06, d: 0.7 }, { y: -5, d: 2.3 }],
+  lion_cub: [{ sx: 1.03, sy: 1.05, d: 2.2 }, { r: 0.03, d: 3 }],
+  shield_beetle: [{ x: 4, d: 2.6 }, { r: 0.02, d: 1.3 }],
+  rage_imp: [{ sx: 1.06, sy: 0.95, d: 0.9 }, { x: 2, d: 0.6 }],
+  hummingbird: [{ y: -8, d: 0.9 }, { x: 7, d: 2.1 }, { r: 0.06, d: 1.5 }],
+  badger_pup: [{ y: -3, d: 1.4 }, { x: 3, d: 2.4 }],
+  grove_fawn: [{ r: 0.04, d: 3.4 }, { sy: 1.02, d: 2.4 }],
+  ink_owlet: [{ r: 0.09, d: 3 }],
+  dream_sloth: [{ y: -6, d: 4.6 }, { r: 0.04, d: 5.5 }],
+  mana_wisp: [{ y: -12, d: 2.8 }, { a: 0.75, d: 1.9 }, { s: 1.05, d: 2.2 }],
+  echo_bat: [{ y: -7, d: 1.2 }, { sx: 0.9, d: 0.4 }],
+  moon_tortoise: [{ y: -2, d: 4.8 }, { r: 0.02, d: 6 }],
+  bounce_frog: [{ hop: 16, rest: 2.2 }],
+  shadow_cat: [{ a: 0.55, d: 3 }, { x: -5, d: 3.8 }],
+  firefly_swarm: [{ y: -7, d: 1.9 }, { x: -6, d: 2.7 }, { a: 0.8, d: 1.1 }],
+  crumb_mouse: [{ twitch: 0.05, rest: 1.4 }, { sx: 1.03, d: 0.8 }],
+  blood_bat: [{ y: -6, d: 1.6 }, { sx: 0.92, d: 0.55 }, { r: 0.04, d: 2.4 }],
+  scrappy_mongoose: [{ y: -4, d: 1.1 }, { r: 0.04, d: 1.9 }],
+};
+
+/** The showcase moves of a familiar (a slow bob for any not listed). */
+export function showMoves(id: string): Move[] {
+  return SHOW[id] ?? [{ y: -4, d: 2.4 }];
+}
+
+/** Starts the slow title-screen idle on `c` (its feet on y = 0). Returns the tweens to kill. */
+function showIdle(c: Container, id: string, seed: number): gsap.core.Animation[] {
+  const t: gsap.core.Animation[] = [];
+  const ease = 'sine.inOut';
+  // a little offset so two familiars never start in step
+  const delay = (seed % 9) * 0.11;
+  for (const m of showMoves(id)) {
+    if ('hop' in m) {
+      const tl = gsap.timeline({ repeat: -1, repeatDelay: m.rest, delay });
+      tl.to(c.scale, { x: 1.05, y: 0.93, duration: 0.25, ease })
+        .to(c.scale, { x: 1, y: 1, duration: 0.2, ease })
+        .to(c, { y: -m.hop, duration: 0.45, ease: 'power2.out' }, '<')
+        .to(c, { y: 0, duration: 0.5, ease: 'power2.in' })
+        .to(c.scale, { x: 1.04, y: 0.95, duration: 0.14, yoyo: true, repeat: 1, ease });
+      t.push(tl);
+    } else if ('twitch' in m) {
+      const tl = gsap.timeline({ repeat: -1, repeatDelay: m.rest, delay });
+      tl.to(c, { rotation: m.twitch, duration: 0.18, ease })
+        .to(c, { rotation: -m.twitch * 0.7, duration: 0.24, ease })
+        .to(c, { rotation: 0, duration: 0.3, ease });
+      t.push(tl);
+    } else {
+      const v = { repeat: -1, yoyo: true, ease, duration: m.d, delay };
+      if (m.y !== undefined) t.push(gsap.to(c, { ...v, y: m.y }));
+      if (m.x !== undefined) {
+        c.x = -m.x / 2;
+        t.push(gsap.to(c, { ...v, x: m.x / 2 }));
+      }
+      if (m.r !== undefined) {
+        c.rotation = -m.r;
+        t.push(gsap.to(c, { ...v, rotation: m.r }));
+      }
+      if (m.a !== undefined) t.push(gsap.to(c, { ...v, alpha: m.a }));
+      if (m.s !== undefined) t.push(gsap.to(c.scale, { ...v, x: m.s, y: m.s }));
+      if (m.sx !== undefined) t.push(gsap.to(c.scale, { ...v, x: m.sx }));
+      if (m.sy !== undefined) t.push(gsap.to(c.scale, { ...v, y: m.sy }));
+    }
+  }
+  return t;
+}
+
 /**
  * The familiar on the battle screen: borderless (no frame, box or ring), the
  * creature only, about `size` px tall with its feet on y = 0, moving in its
  * own small idle loop. Uses its painting once imported, else a drawn
  * placeholder creature. Nothing inside takes taps (the caller adds a hit area).
+ * `slow`: the title screen's slower showcase idle (SHOW) instead of the battle one.
  */
-export function familiarFigure(id: string, size: number): Container {
+export function familiarFigure(id: string, size: number, slow = false): Container {
   const f = FAMILIAR_BY_ID[id];
   const [shape, anim] = LOOK[id] ?? ['blob', 'bob'];
   const holder = new Container();
@@ -272,7 +374,7 @@ export function familiarFigure(id: string, size: number): Container {
   });
   let seed = 0;
   for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-  const tweens = idle(mover, anim, seed);
+  const tweens = slow ? showIdle(mover, id, seed) : idle(mover, anim, seed);
   holder.on('destroyed', () => {
     for (const t of tweens) t.kill();
     gsap.killTweensOf(mover);
