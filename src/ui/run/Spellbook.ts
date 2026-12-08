@@ -117,13 +117,30 @@ export class Spellbook extends Container {
     this.addChild(this.tip);
     bg.on('pointertap', () => this.tip.hide());
     s.overlay.addChild(this);
-    gsap.from(this, { alpha: 0, duration: 0.2 });
+    // once faded in, the screen underneath (fully covered) stops being drawn
+    gsap.from(this, { alpha: 0, duration: 0.2, onComplete: () => this.coverScreen(true) });
     onBack(this, () => this.close());
     this.build();
   }
 
+  /** What coverScreen hid, to show again on close. */
+  private covered: Container[] = [];
+
+  /** Hides (or shows again) the screen under the spellbook: drawing it twice made every frame slower. */
+  private coverScreen(on: boolean): void {
+    if (on) {
+      if (this.destroyed || this.covered.length || this.eventMode === 'none') return;
+      this.covered = [this.s.bg, this.s.content].filter((c) => c.visible);
+      for (const c of this.covered) c.visible = false;
+    } else {
+      for (const c of this.covered) if (!c.destroyed) c.visible = true;
+      this.covered = [];
+    }
+  }
+
   private close(): void {
     this.eventMode = 'none';
+    this.coverScreen(false);
     gsap.to(this, { alpha: 0, duration: 0.15, onComplete: () => kill(this) });
   }
 
@@ -867,7 +884,8 @@ export class Spellbook extends Container {
     const sb = new ScrollBox(W - 32, H - ly - 12);
     sb.position.set(16, ly);
     this.body.addChild(sb);
-    list.forEach((g, i) => {
+    // each row is built the first time it scrolls near view (60 rows with text and art)
+    const makeRow = (g: (typeof list)[number]): Container => {
       const row = new Container();
       const found = knowsRecipe(g.id);
       const crafted = isDiscovered(g.id);
@@ -932,7 +950,6 @@ export class Spellbook extends Container {
       if (t.height > room) t.scale.set(room / t.height);
       row.addChild(t);
       if (!ok && !found) row.alpha = 0.55;
-      row.position.set(0, i * rowH);
       row.eventMode = 'static';
       row.cursor = 'pointer';
       row.on('pointertap', (e) => {
@@ -942,8 +959,9 @@ export class Spellbook extends Container {
         else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Combine the right 3 runes to craft it.`);
         else this.tip.show('Undiscovered Grand Spell', 'Combine the right 3 runes to craft it. The Store on the title screen sells recipes as a shortcut. Events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
       });
-      sb.inner.addChild(row);
-    });
+      return row;
+    };
+    list.forEach((g, i) => sb.addLazy(0, i * rowH, rowH - 6, () => makeRow(g)));
     sb.setContentHeight(list.length * rowH - 6);
     sb.scrollTo(this.grandScroll);
     const keep = (): void => {

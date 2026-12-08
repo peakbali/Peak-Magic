@@ -9,8 +9,8 @@ import { potionSlots, type RunState } from '../../game/run';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
 import { canCraftAnything } from '../../game/craft';
-import { T as artT, has as artHas } from '../assets';
-import { CARD_H, CARD_W, CardView } from '../CardView';
+import { RENDER_RES, T as artT, has as artHas } from '../assets';
+import { CARD_H, CARD_W, CardView, TEXT_RES } from '../CardView';
 import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 import { face, hslice, paintedPanel, piece, strip } from '../uiArt';
 import { onBack } from '../back';
@@ -276,7 +276,10 @@ function stat(icon: Texture, value: string, color: number): Container {
 
 /** A card for display outside combat. */
 export function cardSprite(id: string, scale: number): CardView {
-  const v = new CardView({ uid: -1, def: cardDef(id) });
+  // text only as sharp as this card is drawn (1.5x headroom for bigger screens),
+  // never more than a close-up's: a 105-card grid then makes ~1/10 of the text pixels
+  const textRes = Math.min(TEXT_RES, Math.max(0.6, scale * RENDER_RES * 1.5));
+  const v = new CardView({ uid: -1, def: cardDef(id) }, true, textRes);
   v.scale.set(scale);
   return v;
 }

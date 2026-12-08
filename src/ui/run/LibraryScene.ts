@@ -307,7 +307,7 @@ export class LibraryScene extends PageScreen {
     const w = this.W - 24;
     const tw = (w - gap * (cols - 1)) / cols;
     const th = 100;
-    ids.forEach((id, i) => {
+    const tile = (id: string): Container => {
       const found = have.has(id);
       const t = new Container();
       t.addChild(paintedPanel(tw, th, 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
@@ -326,14 +326,25 @@ export class LibraryScene extends PageScreen {
       name.position.set(tw / 2, 70);
       if (name.height > 26) name.scale.set(26 / name.height);
       t.addChild(name);
-      t.position.set((i % cols) * (tw + gap), Math.floor(i / cols) * (th + gap));
       t.eventMode = 'static';
       t.cursor = 'pointer';
       t.on('pointertap', () => {
         if (!box.dragged()) this.detail(id, found, tab);
       });
-      box.inner.addChild(t);
-    });
+      return t;
+    };
+    // each row of tiles is built the first time it scrolls near view
+    for (let r = 0; r * cols < ids.length; r++) {
+      box.addLazy(0, r * (th + gap), th, () => {
+        const row = new Container();
+        ids.slice(r * cols, r * cols + cols).forEach((id, k) => {
+          const t = tile(id);
+          t.x = k * (tw + gap);
+          row.addChild(t);
+        });
+        return row;
+      });
+    }
     return Math.ceil(ids.length / cols) * (th + gap);
   }
 
@@ -345,7 +356,7 @@ export class LibraryScene extends PageScreen {
     const cw = (w - gap * (cols - 1)) / cols;
     const sc = cw / CARD_SIZE.w;
     const ch = CARD_SIZE.h * sc;
-    ids.forEach((id, i) => {
+    const card = (id: string): Container => {
       const found = have.has(id);
       let v: Container;
       if (found) v = cardSprite(id, sc);
@@ -360,7 +371,6 @@ export class LibraryScene extends PageScreen {
         const q = headText('?', 30, { fill: 0x8a7a68 });
         v.addChild(q);
       }
-      v.position.set((i % cols) * (cw + gap) + cw / 2, Math.floor(i / cols) * (ch + gap) + ch / 2);
       v.eventMode = 'static';
       v.cursor = 'pointer';
       v.on('pointertap', () => {
@@ -368,8 +378,21 @@ export class LibraryScene extends PageScreen {
         if (found) this.spellDetail(id);
         else popup(this, (b, bw) => this.textBlock(b, bw, 'Unknown spell', 'Combine two runes in the spellbook during a run to discover it. Grand Spells need three runes and their recipe from the Store.'), [{ label: 'Close' }]);
       });
-      box.inner.addChild(v);
-    });
+      return v;
+    };
+    // a row of cards is built the first time it scrolls near view: opening the tab
+    // costs only the rows on screen, not all 105 (or 60) cards
+    for (let r = 0; r * cols < ids.length; r++) {
+      box.addLazy(0, r * (ch + gap), ch, () => {
+        const row = new Container();
+        ids.slice(r * cols, r * cols + cols).forEach((id, k) => {
+          const v = card(id);
+          v.position.set(k * (cw + gap) + cw / 2, ch / 2);
+          row.addChild(v);
+        });
+        return row;
+      });
+    }
     return Math.ceil(ids.length / cols) * (ch + gap);
   }
 
