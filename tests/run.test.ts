@@ -278,7 +278,21 @@ describe('sorting quiz', () => {
 });
 
 describe('house mechanics', () => {
-  it('Fury adds +1 damage to attacks for the rest of the turn', () => {
+  it('Fury multiplies attack damage by x0.5 per stack, rounded up', () => {
+    const c = new Combat('jelly_wobbler', { seed: 1 });
+    c.start();
+    c.player.status.fury = 1;
+    expect([1, 2, 3, 4].map((b) => c.attackValue(c.player, c.enemy, b))).toEqual([2, 3, 5, 6]);
+    c.player.status.fury = 2;
+    expect([1, 3].map((b) => c.attackValue(c.player, c.enemy, b))).toEqual([2, 6]);
+    c.player.status.fury = 3;
+    expect(c.attackValue(c.player, c.enemy, 3)).toBe(8);
+    // flat bonuses come first, then Fury multiplies: (3 + 1 Power) x1.5 = 6
+    c.player.status = { fury: 1, power: 1 };
+    expect(c.attackValue(c.player, c.enemy, 3)).toBe(6);
+  });
+
+  it('Fury from a Fury card boosts the next attacks this turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 1, deck: ['101', '001', '001'] });
     c.start();
     c.mana = 5;

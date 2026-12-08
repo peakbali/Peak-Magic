@@ -1,6 +1,6 @@
 {
  "griffindale": {"name": "Griffindale", "motto": "Through courage, we conquer.", "color": "#c8102e", "color2": "#ffc72c", "emblem": "griffin",
-  "mechanic": "Fury: gains power each time you attack in a turn", "head": "Professor Ignatia Brassmane: loud, warm, loves a dare", "difficulty": "Easy"},
+  "mechanic": "Fury: each Fury card multiplies your attack damage this turn by x0.5 more", "head": "Professor Ignatia Brassmane: loud, warm, loves a dare", "difficulty": "Easy"},
  "ravencrest": {"name": "Ravencrest", "motto": "Knowledge is power.", "color": "#1d3c8f", "color2": "#e8eefc", "emblem": "raven",
   "mechanic": "Foresight: look at the top cards of your deck and discard the ones you don't want", "head": "Professor Orrin Quillfeather: dreamy stargazer, speaks in riddles", "difficulty": "Medium"},
  "huffleball": {"name": "Huffleball", "motto": "Loyalty Through Every Trial", "color": "#f2c200", "color2": "#1a1a1a", "emblem": "badger",

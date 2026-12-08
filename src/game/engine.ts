@@ -808,7 +808,7 @@ export class Combat {
   private afterPlay(c: CardInst): void {
     const uid = c.uid;
     if (!c.def.effects.some((o) => o.op === 'replay')) this.lastPlayed = c.def;
-    // Fury (Griffindale): each Fury card played adds +1 damage to your attacks this turn
+    // Fury (Griffindale): each Fury card played adds x0.5 damage to your attacks this turn (rounded up)
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
     this.playedThisTurn++;
@@ -1043,9 +1043,15 @@ export class Combat {
     return o.cap === undefined ? amount : Math.max(0, Math.min(amount, o.cap - this.st(who, o.status!)));
   }
 
-  /** Damage an attack from `from` would deal to `to` before Block (used for intents too). */
-  attackValue(from: Fighter, to: Fighter, base: number): number {
-    return Math.max(0, base + this.st(from, 'power') + this.st(from, 'fury') - this.st(from, 'weak') + this.st(to, 'exposed'));
+  /**
+   * Damage an attack from `from` would deal to `to` before Block (used for intents too).
+   * Flat bonuses (Power, Weak, Exposed, `extra`) come first, then Fury multiplies:
+   * each Fury adds x0.5 (1 Fury = x1.5, 2 = x2, 3 = x2.5), rounded up.
+   */
+  attackValue(from: Fighter, to: Fighter, base: number, extra = 0): number {
+    const flat = Math.max(0, base + this.st(from, 'power') - this.st(from, 'weak') + this.st(to, 'exposed') + extra);
+    const fury = this.st(from, 'fury');
+    return fury > 0 ? Math.ceil(flat * (1 + 0.5 * fury)) : flat;
   }
 
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack', pierce = false): void {
@@ -1079,9 +1085,9 @@ export class Combat {
       // ignores Block: set it aside for this hit
       const kept = to.block;
       to.block = 0;
-      this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
+      this.hit(to, this.attackValue(from, to, base, bonus + medal), source);
       to.block = kept;
-    } else this.hit(to, this.attackValue(from, to, base) + bonus + medal, source);
+    } else this.hit(to, this.attackValue(from, to, base, bonus + medal), source);
     if (firstBurn > 0 && !this.over) this.applyStatus(to, 'burn', firstBurn);
     const thorns = this.st(to, 'thorns');
     if (thorns > 0 && !this.over && to === this.player) {
@@ -1110,9 +1116,9 @@ export class Combat {
     if (s === 'stun') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);
     if (s === 'spirit_burn' || s === 'spirit_mend') who.status[s] = 1;
-    // Cursed: lose 1 max HP per stack (comes back after the fight)
+    // Cursed: lose 2 max HP per stack (comes back after the fight)
     if (s === 'cursed') {
-      who.maxHp = Math.max(1, who.maxHp - n);
+      who.maxHp = Math.max(1, who.maxHp - 2 * n);
       if (who.hp > who.maxHp) who.hp = who.maxHp;
     }
     this.emit({ t: 'status', target: this.side(who), status: s, amount: n, all: { ...who.status } });

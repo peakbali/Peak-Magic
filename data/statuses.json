@@ -24,7 +24,7 @@
   "name": "Cursed",
   "kind": "debuff",
   "color": "#7b2fbf",
-  "text": "Lose 1 max HP per stack. Max HP comes back after the fight.",
+  "text": "Lose 2 max HP per stack. Max HP comes back after the fight.",
   "houses": "Slytherwyn"
  },
  "weak": {
@@ -87,7 +87,7 @@
   "name": "Fury",
   "kind": "buff",
   "color": "#ff9a1f",
-  "text": "Each Fury adds +1 damage to your attacks this turn. Resets at end of turn."
+  "text": "Each Fury makes your attacks this turn deal x0.5 more damage, rounded up (1 Fury: x1.5, 2 Fury: x2). Resets at end of turn."
  },
  "armor": {
   "name": "Armor",

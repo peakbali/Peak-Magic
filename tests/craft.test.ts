@@ -267,11 +267,12 @@ describe('spells in battle', () => {
     expect(c.mana).toBe(m + 2);
   });
 
-  it('Withering Curse lowers max HP', () => {
+  it('Withering Curse lowers max HP (2 Cursed = 4 max HP)', () => {
     const c = fight(['sp_withering_curse', '002', '002'], 'sour_lemon_tart');
+    const before = c.enemy.maxHp;
     play(c, 'sp_withering_curse');
-    expect(c.enemy.maxHp).toBe(4);
-    expect(c.enemy.hp).toBe(4);
+    expect(c.enemy.maxHp).toBe(before - 4);
+    expect(c.enemy.hp).toBe(before - 4);
   });
 
   it('Ritual spells cost HP, not mana', () => {
