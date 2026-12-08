@@ -69,7 +69,7 @@
    {"name": "Salt Shake", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "weak", "amount": 1}]},
    {"name": "Pepper Sneeze", "ops": [{"op": "attack", "amount": 1, "times": 2}]}
   ],
-  "phases": [{"below": 0.5, "name": "Pepper alone", "enter_text": "Salt cracks! Pepper sees red.", "pattern": [{"name": "Sneeze Fit", "ops": [{"op": "gain", "status": "power", "amount": 1, "cap": 2}]}, {"name": "Pepper Storm", "ops": [{"op": "attack", "amount": 1, "times": 3}]}]}]
+  "phases": [{"below": 0.5, "name": "Pepper alone", "enter_text": "Salt cracks! Pepper sees red.", "pattern": [{"name": "Sneeze Fit", "ops": [{"op": "gain", "status": "power", "amount": 1, "cap": 2}]}, {"name": "Pepper Storm", "ops": [{"op": "attack", "amount": 1, "times": 2}]}]}]
  },
  "weeping_book_ghost": {
   "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 12, "anim": "float_weep",
@@ -120,7 +120,7 @@
   "name": "Detention Clock", "act": 2, "tier": "normal", "hp": 14, "anim": "creak",
   "gimmick": "Rings DONG! (shown a turn early) to Stun you: you skip your next draw", "look": "Strict grandfather clock",
   "pattern": [
-   {"name": "Tick", "ops": [{"op": "attack", "amount": 3}]},
+   {"name": "Tick", "ops": [{"op": "attack", "amount": 2}]},
    {"name": "Tock", "ops": [{"op": "block", "amount": 3}]},
    {"name": "DONG!", "ops": [{"op": "apply", "status": "stun", "amount": 1}, {"op": "attack", "amount": 2}], "telegraph": true}
   ]
@@ -196,7 +196,7 @@
    {"name": "Shiny Snatch", "ops": [{"op": "steal_mana", "amount": 1}, {"op": "attack", "amount": 1}]},
    {"name": "Fox Feint", "ops": [{"op": "block", "amount": 3}, {"op": "apply", "status": "weak", "amount": 1}]}
   ],
-  "phases": [{"below": 0.5, "name": "Fox alone", "enter_text": "The crow flaps off with your shiny button. The fox stops smiling.", "pattern": [{"name": "Snap", "ops": [{"op": "attack", "amount": 2}]}, {"name": "Lick Wounds", "ops": [{"op": "heal", "amount": 2}, {"op": "block", "amount": 2}]}, {"name": "Pounce", "ops": [{"op": "attack", "amount": 4}], "telegraph": true}]}]
+  "phases": [{"below": 0.5, "name": "Fox alone", "enter_text": "The crow flaps off with your shiny button. The fox stops smiling.", "pattern": [{"name": "Snap", "ops": [{"op": "attack", "amount": 2}]}, {"name": "Lick Wounds", "ops": [{"op": "heal", "amount": 2}, {"op": "block", "amount": 2}]}, {"name": "Pounce", "ops": [{"op": "attack", "amount": 3}], "telegraph": true}]}]
  },
  "head_chef_golem": {
   "name": "Head Chef Golem", "act": 1, "tier": "elite", "hp": 16, "anim": "clank_stir", "signature": "burn", "gimmick": "Sets you on fire, then bakes to heal and guard", "look": "Copper pot golem, chef hat",
