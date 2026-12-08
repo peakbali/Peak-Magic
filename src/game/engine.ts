@@ -324,6 +324,32 @@ export class Combat {
     return Math.max(1, CONFIG.max_hand + (this.mods.max_hand ?? 0) - this.st(this.player, 'web'));
   }
 
+  /**
+   * Steady per-turn gain from powers that fire at every turn start (no
+   * every/turn/condition), e.g. Lion's Banner style relics or Growth cards.
+   */
+  private everyTurn(op: string): number {
+    let n = 0;
+    for (const p of this.powers) {
+      if (p.every && p.every > 1) continue;
+      if ((p as Op & { turn?: number }).turn) continue;
+      for (const o of p.ops ?? []) if (o.op === op && !o.only && !o.if && typeof o.amount === 'number') n += o.amount;
+    }
+    return n;
+  }
+  /** Mana gained at the start of each turn after turn 1 (battle stats row). */
+  manaPerTurn(): number {
+    return CONFIG.mana_per_turn + (this.mods.extra_mana ?? 0) + this.everyTurn('mana');
+  }
+  /** Cards drawn at the start of each turn after turn 1, with a normal hand (battle stats row). */
+  drawPerTurn(): number {
+    return CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0) + this.everyTurn('draw');
+  }
+  /** Low-hand refill: with fewer than low_hand_threshold cards, draw up to this many (Ever-full Inkwell: +1). */
+  drawWhenLow(): number {
+    return CONFIG.draw_when_low + (this.mods.low_hand_draw ?? 0);
+  }
+
   /** Mana a card costs right now (Tailwind makes the next spell 1 cheaper). */
   costOf(c: CardInst): number {
     if (c.def.cost <= 0) return c.def.cost;
@@ -422,7 +448,7 @@ export class Combat {
       /* stunned: no draw this turn */
     } else if (this.hand.length >= this.maxHand()) {
       /* full hand skips the draw */
-    } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(CONFIG.draw_when_low - this.hand.length);
+    } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(this.drawWhenLow() - this.hand.length);
     else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
     // Prophecy: draw extra next turn
     const more = this.st(this.player, 'draw_next');
