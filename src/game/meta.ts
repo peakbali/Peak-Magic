@@ -147,9 +147,9 @@ export interface Meta {
   houseCards: string[];
   /** Grand Spell recipes bought in the Store (needed to craft them). */
   recipes: string[];
-  /** Enemies fought at least once, and enemies beaten (Bestiary). */
+  /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
-  beaten: string[];
+  beaten: Record<string, number>;
   /** Familiars ever taken in a run (Bestiary). */
   familiars: string[];
   /** Materials, runes and relics ever held (Library). */
@@ -247,7 +247,7 @@ const fresh = (): Meta => ({
   houseCards: [],
   recipes: [],
   seen: [],
-  beaten: [],
+  beaten: {},
   familiars: [],
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
@@ -305,7 +305,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     houseCards: strs(m.houseCards).filter((id) => HOUSE_CARD_BY_ID[id]),
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     seen,
-    beaten: strs(m.beaten),
+    beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
@@ -632,13 +632,34 @@ export function ownsRecipe(id: string): boolean {
 
 // ------------------------------------------------------------------ bestiary and library
 
-/** Marks an enemy as met (and beaten). */
+/**
+ * Old saves kept beaten foes as a list of ids; each becomes a count of 1
+ * (the real number of wins was never recorded). New saves keep id -> count.
+ */
+function migrateBeaten(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (Array.isArray(v)) {
+    for (const id of strs(v)) out[id] = 1;
+  } else if (v && typeof v === 'object') {
+    for (const [id, n] of Object.entries(v as Record<string, unknown>)) {
+      const c = Math.floor(Number(n));
+      if (c > 0) out[id] = c;
+    }
+  }
+  return out;
+}
+
+/** Times an enemy has been beaten (0 if never). */
+export function timesBeaten(id: string, m: Meta = meta()): number {
+  return m.beaten[id] ?? 0;
+}
+
+/** Marks an enemy as met, and counts one more win against it when beaten. */
 export function noteEnemy(id: string, beaten = false): void {
   const m = meta();
   const seen = m.seen.includes(id) ? m.seen : [...m.seen, id];
-  const won = beaten && !m.beaten.includes(id) ? [...m.beaten, id] : m.beaten;
-  if (seen === m.seen && won === m.beaten) return;
-  saveMeta({ ...m, seen, beaten: won });
+  if (!beaten && seen === m.seen) return;
+  saveMeta({ ...m, seen, beaten: beaten ? { ...m.beaten, [id]: (m.beaten[id] ?? 0) + 1 } : m.beaten });
 }
 
 /** Marks a familiar as taken in a run (Bestiary). */
