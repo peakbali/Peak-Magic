@@ -1,6 +1,6 @@
-// Milestones (Khen, 2026-12-07): 27 goals, each with Bronze, Silver, Gold and
+// Milestones (Khen, 2026-12-07): 31 goals (4 house ones added 2026-12-08), each with Bronze, Silver, Gold and
 // Diamond tiers. Each reached tier is claimed for COIN (10 / 20 / 30 / 40, so
-// 100 per milestone and 2700 in all). Nine of them grant a title at Diamond.
+// 100 per milestone and 3100 in all). Thirteen of them grant a title at Diamond.
 // Progress is worked out from the saved meta (stats, wins, Store, Library) and
 // the spellbook, so it never drifts from what the player really has.
 
@@ -155,6 +155,25 @@ export const MILESTONES: MilestoneDef[] = [
   },
   { id: 'origin_loyalty', name: 'Origin Loyalty', group: 'origins', goals: [3, 8, 15, 25], goal: (n) => `Win ${n} runs with the same origin`, value: (c) => maxOf(c.m.stats.originWins), art: ['player_muggle_1'] },
   { id: 'house_pride', name: 'House Pride', group: 'origins', goals: [3, 10, 20, 40], goal: (n) => `Win ${n} runs with the same house`, value: (c) => maxOf(c.m.stats.houseWins), art: ['crest_griffindale'] },
+  // one per house (Khen, 2026-12-08): wins on Normal or harder; Diamond grants the house's title
+  ...(
+    [
+      ['griffindale', 'Griffindale Glory'],
+      ['ravencrest', 'Ravencrest Glory'],
+      ['huffleball', 'Huffleball Glory'],
+      ['slytherwyn', 'Slytherwyn Glory'],
+    ] as const
+  ).map(
+    ([h, name]): MilestoneDef => ({
+      id: `${h}_glory`,
+      name,
+      group: 'origins',
+      goals: [3, 8, 15, 25],
+      goal: (n) => `Win ${plural(n, 'run')} as ${HOUSES[h]?.name ?? h} on Normal or harder`,
+      value: (c) => c.m.stats.houseWinsNormal[h] ?? 0,
+      art: [`crest_${h}`],
+    }),
+  ),
   // ------------------------------------------------------------ collection
   {
     id: 'arsenal',

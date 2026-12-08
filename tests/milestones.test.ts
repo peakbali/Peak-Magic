@@ -17,20 +17,20 @@ const progress = (id: string) => progressOf(MILESTONE_BY_ID[id], ctxNow());
 const setStats = (s: Partial<Meta['stats']>): void => void updateMeta((m) => ({ ...m, stats: { ...m.stats, ...s } }));
 
 describe('the milestone list', () => {
-  it('has 27 milestones with 4 rising tiers, Completionist first, and none of the dropped ones', () => {
-    expect(MILESTONES.length).toBe(27);
+  it('has 31 milestones with 4 rising tiers, Completionist first, and none of the dropped ones', () => {
+    expect(MILESTONES.length).toBe(31);
     expect(MILESTONES[0].id).toBe('completionist');
     for (const d of MILESTONES) {
       const g = d.goals;
       for (let i = 1; i < 4; i++) expect(d.lower ? g[i] < g[i - 1] : g[i] > g[i - 1]).toBe(true);
     }
     for (const gone of ['close_call', 'bestiary', 'big_hit']) expect(MILESTONE_BY_ID[gone]).toBeUndefined();
-    // 100 COIN per milestone, 2700 in all
-    expect(TIER_COIN.reduce((a, b) => a + b, 0) * MILESTONES.length).toBe(2700);
+    // 100 COIN per milestone, 3100 in all
+    expect(TIER_COIN.reduce((a, b) => a + b, 0) * MILESTONES.length).toBe(3100);
   });
 
-  it('9 titles, each tied to an existing milestone', () => {
-    expect(TITLES.length).toBe(9);
+  it('13 titles, each tied to an existing milestone', () => {
+    expect(TITLES.length).toBe(13);
     for (const t of TITLES) expect(MILESTONE_BY_ID[t.milestone]).toBeDefined();
   });
 
@@ -56,6 +56,7 @@ describe('old saves start with real progress', () => {
     expect(s.tierWins).toEqual({ hard: 1, normal: 1 });
     expect(s.originWins.muggle).toBe(2);
     expect(s.houseWins.griffindale).toBe(2);
+    expect(s.houseWinsNormal.griffindale).toBe(2);
     // lost Normal, then won Normal and Hard (Easy is ignored either way)
     expect(s.streak).toBe(2);
     expect(s.bestStreak).toBe(2);
@@ -247,6 +248,93 @@ describe('titles', () => {
     c.start();
     for (let i = 0; i < 3 && !c.over; i++) c.endTurn();
     expect(c.hpTaken).toBe(CONFIG.start_hp - c.player.hp);
+  });
+});
+
+describe('house milestones and titles', () => {
+  it('one per house, 3/8/15/25 wins on Normal or harder, Diamond gives the house title', () => {
+    const want: Record<string, string> = { griffindale: 'lionheart', ravencrest: 'seer', huffleball: 'hearthkeeper', slytherwyn: 'serpent_heir' };
+    for (const [h, t] of Object.entries(want)) {
+      const d = MILESTONE_BY_ID[`${h}_glory`];
+      expect(d.goals).toEqual([3, 8, 15, 25]);
+      expect(TITLES.find((x) => x.milestone === d.id)?.id).toBe(t);
+    }
+    setStats({ houseWinsNormal: { huffleball: 25, ravencrest: 8 } });
+    expect(progress('huffleball_glory').reached).toBe(4);
+    expect(progress('ravencrest_glory').reached).toBe(2);
+    expect(progress('slytherwyn_glory').reached).toBe(0);
+    expect(unlockedTitles().map((t) => t.id)).toContain('hearthkeeper');
+    expect(unlockedTitles().map((t) => t.id)).not.toContain('seer');
+  });
+
+  it('only Normal or harder wins count for the house milestones; Easy still counts for House Pride', () => {
+    const r = { floors: 41, fights: 19, elites: 3, recipes: 2, won: true };
+    endRun({ ...r, tier: 'easy' }, { at: 1, relics: [], deck: 8, origin: 'muggle', house: 'slytherwyn' });
+    endRun({ ...r, tier: 'normal' }, { at: 2, relics: [], deck: 8, origin: 'muggle', house: 'slytherwyn' });
+    endRun({ ...r, tier: 'nightmare' }, { at: 3, relics: [], deck: 8, origin: 'muggle', house: 'slytherwyn' });
+    endRun({ ...r, tier: 'hard', won: false }, { at: 4, relics: [], deck: 8, origin: 'muggle', house: 'slytherwyn' });
+    expect(meta().stats.houseWins.slytherwyn).toBe(3);
+    expect(meta().stats.houseWinsNormal.slytherwyn).toBe(2);
+    expect(progress('slytherwyn_glory').value).toBe(2);
+  });
+
+  it('a save with stats but no Normal+ house count fills it from the history and the grid', () => {
+    const history = [
+      rec({ won: true, tier: 'normal', origin: 'muggle', house: 'ravencrest' }),
+      rec({ won: true, tier: 'easy', origin: 'muggle', house: 'ravencrest' }),
+    ];
+    const { houseWinsNormal: _drop, ...old } = migrateMeta({}).stats;
+    const m = migrateMeta({ stats: { ...old, wins: 2 }, history, wins: { 'tideborn:ravencrest': ['easy', 'normal', 'hard'] } } as unknown as Partial<Meta>);
+    expect(m.stats.wins).toBe(2);
+    // the grid shows 2 Normal+ cells for Tideborn, the history 1 for Muggle: 3 in all
+    expect(m.stats.houseWinsNormal.ravencrest).toBe(3);
+  });
+
+  it('battle passives: Lionheart, Seer, Hearthkeeper, Serpent Heir', () => {
+    const deck = [...CONFIG.starting_deck, ...Array(6).fill('002')];
+    const start = (title?: string, d = deck): Combat => {
+      const c = new Combat('grumpy_muffin', { seed: 4, deck: d, title });
+      c.start();
+      return c;
+    };
+    const lion = start('lionheart');
+    expect(lion.player.status.power).toBe(1);
+    expect(lion.player.status.fury).toBe(2);
+    // Fury is for turn 1 only, Power stays
+    lion.endTurn();
+    expect(lion.player.status.fury).toBeUndefined();
+    expect(lion.player.status.power).toBe(1);
+
+    const seer = start('seer');
+    expect(seer.peek).toHaveLength(3);
+    expect(seer.canPlay(seer.hand[0])).toBe(false);
+    const top = [...seer.peek!];
+    seer.foresightPick([top[0]]);
+    expect(seer.peek).toBeNull();
+    expect(seer.discard.map((x) => x.uid)).toContain(top[0]);
+    // with Starfallen's Foresight 2 it is one pick of 5
+    const both = new Combat('grumpy_muffin', { seed: 4, deck, title: 'seer', origin: 'starfallen' });
+    both.start();
+    expect(both.peek).toHaveLength(5);
+
+    const hk = start('hearthkeeper');
+    expect(hk.player.status.bond).toBe(3);
+    expect(start('spiritbound').player.status.bond).toBe(2);
+
+    const rit = ['401', '401', '401', '401', '401'];
+    const s = start('serpent_heir', rit);
+    const hp = s.player.hp;
+    expect(s.hpCostOf(s.hand[0])).toBe(0);
+    s.play(s.hand[0].uid);
+    expect(s.player.hp).toBe(hp);
+    expect(s.hpCostOf(s.hand[0])).toBe(1);
+    s.play(s.hand[0].uid);
+    expect(s.player.hp).toBe(hp - 1);
+    // the next turn costs HP again: it is once per fight
+    s.endTurn();
+    if (!s.over) expect(s.hpCostOf(s.hand[0])).toBe(1);
+    const plain = start(undefined, rit);
+    expect(plain.hpCostOf(plain.hand[0])).toBe(1);
   });
 });
 

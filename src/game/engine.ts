@@ -181,6 +181,8 @@ export class Combat {
   private firstSpellDone = false;
   /** Archivist title: set once the first Grand Spell is played. */
   private firstGrandDone = false;
+  /** Serpent Heir title: the first Ritual card each fight costs no HP. */
+  private firstRitualDone = false;
   /** For milestones: HP lost to the enemy (not Ritual costs), the highest Bond, and the Grand Spells cast. */
   hpTaken = 0;
   maxBond = 0;
@@ -360,9 +362,10 @@ export class Combat {
     return Math.max(0, c.def.cost - this.st(this.player, 'discount') - pouch - grand);
   }
 
-  /** HP a Ritual card costs right now (Keeper's Lantern: 1 less, never below 1). */
+  /** HP a Ritual card costs right now (Keeper's Lantern: 1 less, never below 1; Serpent Heir: the first one each fight is free). */
   hpCostOf(c: CardInst): number {
     const hp = c.def.hp_cost ?? 0;
+    if (hp > 0 && !this.firstRitualDone && (this.mods.first_ritual_free ?? 0) > 0) return 0;
     return hp > 0 ? Math.max(1, hp - (this.mods.ritual_discount ?? 0)) : 0;
   }
 
@@ -376,7 +379,17 @@ export class Combat {
     if (this.enemyDef.borrows_spell) this.borrow();
     this.playerTurnStart();
     // after the turn starts, so relic Block is not cleared straight away
+    this.turnStartPeek = true;
     this.runOps(this.fightStartOps, this.player, null);
+    this.turnStartPeek = false;
+    // fight-start Foresight (Seer, Star Chart, Starfallen) adds up into one pick the player makes
+    if (this.laterPeek > 0 && !this.over) {
+      const n = this.laterPeek;
+      this.laterPeek = 0;
+      this.canPeek = true;
+      this.foresight(n);
+      this.canPeek = false;
+    }
     return this.flush();
   }
 
@@ -458,7 +471,8 @@ export class Combat {
       this.drawCards(more);
     }
     // a turn-start Foresight looks at the pile after this turn's draw
-    if (this.laterPeek > 0 && !this.over) {
+    // (on turn 1, start() adds the fight-start Foresight and shows them as one pick)
+    if (this.laterPeek > 0 && !this.over && this.turn > 1) {
       const n = this.laterPeek;
       this.laterPeek = 0;
       this.canPeek = true;
@@ -742,7 +756,11 @@ export class Combat {
     this.log[this.log.length - 1]?.cards.push(c.def.name);
     if (cost) this.emit({ t: 'mana', amount: -cost, total: this.mana });
     // Ritual (Slytherwyn): the card also costs HP
-    if (c.def.hp_cost) this.hit(this.player, this.hpCostOf(c), 'status', 'ritual');
+    if (c.def.hp_cost) {
+      const hp = this.hpCostOf(c);
+      this.firstRitualDone = true;
+      if (hp > 0) this.hit(this.player, hp, 'status', 'ritual');
+    }
     const times = c.def.keywords.includes('echo') ? 2 : 1;
     const ops: Op[] = [];
     for (let i = 0; i < times; i++) ops.push(...c.def.effects);
