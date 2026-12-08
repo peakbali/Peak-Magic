@@ -1,17 +1,28 @@
-// Familiar badges. Until the familiars have their own paintings, each one is a
-// round badge in its colour with the icon of the status or keyword it gives
+// Familiar pictures. With a painting (src/art/familiars, a cut-out) the familiar
+// is shown as the creature alone, no frame. Without one it is a round badge in
+// its colour with the icon of the status or keyword it gives
 // (data/familiars.json "glyph"), plus a little paw so it reads as a creature.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { FAMILIAR_BY_ID } from '../game/data';
 import gsap from 'gsap';
-import { T, has, loadFamiliarArt } from './assets';
+import { T, familiarHasArt, has, loadFamiliarArt } from './assets';
 import { hex } from './theme';
 
-/** A familiar badge `size` px across, centred on 0,0. */
+/** A familiar picture fitting `size` px, centred on 0,0: its painting when it has one, else a badge. */
 export function familiarBadge(id: string, size: number): Container {
   const f = FAMILIAR_BY_ID[id];
   const c = new Container();
+  if (familiarHasArt(id)) {
+    void loadFamiliarArt(id).then((t) => {
+      if (!t || c.destroyed) return;
+      const s = new Sprite(t);
+      s.anchor.set(0.5);
+      s.scale.set(size / Math.max(t.width, t.height));
+      c.addChild(s);
+    });
+    return c;
+  }
   const col = hex(f?.color ?? '#e0b25a');
   const r = size / 2;
   const g = new Graphics();
@@ -242,9 +253,12 @@ export function familiarFigure(id: string, size: number): Container {
   const mover = new Container();
   mover.eventMode = 'none';
   holder.addChild(mover);
-  const critter = drawCritter(shape, hex(f?.color ?? '#e0b25a'), size);
-  critter.eventMode = 'none';
-  mover.addChild(critter);
+  // the drawn placeholder only for familiars without a painting (no flash of it while the painting loads)
+  const critter = familiarHasArt(id) ? null : drawCritter(shape, hex(f?.color ?? '#e0b25a'), size);
+  if (critter) {
+    critter.eventMode = 'none';
+    mover.addChild(critter);
+  }
   // the painting, when there is one, replaces the drawn creature
   void loadFamiliarArt(id).then((t) => {
     if (!t || mover.destroyed) return;
@@ -253,7 +267,7 @@ export function familiarFigure(id: string, size: number): Container {
     const k = size / Math.max(t.width, t.height);
     s.scale.set(k);
     s.eventMode = 'none';
-    critter.destroy();
+    critter?.destroy();
     mover.addChild(s);
   });
   let seed = 0;
