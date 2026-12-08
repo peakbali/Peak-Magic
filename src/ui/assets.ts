@@ -186,7 +186,12 @@ const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
 );
 const REAL_PATH: Record<string, string> = Object.fromEntries(Object.keys(REAL).map((path) => [path.split('/').pop()!.replace(/\.\w+$/, ''), path]));
 
-/** A familiar's painting (src/art/familiars/familiar_<id>.png, a cut-out), or null until one exists. */
+/** Whether a familiar has its painting (a cut-out in src/art/familiars). */
+export function familiarHasArt(id: string): boolean {
+  return !!REAL_BY_NAME[`familiar_${id}`];
+}
+
+/** A familiar's painting (src/art/familiars/familiar_<id>.webp, a cut-out), or null until one exists. Loaded on first use. */
 export async function loadFamiliarArt(id: string): Promise<Texture | null> {
   const n = `familiar_${id}`;
   if (tex[n]) return tex[n];
