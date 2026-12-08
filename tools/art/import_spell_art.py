@@ -300,7 +300,7 @@ def main() -> None:
             path = os.path.join(src, f'{stem}.jpg')
         out = convert(path, CROP.get(stem))
         dst = os.path.join(out_dir, f'spell_{name}.webp')
-        out.save(dst, 'WEBP', quality=84, method=6)
+        out.save(dst, 'WEBP', quality=80, method=6)
         print(f'{name:18s} {os.path.getsize(dst) // 1024:4d} KB')
 
 

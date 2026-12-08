@@ -64,7 +64,7 @@ def main() -> None:
                 panel = sheet.crop((cols[c][0], rows[r][0], cols[c][1], rows[r][1]))
                 im = build(window(panel))
                 dst = os.path.join(out_dir, f'card_{cid}.webp')
-                im.save(dst, 'WEBP', quality=86, method=6)
+                im.save(dst, 'WEBP', quality=80, method=6)
                 print(f'card_{cid} {im.width}x{im.height} {os.path.getsize(dst) // 1024} KB')
 
 

@@ -91,7 +91,8 @@ export function spellArt(d: CardDef): Container {
 
 export const CARD_W = 440;
 export const CARD_H = 632;
-const TEXT_RES = 2.2;
+/** Card text pixels per card unit: sharp at the biggest close-up on a 3x phone. */
+export const TEXT_RES = 2.2;
 
 const TYPE_LABEL: Record<string, string> = { spell: 'Spell', ward: 'Ward', growth: 'Growth', jinx: 'Jinx' };
 
@@ -176,7 +177,12 @@ export class CardView extends Container {
   home = { x: 0, y: 0, rot: 0, scale: 0.3 };
 
   /** iconTaps: tapping a status or keyword icon explains it (off for cards in the hand). */
-  constructor(inst: CardInst, iconTaps = true) {
+  /**
+   * `textRes`: pixels per card unit for its text. Cards that only ever show small
+   * (a grid of 105 in the Library) pass less, so they don't each make text images
+   * sized for a full-screen close-up (see cardSprite).
+   */
+  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES) {
     super();
     this.inst = inst;
     const d = inst.def;
@@ -268,7 +274,7 @@ export class CardView extends Container {
         dropShadow: { color: 0x000000, alpha: 0.6, blur: 2, distance: 3, angle: Math.PI / 2 },
         letterSpacing: 1,
       },
-      resolution: TEXT_RES,
+      resolution: textRes,
     });
     title.anchor.set(0.5);
     title.position.set(L.titleX ?? CARD_W / 2, L.titleY);
@@ -290,7 +296,7 @@ export class CardView extends Container {
         d.text,
         wrapW,
         { fontFamily: FONT_BODY, fontSize: size, fontWeight: '600', fill: 0x2a1a0c, lineHeight: Math.round(size * 1.1) },
-        TEXT_RES,
+        textRes,
         { tap: iconTaps },
       );
       if (body.height <= roomH) break;
@@ -307,7 +313,7 @@ export class CardView extends Container {
       style: L.plateInk
         ? { fontFamily: FONT_HEAD, fontSize: 22, fill: L.plateInk.fill, letterSpacing: 3, stroke: { color: L.plateInk.stroke, width: 5, join: 'round' } }
         : { fontFamily: FONT_HEAD, fontSize: 22, fill: 0xd8d0c4, letterSpacing: 3 },
-      resolution: TEXT_RES,
+      resolution: textRes,
     });
     type.anchor.set(0.5);
     if (L.plate) {
@@ -323,7 +329,7 @@ export class CardView extends Container {
       orb.scale.set(0.95);
       this.addChild(orb);
       this.costText = numText(d.cost, 64);
-      this.costText.resolution = TEXT_RES;
+      this.costText.resolution = textRes;
       this.costText.position.set(40, 42);
       this.addChild(this.costText);
     } else {

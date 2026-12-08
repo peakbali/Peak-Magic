@@ -172,7 +172,15 @@ export function combatBg(act: number, tier: string): Texture {
 // Runes, materials and spells. Real art in src/art/<folder>/<name>.png wins;
 // otherwise the drawn placeholder in public/art/<folder>/<name>.svg is used
 // (spells without art get a picture built from their two runes, see CardView).
-const REAL = import.meta.glob('../art/**/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// (src/art/thumbs holds small copies of the spell and card paintings: see THUMB below)
+const REAL = import.meta.glob(['../art/**/*.{png,jpg,jpeg,webp}', '!../art/thumbs/**'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** 320 px copies of the spell and starter-card paintings (tools/art/make_art_thumbs.py), by name. */
+const THUMB: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob('../art/thumbs/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([path, url]) => [
+    path.split('/').pop()!.replace(/\.\w+$/, ''),
+    url,
+  ]),
+);
 const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
   Object.entries(REAL).map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url]),
 );
@@ -246,6 +254,17 @@ export function releaseEventArt(keepLatest: boolean): void {
 /** Every spell and starter-card painting is this size (tools/art/import_*.py). */
 const LAZY_W = 768;
 const LAZY_H = 643;
+/** Width of their small copies in src/art/thumbs (tools/art/make_art_thumbs.py). */
+const THUMB_W = 320;
+/** Name suffix of a small copy's entry in `lazy`. */
+const SMALL = '#thumb';
+
+/**
+ * The renderer's pixels per game unit (the phone's own density, at most 3).
+ * main.ts creates the renderer with it, and artSprite uses it to tell how many
+ * screen pixels a painting covers.
+ */
+export const RENDER_RES = Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
 
 interface Lazy {
   /** Stays the same object while the painting comes and goes, so sprites never need a new texture. */
@@ -255,8 +274,13 @@ interface Lazy {
   used: number;
   /** When a sprite showing it was last on screen (performance.now()). */
   seen: number;
+  /** Memory it takes, in full paintings (a small copy is ~1/6). */
+  weight: number;
 }
-/** At most this many lazy paintings stay loaded (~2 MB each); ones scrolled out of view go first. */
+/**
+ * At most this many full paintings' worth of memory (~2.6 MB each with mipmaps)
+ * stays loaded; ones scrolled out of view go first. A small copy counts ~1/6.
+ */
 const LAZY_MAX = 48;
 const lazy: Record<string, Lazy> = {};
 let screenNo = 0;
@@ -267,12 +291,13 @@ export function isLazy(name: string): boolean {
   return !!p && (p.includes('/spells/') || p.includes('/cards/'));
 }
 
-function lazyEntry(name: string): Lazy {
-  let e = lazy[name];
+function lazyEntry(key: string): Lazy {
+  let e = lazy[key];
   if (!e) {
     // until it loads: a see-through pixel stretched to the painting's size
     const tex = new Texture({ source: Texture.EMPTY.source, frame: new Rectangle(0, 0, 1, 1), orig: new Rectangle(0, 0, LAZY_W, LAZY_H), dynamic: true });
-    e = lazy[name] = { tex, state: 'idle', used: screenNo, seen: performance.now() };
+    const weight = key.endsWith(SMALL) ? (THUMB_W / LAZY_W) ** 2 : 1;
+    e = lazy[key] = { tex, state: 'idle', used: screenNo, seen: performance.now(), weight };
   }
   e.used = screenNo;
   return e;
@@ -284,21 +309,28 @@ function showSource(t: Texture, src: Texture['source'], w: number, h: number): v
   t.update();
 }
 
-/** Loads a lazy painting now. Resolves with its texture (blank if the file failed). */
-export async function loadLazy(name: string): Promise<Texture> {
-  const e = lazyEntry(name);
+/**
+ * Loads a lazy painting now (`small`: its 320 px copy, when there is one).
+ * Resolves with its texture (blank if the file failed).
+ */
+export async function loadLazy(name: string, small = false): Promise<Texture> {
+  const key = small && THUMB[name] ? name + SMALL : name;
+  const e = lazyEntry(key);
   if (e.state !== 'idle') {
     while (e.state === 'loading') await new Promise((r) => setTimeout(r, 30));
     return e.tex;
   }
   e.state = 'loading';
   try {
-    const t = await Assets.load<Texture>({ alias: name, src: REAL_BY_NAME[name], data: SMOOTH });
+    // the small copy is loaded at a resolution that gives it the big one's size in
+    // game units, so a sprite can swap between the two without changing its size
+    const data = key === name ? SMOOTH : { ...SMOOTH, resolution: THUMB_W / LAZY_W };
+    const t = await Assets.load<Texture>({ alias: key, src: key === name ? REAL_BY_NAME[name] : THUMB[name], data });
     showSource(e.tex, t.source, t.source.width, t.source.height);
     e.state = 'loaded';
     trimLazy();
   } catch (err) {
-    console.warn('missing art', name, err);
+    console.warn('missing art', key, err);
     // tried: leave it blank rather than retry every frame
     e.state = 'loaded';
   }
@@ -318,15 +350,29 @@ function onScreen(c: Container): boolean {
 /**
  * A sprite of a painting. Lazy paintings start loading the first frame the
  * sprite is actually visible (scrolled-away rows in a list never load).
+ * While it covers no more screen pixels than the small copy has (a card in a
+ * list or in hand), the small copy is shown; drawn bigger (a close-up), the full
+ * painting loads and replaces it, so nothing is ever shown blurrier than before.
  */
 export function artSprite(name: string): Sprite {
   if (!isLazy(name)) return new Sprite(T(name));
-  const e = lazyEntry(name);
-  const s = new Sprite(e.tex);
+  const full = lazyEntry(name);
+  const small = THUMB[name] ? lazyEntry(name + SMALL) : null;
+  const s = new Sprite(full.tex);
   s.onRender = () => {
     if (!onScreen(s)) return;
-    e.seen = performance.now();
-    if (e.state === 'idle') void loadLazy(name);
+    const m = s.worldTransform;
+    // screen pixels across the painting's width
+    const px = Math.hypot(m.a, m.b) * LAZY_W * RENDER_RES;
+    const want = small && px <= THUMB_W * 1.02 ? small : full;
+    const other = want === full ? small : full;
+    const now = performance.now();
+    want.seen = now;
+    if (want.state === 'idle') void loadLazy(name, want === small);
+    // until the wanted one is in, keep showing the other if it is loaded
+    const show = want.state === 'loaded' || !other || other.state !== 'loaded' ? want : other;
+    if (show !== want) show.seen = now;
+    if (s.texture !== show.tex) s.texture = show.tex;
   };
   return s;
 }
@@ -336,35 +382,42 @@ export function beginScreenArt(): void {
   screenNo++;
 }
 
-function unloadLazy(name: string, e: Lazy): void {
+function unloadLazy(key: string, e: Lazy): void {
   showSource(e.tex, Texture.EMPTY.source, 1, 1);
   e.state = 'idle';
-  void Assets.unload(name).catch(() => undefined);
+  void Assets.unload(key).catch(() => undefined);
 }
 
 /** Call once the old screen is destroyed: frees every lazy painting the new screen did not ask for. */
 export function releaseScreenArt(): void {
-  for (const [name, e] of Object.entries(lazy)) if (e.used < screenNo && e.state === 'loaded') unloadLazy(name, e);
+  for (const [key, e] of Object.entries(lazy)) if (e.used < screenNo && e.state === 'loaded') unloadLazy(key, e);
 }
 
 /**
- * Over LAZY_MAX loaded: frees the ones longest out of view (not seen for 1 s).
- * A sprite still holding one shows it again, reloaded, when it scrolls back.
+ * Over LAZY_MAX (in full paintings' worth): frees the ones longest out of view
+ * (not seen for 1 s). A sprite still holding one shows it again, reloaded, when
+ * it scrolls back.
  */
 function trimLazy(): void {
   const loaded = Object.entries(lazy).filter(([, e]) => e.state === 'loaded');
-  if (loaded.length <= LAZY_MAX) return;
+  let total = loaded.reduce((n, [, e]) => n + e.weight, 0);
+  if (total <= LAZY_MAX) return;
   const now = performance.now();
-  loaded
-    .filter(([, e]) => now - e.seen > 1000)
-    .sort((a, b) => a[1].seen - b[1].seen)
-    .slice(0, loaded.length - LAZY_MAX)
-    .forEach(([name, e]) => unloadLazy(name, e));
+  for (const [key, e] of loaded.filter(([, e]) => now - e.seen > 1000).sort((a, b) => a[1].seen - b[1].seen)) {
+    if (total <= LAZY_MAX) break;
+    unloadLazy(key, e);
+    total -= e.weight;
+  }
 }
 
-/** How many lazy paintings are in memory now (tests and the memory check). */
+/** How many full lazy paintings are in memory now (tests and the memory check). */
 export function lazyLoadedCount(): number {
-  return Object.values(lazy).filter((e) => e.state === 'loaded' && e.tex.source !== Texture.EMPTY.source).length;
+  return Object.entries(lazy).filter(([k, e]) => !k.endsWith(SMALL) && e.state === 'loaded' && e.tex.source !== Texture.EMPTY.source).length;
+}
+
+/** How many small copies are in memory now. */
+export function lazySmallCount(): number {
+  return Object.entries(lazy).filter(([k, e]) => k.endsWith(SMALL) && e.state === 'loaded' && e.tex.source !== Texture.EMPTY.source).length;
 }
 
 export function T(name: string): Texture {

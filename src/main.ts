@@ -16,7 +16,7 @@ import { heldTitle } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
 import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
-import { beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
+import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
@@ -29,6 +29,7 @@ import { TitleScene } from './ui/run/TitleScene';
 import { QuizScene } from './ui/run/QuizScene';
 import { StoreScene, type StoreTab } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
+import { openSpellbook } from './ui/run/Spellbook';
 import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
@@ -70,7 +71,7 @@ async function main(): Promise<void> {
     // multisample antialiasing is off there: at 2x+ the pixels are fine enough
     // without it, and a 3x canvas without it uses less memory than a 2x one with it.
     antialias: (window.devicePixelRatio || 1) < 2,
-    resolution: Math.min(3, window.devicePixelRatio || 1),
+    resolution: RENDER_RES,
     autoDensity: true,
   });
   document.getElementById('app')!.appendChild(app.canvas);
@@ -521,6 +522,10 @@ async function main(): Promise<void> {
   };
 
   (window as unknown as { __route: () => void }).__route = route;
+  // for profiling scripts: open the in-run spellbook on the current screen
+  (window as unknown as { __openSpellbook: typeof openSpellbook }).__openSpellbook = openSpellbook;
+  // and to check which spell paintings are in memory (full size, small copies)
+  (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
   (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 

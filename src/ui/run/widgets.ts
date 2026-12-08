@@ -66,6 +66,22 @@ export class ScrollBox extends Container {
   scrollTo(y: number): void {
     this.setScroll(y);
   }
+  /** Rows added with addLazy that are not built yet: built the first time they come near view. */
+  private lazyMake = new Map<Container, () => Container>();
+  /**
+   * A row (or tile) that is only built once it scrolls near view, so a long list
+   * opens at the cost of the rows on screen. `make` draws the row in its own
+   * space, 0..h tall; it is placed at (x, y) in the box.
+   */
+  addLazy(x: number, y: number, h: number, make: () => Container): void {
+    const holder = new Container();
+    holder.position.set(x, y);
+    holder.visible = false;
+    this.outOfView.add(holder);
+    this.extent.set(holder, { min: 0, max: h });
+    this.lazyMake.set(holder, make);
+    this.inner.addChild(holder);
+  }
   /** Rows this box hid because they were scrolled out of view. */
   private outOfView = new WeakSet<Container>();
   /** Each row's top and bottom in its own space, measured once. */
@@ -77,7 +93,17 @@ export class ScrollBox extends Container {
   private cull(): void {
     const top = this.scrollY - 60;
     const bottom = this.scrollY + this.h + 60;
-    for (const ch of this.inner.children as Container[]) {
+    // lazy rows are built a little further ahead, so a scroll rarely waits on one
+    const buildTop = this.scrollY - 160;
+    const buildBottom = this.scrollY + this.h + 160;
+    for (const ch of [...this.inner.children] as Container[]) {
+      const make = this.lazyMake.get(ch);
+      if (make) {
+        const e = this.extent.get(ch)!;
+        if (ch.y + e.max < buildTop || ch.y + e.min > buildBottom) continue;
+        this.lazyMake.delete(ch);
+        ch.addChild(make());
+      }
       // rows the screen hid itself stay hidden
       if (!ch.visible && !this.outOfView.has(ch)) continue;
       let e = this.extent.get(ch);
