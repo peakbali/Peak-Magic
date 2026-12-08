@@ -186,6 +186,20 @@ const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
 );
 const REAL_PATH: Record<string, string> = Object.fromEntries(Object.keys(REAL).map((path) => [path.split('/').pop()!.replace(/\.\w+$/, ''), path]));
 
+/** A familiar's painting (src/art/familiars/familiar_<id>.png, a cut-out), or null until one exists. */
+export async function loadFamiliarArt(id: string): Promise<Texture | null> {
+  const n = `familiar_${id}`;
+  if (tex[n]) return tex[n];
+  const url = REAL_BY_NAME[n];
+  if (!url) return null;
+  try {
+    tex[n] = await Assets.load<Texture>({ alias: n, src: url, data: SMOOTH });
+    return tex[n];
+  } catch {
+    return null;
+  }
+}
+
 export async function loadCraftArt(runes: string[], mats: string[], spots: string[] = []): Promise<void> {
   const jobs: [string, string, number][] = [
     ...runes.map((r): [string, string, number] => [`rune_${r}`, `${BASE}runes/rune_${r}.svg`, 1.5]),

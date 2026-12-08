@@ -19,7 +19,7 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
-import { familiarBadge } from './familiarArt';
+import { familiarFigure } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
@@ -255,6 +255,7 @@ export class CombatScene extends Container {
     this.buildBelt();
     this.hud.addChild(this.relicLayer);
     this.buildRelics();
+    this.buildFamiliar();
 
     this.tooltip = new Tooltip(W - 24);
     this.tooltip.x = 12;
@@ -361,26 +362,7 @@ export class CombatScene extends Container {
     // statuses last, so they draw over the rings if they ever touch
     this.dash.addChild(this.portrait, hpShield, this.hpText, this.manaGem, this.discardChip, this.deckChip, this.endBtn, this.pStatusArea);
 
-    // your familiar: a badge on the portrait ring's lower right, with the turns until it acts
-    const fam = this.combat.familiar;
-    if (fam) {
-      const b = new Container();
-      b.addChild(familiarBadge(fam.id, 38));
-      b.position.set(pp.x + 46, pp.y + 20);
-      b.eventMode = 'static';
-      b.cursor = 'pointer';
-      b.hitArea = { contains: (x: number, y: number) => x * x + y * y < 26 * 26 };
-      b.on('pointertap', (e) => {
-        e.stopPropagation();
-        sfx('intent');
-        const n = this.combat.familiarIn();
-        const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
-        this.tip(fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
-      });
-      this.famBadge = b;
-      this.dash.addChild(b);
-      this.refreshFamiliar();
-    }
+
 
     // mana per turn, draw per turn and max hand size: one small row on the
     // wood between the two rings, below the hero's statuses (their bottom is H - 107)
@@ -400,6 +382,18 @@ export class CombatScene extends Container {
   }
   private beltPos(slot: number): { x: number; y: number } {
     return { x: 28, y: this.beltTop + slot * CombatScene.BELT_GAP };
+  }
+
+  /** Familiar height on the battle screen. */
+  private static readonly FAM_SIZE = 76;
+  /** Where the familiar stands (its feet): under the potion belt, above the hand's top edge. */
+  private familiarPos(): { x: number; y: number } {
+    const slots = Math.max(this.setup.potionSlots ?? 0, this.belt.length, 1);
+    const below = this.beltPos(slots - 1).y + CombatScene.BELT_R + 14 + CombatScene.FAM_SIZE;
+    const floor = this.handY - 150;
+    // with an extra potion slot (relics) there is no room under the belt: stand beside its lowest slots instead
+    if (below <= floor) return { x: 44, y: below };
+    return { x: 28 + CombatScene.BELT_R + 12 + CombatScene.FAM_SIZE / 2, y: floor };
   }
 
   private buildBelt(): void {
@@ -445,6 +439,31 @@ export class CombatScene extends Container {
     return s;
   }
 
+  private buildFamiliar(): void {
+    // your familiar: borderless, on the left under the potion belt and above the hand (Khen 2026-12-08)
+    const fam = this.combat.familiar;
+    if (fam) {
+      const size = CombatScene.FAM_SIZE;
+      const b = new Container();
+      b.addChild(familiarFigure(fam.id, size));
+      const p = this.familiarPos();
+      b.position.set(p.x, p.y);
+      b.eventMode = 'static';
+      b.cursor = 'pointer';
+      b.hitArea = { contains: (x: number, y: number) => x > -size / 2 && x < size / 2 && y > -size - 6 && y < 6 };
+      b.on('pointertap', (e) => {
+        e.stopPropagation();
+        sfx('intent');
+        const n = this.combat.familiarIn();
+        const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
+        this.tip(fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
+      });
+      this.famBadge = b;
+      this.hud.addChild(b);
+      this.refreshFamiliar();
+    }
+  }
+
   /** The small number on the familiar badge: turns until it acts again (hidden on its turn and for familiars that never act on a turn). */
   private refreshFamiliar(): void {
     const b = this.famBadge;
@@ -454,9 +473,9 @@ export class CombatScene extends Container {
     const n = this.combat.familiarIn();
     if (n <= 0) return;
     const c = new Container();
-    c.addChild(new Graphics().circle(0, 0, 10).fill(0x15100c).stroke({ width: 2, color: C.gold }));
-    c.addChild(numText(String(n), 14, C.goldLight));
-    c.position.set(14, -15);
+    c.eventMode = 'none';
+    c.addChild(numText(String(n), 18, C.goldLight));
+    c.position.set(CombatScene.FAM_SIZE * 0.42, -CombatScene.FAM_SIZE * 0.95);
     b.addChild(c);
     this.famCount = c;
   }
@@ -919,7 +938,7 @@ export class CombatScene extends Container {
           gsap.killTweensOf(b.scale);
           b.scale.set(1);
           gsap.to(b.scale, { x: 1.35, y: 1.35, duration: 0.16, yoyo: true, repeat: 1, ease: 'sine.out' });
-          floatText(this.frontFx, b.x + 10, b.y - 60, f.name.toUpperCase(), hex(f.color), 20, 30);
+          floatText(this.frontFx, b.x + 40, b.y - CombatScene.FAM_SIZE - 10, f.name.toUpperCase(), hex(f.color), 20, 30);
           await wait(0.3);
         }
         break;
