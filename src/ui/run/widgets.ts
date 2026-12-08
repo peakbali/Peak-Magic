@@ -66,9 +66,42 @@ export class ScrollBox extends Container {
   scrollTo(y: number): void {
     this.setScroll(y);
   }
+  /** Rows this box hid because they were scrolled out of view. */
+  private outOfView = new WeakSet<Container>();
+  /** Each row's top and bottom in its own space, measured once. */
+  private extent = new WeakMap<Container, { min: number; max: number }>();
+  /**
+   * Rows scrolled well out of view are hidden: they are not drawn, and their
+   * paintings (spells, cards) are not loaded until they come into view.
+   */
+  private cull(): void {
+    const top = this.scrollY - 60;
+    const bottom = this.scrollY + this.h + 60;
+    for (const ch of this.inner.children as Container[]) {
+      // rows the screen hid itself stay hidden
+      if (!ch.visible && !this.outOfView.has(ch)) continue;
+      let e = this.extent.get(ch);
+      if (!e) {
+        const b = ch.getLocalBounds();
+        e = { min: b.minY, max: b.maxY };
+        this.extent.set(ch, e);
+      }
+      const y0 = ch.y + (e.min - ch.pivot.y) * ch.scale.y;
+      const y1 = ch.y + (e.max - ch.pivot.y) * ch.scale.y;
+      const show = !(y1 < top || y0 > bottom) || !Number.isFinite(y0 + y1);
+      if (show) {
+        ch.visible = true;
+        this.outOfView.delete(ch);
+      } else {
+        ch.visible = false;
+        this.outOfView.add(ch);
+      }
+    }
+  }
   private setScroll(v: number): void {
     this.scrollY = Math.max(0, Math.min(this.maxScroll, v));
     this.inner.y = -this.scrollY;
+    this.cull();
     // a thin gold bar on the right shows where you are
     this.bar.clear();
     if (this.maxScroll <= 0) return;

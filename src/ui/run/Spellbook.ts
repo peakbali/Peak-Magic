@@ -2,7 +2,7 @@
 // browse every recipe you have discovered. Opens over any run screen (never in
 // battle) from the book button in the run bar.
 
-import { Container, FillGradient, Graphics, Matrix, Sprite, type Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
@@ -14,7 +14,7 @@ import {
 } from '../../game/craft';
 import type { CardDef } from '../../game/types';
 import type { RunState } from '../../game/run';
-import { T, has } from '../assets';
+import { T, artSprite, has } from '../assets';
 import { meta } from '../../game/meta';
 import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
@@ -57,10 +57,10 @@ function badge(n: number | string, color = C.gold): Container {
   return c;
 }
 
-/** A Grand Spell's painting (src/art/spells/spell_<name>), or null when it has none. */
-export function grandArt(id: string): Texture | null {
+/** A Grand Spell's painting name (src/art/spells/spell_<name>), or null when it has none. */
+export function grandArt(id: string): string | null {
   const key = `spell_${id.replace(/^gs_/, '')}`;
-  return has(key) ? T(key) : null;
+  return has(key) ? key : null;
 }
 
 /** Dark wash over a Grand row's painting: darkest on the left under the runes and title. */
@@ -879,10 +879,14 @@ export class Spellbook extends Container {
       const art = found ? grandArt(g.id) : null;
       const box = new Graphics();
       if (art) {
-        // cover-crop, centred: the spell's painting already sits in the game, so no extra memory
-        const k = Math.max(boxW / art.width, boxH / art.height);
-        const m = new Matrix().scale(k, k).translate((boxW - art.width * k) / 2, (boxH - art.height * k) / 2);
-        box.roundRect(0, 0, boxW, boxH, 10).fill({ texture: art, matrix: m, textureSpace: 'global' });
+        // cover-crop, centred, clipped to the row's rounded box (loads when scrolled into view)
+        const pic = artSprite(art);
+        const k = Math.max(boxW / pic.texture.width, boxH / pic.texture.height);
+        pic.scale.set(k);
+        pic.position.set((boxW - pic.texture.width * k) / 2, (boxH - pic.texture.height * k) / 2);
+        const clip = new Graphics().roundRect(0, 0, boxW, boxH, 10).fill(0xffffff);
+        pic.mask = clip;
+        row.addChild(pic, clip);
         box.roundRect(0, 0, boxW, boxH, 10).fill({ fill: GRAND_SHADE });
       } else {
         box

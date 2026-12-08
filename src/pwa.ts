@@ -7,6 +7,12 @@ interface InstallPrompt extends Event {
 }
 
 let deferred: InstallPrompt | null = null;
+let newVersion = false;
+
+/** True once a newer build's service worker has taken over this page. */
+export function updateReady(): boolean {
+  return newVersion;
+}
 const listeners: (() => void)[] = [];
 
 /** Public download link for the Android test build (made by GitHub Actions). */
@@ -66,6 +72,13 @@ export function setupPwa(): void {
     listeners.forEach((f) => f());
   });
   if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
+    // A new version took over this page (each build ships a new sw.js, which
+    // clears the old build's files). The old page could then no longer fetch
+    // its own art, so main.ts reloads at the next safe moment.
+    const hadWorker = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadWorker) newVersion = true;
+    });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {
         /* offline play just won't be available */

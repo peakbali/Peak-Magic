@@ -5,7 +5,8 @@ import '@fontsource/bebas-neue/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text, Ticker } from 'pixi.js';
+import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, toast } from './crash';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
@@ -15,7 +16,7 @@ import { heldTitle } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
 import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
-import { combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
+import { beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
@@ -32,14 +33,19 @@ import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
-import { setupPwa } from './pwa';
+import { setupPwa, updateReady } from './pwa';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
 
+installErrorLog();
 setupPwa();
+guardGsap();
+
+/** Set before a reload the game does itself, so the run opens again right away. */
+const RESUME_KEY = 'peakMagic.resume';
 
 /** Reads the phone's notch / status-bar inset (Capacitor and mobile browsers). */
 function safeTop(): number {
@@ -58,7 +64,9 @@ async function main(): Promise<void> {
     resizeTo: window,
     background: 0x0b0806,
     antialias: true,
-    resolution: Math.min(3, window.devicePixelRatio || 1),
+    // 3x phones used ~2.3x the graphics memory of 2x for a barely visible
+    // difference, and running out of it is what blanks the screen
+    resolution: Math.min(2, window.devicePixelRatio || 1),
     autoDensity: true,
   });
   document.getElementById('app')!.appendChild(app.canvas);
@@ -74,11 +82,13 @@ async function main(): Promise<void> {
   loading.anchor.set(0.5);
   loading.position.set(window.innerWidth / 2, window.innerHeight / 2);
   app.stage.addChild(loading);
+  // a font that fails to load falls back to a system font rather than stopping the game
+  const font = (f: string): Promise<unknown> => document.fonts.load(f).catch((err) => logError('font failed', err));
   await Promise.all([
-    document.fonts.load(`40px "${FONT_HEAD}"`),
-    document.fonts.load(`500 20px "${FONT_BODY}"`),
-    document.fonts.load(`600 20px "${FONT_BODY}"`),
-    document.fonts.load(`italic 600 20px "${FONT_STORY}"`),
+    font(`40px "${FONT_HEAD}"`),
+    font(`500 20px "${FONT_BODY}"`),
+    font(`600 20px "${FONT_BODY}"`),
+    font(`italic 600 20px "${FONT_STORY}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
     loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)], Object.keys(SPOTS)),
@@ -115,6 +125,15 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------- scene switching
   let scene: Container | null = null;
   const fade = new Graphics();
+  fade.eventMode = 'none';
+  /** Takes the black fade off the screen, whatever state its tweens are in. */
+  const clearFade = (): void => {
+    gsap.killTweensOf(fade);
+    fade.alpha = 0;
+    fade.removeFromParent();
+  };
+  /** Rebuilds the screen after a failure (set once the run screens exist below). */
+  let recover: () => void = () => undefined;
   // One screen change at a time: a second tap during the fade is ignored, and a
   // failure while building or tearing down a screen can never leave it black.
   let switching = false;
@@ -123,28 +142,48 @@ async function main(): Promise<void> {
     new Promise((resolve) => {
       if (switching) return resolve(false);
       switching = true;
+      let opened = false;
       const swap = async (): Promise<void> => {
         try {
           hideGloss();
-          const next = await make();
+          beginScreenArt();
+          // a screen that never finishes loading (a stalled download) gives up after 20 s
+          let timer = 0;
+          const next = await Promise.race([
+            Promise.resolve().then(make),
+            new Promise<never>((_, reject) => (timer = window.setTimeout(() => reject(new Error('screen took too long to open')), 20000))),
+          ]).finally(() => clearTimeout(timer));
           const old = scene;
           scene = next;
           root.addChild(next);
+          opened = true;
+          noteScreen(next.constructor.name);
           (window as unknown as { __scene: Container }).__scene = next;
           if (old) {
             try {
               old.destroy({ children: true });
             } catch (err) {
-              console.error('screen cleanup failed', err);
+              logError('screen cleanup failed', err);
             }
           }
+          // spell and card paintings the new screen does not show are freed
+          releaseScreenArt();
         } catch (err) {
-          console.error('screen failed to open', err);
+          logError('screen failed to open', err);
         }
       };
       const done = (): void => {
         switching = false;
         resolve(true);
+        if (!opened) {
+          // never leave a black stage: with no screen at all, go back to the title
+          if (!scene) recover();
+          else toast('Something went wrong opening that screen.');
+        }
+        // the fade must be gone shortly after, even if an animation broke
+        setTimeout(() => {
+          if (!switching) clearFade();
+        }, 1500);
       };
       if (instant || !scene) {
         void swap().then(done);
@@ -154,18 +193,30 @@ async function main(): Promise<void> {
       fade.clear().rect(0, 0, window.innerWidth, window.innerHeight).fill(0x000000);
       fade.alpha = 0;
       app.stage.addChild(fade);
-      gsap.to(fade, {
-        alpha: 1,
-        duration: 0.25,
-        onComplete: () => {
-          void swap().then(() => {
-            app.stage.addChild(fade);
-            gsap.to(fade, { alpha: 0, duration: 0.3, delay: 0.05 });
-            done();
-          });
-        },
-      });
+      let started = false;
+      const go = (): void => {
+        if (started) return;
+        started = true;
+        void swap().then(() => {
+          app.stage.addChild(fade);
+          gsap.to(fade, { alpha: 0, duration: 0.3, delay: 0.05, onComplete: () => fade.removeFromParent() });
+          done();
+        });
+      };
+      gsap.to(fade, { alpha: 1, duration: 0.25, onComplete: go });
+      // if animations are stuck, change screens anyway
+      setTimeout(go, 1000);
     });
+
+  // A frame that keeps failing (something on screen is broken) rebuilds the screen.
+  let lastRecover = 0;
+  const frameFailed = (inARow: number): void => {
+    if (inARow < 20 || switching || Date.now() - lastRecover < 10000) return;
+    lastRecover = Date.now();
+    recover();
+  };
+  guardTicker(app.ticker, frameFailed);
+  guardTicker(Ticker.shared);
 
   const params = new URLSearchParams(location.search);
 
@@ -241,7 +292,22 @@ async function main(): Promise<void> {
     } else if (run && runScreen) clockResume();
   });
 
+  /** Reloads the page (a new version, or lost graphics); the run opens again right after. */
+  const reloadNow = (): void => {
+    if (run) {
+      persist();
+      try {
+        sessionStorage.setItem(RESUME_KEY, '1');
+      } catch {
+        /* storage blocked: the title's Continue still works */
+      }
+    }
+    location.reload();
+  };
+
   const title = (): void => {
+    // a new version was installed: pick it up now, between screens
+    if (updateReady()) return reloadNow();
     clockPause(run);
     runScreen = false;
     playMusic('menu');
@@ -313,6 +379,8 @@ async function main(): Promise<void> {
     const r = run;
     if (!r) return title();
     const s = r.screen;
+    // a new version was installed: pick it up on the map (the run is saved there)
+    if (s.kind === 'map' && updateReady()) return reloadNow();
     runScreen = s.kind !== 'won' && s.kind !== 'lost';
     if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
@@ -479,6 +547,11 @@ async function main(): Promise<void> {
   app.stage.label = 'stage';
   installBackKey(() => {
     if (switching) return true;
+    // nothing on screen (a screen failed to open): back rebuilds it
+    if (!scene || scene.destroyed) {
+      recover();
+      return true;
+    }
     if (glossOpen()) {
       hideGloss();
       return true;
@@ -499,9 +572,37 @@ async function main(): Promise<void> {
     return !(scene instanceof TitleScene);
   });
 
-  // ?continue jumps straight back into a saved run
-  if (params.has('continue') && run) route();
+  // After a failure: the screen the run is on, else the title. Failing again and
+  // again (twice in 30 s) shows the reload message instead of looping.
+  let recoveries: number[] = [];
+  recover = (): void => {
+    const now = Date.now();
+    recoveries = recoveries.filter((t) => now - t < 30000);
+    if (recoveries.length >= 2) return fatal(new Error('screen keeps failing'));
+    recoveries.push(now);
+    clearFade();
+    if (run) route();
+    else title();
+  };
+
+  // Lost graphics that the phone does not give back: save and reload.
+  guardContext(app, () => {
+    if (run) {
+      persist();
+      sessionStorage.setItem(RESUME_KEY, '1');
+    }
+  }, () => undefined);
+
+  // ?continue (or a reload the game did itself) jumps straight back into a saved run
+  let resume = false;
+  try {
+    resume = sessionStorage.getItem(RESUME_KEY) === '1';
+    sessionStorage.removeItem(RESUME_KEY);
+  } catch {
+    /* storage blocked */
+  }
+  if ((params.has('continue') || resume) && run) route();
   else title();
 }
 
-void main();
+main().catch(fatal);

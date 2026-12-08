@@ -3,7 +3,9 @@
 // - Built files in assets/ have a hash in their name, so they are cached for good.
 // - Art and everything else: served from cache, refreshed in the background.
 
-const CACHE = 'peak-magic-v1';
+// The build writes its id here (vite.config.ts), so every new version has a new
+// sw.js: the browser installs it, and it deletes the old version's files.
+const CACHE = 'peak-magic-__SW_BUILD__';
 
 self.addEventListener('install', () => self.skipWaiting());
 
