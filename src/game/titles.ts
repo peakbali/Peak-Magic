@@ -87,6 +87,44 @@ export const TITLES: TitleDef[] = [
     text: 'Start each fight with Bond 2: the Hearth Spirit joins you at once.',
     effects: [{ op: 'power', trigger: 'fight_start', ops: [{ op: 'gain', status: 'bond', amount: 2 }] }],
   },
+  // House titles (Khen, 2026-12-08): Diamond of each house's win milestone (25 wins on Normal or harder)
+  {
+    id: 'lionheart',
+    name: 'Lionheart',
+    milestone: 'griffindale_glory',
+    text: 'Start each fight with 1 Power and 2 Fury.',
+    effects: [
+      {
+        op: 'power',
+        trigger: 'fight_start',
+        ops: [
+          { op: 'gain', status: 'power', amount: 1 },
+          { op: 'gain', status: 'fury', amount: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'seer',
+    name: 'Seer',
+    milestone: 'ravencrest_glory',
+    text: 'Foresight 3 at the start of each fight.',
+    effects: [{ op: 'power', trigger: 'fight_start', ops: [{ op: 'foresight', amount: 3 }] }],
+  },
+  {
+    id: 'hearthkeeper',
+    name: 'Hearthkeeper',
+    milestone: 'huffleball_glory',
+    text: 'Start each fight with Bond 3: the Hearth Spirit joins you at once.',
+    effects: [{ op: 'power', trigger: 'fight_start', ops: [{ op: 'gain', status: 'bond', amount: 3 }] }],
+  },
+  {
+    id: 'serpent_heir',
+    name: 'Serpent Heir',
+    milestone: 'slytherwyn_glory',
+    text: 'The first Ritual card you play each fight costs no HP.',
+    effects: [{ op: 'mod', key: 'first_ritual_free', value: 1 }],
+  },
 ];
 
 export const TITLE_BY_ID: Record<string, TitleDef> = Object.fromEntries(TITLES.map((t) => [t.id, t]));
