@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, book, canCombine, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, anyRuneReady, book, canCombine, craftAllRunes, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
   grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
@@ -228,7 +228,9 @@ export class Spellbook extends Container {
   private buildCraft(y0: number): void {
     const { W, H } = this.s;
     const runes = runRunes(this.run);
-    this.sectionLabel('Runes', y0, 'Tap a rune to combine it, or Craft to make one');
+    const allReady = anyRuneReady(this.run);
+    this.sectionLabel('Runes', y0, allReady ? undefined : 'Tap a rune to combine it, or Craft to make one');
+    if (allReady) this.craftAllButton(W - 18, y0);
     const gap = 8;
     // a little more room between rows: a ready rune's Craft tab sits on its top edge
     const rowGap = 12;
@@ -379,6 +381,54 @@ export class Spellbook extends Container {
       `${r.name} rune · ${r.trait}`,
       `Craft it from 3 of ${a.name} or ${b.name}, any mix. You have ${n}. In battle: ${r.battle}. In events: ${r.event}.`,
     );
+  }
+
+  /** "Craft all" on the Runes header: shown only while at least one rune is ready. */
+  private craftAllButton(right: number, y: number): void {
+    const btn = new Container();
+    const label = headText('Craft all', 16, { fill: 0x2a1404, stroke: { width: 0, color: 0 } });
+    const w = Math.ceil(label.width) + 26;
+    btn.addChild(new Graphics().roundRect(-w / 2, -14, w, 28, 14).fill({ fill: vGrad([[0, '#ffe08a'], [1, '#c8902a']]) }).stroke({ width: 2, color: C.ink }));
+    label.y = 1;
+    btn.addChild(label);
+    btn.position.set(right - w / 2, y);
+    btn.eventMode = 'static';
+    btn.cursor = 'pointer';
+    btn.hitArea = { contains: (px: number, py: number) => Math.abs(px) < w / 2 + 8 && Math.abs(py) < 18 };
+    btn.on('pointertap', (e) => {
+      e.stopPropagation();
+      void this.doCraftAll();
+    });
+    this.body.addChild(btn);
+  }
+
+  /** Crafts every rune the pouch allows (craftAllRunes picks the order), then pops each new rune's tile. */
+  private async doCraftAll(): Promise<void> {
+    if (this.busy) return;
+    const made = craftAllRunes(this.run);
+    const ids = Object.keys(made);
+    if (!ids.length) return;
+    this.busy = true;
+    this.onChange();
+    this.build();
+    sfx('rune');
+    ids.forEach((id, i) => {
+      const tile = this.tileViews.get(id);
+      if (!tile) return;
+      const col = hex(RUNE_BY_ID[id].color);
+      const at = this.toLocal(tile.getGlobalPosition());
+      gsap.delayedCall(i * 0.07, () => {
+        if (this.destroyed) return;
+        flashAt(this, at.x + tile.width / 2, at.y + 36, col, 2);
+        burst(this, at.x + tile.width / 2, at.y + 36, col, 14, 100, 0.2);
+      });
+      gsap.from(tile.scale, { x: 1.15, y: 1.15, duration: 0.35, delay: i * 0.07, ease: 'back.out(3)' });
+    });
+    const n = Object.values(made).reduce((a, b) => a + b, 0);
+    this.s.toast(`Crafted ${n} rune${n === 1 ? '' : 's'}`, C.gold);
+    gsap.delayedCall(0.35 + ids.length * 0.07, () => {
+      this.busy = false;
+    });
   }
 
   private async doCraftRune(r: RuneDef): Promise<void> {

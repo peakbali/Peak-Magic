@@ -620,3 +620,33 @@ export function clueText(id: string, level: ClueLevel | undefined = clueFor(id))
 export function spellTraits(spell: CardDef): string[] {
   return [...new Set((spell.runes ?? []).map((r) => RUNE_BY_ID[r]?.trait).filter((t): t is string => !!t))];
 }
+
+/**
+ * Crafts every rune you have materials for, until nothing more can be made.
+ * Order: base runes first (each uses only its own materials), then Time and
+ * Void taking turns (they share Moonsilver), then your house rune last, so its
+ * spare base material only ever comes from leftovers and breaks no base set.
+ * Returns how many of each rune were made, in crafting order.
+ */
+export function craftAllRunes(run: RunState): Record<string, number> {
+  const made: Record<string, number> = {};
+  const add = (id: string): boolean => {
+    if (!craftRune(run, id)) return false;
+    made[id] = (made[id] ?? 0) + 1;
+    return true;
+  };
+  for (const r of BASE_RUNES) while (canCraftRune(run, r.id)) add(r.id);
+  let more = true;
+  while (more) {
+    more = false;
+    for (const r of RARE_RUNES) if (canCraftRune(run, r.id)) more = add(r.id) || more;
+  }
+  const h = houseRune(run.house);
+  if (h) while (canCraftRune(run, h.id)) add(h.id);
+  return made;
+}
+
+/** True when at least one rune can be crafted now (Craft all shows only then). */
+export function anyRuneReady(run: RunState): boolean {
+  return runRunes(run).some((r) => canCraftRune(run, r.id));
+}

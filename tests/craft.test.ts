@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat, rng } from '../src/game/engine';
 import { GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
 import {
-  BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, canCombine, canCraftAnything, canCraftRune, craftRune,
+  BASE_RUNES, MATERIALS, RUNES, SPELL_BY_PAIR, THREAD, addMaterials, anyRuneReady, canCombine, canCraftAnything, craftAllRunes, canCraftRune, craftRune,
   book, craftSpell, craftTriple, tripleKey, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, reachableGrands, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
 import {
@@ -59,6 +59,27 @@ describe('crafting runes and spells', () => {
     expect(craftRune(run, 'fire')).toEqual(['ember_coal', 'ember_coal', 'dragon_pepper']);
     expect(run.runes.fire).toBe(1);
     expect(run.mats).toEqual({});
+  });
+
+  it('Craft all makes every rune it can: bases first, Time and Void in turn, house rune last from leftovers', () => {
+    const run = newRun(1);
+    sortInto(run, 'griffindale');
+    run.mats = {};
+    expect(anyRuneReady(run)).toBe(false);
+    expect(craftAllRunes(run)).toEqual({});
+    // 7 fire mats = 2 Fire + 1 loose; 3 water = 1 Water; 4 thread; 4 sand + 4 shard + 3 moonsilver
+    addMaterials(run, [...Array(4).fill('ember_coal'), ...Array(3).fill('dragon_pepper'), ...Array(3).fill('dew_pearl')]);
+    addMaterials(run, [...Array(4).fill(THREAD), ...Array(4).fill('hourglass_sand'), ...Array(4).fill('starless_shard'), ...Array(3).fill('moonsilver')]);
+    expect(anyRuneReady(run)).toBe(true);
+    const made = craftAllRunes(run);
+    const h = runRunes(run).find((r) => r.group === 'house')!.id;
+    // Moonsilver is shared: Time gets 2, Void 1 (Time goes first each round); only 1 loose base mat, so 1 house rune
+    expect(made).toEqual({ fire: 2, water: 1, time: 2, void: 1, [h]: 1 });
+    expect(run.runes.fire).toBe(2);
+    expect(run.runes.water).toBe(1);
+    expect(anyRuneReady(run)).toBe(false);
+    expect(run.mats[THREAD]).toBe(2);
+    expect(run.mats.starless_shard).toBe(2);
   });
 
   it('the house rune takes 2 House Thread + 1 spare base material', () => {
