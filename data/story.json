@@ -1,5 +1,5 @@
 {
- "_notes": "Story layer (design/peak-magic-story-dialogue-v1.docx). Text only: nothing here changes gameplay. A storyline is picked at random per run (never the previous run's; affinity origins x2). Speakers: a slot name, 'player', 'head' (player's house head), 'narrator', 'cleverdore'. Tokens: {player} {playerFirst} {house} {quip:hello|worry|cheer} (the speaker's own quip) {head_y1} {head_proud} {origin_y1} {origin_end} {otherHouse1} {otherHouse2} {otherHouse3}. A line may carry \"if\": {\"house\": id, \"origin\": id} and \"else\": text. Monologue lines in (brackets) show as narrator boxes.",
+ "_notes": "Story layer (design/peak-magic-story-dialogue-v1.docx). Text only: nothing here changes gameplay. A storyline is picked at random per run (never the previous run's; affinity origins x2). Speakers: a slot name, 'player', 'head' (player's house head), 'narrator', 'cleverdore'. Tokens: {player} {playerFirst} {house} {quip:hello|worry|cheer} (the speaker's own quip) {head_y1} {head_proud} {origin_y1} {origin_end} {otherHouse1} {otherHouse2} {otherHouse3}. A line may carry \"if\": {\"house\": id, \"origin\": id} and \"else\": text. Monologue lines in (brackets) show as narrator boxes. House head ('head') lines are off for now (no portraits yet, Khen 2026-12-09); heads and head_y1 stay here for later.",
  "school": "Hardrock",
  "characters": {
   "muggle_1": {
@@ -309,8 +309,8 @@
       "text": "{quip:hello} Also, did that roast chicken just stand up?"
      },
      {
-      "who": "head",
-      "text": "{head_y1}"
+      "who": "narrator",
+      "text": "At the high table, Headmaster Cleverdore raises his goblet: 'A little welcome test, first-years!'"
      },
      {
       "who": "rival",
@@ -361,8 +361,8 @@
       "text": "And all that magic leaks somewhere. Into the forest. That's why the trees here look... like that."
      },
      {
-      "who": "head",
-      "text": "The Cursed Forest grew from stolen magic. If the exam is a trap, the path to the Headmaster's office runs right through it."
+      "who": "narrator",
+      "text": "The Cursed Forest grew from that stolen magic, and the path to the Headmaster's office runs right through it."
      },
      {
       "who": "rival",
@@ -429,10 +429,6 @@
       "text": "{origin_end}"
      },
      {
-      "who": "head",
-      "text": "{head_proud}"
-     },
-     {
       "who": "friend",
       "text": "{quip:cheer} Feast tonight, and this time the food stays on the plates."
      }
@@ -496,8 +492,8 @@
       "text": "Stars don't just leave. I can think of nine reasons why. Well, six. Three are about dragons."
      },
      {
-      "who": "head",
-      "text": "{head_y1}"
+      "who": "stargazer",
+      "text": "The Lantern powers Hardrock's wards. Without it, every pie in this hall is getting ideas."
      },
      {
       "who": "player",
@@ -552,8 +548,8 @@
       "text": "I checked. The glow moves every night, toward the Headmaster's tower."
      },
      {
-      "who": "head",
-      "text": "Then someone is carrying the Lantern. The only one with keys to that tower is Headmaster Cleverdore."
+      "who": "carver",
+      "text": "Then someone is carrying the Lantern. And the only one with keys to that tower is Headmaster Cleverdore."
      },
      {
       "who": "player",
@@ -614,10 +610,6 @@
      {
       "who": "sceptic",
       "text": "Mystery solved. Somebody write that down. Properly."
-     },
-     {
-      "who": "head",
-      "text": "{head_proud}"
      }
     ]
    },
@@ -677,10 +669,6 @@
       "text": "It was {house}. It's always {house}. Everyone saw you sitting right under it."
      },
      {
-      "who": "head",
-      "text": "{head_y1}"
-     },
-     {
       "who": "friend",
       "text": "{quip:worry} Whoever took it, I bet they also set the kitchen loose."
      },
@@ -733,8 +721,8 @@
       "text": "The rune trail runs through the Cursed Forest and out the other side, to the Headmaster's tower."
      },
      {
-      "who": "head",
-      "text": "If they take our crest, every {house} student loses their spark. Go. I'll guard the Hall."
+      "who": "friend",
+      "text": "If they take our crest, every {house} student loses their spark. We can't let that happen."
      },
      {
       "who": "prefect",
@@ -803,10 +791,6 @@
      {
       "who": "friend",
       "text": "{quip:cheer}"
-     },
-     {
-      "who": "head",
-      "text": "{head_proud}"
      }
     ]
    },
@@ -868,10 +852,6 @@
       "text": "{quip:hello} Wait. Ghosts can FORGET things?"
      },
      {
-      "who": "head",
-      "text": "{head_y1}"
-     },
-     {
       "who": "player",
       "text": "{origin_y1}"
      },
@@ -920,8 +900,8 @@
       "text": "My shells caught a voice: 'Every spell ever cast, every lesson ever taught. All mine to remember.'"
      },
      {
-      "who": "head",
-      "text": "Headmaster Cleverdore is gathering memories? Then he is gathering Hardrock itself. Go carefully."
+      "who": "narrator",
+      "text": "High in the Headmaster's tower, one window glows the same soft blue, all night long."
      },
      {
       "who": "spark",
@@ -986,10 +966,6 @@
      {
       "who": "spark",
       "text": "{quip:cheer}"
-     },
-     {
-      "who": "head",
-      "text": "{head_proud}"
      }
     ]
    },
