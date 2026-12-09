@@ -180,7 +180,8 @@ export function milestoneBox(p: Progress, w: number, onClaim: () => void): Box {
   tierTag.position.set(w - 14 - 3 * 18 - 14, 21);
   box.addChild(tierTag);
   // the next goal
-  const goal = done ? 'Complete! Every tier reached.' : `${TIER_NAMES[p.reached]}: ${p.def.goal(p.next)}`;
+  // a finished box still says what the milestone is: its Diamond goal
+  const goal = done ? `Diamond: ${p.def.goal(p.def.goals[3])}` : `${TIER_NAMES[p.reached]}: ${p.def.goal(p.next)}`;
   const gt = bodyText(goal, 15, done ? hue.light : C.text, { fontWeight: '600' });
   gt.position.set(14, 40);
   if (gt.width > w - 28) gt.scale.set((w - 28) / gt.width);
@@ -191,7 +192,7 @@ export function milestoneBox(p: Progress, w: number, onClaim: () => void): Box {
   prog.anchor.set(1, 0.5);
   prog.position.set(w - 14, 70);
   box.addChild(prog);
-  const pctT = bodyText(done ? 'DIAMOND' : `${Math.floor(p.frac * 100)}% TO ${TIER_NAMES[p.reached].toUpperCase()}`, 12, done ? hue.light : toward.light, { fontWeight: '600', letterSpacing: 1.5 });
+  const pctT = bodyText(done ? 'COMPLETE! EVERY TIER REACHED' : `${Math.floor(p.frac * 100)}% TO ${TIER_NAMES[p.reached].toUpperCase()}`, 12, done ? hue.light : toward.light, { fontWeight: '600', letterSpacing: 1.5 });
   pctT.anchor.set(0, 0.5);
   pctT.position.set(14, 70);
   box.addChild(pctT);
