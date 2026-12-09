@@ -130,6 +130,7 @@ Needs Node 24, JDK 21 and the Android SDK (Android Studio).
 
 ## Redrawing the icon or splash
 
-Edit `public/icons/app_icon.svg` (or the title art), then run
-`node tools/art/rasterize_icons.mjs`. It rewrites the web icons, the Android
-launcher icons (all densities, adaptive layers and themed icon) and the splash images.
+Icon: replace `tools/art/src/app_icon_book.png` (square painting), then run
+`python3 tools/art/import_app_icon.py`. It rewrites the web icons and the Android
+launcher icons (all densities and adaptive layers; no themed icon).
+Splash: edit the title art, then run `node tools/art/rasterize_icons.mjs`.

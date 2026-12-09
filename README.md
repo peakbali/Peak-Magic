@@ -64,7 +64,7 @@ generator scripts overwrites `public/art/`, so stop using them for a file once i
   screen's *Android APK* button downloads. Test builds are signed with the checked-in debug key
   (`android/app/debug.keystore`) so new versions install over old ones; the Play Store build will need its own secret key.
 - Build it yourself (Node 24 + Android Studio): `npm run build && npx cap sync android`, then open `android/` in Android Studio.
-- App icon: `tools/art/run_art.py` draws `public/icons/app_icon.svg`; `node tools/art/rasterize_icons.mjs` makes the PNGs and Android launcher icons.
+- App icon: Khen's spellbook painting `tools/art/src/app_icon_book.png`; `python3 tools/art/import_app_icon.py` makes the web icons and Android launcher icons. `node tools/art/rasterize_icons.mjs` makes the launch splash.
 
 ## Run screens and missing paintings
 
