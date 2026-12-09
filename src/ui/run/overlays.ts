@@ -1,7 +1,7 @@
 // Full-screen overlays shared by the run screens: deck view, pick a card from
 // the deck (remove / upgrade), choose 1 of N new cards, inspect one card.
 
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { canUpgrade, cardDef } from '../../game/data';
 import { CardView } from '../CardView';
@@ -75,7 +75,6 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
   for (const { key, sprite } of v.icons) {
     sprite.eventMode = 'static';
     sprite.cursor = 'pointer';
-    sprite.hitArea = new Rectangle(-48, -48, 96, 96);
     sprite.on('pointertap', (e) => {
       e.stopPropagation();
       const p = panels[key];
