@@ -654,7 +654,7 @@ export class ActEndScene extends NodeScreen {
     const A = actDef(run);
     const next = ACTS[actOf(run) + 1];
     const boss = ENEMIES[A.boss];
-    const top = this.heading(`${A.name} complete!`, boss?.outro ?? `${boss?.name} is beaten.`);
+    const top = this.heading(`${A.name} complete!`, `${boss?.name} is beaten.`);
     const w = this.W - 32;
     // Everything between the heading and the Continue button scrolls, so the
     // button stays on screen however tall the spoils, blessings and relics get.
@@ -836,7 +836,7 @@ export class EndScene extends RunScreen {
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
     let story = won
-      ? ENEMIES[ACTS[FINAL_ACT].boss]?.outro ?? 'The headmaster is beaten. You graduate!'
+      ? 'Hardrock is safe, and you graduate!'
       : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you in ${actDef(run).name}, on floor ${run.path.length} of ${rowsOf(run)}.`;
     // a win opens the next difficulty
     const tier = tierOf(run);

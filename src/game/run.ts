@@ -17,6 +17,7 @@ import {
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
+import type { RunStory } from './story';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
 import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
@@ -279,6 +280,8 @@ export interface RunState {
   dry?: number;
   /** Set by the sorting quiz at the start of the run. */
   house?: string;
+  /** Storyline and cast for the story scenes (text only, see story.ts). Picked the first time a scene plays. */
+  story?: RunStory;
   /** Times each spell was used this run, in battle or events (for evolution). */
   uses?: Record<string, number>;
   /** Evolution stage of each card (all copies share it). */

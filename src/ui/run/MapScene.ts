@@ -60,6 +60,8 @@ type NodeState = 'visited' | 'open' | 'ahead' | 'gone';
 export class MapScene extends RunScreen {
   private run: RunState;
   private onEnter: (id: number) => void;
+  /** The year's story scene, played before the opening pan (once per year, see main.ts). */
+  private intro?: (host: Container) => Promise<void>;
   private onMenu: () => void;
   private onChange: () => void;
   private nodeViews = new Map<number, Container>();
@@ -85,8 +87,9 @@ export class MapScene extends RunScreen {
   private rows: number;
   private mapBg: string[];
 
-  constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}) {
+  constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}, intro?: (host: Container) => Promise<void>) {
     super(ctx);
+    this.intro = intro;
     this.run = run;
     this.onEnter = onEnter;
     this.onMenu = onMenu;
@@ -608,11 +611,21 @@ export class MapScene extends RunScreen {
   private focus(): void {
     const at = currentNode(this.run);
     if (!at) {
+      const intro = this.intro;
+      this.intro = undefined;
       if (pannedSeed !== `${this.run.seed}:${actOf(this.run)}`) {
         pannedSeed = `${this.run.seed}:${actOf(this.run)}`;
         this.sheet.y = this.viewTop;
-        gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
-      } else this.sheet.y = this.minY;
+        const pan = (): void => {
+          if (!this.destroyed) gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
+        };
+        // the year's story scene first, then the pan down from the boss
+        if (intro) void intro(this).then(pan, pan);
+        else pan();
+      } else {
+        this.sheet.y = this.minY;
+        if (intro) void intro(this);
+      }
       return;
     }
     const y = this.pos.get(at.id)!.y;

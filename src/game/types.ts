@@ -135,7 +135,6 @@ export interface EnemyDef {
   /** Boss phases, entered when HP drops below `below` of max HP. */
   phases?: EnemyPhase[];
   intro?: string;
-  outro?: string;
 }
 
 export interface EnemyPhase {
