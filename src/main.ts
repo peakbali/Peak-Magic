@@ -35,7 +35,8 @@ import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
-import { setupPwa, updateReady } from './pwa';
+import { isNativeApp, setupPwa, updateReady } from './pwa';
+import { setupAds } from './ads';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 
@@ -44,6 +45,8 @@ const MIN_H = 700;
 
 installErrorLog();
 setupPwa();
+// rewarded ads: AdMob in the Android app only (?mockads=1 fakes them for tests and screenshots)
+setupAds({ native: isNativeApp(), search: location.search });
 guardGsap();
 
 /** Set before a reload the game does itself, so the run opens again right away. */
@@ -252,8 +255,10 @@ async function main(): Promise<void> {
           enemyId: only,
           // ?deck=sp_inferno,sp_rot,... tests crafted spells in a quick fight
           deck: params.get('deck')?.split(',').filter((id) => !!cardDef(id)) ?? Combat.startingDeck(rng(seed)),
-          hp: CONFIG.start_hp,
+          // ?hp=3 starts the quick fight hurt (tests losing, and the ad revive with ?mockads=1)
+          hp: Math.min(CONFIG.start_hp, Number(params.get('hp')) || CONFIG.start_hp),
           maxHp: CONFIG.start_hp,
+          adRevive: true,
           index: 0,
           total: 1,
           seed,
@@ -472,6 +477,11 @@ async function main(): Promise<void> {
             title: r.title,
             familiar: r.familiar,
             deathSave: deathSaveOf(r),
+            adRevive: !r.adReviveUsed,
+            onAdRevive: () => {
+              r.adReviveUsed = true;
+              persist();
+            },
             potions: potionsOf(r),
             potionSlots: potionSlots(r),
             onPotion: (slot) => {

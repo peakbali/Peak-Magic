@@ -298,6 +298,10 @@ export interface RunState {
   origin?: string;
   /** Gravewatch: the once-per-run save from 0 HP has been used. */
   deathSaveUsed?: boolean;
+  /** The once-per-run rewarded-ad revive has been used (saved at once, so a reload can't grant another). */
+  adReviveUsed?: boolean;
+  /** The end report's "double COIN" ad reward was taken (in memory only: the run save is gone by then). */
+  coinDoubled?: boolean;
   /** Difficulty picked after the house card. Older saves have none: Normal. */
   tier?: Tier;
   /** The year you are in: 1-3, then 4 for Graduation (missing on old saves = 1). */

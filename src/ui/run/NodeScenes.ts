@@ -1,13 +1,14 @@
 // Screens for the non-map nodes: rewards after a fight, rest site, shop,
 // events, the end of each year, and the end of the run (graduated or defeated).
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
 import { familiarBadge } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
-import { TIERS, TIER_ORDER, meta } from '../../game/meta';
+import { TIERS, TIER_ORDER, addRunBonusCoin, meta } from '../../game/meta';
+import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
   heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, tierOf, type BonusId, type RunState,
@@ -843,6 +844,8 @@ export class EndScene extends RunScreen {
     sub.position.set(this.W / 2, cy + 46);
     block.addChild(sub);
     // stats
+    const coinLine = (): string => `+${run.coin ?? 0}${run.coinDoubled ? ' (x2)' : ''}  (${meta().coin} total)`;
+    let coinValue: Text | null = null;
     const stats: [string, string][] = [
       ['Difficulty', TIERS[tierOf(run)].name],
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
@@ -853,7 +856,7 @@ export class EndScene extends RunScreen {
       ['Deck', `${run.deck.length} cards`],
       ['Relics', run.relics.length ? run.relics.map((r) => RELIC_BY_ID[r]?.name ?? r).join(', ') : 'none'],
       ['New recipes', String(run.discovered?.length ?? 0)],
-      ['COIN earned', `+${run.coin ?? 0}  (${meta().coin} total)`],
+      ['COIN earned', coinLine()],
     ];
     if (run.coin) gsap.delayedCall(0.8, () => sfx('coin'));
     const pw = this.W - 48;
@@ -874,13 +877,64 @@ export class EndScene extends RunScreen {
       b.anchor.set(1, 0);
       b.position.set(pw - 22, 16 + i * rowH + (18 - b.height) / 2);
       p.addChild(a, b);
+      if (k === 'COIN earned') coinValue = b;
     });
     p.position.set(24, sub.y + sub.height + 26);
     block.addChild(p);
     gsap.from(p, { alpha: 0, y: p.y + 20, duration: 0.4, delay: 0.3 });
     const blockH = p.y + p.height + 12;
-    const btnTop = this.H - 124 - 28 - 12;
+    // rewarded ad: double this run's COIN (Android app only, shown once an ad is loaded)
+    const offerAd = adsEnabled() && (run.coin ?? 0) > 0 && !run.coinDoubled;
+    const adGap = offerAd ? 66 : 0;
+    const btnTop = this.H - 124 - 28 - 12 - adGap;
     fitAbove(this, block, blockH, this.top + 12, btnTop, this.H * 0.26 - cy);
+    if (offerAd) {
+      ads().preload('double_coin');
+      let busy = false;
+      const ab = new Btn(`Watch ad: double COIN (+${run.coin})`, 300, 50, () => void watch(), 'gold');
+      ab.label = 'adDoubleCoin';
+      ab.position.set(this.W / 2, this.H - 124 - adGap);
+      this.content.addChild(ab);
+      const sync = (): void => {
+        ab.visible = !busy && !run.coinDoubled && ads().ready('double_coin');
+      };
+      sync();
+      const off = ads().onChange(sync);
+      this.on('destroyed', off);
+      const watch = async (): Promise<void> => {
+        if (busy || run.coinDoubled || !ads().ready('double_coin')) return;
+        busy = true;
+        sync();
+        const earned = await ads().show('double_coin');
+        if (this.destroyed) return;
+        busy = false;
+        if (earned && !run.coinDoubled) {
+          run.coinDoubled = true;
+          const add = addRunBonusCoin(run.coin ?? 0);
+          run.coin = (run.coin ?? 0) + add;
+          if (coinValue) {
+            coinValue.text = coinLine();
+            coinValue.scale.set(1);
+            gsap.fromTo(coinValue.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.5, ease: 'back.out(2)' });
+          }
+          sfx('coin');
+          off();
+          ab.visible = false;
+          const msg = bodyText(`COIN doubled! +${add}`, 20, 0xffd870, { fontWeight: '600' });
+          msg.anchor.set(0.5);
+          msg.position.copyFrom(ab.position);
+          this.content.addChild(msg);
+          gsap.from(msg.scale, { x: 1.6, y: 1.6, duration: 0.4, ease: 'back.out(2)' });
+        } else {
+          sync();
+          const msg = bodyText('No reward: the ad was not finished.', 16, 0xff8a7a);
+          msg.anchor.set(0.5);
+          msg.position.set(this.W / 2, ab.y - 36);
+          this.content.addChild(msg);
+          gsap.to(msg, { alpha: 0, delay: 2.2, duration: 0.4, onComplete: () => msg.destroy() });
+        }
+      };
+    }
     const nb = new Btn('New run', 260, 56, onNew, 'green');
     nb.position.set(this.W / 2, this.H - 124);
     const tb = new Btn('Title screen', 260, 48, onTitle);
