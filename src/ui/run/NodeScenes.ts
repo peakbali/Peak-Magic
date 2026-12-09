@@ -333,8 +333,8 @@ export class RestScene extends NodeScreen {
     this.firstBuild = false;
     const top = this.heading('Common room', 'Rest by the fire, or craft a relic from 6 different runes. Pick one.');
     const w = this.W - 32;
-    // scrolls on short screens so the craft panel never hides under Continue
-    const sb = new ScrollBox(this.W - 16, this.H - 96 - top);
+    // Continue sits inside the scroll, below the craft panel, so it never covers it
+    const sb = new ScrollBox(this.W - 16, this.H - 8 - top);
     sb.position.set(8, top);
     this.content.addChild(sb);
     this.sb = sb;
@@ -364,16 +364,19 @@ export class RestScene extends NodeScreen {
     const box = s.offers ? this.offersPanel(w) : this.craftPanel(w);
     box.position.set(16, y + 118);
     body.addChild(box);
-    sb.setContentHeight(box.y + box.height + 8);
+    const go = new Btn('Continue', 240, 56, () => {
+      if (sb.dragged()) return;
+      this.onDone();
+    }, 'green');
+    go.position.set(this.W / 2, box.y + box.height + 48);
+    body.addChild(go);
+    sb.setContentHeight(go.y + 44);
     sb.scrollTo(this.scroll);
     const keep = (): void => {
       this.scroll = sb.scroll;
     };
     sb.on('pointerup', keep).on('pointerupoutside', keep).on('wheel', keep);
     if (first) gsap.from(box, { alpha: 0, y: box.y + 20, duration: 0.3 });
-    const go = new Btn('Continue', 240, 56, this.onDone, 'green');
-    go.position.set(this.W / 2, this.H - 60);
-    this.content.addChild(go);
   }
 
   /** Pick 6 different runes, then craft. */
