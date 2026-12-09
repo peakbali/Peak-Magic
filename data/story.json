@@ -1,0 +1,1109 @@
+{
+ "_notes": "Story layer (design/peak-magic-story-dialogue-v1.docx). Text only: nothing here changes gameplay. A storyline is picked at random per run (never the previous run's; affinity origins x2). Speakers: a slot name, 'player', 'head' (player's house head), 'narrator', 'cleverdore'. Tokens: {player} {playerFirst} {house} {quip:hello|worry|cheer} (the speaker's own quip) {head_y1} {head_proud} {origin_y1} {origin_end} {otherHouse1} {otherHouse2} {otherHouse3}. A line may carry \"if\": {\"house\": id, \"origin\": id} and \"else\": text. Monologue lines in (brackets) show as narrator boxes.",
+ "school": "Hardrock",
+ "characters": {
+  "muggle_1": {
+   "name": "Juniper Mott",
+   "voice": "Bakery kid, practical, pencil behind the ear. Food metaphors.",
+   "quips": {
+    "hello": "Hi! I brought scones. Squashed ones, but scones.",
+    "worry": "This smells worse than a burnt batch.",
+    "cheer": "Now THAT is fresh out of the oven!"
+   }
+  },
+  "muggle_2": {
+   "name": "Alfie Brook",
+   "voice": "Tinkerer. Asks how everything works, looks for the gears.",
+   "quips": {
+    "hello": "Have you seen how the stairs move? There must be gears in there somewhere.",
+    "worry": "Something's rattling, and it isn't a loose bolt.",
+    "cheer": "Fixed it! Well, you fixed it. I watched."
+   }
+  },
+  "muggle_3": {
+   "name": "Rin Hollis",
+   "voice": "Note-taker, sceptical, numbers every strange thing.",
+   "quips": {
+    "hello": "Hold still, I'm writing you down.",
+    "worry": "Strange thing number four hundred and twelve. I don't like it.",
+    "cheer": "Noted, underlined, and starred."
+   }
+  },
+  "pure_blood_1": {
+   "name": "Anaya Vale",
+   "voice": "Proud, a bit prickly, secretly unsure. Quotes nagging family portraits.",
+   "quips": {
+    "hello": "Great-great-grandmother says you have an honest face. She says that about owls too.",
+    "worry": "Even the family portraits have gone quiet. That never happens.",
+    "cheer": "Fine. That was impressive. Don't tell anyone I said so."
+   }
+  },
+  "pure_blood_2": {
+   "name": "Theo Ashcombe",
+   "voice": "Lazy genius, drawls, never carries anything.",
+   "quips": {
+    "hello": "Ah, you. Carry this, would you?",
+    "worry": "I'd panic, but it looks like a lot of effort.",
+    "cheer": "Bravo. I'd clap, but my hands are resting."
+   }
+  },
+  "pure_blood_3": {
+   "name": "Rosalind Thorne",
+   "voice": "Prim rule-follower who argues with her whispering brooch.",
+   "quips": {
+    "hello": "Good day. The brooch says you're late. The brooch is always rude.",
+    "worry": "Even the brooch has stopped complaining. That's a bad sign.",
+    "cheer": "The brooch approves. I think. It hummed."
+   }
+  },
+  "stormborn_1": {
+   "name": "Vela Skyhook",
+   "voice": "Fast, bold, always racing. Wind and sky talk.",
+   "quips": {
+    "hello": "Race you to the tower! No? Fine, walk then.",
+    "worry": "The air's gone still. Still air means trouble.",
+    "cheer": "Ha! Like lightning off a kite string!"
+   }
+  },
+  "stormborn_2": {
+   "name": "Oren Bolt",
+   "voice": "Steady and warm, a lighthouse kid with a jar of lightning.",
+   "quips": {
+    "hello": "Evening. I brought a jar of lightning, in case it gets dark.",
+    "worry": "My jar's flickering. It only does that before a storm.",
+    "cheer": "Steady as a lighthouse. Nicely done."
+   }
+  },
+  "stormborn_3": {
+   "name": "Pip Thunderwhistle",
+   "voice": "Tiny, LOUD, mischievous. Not allowed to whistle.",
+   "quips": {
+    "hello": "HELLO! Sorry. Hello.",
+    "worry": "Can I whistle? Just a little whistle? No?",
+    "cheer": "BOOM! Sorry. I mean, hooray."
+   }
+  },
+  "tideborn_1": {
+   "name": "Marisol Reef",
+   "voice": "Calm and deep. Ocean wisdom, slow breaths.",
+   "quips": {
+    "hello": "Breathe out slowly. Everything is easier underwater.",
+    "worry": "The current's turned. Something big is moving below.",
+    "cheer": "Smooth as a wave on sand."
+   }
+  },
+  "tideborn_2": {
+   "name": "Bram Barnacle",
+   "voice": "Big, gentle, very few words.",
+   "quips": {
+    "hello": "Bram. Hello.",
+    "worry": "Stay behind me.",
+    "cheer": "Good. Very good."
+   }
+  },
+  "tideborn_3": {
+   "name": "Nell Shellwright",
+   "voice": "Cosy and homey. Collects shells that remember sounds.",
+   "quips": {
+    "hello": "Want to hear a shell? This one remembers my grandmother's kettle.",
+    "worry": "My shells are whispering about something I can't hear yet.",
+    "cheer": "Ooh, I'm keeping that sound in a shell forever."
+   }
+  },
+  "emberkin_1": {
+   "name": "Kael Ashforge",
+   "voice": "Earnest, quick temper, forge talk.",
+   "quips": {
+    "hello": "Ashforge. Watch your sleeves, I'm a bit scorchy.",
+    "worry": "My hands are hot. They get hot when something's wrong.",
+    "cheer": "Struck true, like a hammer on the anvil!"
+   }
+  },
+  "emberkin_2": {
+   "name": "Saffi Cinder",
+   "voice": "Storyteller full of her great-aunt's unfinished tales.",
+   "quips": {
+    "hello": "My great-aunt has a story about this place. She never finished it.",
+    "worry": "This is the part where my great-aunt always stops talking.",
+    "cheer": "That one's going in the story. The finished one."
+   }
+  },
+  "emberkin_3": {
+   "name": "Tamsin Coalbrook",
+   "voice": "Unflappable and cosy. Never cold, always relaxed.",
+   "quips": {
+    "hello": "You look cold. Everyone always looks cold.",
+    "worry": "Huh. I'm shivering. I never shiver.",
+    "cheer": "Toasty. Truly toasty."
+   }
+  },
+  "gravewatch_1": {
+   "name": "Edda Hollow",
+   "voice": "Soft-spoken, learned to read from ghosts. Very polite.",
+   "quips": {
+    "hello": "The ghosts said you'd come. They were very polite about it.",
+    "worry": "The ghosts have gone quiet. Ghosts are never quiet.",
+    "cheer": "The ghosts are clapping. You can't hear it, but they are."
+   }
+  },
+  "gravewatch_2": {
+   "name": "Silas Morrow",
+   "voice": "Dry, deadpan gravedigger humour.",
+   "quips": {
+    "hello": "Silas. Don't worry, I only smell a bit like soil.",
+    "worry": "I've dug a lot of holes. This one feels deeper.",
+    "cheer": "Ha. Nobody's getting buried today."
+   }
+  },
+  "gravewatch_3": {
+   "name": "Wren Lantern",
+   "voice": "Eerily calm about everything. Almost.",
+   "quips": {
+    "hello": "Hello. Don't be nervous. I'm never nervous.",
+    "worry": "Hm. I think I might be nervous.",
+    "cheer": "That was lovely. Calmly lovely."
+   }
+  },
+  "runewright_1": {
+   "name": "Ivo Chiselhand",
+   "voice": "Enthusiastic, a little explosive. Loves a good cut.",
+   "quips": {
+    "hello": "Ivo! Mind the smoke, it's from a good rune.",
+    "worry": "That rune's carved wrong. Very wrong. On-purpose wrong.",
+    "cheer": "Perfect cut! And nothing's even on fire!"
+   }
+  },
+  "runewright_2": {
+   "name": "Mira Etchwell",
+   "voice": "Self-taught, sharp, proves people wrong.",
+   "quips": {
+    "hello": "Mira. If you're going to say I'm too young for runes, don't.",
+    "worry": "These marks were made by someone skilled. Skilled and nasty.",
+    "cheer": "Clean work. The guild would hate how good that was."
+   }
+  },
+  "runewright_3": {
+   "name": "Toma Gristle",
+   "voice": "Quirky, taps things to hear their mood.",
+   "quips": {
+    "hello": "Hang on, let me tap you. Hm. Nervous, but brave.",
+    "worry": "Tap, tap. This rune is furious.",
+    "cheer": "Tap. Hear that? Even the stones are happy."
+   }
+  },
+  "starfallen_1": {
+   "name": "Lyra Quill",
+   "voice": "Dreamy, always looking up. Talks about the sky.",
+   "quips": {
+    "hello": "Have you looked up tonight? Something's missing.",
+    "worry": "The sky feels emptier than yesterday.",
+    "cheer": "Bright as a new star!"
+   }
+  },
+  "starfallen_2": {
+   "name": "Cassius Dimm",
+   "voice": "Shy bookworm who glows when scared. Small jokes.",
+   "quips": {
+    "hello": "Sorry, the glow is me. Great for reading, terrible for sneaking.",
+    "worry": "I'm glowing brighter. That means I'm scared.",
+    "cheer": "Look, I'm glowing with pride. Literally."
+   }
+  },
+  "starfallen_3": {
+   "name": "Nova Pell",
+   "voice": "Practical. Her meteor stone hums near danger.",
+   "quips": {
+    "hello": "Nova. If my rock hums, run.",
+    "worry": "Hear that? My rock is humming.",
+    "cheer": "Rock's quiet. We're safe. Nice one."
+   }
+  }
+ },
+ "heads": {
+  "griffindale": {
+   "name": "Professor Ignatia Brassmane",
+   "proud": "THAT'S my student! {playerFirst}, that's the bravest heart Hardrock has seen in a century!"
+  },
+  "ravencrest": {
+   "name": "Professor Orrin Quillfeather",
+   "proud": "What passes every test, yet was never taught? You. Well done, {playerFirst}."
+  },
+  "huffleball": {
+   "name": "Professor Marigold Thistlebun",
+   "proud": "I'm so proud I could cry. I AM crying. Here, have all the snacks."
+  },
+  "slytherwyn": {
+   "name": "Professor Draven Ashcoil",
+   "proud": "Not bad, {playerFirst}. Rather brilliant, actually. Don't let it go to your head."
+  }
+ },
+ "origin_lines": {
+  "muggle": {
+   "y1": "Back home, food doesn't fight you. It just goes off.",
+   "end": "Wait till I tell my family. They'll think I made it all up."
+  },
+  "pure_blood": {
+   "y1": "My family warned me about the first night. Nobody mentioned pies.",
+   "end": "The family portraits will finally have something nice to say."
+  },
+  "stormborn": {
+   "y1": "Smells like a storm in here. I love it.",
+   "end": "Somewhere on the cliffs, thunder just went off for me."
+  },
+  "tideborn": {
+   "y1": "Not a drop of seawater for miles. I feel like a fish on a dock.",
+   "end": "The tide is turning. In a good way, for once."
+  },
+  "emberkin": {
+   "y1": "Well, at least the kitchen fires are warm.",
+   "end": "Even the forge back home would be proud of this."
+  },
+  "gravewatch": {
+   "y1": "The ghosts here seem nice. Busy, but nice.",
+   "end": "The ghosts back home will want the whole story. Twice."
+  },
+  "runewright": {
+   "y1": "Look at the runes on these doors. Sloppy, but bold.",
+   "end": "I'm carving this day into a rune. A big one."
+  },
+  "starfallen": {
+   "y1": "The enchanted ceiling is pretty. Not as pretty as the real sky.",
+   "end": "I think a star just winked at me."
+  }
+ },
+ "storylines": [
+  {
+   "id": "exam",
+   "title": "The Exam That Eats Magic",
+   "weight": 1,
+   "affinity": [],
+   "slots": {
+    "friend": [
+     "muggle_1",
+     "muggle_2",
+     "stormborn_2"
+    ],
+    "rival": [
+     "pure_blood_2",
+     "pure_blood_3"
+    ],
+    "ghostwise": [
+     "gravewatch_2",
+     "gravewatch_1"
+    ]
+   },
+   "head_y1": {
+    "griffindale": "Ha! The feast is fighting back! The Headmaster calls it a welcome test. I call it dinner with a side of punching!",
+    "ravencrest": "A riddle: what is eaten, yet bites back? Tonight, everything. The Headmaster calls it a test.",
+    "huffleball": "Oh dear, the roast is loose again. Have a biscuit and stay close. The Headmaster says it's only a test.",
+    "slytherwyn": "The Headmaster enchanted the feast as a 'test'. How charming. Do try not to lose to a muffin."
+   },
+   "scenes": {
+    "year1": [
+     {
+      "who": "narrator",
+      "text": "The Welcoming Hall of Hardrock, first night of term. Four long tables, floating candles, and a feast that is starting to fidget."
+     },
+     {
+      "who": "friend",
+      "text": "{quip:hello} Also, did that roast chicken just stand up?"
+     },
+     {
+      "who": "head",
+      "text": "{head_y1}"
+     },
+     {
+      "who": "rival",
+      "text": "A test on the first night? Typical. My family says the Headmaster tests everyone, and then nobody ever talks about it again."
+     },
+     {
+      "who": "player",
+      "text": "{origin_y1}"
+     },
+     {
+      "who": "friend",
+      "text": "Come on, {playerFirst}. Let's survive Year 1 before the trifle eats somebody."
+     }
+    ],
+    "year2": [
+     {
+      "who": "narrator",
+      "text": "Year 2. A door that stayed locked for a hundred years has swung open: the Forbidden Wing."
+     },
+     {
+      "who": "ghostwise",
+      "text": "The school ghosts told me something. Every year, a few graduates go home with no magic left. None at all."
+     },
+     {
+      "who": "rival",
+      "text": "My cousin graduated last summer. Now my cousin can't even light a candle. The family calls it 'resting'."
+     },
+     {
+      "who": "friend",
+      "text": "{quip:worry} Is there a record of who passed and who didn't?"
+     },
+     {
+      "who": "ghostwise",
+      "text": "The old exam records are in the Forbidden Wing. A headless knight guards them. Bring a strong wand and a stronger stomach."
+     },
+     {
+      "who": "player",
+      "text": "Into the Forbidden Wing, then. What could possibly go wrong?"
+     }
+    ],
+    "year3": [
+     {
+      "who": "narrator",
+      "text": "Year 3. The records were real. Every Graduation, the exam drains magic from the brightest students."
+     },
+     {
+      "who": "friend",
+      "text": "And all that magic leaks somewhere. Into the forest. That's why the trees here look... like that."
+     },
+     {
+      "who": "head",
+      "text": "The Cursed Forest grew from stolen magic. If the exam is a trap, the path to the Headmaster's office runs right through it."
+     },
+     {
+      "who": "rival",
+      "text": "I've decided. I'm coming with you. Not because I like you. Because I like my magic."
+     },
+     {
+      "who": "ghostwise",
+      "text": "A great spider guards the last path. The ghosts call her Acro. They also call her 'oh no, please no'."
+     },
+     {
+      "who": "player",
+      "text": "Then we go through Acro. Graduation is coming, and we'll be ready."
+     }
+    ],
+    "finale_before": [
+     {
+      "who": "narrator",
+      "text": "Graduation day. The Headmaster's office is warm and cosy, and full of glass jars that glow like captured fireflies."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Ah, {playerFirst}. My favourite student. Do you like my collection? Each jar holds a little of a brilliant graduate."
+     },
+     {
+      "who": "player",
+      "text": "That's stolen magic. You've been taking it from students for years!"
+     },
+     {
+      "who": "cleverdore",
+      "text": "Borrowing, dear. A headmaster must stay young enough to teach. And your {house} magic smells delicious."
+     },
+     {
+      "who": "rival",
+      "text": "Give back my cousin's magic, you old teapot!"
+     },
+     {
+      "who": "friend",
+      "text": "{quip:worry} We're right behind you, {playerFirst}."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Very well. Your final exam begins now. Do try not to fail."
+     }
+    ],
+    "finale_after": [
+     {
+      "who": "narrator",
+      "text": "Cleverdore staggers. One by one, the glowing jars crack open."
+     },
+     {
+      "who": "cleverdore",
+      "text": "My jars... my lovely years... Oh dear. I suddenly feel very old."
+     },
+     {
+      "who": "ghostwise",
+      "text": "Look! The magic is flying home. Every last spark, back to every graduate."
+     },
+     {
+      "who": "rival",
+      "text": "An owl from my cousin, already! It's on fire. Apparently that's a good sign."
+     },
+     {
+      "who": "player",
+      "text": "{origin_end}"
+     },
+     {
+      "who": "head",
+      "text": "{head_proud}"
+     },
+     {
+      "who": "friend",
+      "text": "{quip:cheer} Feast tonight, and this time the food stays on the plates."
+     }
+    ]
+   },
+   "boss": {
+    "bobby": [
+     "Bobby is sorry! The Headmaster said to test the first-years. Bobby does not like the Headmaster's tests.",
+     "Bobby slips you a crumpled note: 'The Headmaster is not what he seems...'"
+    ],
+    "rick": [
+     "My head may wobble, but my word is firm. You fought well.",
+     "The exam records: third shelf, behind the cobwebs. Read them, young one."
+    ],
+    "acro": [
+     "Clever little student. Go, then. The old man's door is open.",
+     "But mind his jars. He has always been hungry."
+    ]
+   }
+  },
+  {
+   "id": "star",
+   "title": "The Missing Star",
+   "weight": 1,
+   "affinity": [
+    "starfallen"
+   ],
+   "slots": {
+    "stargazer": [
+     "starfallen_1",
+     "starfallen_3",
+     "starfallen_2"
+    ],
+    "sceptic": [
+     "muggle_3",
+     "pure_blood_1"
+    ],
+    "carver": [
+     "runewright_1",
+     "runewright_2"
+    ]
+   },
+   "head_y1": {
+    "griffindale": "The Lantern guards our wards! With it gone, every pie in this hall has ideas. Wands ready!",
+    "ravencrest": "When a star leaves the sky, the wards forget their shape. And so, it seems, does dinner.",
+    "huffleball": "No Lantern means weak wards, and weak wards mean cheeky puddings. Take a scone for courage.",
+    "slytherwyn": "A missing star and a rebellious roast on the same night. I'd call it coincidence, but I'm not a fool."
+   },
+   "scenes": {
+    "year1": [
+     {
+      "who": "narrator",
+      "text": "First night of term at Hardrock. The Welcoming Hall's enchanted ceiling shows the night sky, and one constellation is missing."
+     },
+     {
+      "who": "stargazer",
+      "text": "{quip:hello} It's the Lantern. It's always right above the east tower. Tonight it's just gone."
+     },
+     {
+      "who": "sceptic",
+      "text": "Stars don't just leave. I can think of nine reasons why. Well, six. Three are about dragons."
+     },
+     {
+      "who": "head",
+      "text": "{head_y1}"
+     },
+     {
+      "who": "player",
+      "text": "{origin_y1}"
+     },
+     {
+      "who": "narrator",
+      "text": "On the high table, a pie stands up, cracks its knuckles and looks straight at you."
+     }
+    ],
+    "year2": [
+     {
+      "who": "narrator",
+      "text": "Year 2. The wards are thinner now, and things creep out of the Forbidden Wing at night."
+     },
+     {
+      "who": "carver",
+      "text": "{quip:hello} I'm building a star-compass that points to the Lantern. It just needs one rune I can't carve."
+     },
+     {
+      "who": "stargazer",
+      "text": "The old star charts are in the Forbidden Wing. Someone tore out every page that shows the Lantern."
+     },
+     {
+      "who": "sceptic",
+      "text": "Who tears pages out of a star chart? That's not a prank. That's a plan."
+     },
+     {
+      "who": "carver",
+      "text": "Bring me a rune from those charts and the compass will sing."
+     },
+     {
+      "who": "player",
+      "text": "Ghosts, armor and a headless knight. Fine. Lead the way."
+     }
+    ],
+    "year3": [
+     {
+      "who": "narrator",
+      "text": "Year 3. The star-compass spins once, then points straight into the Cursed Forest."
+     },
+     {
+      "who": "carver",
+      "text": "It works! Or it's broken. It's definitely one of those."
+     },
+     {
+      "who": "stargazer",
+      "text": "{quip:worry} Every creature in the forest is walking toward the same glow."
+     },
+     {
+      "who": "sceptic",
+      "text": "I checked. The glow moves every night, toward the Headmaster's tower."
+     },
+     {
+      "who": "head",
+      "text": "Then someone is carrying the Lantern. The only one with keys to that tower is Headmaster Cleverdore."
+     },
+     {
+      "who": "player",
+      "text": "Through the forest, then. After that, the Headmaster has some questions to answer."
+     }
+    ],
+    "finale_before": [
+     {
+      "who": "narrator",
+      "text": "On the Headmaster's desk sits a jar. Inside it, curled up like a sleepy cat, is a star."
+     },
+     {
+      "who": "stargazer",
+      "text": "The Lantern! You put it in a JAR?"
+     },
+     {
+      "who": "cleverdore",
+      "text": "A headmaster needs light to work late. Very late. Forever, in fact. A star never runs out."
+     },
+     {
+      "who": "cleverdore",
+      "text": "With the Lantern in my lamp, I will never age and never retire. Hardrock needs me, {playerFirst}."
+     },
+     {
+      "who": "sceptic",
+      "text": "Nobody needs a headmaster that much. I checked."
+     },
+     {
+      "who": "player",
+      "text": "Let the star go, Headmaster."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Pop quiz, then. Question one: can a first-year beat a star? Let's find out."
+     }
+    ],
+    "finale_after": [
+     {
+      "who": "narrator",
+      "text": "The jar cracks. The Lantern uncurls, stretches, and floats up through the ceiling like a slow golden balloon."
+     },
+     {
+      "who": "cleverdore",
+      "text": "My light... Oh, my back. I suddenly feel very, very retired."
+     },
+     {
+      "who": "stargazer",
+      "text": "It's back in the sky! Look, the east tower is glowing again."
+     },
+     {
+      "who": "carver",
+      "text": "The compass finally stopped spinning. I'm keeping it anyway. It earned it."
+     },
+     {
+      "who": "player",
+      "text": "{origin_end}"
+     },
+     {
+      "who": "sceptic",
+      "text": "Mystery solved. Somebody write that down. Properly."
+     },
+     {
+      "who": "head",
+      "text": "{head_proud}"
+     }
+    ]
+   },
+   "boss": {
+    "bobby": [
+     "Bobby saw it! A light in a jar, carried up to the tower at midnight.",
+     "Bobby was told to forget. Bobby is bad at forgetting."
+    ],
+    "rick": [
+     "Those charts were torn by a hand wearing a golden ring.",
+     "Only one hand in all of Hardrock wears gold rings, young one."
+    ],
+    "acro": [
+     "The glow passed through my forest every night. It smelled of old books and peppermint.",
+     "Go. The light wants to go home."
+    ]
+   }
+  },
+  {
+   "id": "crests",
+   "title": "The Stolen Crests",
+   "weight": 1,
+   "affinity": [],
+   "slots": {
+    "friend": [
+     "emberkin_1",
+     "emberkin_2",
+     "emberkin_3"
+    ],
+    "accuser": [
+     "pure_blood_1",
+     "pure_blood_2"
+    ],
+    "runesmith": [
+     "runewright_3",
+     "runewright_2"
+    ],
+    "prefect": [
+     "tideborn_2",
+     "tideborn_1"
+    ]
+   },
+   "head_y1": {
+    "griffindale": "Nobody in {house} is a thief! Anyone who says so can say it to my face. Loudly.",
+    "ravencrest": "Don't ask who sat beneath the hook. Ask who could reach it without a ladder.",
+    "huffleball": "Nobody's in trouble. Well, somebody is. Not you. Have a bun.",
+    "slytherwyn": "If {house} had stolen a crest, we'd have done it with far more style. Go and find the real thief."
+   },
+   "scenes": {
+    "year1": [
+     {
+      "who": "narrator",
+      "text": "The Welcoming Hall of Hardrock. Above each table hangs a house crest, and each crest holds its house's heart-rune. The candles flicker, and the {otherHouse1} crest is gone."
+     },
+     {
+      "who": "accuser",
+      "text": "It was {house}. It's always {house}. Everyone saw you sitting right under it."
+     },
+     {
+      "who": "head",
+      "text": "{head_y1}"
+     },
+     {
+      "who": "friend",
+      "text": "{quip:worry} Whoever took it, I bet they also set the kitchen loose."
+     },
+     {
+      "who": "player",
+      "text": "{origin_y1}"
+     },
+     {
+      "who": "prefect",
+      "text": "First-years, stay together. And somebody deal with that pie."
+     }
+    ],
+    "year2": [
+     {
+      "who": "narrator",
+      "text": "Year 2. Over the summer the {otherHouse2} crest vanished too. Two hooks hang empty."
+     },
+     {
+      "who": "runesmith",
+      "text": "{quip:hello} I tapped both hooks. Both crests were cut down with the same old rune, from the Forbidden Wing."
+     },
+     {
+      "who": "accuser",
+      "text": "Fine. Maybe it wasn't {house}. I'm still watching you."
+     },
+     {
+      "who": "prefect",
+      "text": "The Forbidden Wing is off-limits. So as a prefect, I'm coming with you to keep you safe."
+     },
+     {
+      "who": "friend",
+      "text": "Heart-runes don't just vanish. Someone is collecting them."
+     },
+     {
+      "who": "player",
+      "text": "Then we follow the trail into the Forbidden Wing."
+     }
+    ],
+    "year3": [
+     {
+      "who": "narrator",
+      "text": "Year 3. The {otherHouse3} crest is gone. Only one crest is left in the Hall: {house}."
+     },
+     {
+      "who": "accuser",
+      "text": "I owe you an apology. There, I said it. Don't make me say it twice."
+     },
+     {
+      "who": "runesmith",
+      "text": "The rune trail runs through the Cursed Forest and out the other side, to the Headmaster's tower."
+     },
+     {
+      "who": "head",
+      "text": "If they take our crest, every {house} student loses their spark. Go. I'll guard the Hall."
+     },
+     {
+      "who": "prefect",
+      "text": "{quip:worry}"
+     },
+     {
+      "who": "player",
+      "text": "Three crests stolen. Not ours. Not this year."
+     }
+    ],
+    "finale_before": [
+     {
+      "who": "narrator",
+      "text": "Graduation night. Three crests glow on the Headmaster's wall, beside an empty hook."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Ah, {playerFirst}. Right on time. I was just about to send for your crest."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Four heart-runes, one Grand Crest. Every student's magic answering to one wise old man. Me."
+     },
+     {
+      "who": "accuser",
+      "text": "You let us blame each other for three years!"
+     },
+     {
+      "who": "cleverdore",
+      "text": "Houses that squabble never notice the hand in the cupboard, dear."
+     },
+     {
+      "who": "runesmith",
+      "text": "{quip:worry}"
+     },
+     {
+      "who": "player",
+      "text": "Give them back. All of them."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Take them, if you can. Final exam, {house}. Begin."
+     }
+    ],
+    "finale_after": [
+     {
+      "who": "narrator",
+      "text": "The stolen crests shake loose from the wall and fly home down the stairs, chiming like bells."
+     },
+     {
+      "who": "cleverdore",
+      "text": "My Grand Crest... my lovely plan... Would someone at least pass me a biscuit?"
+     },
+     {
+      "who": "prefect",
+      "text": "Four crests, four hooks, one Hall. Back where they belong."
+     },
+     {
+      "who": "accuser",
+      "text": "For the record: {house} is all right. Mostly. Fine, completely."
+     },
+     {
+      "who": "player",
+      "text": "{origin_end}"
+     },
+     {
+      "who": "friend",
+      "text": "{quip:cheer}"
+     },
+     {
+      "who": "head",
+      "text": "{head_proud}"
+     }
+    ]
+   },
+   "boss": {
+    "bobby": [
+     "Bobby cleaned the empty hook. It smelled of peppermint and old parchment.",
+     "Bobby has a guess who took the crest. Bobby is scared of the guess."
+    ],
+    "rick": [
+     "The rune that cut those crests was carved in this very wing, long ago.",
+     "By a young wizard with a very long name. And, these days, a very long beard."
+    ],
+    "acro": [
+     "Three crests passed through my forest, carried by floating hands.",
+     "The fourth will pass soon, unless you stop it."
+    ]
+   }
+  },
+  {
+   "id": "ghosts",
+   "title": "The Fading Ghosts",
+   "weight": 1,
+   "affinity": [
+    "gravewatch"
+   ],
+   "slots": {
+    "lantern": [
+     "gravewatch_1",
+     "gravewatch_3",
+     "gravewatch_2"
+    ],
+    "shell": [
+     "tideborn_3",
+     "tideborn_1"
+    ],
+    "spark": [
+     "stormborn_1",
+     "stormborn_3"
+    ]
+   },
+   "head_y1": {
+    "griffindale": "Ghosts forgetting? Rubbish! Get that feast under control and we'll sort out the rest!",
+    "ravencrest": "What is a ghost without memory? A draught. Keep your eyes open, first-years.",
+    "huffleball": "Poor dears, ghosts need looking after too. Let's start by rescuing dinner.",
+    "slytherwyn": "Fading ghosts and a feral feast. Lovely start to the year. Off you go."
+   },
+   "scenes": {
+    "year1": [
+     {
+      "who": "narrator",
+      "text": "The Welcoming Hall. The Hardrock ghosts float in for the feast, as they have for three hundred years. Tonight, fewer of them come."
+     },
+     {
+      "who": "lantern",
+      "text": "{quip:hello} Something's wrong. The kitchen ghost forgot every recipe she ever knew, and now the feast is cooking itself."
+     },
+     {
+      "who": "spark",
+      "text": "{quip:hello} Wait. Ghosts can FORGET things?"
+     },
+     {
+      "who": "head",
+      "text": "{head_y1}"
+     },
+     {
+      "who": "player",
+      "text": "{origin_y1}"
+     },
+     {
+      "who": "lantern",
+      "text": "Ghosts are made of memories. If they forget, they fade. We have to find out why."
+     }
+    ],
+    "year2": [
+     {
+      "who": "narrator",
+      "text": "Year 2. Ghosts all over Hardrock are going pale and quiet. The oldest of them live in the Forbidden Wing."
+     },
+     {
+      "who": "shell",
+      "text": "{quip:hello} I held this shell near a fading ghost. It caught a whisper: 'the jar... the jar...'"
+     },
+     {
+      "who": "lantern",
+      "text": "The Grey Lady of the Stacks used to remember every book in the library. Now she can't remember her own name."
+     },
+     {
+      "who": "spark",
+      "text": "{quip:worry}"
+     },
+     {
+      "who": "shell",
+      "text": "Whatever is taking their memories is taking them somewhere. Let's follow the whispers."
+     },
+     {
+      "who": "player",
+      "text": "Into the Forbidden Wing. Everyone keep their memories in their pockets."
+     }
+    ],
+    "year3": [
+     {
+      "who": "narrator",
+      "text": "Year 3. Little blue lights drift between the trees of the Cursed Forest. Each one is a lost memory."
+     },
+     {
+      "who": "lantern",
+      "text": "They're floating toward the Headmaster's tower. Like moths to a lamp."
+     },
+     {
+      "who": "shell",
+      "text": "My shells caught a voice: 'Every spell ever cast, every lesson ever taught. All mine to remember.'"
+     },
+     {
+      "who": "head",
+      "text": "Headmaster Cleverdore is gathering memories? Then he is gathering Hardrock itself. Go carefully."
+     },
+     {
+      "who": "spark",
+      "text": "Through the forest, past the spider, up the tower. Easy. Probably."
+     },
+     {
+      "who": "player",
+      "text": "Let's give the ghosts their names back."
+     }
+    ],
+    "finale_before": [
+     {
+      "who": "narrator",
+      "text": "The Headmaster's office is lined with glass bottles. In each one, a tiny blue memory flickers."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Ah, {playerFirst}. Come to learn? I know everything now. Every spell ever cast at Hardrock."
+     },
+     {
+      "who": "lantern",
+      "text": "Those are the ghosts' memories. Without them, they disappear forever."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Ghosts are just old stories, dear. Stories should belong to someone who will use them."
+     },
+     {
+      "who": "shell",
+      "text": "{quip:worry}"
+     },
+     {
+      "who": "player",
+      "text": "They belong to the ghosts. Open the bottles."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Let's see what you remember from class, then. Final exam: begin!"
+     }
+    ],
+    "finale_after": [
+     {
+      "who": "narrator",
+      "text": "The bottles pop like corks. Blue lights swirl around the room, then rush out through the walls."
+     },
+     {
+      "who": "cleverdore",
+      "text": "Wait, wait. What was I... What's my name again? Clever... something?"
+     },
+     {
+      "who": "lantern",
+      "text": "The ghosts are coming back. Listen: they're all saying their names at once."
+     },
+     {
+      "who": "narrator",
+      "text": "Far below, a ghostly cook shouts: 'I REMEMBER THE TRIFLE!'"
+     },
+     {
+      "who": "player",
+      "text": "{origin_end}"
+     },
+     {
+      "who": "spark",
+      "text": "{quip:cheer}"
+     },
+     {
+      "who": "head",
+      "text": "{head_proud}"
+     }
+    ]
+   },
+   "boss": {
+    "bobby": [
+     "Bobby remembers the kitchen ghost! She taught Bobby to fold napkins.",
+     "Now she does not remember Bobby. Please help her."
+    ],
+    "rick": [
+     "Rick... yes, that's my name. Thank you, young one. I nearly forgot it.",
+     "He keeps the bottles in his office. Hurry, before I forget that too."
+    ],
+    "acro": [
+     "The little lights cross my forest every night. They are so sad.",
+     "Go. Follow them up the tower."
+    ]
+   }
+  }
+ ],
+ "monologues": {
+  "head_chef_golem": [
+   [
+    "Hmph. Overcooked. First time anyone's said that about ME.",
+    "The kitchen is yours, little chef."
+   ],
+   [
+    "My pans, dented. My hat, singed.",
+    "Fine. Tell the Headmaster dinner will be late."
+   ],
+   [
+    "You have the heat of a real cook. Come back for lessons. Or soup."
+   ]
+  ],
+  "cake_of_many_tiers": [
+   [
+    "Down to one tier. Do you know how embarrassing that is for a cake?"
+   ],
+   [
+    "You knocked the frosting right off me.",
+    "I was made for a wedding, you know."
+   ],
+   [
+    "No more tiers to drop.",
+    "Take a slice. You've earned it. A small slice."
+   ]
+  ],
+  "grey_lady_of_the_stacks": [
+   [
+    "How warm you are. I had forgotten warm.",
+    "Go quietly. The books are sleeping."
+   ],
+   [
+    "Two hundred years shelving books, and nobody ever beat me.",
+    "Return everything you borrow."
+   ],
+   [
+    "Shhh... You win. Now, shhh."
+   ]
+  ],
+  "animated_armor": [
+   [
+    "CLANK. clank. ...clank.",
+    "(The armor salutes, then falls into a tidy heap.)"
+   ],
+   [
+    "Polished all morning. For nothing. Absolutely nothing."
+   ],
+   [
+    "A worthy blow. I shall tell the other suits.",
+    "They will not believe me. They never do."
+   ]
+  ],
+  "moonhowl_wolf": [
+   [
+    "(The wolf lowers its head and backs into the trees.)",
+    "Far away, the pack howls once, softly."
+   ],
+   [
+    "The moon saw you fight, little wizard. She will remember."
+   ],
+   [
+    "(The silver wolf sniffs your hand, then is gone.)"
+   ]
+  ],
+  "thornqueen_spider": [
+   [
+    "My crown of thorns, cracked by a child.",
+    "Go, before my brood remembers your face."
+   ],
+   [
+    "Six poisons, and still you stand. Interesting."
+   ],
+   [
+    "You cut my finest web.",
+    "That took me a whole summer. A WHOLE summer."
+   ]
+  ],
+  "bobby": [
+   [
+    "Bobby only wanted to finish the cleaning...",
+    "Bobby slips you a crumpled note: 'The Headmaster is not what he seems...'"
+   ]
+  ],
+  "rick": [
+   [
+    "Well fought! My head is still on. Mostly.",
+    "Be careful in the Headmaster's office, young one."
+   ]
+  ],
+  "acro": [
+   [
+    "Eight eyes, and not one saw that coming.",
+    "Go. The path to the Headmaster is open."
+   ]
+  ]
+ }
+}

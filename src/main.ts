@@ -14,7 +14,7 @@ import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
 import { heldTitle } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
-import { actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
+import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -39,6 +39,8 @@ import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
+import { afterFight, ensureStory, sceneBoxes, yearScene, type SceneKey } from './game/story';
+import { playStory } from './ui/StoryDialog';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
@@ -368,6 +370,24 @@ async function main(): Promise<void> {
     );
   };
 
+  /**
+   * Plays one of the run's story scenes over `host` (once per run; text only,
+   * nothing in the run changes but the list of scenes seen).
+   */
+  const playScene = async (host: Container, r: RunState, key: SceneKey): Promise<void> => {
+    try {
+      const story = ensureStory(r);
+      if (story.seen.includes(key)) return;
+      const boxes = sceneBoxes(story, key, r);
+      if (boxes.some((b) => b.kind === 'enemy' && b.enemy)) await loadEnemyArt([...new Set(boxes.map((b) => b.enemy).filter((e): e is string => !!e))]);
+      await playStory(host, ctx(), boxes);
+      story.seen.push(key);
+      if (run === r) persist();
+    } catch (err) {
+      logError('story scene failed', err);
+    }
+  };
+
   const toMap = (): void => {
     if (!run) return;
     backToMap(run);
@@ -444,10 +464,20 @@ async function main(): Promise<void> {
       case 'map':
         showWithBg(bgOf(SCREEN_BG.map), () =>
           new MapScene(ctx(), r, (id) => {
-            enter(r, id);
-            persist();
-            route();
-          }, () => void menu(), persist),
+            const go = (): void => {
+              enter(r, id);
+              persist();
+              route();
+            };
+            // Graduation: the story's last scene plays when you reach Cleverdore
+            const host = scene;
+            if (r.map[id]?.kind === 'boss' && act >= FINAL_ACT && host) void playScene(host, r, 'finale_before').then(go);
+            else go();
+          }, () => void menu(), persist, (() => {
+            // the year's story scene plays before the map's opening pan
+            const key = yearScene(act);
+            return key && !r.story?.seen.includes(key) ? (host: Container) => playScene(host, r, key) : undefined;
+          })()),
         ).then((swapped) => swapped && prefetchNext(r));
         break;
       case 'fight': {
@@ -456,6 +486,7 @@ async function main(): Promise<void> {
         const def = ENEMIES[id];
         noteEnemy(id);
         let used: string[] = [];
+        let ended = false;
         void show(async () => {
           const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(combatBgChain(def.act, def.tier))]);
           used = bg ? [bg] : [];
@@ -496,10 +527,24 @@ async function main(): Promise<void> {
               loseButton: 'END RUN',
             },
           }, (win, hp, plays, deathSaved, stats) => {
-            if (win) noteEnemy(id, true);
-            fightOver(r, win, hp, plays, deathSaved, stats);
-            persist();
-            route();
+            if (ended) return;
+            ended = true;
+            const finish = (): void => {
+              if (win) noteEnemy(id, true);
+              fightOver(r, win, hp, plays, deathSaved, stats);
+              persist();
+              route();
+            };
+            if (!win || (n.kind !== 'elite' && n.kind !== 'boss')) return finish();
+            // story: the foe's last words, or the Graduation ending (text only)
+            if (n.kind === 'boss' && act >= FINAL_ACT) return void playScene(scene, r, 'finale_after').then(finish);
+            let boxes: ReturnType<typeof afterFight> = [];
+            try {
+              boxes = afterFight(id, def.name, ensureStory(r), r, r.seed + s.node * 7);
+            } catch (err) {
+              logError('story lines failed', err);
+            }
+            void playStory(scene, c, boxes).then(finish, finish);
           });
           void scene.start();
           return scene;
