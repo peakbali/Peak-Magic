@@ -1533,7 +1533,6 @@ export class CombatScene extends Container {
     for (const { key, sprite } of view.icons) {
       sprite.eventMode = 'static';
       sprite.cursor = 'pointer';
-      sprite.hitArea = new Rectangle(-40, -40, 80, 80);
       sprite.on('pointerdown', (e) => e.stopPropagation());
       sprite.on('pointerup', (e) => e.stopPropagation());
       sprite.on('pointertap', (e) => {

@@ -13,6 +13,35 @@ export interface IconHit {
   sprite: Sprite;
 }
 
+/** An icon's drawn square in the text box: centre, half size, and the line band it sits in. */
+export interface IconBox {
+  cx: number;
+  cy: number;
+  half: number;
+  line: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Tap boxes (in the text box's space) for icons laid out in lines: each is its
+ * icon plus a margin, cut at the midpoint to a neighbour on the same line and
+ * kept inside its own line band, so no two boxes ever overlap.
+ */
+export function iconHitRects(icons: IconBox[], pad: number): { x: number; y: number; w: number; h: number }[] {
+  return icons.map((b, i) => {
+    let left = b.cx - b.half - pad;
+    let right = b.cx + b.half + pad;
+    const prev = icons[i - 1];
+    const next = icons[i + 1];
+    if (prev && prev.line === b.line) left = Math.max(left, (prev.cx + prev.half + b.cx - b.half) / 2);
+    if (next && next.line === b.line) right = Math.min(right, (b.cx + b.half + next.cx - next.half) / 2);
+    const top = Math.max(b.cy - b.half - pad, b.top);
+    const bottom = Math.min(b.cy + b.half + pad, b.bottom);
+    return { x: left, y: top, w: right - left, h: bottom - top };
+  });
+}
+
 /** Name shown on cards -> status or keyword id ("Foresight" -> foresight). */
 const BY_NAME: Record<string, string> = {};
 for (const [k, v] of Object.entries(KEYWORDS)) BY_NAME[v.name.toLowerCase()] = k;
@@ -25,11 +54,21 @@ const NAMES = [
   'armor',
   'block',
 ].sort((a, b) => b.length - a.length);
+const NAME_ALT = NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ \\u00a0]')).join('|');
 // two-word names ("First Cast") also match with a no-break space, which richText puts in so they stay one token
 const RE = new RegExp(
-  `\\b(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ \\u00a0]')).join('|')})\\b`,
+  `\\b(${NAME_ALT})\\b`,
   'g',
 );
+
+// "Mend 2." -> "2 Mend.": a status or keyword followed by its amount. Not when
+// another name follows the number ("Vanish 1 Jinx" is a count of cards).
+const AFTER = new RegExp(`\\b(${NAME_ALT})[ \\u00a0]+(\\d+)\\b(?![ \\u00a0]+(?:${NAME_ALT})\\b)`, 'g');
+
+/** Puts each amount before its status or keyword ("Thorns 1." -> "1 Thorns."), so the number always sits in front of its icon. */
+export function numbersFirst(text: string, hasIcon: (name: string) => boolean = (n) => !!iconKey(n)): string {
+  return text.replace(AFTER, (m, name: string, n: string) => (hasIcon(name) ? `${n} ${name}` : m));
+}
 
 /** Has a drawn icon (the rest stay as words). */
 function iconKey(name: string): string | null {
@@ -66,7 +105,7 @@ export function textKeys(text: string): string[] {
   return out;
 }
 
-type Item = { icon: string } | { word: string };
+type Item = { icon: string } | { word: string } | { gap: number };
 
 export interface RichOpts {
   align?: 'left' | 'center';
@@ -93,7 +132,12 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
   const measure = (s: string): number => CanvasTextMetrics.measureText(s, st).width;
   let y = 0;
 
-  for (const para of text.replace(RE, (m) => m.replace(/ /g, '\u00a0')).split('\n')) {
+  // the amount sits right in front of its icon and never wraps away from it
+  const glue = size * 0.12;
+  const boxes: IconBox[] = [];
+  const sprites: Sprite[] = [];
+  let lineNo = 0;
+  for (const para of numbersFirst(text).replace(RE, (m) => m.replace(/ /g, '\u00a0')).split('\n')) {
     // words and icons; punctuation right after a name sticks to its icon
     const tokens: Item[][] = [];
     for (const part of para.split(/[ \t]+/).filter(Boolean)) {
@@ -107,9 +151,12 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
         last = m.index! + m[1].length;
       }
       if (last < part.length) tok.push({ word: part.slice(last) });
-      tokens.push(tok);
+      // "3" then "[Block]." -> one token "3 [Block]."
+      const prev = tokens[tokens.length - 1];
+      if (prev && prev.length === 1 && 'word' in prev[0] && /^[+-]?\d+$/.test(prev[0].word) && 'icon' in tok[0]) prev.push({ gap: glue }, ...tok);
+      else tokens.push(tok);
     }
-    const tokW = (t: Item[]): number => t.reduce((w, it) => w + ('icon' in it ? iconW : measure(it.word)), 0);
+    const tokW = (t: Item[]): number => t.reduce((w, it) => w + ('icon' in it ? iconW : 'gap' in it ? it.gap : measure(it.word)), 0);
 
     const lines: Item[][][] = [[]];
     let lw = 0;
@@ -136,6 +183,9 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
         if (!run) return;
         const t = new Text({ text: run, style: { ...style, wordWrap: false, align: "left" }, resolution });
         t.position.set(runX, y + (h - size * 1.2) / 2);
+        // inside a tappable screen Pixi hit-tests every child: a word drawn after an
+        // icon would otherwise swallow taps on the icon's edge
+        t.eventMode = 'none';
         box.addChild(t);
         run = '';
       };
@@ -152,11 +202,12 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
             s.anchor.set(0.5);
             s.width = s.height = iconW;
             s.position.set(x + iconW / 2, y + h / 2);
+            boxes.push({ cx: x + iconW / 2, cy: y + h / 2, half: iconW / 2, line: lineNo, top: y, bottom: y + h });
+            sprites.push(s);
             if (opts.tap !== false) {
               const key = it.icon;
               s.eventMode = 'static';
               s.cursor = 'pointer';
-              s.hitArea = new Rectangle(-48, -48, 96, 96);
               s.on('pointertap', (e) => {
                 e.stopPropagation();
                 showGloss(key);
@@ -165,6 +216,9 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
             box.addChild(s);
             box.icons.push({ key: it.icon, sprite: s });
             x += iconW;
+          } else if ('gap' in it) {
+            flush();
+            x += it.gap;
           } else {
             if (!run) runX = x;
             run += it.word;
@@ -174,8 +228,18 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
       });
       flush();
       y += h;
+      lineNo++;
     }
   }
+  // each icon's tap box is its own (in the sprite's scaled space); screens that
+  // make icons tappable later keep these boxes
+  iconHitRects(boxes, iconW * 0.25).forEach((r, i) => {
+    const s = sprites[i];
+    const b = boxes[i];
+    const kx = s.scale.x || 1;
+    const ky = s.scale.y || 1;
+    s.hitArea = new Rectangle((r.x - b.cx) / kx, (r.y - b.cy) / ky, r.w / kx, r.h / ky);
+  });
   return box;
 }
 
