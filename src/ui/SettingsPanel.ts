@@ -1,4 +1,4 @@
-// Settings popup: music and sound-effect volume, each with a mute switch.
+// Settings popup: music and sound-effect volume, each with a mute switch, the problem log and the privacy policy link.
 // Opened from the title screen's cog, the map's pause menu and the battle cog.
 
 import { Container, FederatedPointerEvent, Graphics, Rectangle } from 'pixi.js';
@@ -8,6 +8,7 @@ import { C, bodyText, headText } from './theme';
 import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
 import { logText, readLog } from '../crash';
+import { PRIVACY_URL, openExternal } from '../pwa';
 
 export interface SettingsBox {
   W: number;
@@ -72,7 +73,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   layer.addChild(dim);
 
   const pw = W - 40;
-  const ph = 362;
+  const ph = 410;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
   card.addChild(panel(pw, ph, 12, 0.97));
@@ -139,8 +140,13 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   logBtn.position.set(pw / 2, 262);
   card.addChild(logBtn);
 
+  // Google Play requires the privacy policy to be reachable from inside the app
+  const privacy = new Btn('Privacy policy', pw - 60, 40, () => void openExternal(PRIVACY_URL), 'dark');
+  privacy.position.set(pw / 2, 310);
+  card.addChild(privacy);
+
   const done = new Btn('Done', pw - 60, 48, close, 'green');
-  done.position.set(pw / 2, 322);
+  done.position.set(pw / 2, 370);
   card.addChild(done);
   card.eventMode = 'static';
   layer.addChild(card);

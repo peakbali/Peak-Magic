@@ -18,6 +18,26 @@ const listeners: (() => void)[] = [];
 /** Public download link for the Android test build (made by GitHub Actions). */
 export const APK_URL = 'https://github.com/peakbali/Peak-Magic/releases/download/android-latest/peak-magic.apk';
 
+/** The privacy policy page (GitHub Pages), linked from Settings and the Play listing. */
+export const PRIVACY_URL = 'https://peakbali.github.io/Peak-Magic/privacy.html';
+
+/** Opens a web page outside the game: the in-app browser in the Android app, a new tab on the web. */
+export async function openExternal(url: string): Promise<void> {
+  if (isNativeApp()) {
+    try {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({ url });
+      return;
+    } catch {
+      /* plugin missing: fall back to the web view below */
+    }
+  }
+  // ('noopener' would make window.open return null even when the tab opened)
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null;
+  else window.location.href = url;
+}
+
 /** True inside the Capacitor Android app. */
 export function isNativeApp(): boolean {
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
