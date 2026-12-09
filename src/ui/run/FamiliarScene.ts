@@ -9,7 +9,8 @@ import { RUNE_BY_ID } from '../../game/craft';
 import { canPay, takeFamiliar, type FamiliarCost, type RunState } from '../../game/run';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
-import { familiarBadge, everyText } from '../familiarArt';
+import { familiarBadge, everyText, ownedDot } from '../familiarArt';
+import { familiarKnown } from '../../game/meta';
 import { Btn, SCREEN_BG, kill, panel, type Ctx } from './kit';
 import { NodeScreen } from './NodeScenes';
 import { ScrollBox } from './widgets';
@@ -74,6 +75,10 @@ export class FamiliarScene extends NodeScreen {
       const b = familiarBadge(id, 62);
       b.position.set(42, rowH / 2);
       row.addChild(b);
+      // gold: already in your Bestiary, grey: a new one
+      const dot = ownedDot(familiarKnown(id));
+      dot.position.set(11, 11);
+      row.addChild(dot);
       const name = headText(f.name, 24);
       name.anchor.set(0, 0.5);
       name.position.set(84, 20);

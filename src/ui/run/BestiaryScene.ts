@@ -9,7 +9,7 @@ import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
 import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID } from '../../game/data';
 import { familiarBadge, everyText } from '../familiarArt';
-import { meta, timesPicked } from '../../game/meta';
+import { familiarKnown, meta, timesPicked } from '../../game/meta';
 import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { SCREEN_BG, type Ctx } from './kit';
@@ -63,7 +63,8 @@ export class BestiaryScene extends PageScreen {
     const seen = new Set(m.seen);
     const withArt = ENEMY_ORDER.filter((id) => has(`enemy_${id}`));
     const foe = withArt.find((id) => seen.has(id)) ?? withArt[0];
-    const pal = FAMILIARS.find((f) => m.familiars.includes(f.id))?.id ?? FAMILIAR_BY_ID.griffin_chick?.id ?? FAMILIARS[0]?.id;
+    // the landing panel only shows a familiar you have picked; '?' until then
+    const pal = FAMILIARS.find((f) => familiarKnown(f.id, m))?.id;
     const entries: { label: string; sub: string; art: (size: number) => Container; go: View }[] = [
       {
         label: 'Enemies',
@@ -73,7 +74,7 @@ export class BestiaryScene extends PageScreen {
       },
       {
         label: 'Familiars',
-        sub: `${new Set(m.familiars).size} / ${FAMILIARS.length} taken`,
+        sub: `${FAMILIARS.filter((f) => familiarKnown(f.id, m)).length} / ${FAMILIARS.length} taken`,
         art: (size) => (pal ? familiarBadge(pal, size) : headText('?', size * 0.6)),
         go: 'familiars',
       },
@@ -186,8 +187,9 @@ export class BestiaryScene extends PageScreen {
 
   /** Familiars: found only in a run (Year 1 Familiar Den, shops). */
   private familiars(): void {
-    const taken = new Set(meta().familiars);
-    const box = this.list('Familiars', `${taken.size} / ${FAMILIARS.length} taken · found only in a run`);
+    const m = meta();
+    const known = FAMILIARS.filter((f) => familiarKnown(f.id, m)).length;
+    const box = this.list('Familiars', `${known} / ${FAMILIARS.length} taken · found only in a run`);
     const cols = 3;
     const gap = 8;
     const w = this.W - 24;
@@ -196,17 +198,18 @@ export class BestiaryScene extends PageScreen {
     const cy = 4;
     FAMILIARS.forEach((f, i) => {
       const t = new Container();
-      const had = taken.has(f.id);
+      // never picked: hidden like an unmet enemy ('?' and '???')
+      const had = familiarKnown(f.id, m);
       t.addChild(paintedPanel(tw, th, had ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-      const b = familiarBadge(f.id, 70);
+      const b = had ? familiarBadge(f.id, 70) : headText('?', 54, { fill: 0x5a4a3a });
       b.position.set(tw / 2, 48);
       t.addChild(b);
-      const name = bodyText(f.name, 14, 0xfff0d0, { fontWeight: '600' });
+      const name = bodyText(had ? f.name : '???', 14, had ? 0xfff0d0 : 0x8a7a68, { fontWeight: '600' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 92);
       if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
       t.addChild(name);
-      const picks = timesPicked(f.id);
+      const picks = timesPicked(f.id, m);
       const tag = bodyText(picks ? `PICKED x${picks}` : had ? 'TAKEN' : 'FAMILIAR', 11, had ? 0x9ae07a : 0x6a5a4a, { fontWeight: '600', letterSpacing: 1 });
       tag.anchor.set(0.5, 0);
       tag.position.set(tw / 2, th - 21);
@@ -231,22 +234,22 @@ export class BestiaryScene extends PageScreen {
     popup(
       this,
       (box, w) => {
-        const b = familiarBadge(id, 140);
-        b.position.set(w / 2, 72);
+        const b = had ? familiarBadge(id, 140) : headText('?', 90, { fill: 0x5a4a3a });
+        b.position.set(w / 2, had ? 72 : 75);
         box.addChild(b);
         let y = 160;
-        const n = headText(f.name, 30);
+        const n = headText(had ? f.name : 'Unknown familiar', 30);
         n.position.set(w / 2, y);
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
         y += 22;
-        const when = everyText(f.every);
+        const when = had ? everyText(f.every) : '';
         const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${timesPicked(id) ? ` · picked x${timesPicked(id)}` : had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
         sub.anchor.set(0.5, 0);
         sub.position.set(w / 2, y);
         box.addChild(sub);
         y += 26;
-        const text = `${f.text}\n\n${f.look}.\n\nFound only during a run: the Familiar Den just before the Year 1 elites, or a shop (100 gold). You keep one familiar at a time; a new one replaces it.`;
+        const text = `${had ? `${f.text}\n\n${f.look}.` : 'You have not picked this familiar yet. Its page opens the first time one joins you.'}\n\nFound only during a run: the Familiar Den just before the Year 1 elites, or a shop (100 gold). You keep one familiar at a time; a new one replaces it.`;
         const t = bodyText(text, 16, C.text, { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 });
         t.anchor.set(0.5, 0);
         t.position.set(w / 2, y);

@@ -702,6 +702,11 @@ export function timesPicked(id: string, m: Meta = meta()): number {
   return m.picked[id] ?? 0;
 }
 
+/** Whether a familiar was ever picked in a run, so it shows in the Bestiary. */
+export function familiarKnown(id: string, m: Meta = meta()): boolean {
+  return timesPicked(id, m) > 0 || m.familiars.includes(id);
+}
+
 /** The most picked familiars, most first (ties by id), only those picked at least once. */
 export function topFamiliars(n = 3, m: Meta = meta()): string[] {
   return Object.entries(m.picked)

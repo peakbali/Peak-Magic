@@ -5,9 +5,9 @@ import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
-import { familiarBadge } from '../familiarArt';
+import { familiarBadge, ownedDot } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
-import { TIERS, TIER_ORDER, addRunBonusCoin, meta } from '../../game/meta';
+import { TIERS, TIER_ORDER, addRunBonusCoin, familiarKnown, meta } from '../../game/meta';
 import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
@@ -534,6 +534,12 @@ export class ShopScene extends NodeScreen {
       const ic = fam ? familiarBadge(fam.id, 62) : isPotion ? potionIcon(item.id, 64) : isRune ? icon(`rune_${item.id}`, 62) : matIcon(item.id, 58, run.house);
       ic.position.set(cw / 2, 46);
       c.addChild(ic);
+      if (fam) {
+        // gold: already in your Bestiary, grey: a new one
+        const dot = ownedDot(familiarKnown(fam.id));
+        dot.position.set(cw - 11, 11);
+        c.addChild(dot);
+      }
       const name = bodyText(fam ? fam.name : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
       name.anchor.set(0.5, 0);
       name.position.set(cw / 2, 82);
