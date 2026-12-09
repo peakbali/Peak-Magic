@@ -308,6 +308,62 @@ export async function loadEventArt(id: string): Promise<void> {
   }
 }
 
+// ------------------------------------------------------------------ prefetch
+// Opening an event (or rest, shop, gathering) waits for its paintings. On a
+// phone with no copy saved yet, downloading them took seconds behind a black
+// screen. While the map is up, their files are fetched quietly in the
+// background (bytes only: no decoding, no graphics memory), so the service
+// worker and the browser cache already hold them when a node is tapped.
+
+const prefetched = new Set<string>();
+let prefetchQueue: string[] = [];
+let prefetching = false;
+
+async function drainPrefetch(): Promise<void> {
+  if (prefetching) return;
+  prefetching = true;
+  try {
+    while (prefetchQueue.length) {
+      const url = prefetchQueue.shift()!;
+      try {
+        const res = await fetch(url, { priority: 'low' } as RequestInit);
+        if (res.ok) await res.arrayBuffer();
+        // a missing file (404) is not asked for again
+      } catch {
+        prefetched.delete(url); // offline: try again next time
+      }
+    }
+  } finally {
+    prefetching = false;
+  }
+}
+
+/** Downloads files in the background, one at a time, so they are cached when needed. */
+function prefetchUrls(urls: string[]): void {
+  for (const u of urls) {
+    if (prefetched.has(u)) continue;
+    prefetched.add(u);
+    prefetchQueue.push(u);
+  }
+  void drainPrefetch();
+}
+
+/** Fetches background paintings (by name) and event paintings (by event id) ahead of time. */
+export function prefetchScreenArt(backgrounds: string[], eventIds: string[]): void {
+  const urls = backgrounds.filter((n) => !tex[n] && !missing.has(n)).map((n) => `${BASE}backgrounds/${n}.webp`);
+  for (const id of eventIds) {
+    const real = REAL_BY_NAME[`event_${id}`];
+    if (real && !tex[`event_${id}`]) urls.push(real);
+  }
+  prefetchUrls(urls);
+}
+
+/** Stops background downloads that have not started (a screen needs the network now). */
+export function pausePrefetch(): void {
+  for (const u of prefetchQueue) prefetched.delete(u);
+  prefetchQueue = [];
+}
+
 /** Frees event paintings once their screen is gone (`keepLatest`: an event screen is open). */
 export function releaseEventArt(keepLatest: boolean): void {
   for (const n of [...loadedEvents]) {

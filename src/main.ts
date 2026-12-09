@@ -14,9 +14,9 @@ import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
 import { heldTitle } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
-import { actDef, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
+import { actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
-import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds } from './ui/assets';
+import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
@@ -329,7 +329,7 @@ async function main(): Promise<void> {
     }));
   };
 
-  const store = (back: () => void = title, tab?: StoreTab): void => showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back, tab));
+  const store = (back: () => void = title, tab?: StoreTab): void => void showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back, tab));
 
   const bestiary = async (): Promise<void> => {
     // only the foes you have met show their picture
@@ -370,18 +370,42 @@ async function main(): Promise<void> {
     route();
   };
 
+  /** Longest a screen waits for its paintings before opening without them. */
+  const ART_WAIT_MS = 5000;
+
   /** Opens a screen after loading its painting, then frees the paintings it no longer needs. */
-  const showWithBg = (chain: string[], make: () => Container, also?: Promise<void>): void => {
+  const showWithBg = (chain: string[], make: () => Container, also?: Promise<void>): Promise<boolean> => {
     let used: string[] = [];
-    void show(async () => {
-      const [n] = await Promise.all([loadFirstBackground(chain), also]);
-      used = n ? [n] : [];
+    // this screen's paintings go first: queued map prefetches wait
+    pausePrefetch();
+    return show(async () => {
+      // On a slow connection, open without the art rather than sit on a black
+      // screen: the drawn hall (and no event picture) stands in after a few seconds.
+      const art = Promise.all([loadFirstBackground(chain), also]);
+      const late = new Promise<[undefined, void]>((ok) => setTimeout(() => ok([undefined, undefined]), ART_WAIT_MS));
+      const [n] = await Promise.race([art, late]);
+      // timed out: one may still land while the screen is built, so keep them all
+      used = n ? [n] : chain;
       return make();
     }).then((swapped) => {
-      if (!swapped) return;
-      releaseBackgrounds(used);
-      releaseEventArt(!!also);
+      if (swapped) {
+        releaseBackgrounds(used);
+        releaseEventArt(!!also);
+      }
+      return swapped;
     });
+  };
+
+  /** While the map is up, download the paintings the next node may need. */
+  const prefetchNext = (r: RunState): void => {
+    const act = actOf(r);
+    const first = (chain: string[]): string => actBg(chain, act)[0];
+    const pool = actEvents(r);
+    const fresh = pool.filter((e) => !r.seenEvents.includes(e.id));
+    prefetchScreenArt(
+      [first(SCREEN_BG.event), first(SCREEN_BG.rest), first(SCREEN_BG.shop), first(SCREEN_BG.gather)],
+      (fresh.length ? fresh : pool).map((e) => e.id),
+    );
   };
 
   /** Shows the screen the run is on. */
@@ -419,7 +443,7 @@ async function main(): Promise<void> {
             persist();
             route();
           }, () => void menu(), persist),
-        );
+        ).then((swapped) => swapped && prefetchNext(r));
         break;
       case 'fight': {
         const n = r.map[s.node];
