@@ -23,6 +23,7 @@ import { familiarFigure } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
+import { ads } from '../ads';
 
 export interface FightSetup {
   enemyId: string;
@@ -54,6 +55,10 @@ export interface FightSetup {
   potionSlots?: number;
   onPotion?: (slot: number) => void;
   result?: { winText: string; winButton: string; loseText: string; loseButton: string };
+  /** Rewarded-ad revive still unused this run: a lost fight offers "Watch ad to revive" when an ad is ready. */
+  adRevive?: boolean;
+  /** Called the moment an ad revive is earned (the run marks it used and saves). */
+  onAdRevive?: () => void;
 }
 
 const HAND_SCALE = 0.27;
@@ -719,6 +724,7 @@ export class CombatScene extends Container {
   // ================================================================ start
   async start(): Promise<void> {
     const c = this.combat;
+    if (this.setup.adRevive) ads().preload('revive');
     this.setPlayerHp(c.player.hp, c.player.maxHp, false);
     this.topBar.setHp(c.enemy.hp, c.enemy.maxHp, false);
     this.setMana(0, false);
@@ -823,7 +829,7 @@ export class CombatScene extends Container {
         this.portrait.alpha = 1;
         flashAt(this.frontFx, p.x, p.y, 0xffa020, 3.4);
         burst(this.frontFx, p.x, p.y, 0xffb040, 30, 160, 0.3);
-        floatText(this.frontFx, p.x + 40, p.y - 40, 'PHOENIX!', 0xffc040, 40, 70);
+        floatText(this.frontFx, p.x + 40, p.y - 40, e.by === 'ad' ? 'REVIVED!' : 'PHOENIX!', 0xffc040, 40, 70);
         this.setPlayerHp(e.hp, c.player.maxHp);
         await wait(0.6);
         break;
@@ -1846,6 +1852,20 @@ export class CombatScene extends Container {
     onBack(layer, close);
   }
 
+  /** After an ad revive: back at half max HP and the fight goes on. */
+  private async revived(): Promise<void> {
+    const c = this.combat;
+    this.intent.visible = true;
+    const before = c.turnEndingNow;
+    await this.playEvents(c.revive(Math.ceil(c.player.maxHp / 2)));
+    if (c.over) return;
+    if (!before) this.setTurnUi(true);
+    this.updatePiles();
+    this.busy = false;
+    this.refreshIntent();
+    this.refreshPlayable();
+  }
+
   private showResult(win: boolean): void {
     if (win) sfx('victory');
     const layer = new Container();
@@ -1884,9 +1904,50 @@ export class CombatScene extends Container {
     sub.position.set(this.W / 2, cy + 56);
     layer.addChild(sub);
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
-    const btn = new Button(label, 220, 56, () => this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size }), win ? 'green' : 'red');
+    const btn = new Button(label, 220, 56, () => {
+      if (reviving) return;
+      this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size });
+    }, win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);
+    // rewarded ad: once per run, get back up at half HP (shown only while an ad is loaded)
+    let reviving = false;
+    if (!win && this.setup.adRevive) {
+      const rv = new Button('WATCH AD TO REVIVE', 300, 56, () => void doRevive(), 'green');
+      rv.position.set(this.W / 2, btn.y + 76);
+      rv.label = 'adRevive';
+      const note = bodyText(`Back at half HP (${Math.ceil(this.combat.player.maxHp / 2)}). Once per run.`, 16, C.textDim, { align: 'center' });
+      note.anchor.set(0.5, 0);
+      note.position.set(this.W / 2, rv.y + 34);
+      layer.addChild(rv, note);
+      const sync = (): void => {
+        rv.visible = note.visible = !reviving && ads().ready('revive');
+      };
+      sync();
+      const off = ads().onChange(sync);
+      layer.on('destroyed', off);
+      const doRevive = async (): Promise<void> => {
+        if (reviving || !ads().ready('revive')) return;
+        reviving = true;
+        rv.alpha = 0.5;
+        const earned = await ads().show('revive');
+        if (layer.destroyed) return;
+        if (!earned) {
+          // closed early or failed: no revive, the run can still end normally (or try again if another ad loads)
+          reviving = false;
+          rv.alpha = 1;
+          sync();
+          floatText(this.overlay, this.W / 2, rv.y - 40, 'NO REWARD: AD NOT FINISHED', 0xff8a7a, 22, 30);
+          return;
+        }
+        this.setup.onAdRevive?.();
+        this.setup.adRevive = false;
+        off();
+        gsap.killTweensOf(rays);
+        gsap.to(layer, { alpha: 0, duration: 0.25, onComplete: () => layer.destroy({ children: true }) });
+        await this.revived();
+      };
+    }
     this.overlay.addChild(layer);
     dim.alpha = 0;
     gsap.to(dim, { alpha: 1, duration: 0.3 });

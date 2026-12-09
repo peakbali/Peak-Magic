@@ -4,4 +4,5 @@
     <string name="title_activity_main">Peak Magic</string>
     <string name="package_name">com.peakbali.peakmagic</string>
     <string name="custom_url_scheme">com.peakbali.peakmagic</string>
+    <string name="admob_app_id">ca-app-pub-1181346275201405~2447453832</string>
 </resources>

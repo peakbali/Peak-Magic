@@ -61,7 +61,7 @@ export type FxEvent =
   /** A potion from the belt is drunk or thrown (before its effects). */
   | { t: 'potion'; id: string }
   /** Phoenix: you dropped to 0 HP and came back with this much. */
-  | { t: 'revive'; hp: number }
+  | { t: 'revive'; hp: number; by?: 'ad' }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
@@ -144,6 +144,11 @@ export class Combat {
   log: RoundLog[] = [];
   over = false;
   won = false;
+  /** True from End Turn until your next turn starts (a revive then starts a fresh turn). */
+  private turnEnding = false;
+  get turnEndingNow(): boolean {
+    return this.turnEnding;
+  }
   playedThisTurn = 0;
   /** Times each card was played this fight, by card id without its evolution (for evolution). */
   plays: Record<string, number> = {};
@@ -555,10 +560,30 @@ export class Combat {
       else if (c.def.keywords.includes('jinx')) this.moveOut(c, 'discard');
     }
     // the Hearth Spirit acts as your turn ends, so its Block guards the enemy's turn
+    this.turnEnding = true;
     this.hearthSpirit();
     if (!this.over) this.endOfTurnStatus(this.player);
     if (!this.over) this.enemyTurn();
     if (!this.over) this.playerTurnStart();
+    if (!this.over) this.turnEnding = false;
+    return this.flush();
+  }
+
+  /**
+   * Rewarded-ad revive: after you fall, back on your feet at `hp`. The enemy
+   * keeps its HP, Block and statuses. If you fell while your turn was ending
+   * (end-of-turn effects or the enemy's turn), a fresh turn of yours starts;
+   * if you fell during your own turn, that turn simply goes on.
+   */
+  revive(hp: number): FxEvent[] {
+    if (!this.over || this.won || this.player.hp > 0) return this.flush();
+    this.over = false;
+    this.player.hp = Math.max(1, Math.min(this.player.maxHp, Math.round(hp)));
+    this.emit({ t: 'revive', hp: this.player.hp, by: 'ad' });
+    if (this.turnEnding) {
+      this.playerTurnStart();
+      if (!this.over) this.turnEnding = false;
+    }
     return this.flush();
   }
 

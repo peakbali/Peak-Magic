@@ -501,6 +501,21 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
   return coin;
 }
 
+/**
+ * Rewarded ad on the end report: the run's COIN is paid a second time.
+ * Updates the wallet, the newest history record and the lifetime COIN count.
+ * Returns the COIN added.
+ */
+export function addRunBonusCoin(extra: number): number {
+  const add = Math.max(0, Math.round(extra));
+  if (!add) return 0;
+  const m = meta();
+  const [last, ...rest] = m.history;
+  const history = last ? [{ ...last, coin: (last.coin ?? 0) + add }, ...rest] : m.history;
+  saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add } });
+  return add;
+}
+
 /** Lifetime counters after a finished run. */
 function runStats(old: Stats, r: RunResult, coin: number, rec?: { origin?: string; house?: string; time?: number }): Stats {
   const s: Stats = { ...old, tierWins: { ...old.tierWins }, originWins: { ...old.originWins }, houseWins: { ...old.houseWins }, houseWinsNormal: { ...old.houseWinsNormal } };
