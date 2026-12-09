@@ -9,7 +9,7 @@ import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
 import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID } from '../../game/data';
 import { familiarBadge, everyText } from '../familiarArt';
-import { meta } from '../../game/meta';
+import { meta, timesPicked } from '../../game/meta';
 import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { SCREEN_BG, type Ctx } from './kit';
@@ -206,7 +206,8 @@ export class BestiaryScene extends PageScreen {
       name.position.set(tw / 2, 92);
       if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
       t.addChild(name);
-      const tag = bodyText(had ? 'TAKEN' : 'FAMILIAR', 11, had ? 0x9ae07a : 0x6a5a4a, { fontWeight: '600', letterSpacing: 1 });
+      const picks = timesPicked(f.id);
+      const tag = bodyText(picks ? `PICKED x${picks}` : had ? 'TAKEN' : 'FAMILIAR', 11, had ? 0x9ae07a : 0x6a5a4a, { fontWeight: '600', letterSpacing: 1 });
       tag.anchor.set(0.5, 0);
       tag.position.set(tw / 2, th - 21);
       t.addChild(tag);
@@ -240,7 +241,7 @@ export class BestiaryScene extends PageScreen {
         box.addChild(n);
         y += 22;
         const when = everyText(f.every);
-        const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
+        const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${timesPicked(id) ? ` · picked x${timesPicked(id)}` : had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
         sub.anchor.set(0.5, 0);
         sub.position.set(w / 2, y);
         box.addChild(sub);

@@ -152,6 +152,8 @@ export interface Meta {
   beaten: Record<string, number>;
   /** Familiars ever taken in a run (Bestiary). */
   familiars: string[];
+  /** Times each familiar was picked in a run, Den or shop (Bestiary counts, title screen top 3). */
+  picked: Record<string, number>;
   /** Materials, runes and relics ever held (Library). */
   found: Found;
   /** Tiers won with each origin and house, keyed "origin:house" (Achievements and difficulty unlocks). */
@@ -249,6 +251,7 @@ const fresh = (): Meta => ({
   seen: [],
   beaten: {},
   familiars: [],
+  picked: {},
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
   origins: [],
@@ -307,6 +310,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     seen,
     beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
+    picked: migratePicked(m.picked, strs(m.familiars)),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
   const claimed: Record<string, number> = {};
@@ -662,11 +666,41 @@ export function noteEnemy(id: string, beaten = false): void {
   saveMeta({ ...m, seen, beaten: beaten ? { ...m.beaten, [id]: (m.beaten[id] ?? 0) + 1 } : m.beaten });
 }
 
-/** Marks a familiar as taken in a run (Bestiary). */
+/**
+ * Pick counts. Saves from before the counts only knew which familiars were
+ * ever taken: each of those starts at 1, every other familiar at 0.
+ */
+function migratePicked(v: unknown, taken: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    for (const [id, n] of Object.entries(v as Record<string, unknown>)) {
+      const c = Math.floor(Number(n));
+      if (c > 0) out[id] = c;
+    }
+  }
+  for (const id of taken) if (!out[id]) out[id] = 1;
+  return out;
+}
+
+/** Times a familiar has been picked in a run (0 if never). */
+export function timesPicked(id: string, m: Meta = meta()): number {
+  return m.picked[id] ?? 0;
+}
+
+/** The most picked familiars, most first (ties by id), only those picked at least once. */
+export function topFamiliars(n = 3, m: Meta = meta()): string[] {
+  return Object.entries(m.picked)
+    .filter(([, c]) => c > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, n)
+    .map(([id]) => id);
+}
+
+/** Marks a familiar as taken in a run and counts one more pick (Bestiary). */
 export function noteFamiliar(id: string): void {
   const m = meta();
-  if (m.familiars.includes(id)) return;
-  saveMeta({ ...m, familiars: [...m.familiars, id] });
+  const familiars = m.familiars.includes(id) ? m.familiars : [...m.familiars, id];
+  saveMeta({ ...m, familiars, picked: { ...m.picked, [id]: (m.picked[id] ?? 0) + 1 } });
 }
 
 /** Adds materials, runes and relics a run holds to the Library. */
