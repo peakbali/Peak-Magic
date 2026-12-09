@@ -1,12 +1,11 @@
-// Renders public/icons/app_icon.svg to the PNG sizes the web app and Android need,
-// plus the Android adaptive icon layers and the launch splash (title castle art).
+// Renders the Android launch splash (title castle art and logo).
+// The app icon now comes from tools/art/import_app_icon.py (Khen's spellbook painting).
 // Usage: node tools/art/rasterize_icons.mjs   (needs Playwright's Chromium)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const svg = readFileSync('public/icons/app_icon.svg', 'utf8');
 const browser = await chromium.launch();
 const page = await browser.newPage();
 
@@ -15,37 +14,6 @@ async function shot(w, h, html) {
   await page.setContent(`<html><body style="margin:0;background:transparent">${html}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   return page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
-}
-
-/** The whole icon (sky, peaks, star) as one square picture. */
-async function render(size, pad = 0, round = false) {
-  const inner = size - pad * 2;
-  return shot(size, size, `
-    <div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;background:${pad ? '#07050f' : 'transparent'};${round ? 'border-radius:50%;overflow:hidden' : ''}">
-    <div style="width:${inner}px;height:${inner}px">${svg.replace('<svg ', `<svg style="width:${inner}px;height:${inner}px" `)}</div></div>`);
-}
-
-// --- Adaptive icon layers (Android 8+) ---------------------------------------
-// The icon is split so the launcher can mask it to any shape: the sky is the
-// full-bleed background, the star and peaks float on a transparent foreground.
-const defs = svg.match(/<defs>.*<\/defs>/)[0];
-const stars = (svg.match(/<circle [^>]*fill="#fff"[^>]*\/>/g) ?? []).join('');
-const glow = svg.match(/<circle [^>]*url\(#glow\)[^>]*\/>/)[0];
-const shapes = (svg.match(/<path d="M(110|230|512|564)[^>]*\/>/g) ?? []).join('');
-// Peaks are cut flat at the old ground line so they don't spill under the mask.
-const art = `<clipPath id="ground"><rect x="0" y="0" width="1024" height="890"/></clipPath><g clip-path="url(#ground)">${shapes}</g>`;
-const layer = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${defs}${body}</svg>`;
-const bgSvg = layer(`<rect width="1024" height="1024" fill="url(#sky)"/>${stars}`);
-const fgSvg = layer(`${glow}${art}`);
-// Themed (monochrome) icon for Android 13+: the same silhouette in one colour.
-const monoSvg = layer(art.replace(/fill="[^"]*"/g, 'fill="#fff"').replace(/stroke="[^"]*"/g, 'stroke="#fff"'));
-
-/** A layer is 108dp square; launchers only promise the middle 66dp circle,
- *  so the art (about 820 of 1024 units wide) is drawn at `scale` of the layer. */
-async function layerPng(size, s, scale) {
-  const inner = Math.round(size * scale);
-  return shot(size, size, `<div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center">
-    <div style="width:${inner}px;height:${inner}px">${s.replace('<svg ', `<svg style="width:${inner}px;height:${inner}px;display:block" `)}</div></div>`);
 }
 
 // --- Launch splash (shown before the game loads) ------------------------------
@@ -67,26 +35,11 @@ async function splash(w, h) {
     </div>`);
 }
 
-mkdirSync('public/icons', { recursive: true });
-writeFileSync('public/icons/icon-192.png', await render(192));
-writeFileSync('public/icons/icon-512.png', await render(512));
-// maskable: the star and peaks already sit inside the 80% safe circle
-writeFileSync('public/icons/icon-maskable-512.png', await render(512));
-writeFileSync('public/icons/apple-touch-icon.png', await render(180));
-writeFileSync('public/favicon.png', await render(64));
-
-// Android launcher icons and splash (Capacitor project)
+// Android launch splash (Capacitor project)
 const res = 'android/app/src/main/res';
 if (existsSync(res)) {
   const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
   for (const [d, k] of Object.entries(dens)) {
-    const s = 48 * k;
-    writeFileSync(`${res}/mipmap-${d}/ic_launcher.png`, await render(s));
-    writeFileSync(`${res}/mipmap-${d}/ic_launcher_round.png`, await render(s, 0, true));
-    const fg = 108 * k;
-    writeFileSync(`${res}/mipmap-${d}/ic_launcher_background.png`, await layerPng(fg, bgSvg, 1));
-    writeFileSync(`${res}/mipmap-${d}/ic_launcher_foreground.png`, await layerPng(fg, fgSvg, 0.56));
-    writeFileSync(`${res}/mipmap-${d}/ic_launcher_monochrome.png`, await layerPng(fg, monoSvg, 0.56));
     // portrait splash is 320x480 at mdpi; landscape is the same turned
     const pw = Math.round(320 * k), ph = Math.round(480 * k);
     const port = { mdpi: [320, 480], hdpi: [480, 800], xhdpi: [720, 1280], xxhdpi: [960, 1600], xxxhdpi: [1280, 1920] }[d] ?? [pw, ph];
@@ -96,4 +49,4 @@ if (existsSync(res)) {
   writeFileSync(`${res}/drawable/splash.png`, await splash(480, 320));
 }
 await browser.close();
-console.log('icons written');
+console.log('splash written');
