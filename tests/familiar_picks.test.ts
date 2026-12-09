@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { meta, migrateMeta, noteFamiliar, resetMeta, timesPicked, topFamiliars } from '../src/game/meta';
+import { familiarKnown, meta, migrateMeta, noteFamiliar, resetMeta, timesPicked, topFamiliars } from '../src/game/meta';
 import { FAMILIARS } from '../src/game/data';
 import { showMoves } from '../src/ui/familiarArt';
 
@@ -21,6 +21,13 @@ describe('familiar pick counts (Bestiary, title screen top 3)', () => {
     expect(m.picked).toEqual({ dust_bunny: 1 });
     expect(migrateMeta({ coin: 0 } as never).picked).toEqual({});
     expect(migrateMeta({ coin: 0, picked: { lion_cub: 4, x: 'bad', y: 0 } } as never).picked).toEqual({ lion_cub: 4 });
+  });
+
+  it('a familiar is known (Bestiary shows it, gold dot) only once picked', () => {
+    expect(familiarKnown('griffin_chick')).toBe(false);
+    noteFamiliar('griffin_chick');
+    expect(familiarKnown('griffin_chick')).toBe(true);
+    expect(familiarKnown('mist_toad')).toBe(false);
   });
 
   it('top 3 is most picked first and leaves out unpicked familiars', () => {

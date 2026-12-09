@@ -48,6 +48,19 @@ export function familiarBadge(id: string, size: number): Container {
   return c;
 }
 
+/**
+ * A small dot for offers (Familiar Den, shop): gold if the familiar is already
+ * in your Bestiary (picked before), grey if it would be a new one.
+ */
+export function ownedDot(known: boolean, r = 5): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r + 1.5).fill({ color: 0x0c0806, alpha: 0.85 });
+  g.circle(0, 0, r).fill(known ? 0xf2c24a : 0x8a8478);
+  if (known) g.circle(-r * 0.3, -r * 0.3, r * 0.35).fill({ color: 0xfff4c8, alpha: 0.9 });
+  g.eventMode = 'none';
+  return g;
+}
+
 /** "every turn", "every 2nd turn", or "" for familiars that don't act on a turn. */
 export function everyText(every: number): string {
   if (every <= 0) return '';
