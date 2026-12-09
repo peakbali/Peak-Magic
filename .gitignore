@@ -4,3 +4,8 @@ dist/
 .DS_Store
 Thumbs.db
 __pycache__/
+# Android release upload key and its passwords: NEVER commit
+*.jks
+upload-keystore*
+keystore.properties
+*.aab

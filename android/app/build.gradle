@@ -7,14 +7,34 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release signing reads the secret upload key from environment variables
+// (GitHub Actions secrets) or from android/keystore.properties on your own PC.
+// Neither the keystore nor its passwords are ever committed.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def releaseSetting = { String envName, String propName ->
+    System.getenv(envName) ?: keystoreProps.getProperty(propName)
+}
+def releaseStoreFile = releaseSetting('PEAK_UPLOAD_STORE_FILE', 'storeFile')
+def hasReleaseKey = releaseStoreFile && file(releaseStoreFile).exists()
+
+// Every Play upload needs a higher versionCode. CI passes the run number:
+// ./gradlew bundleRelease -PversionCode=42 -PversionName=0.1.42
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('versionName') ?: '0.1.0').toString()
+
 android {
     namespace = "com.peakbali.peakmagic"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.peakbali.peakmagic"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -32,13 +52,27 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasReleaseKey) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseSetting('PEAK_UPLOAD_STORE_PASSWORD', 'storePassword')
+                keyAlias releaseSetting('PEAK_UPLOAD_KEY_ALIAS', 'keyAlias')
+                keyPassword releaseSetting('PEAK_UPLOAD_KEY_PASSWORD', 'keyPassword')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            minifyEnabled true
+            // Without the upload key the bundle is built unsigned (CI check only).
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            }
+            // The game is a web view; shrinking Java saves little and can strip
+            // classes Capacitor plugins look up by name.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
