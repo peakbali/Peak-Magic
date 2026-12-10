@@ -841,6 +841,8 @@ export class Spellbook extends Container {
     const cell = Math.min(36, (W - 32 - head) / n);
     const gx = (W - (head + cell * n)) / 2 + head;
     const known = new Set(spellbook());
+    // only spells made this run keep their colours; recipes known from past runs show grey
+    const made = new Set([...(this.run.made ?? []), ...this.run.deck.map((id) => id.split('@')[0])]);
     const total = runes.reduce((acc, r, i) => acc + runes.slice(i).filter((r2) => spellFor(r.id, r2.id)).length, 0);
     const found = runes.reduce((acc, r, i) => acc + runes.slice(i).filter((r2) => known.has(spellFor(r.id, r2.id)?.id ?? '')).length, 0);
     this.sectionLabel('Your runes', y0, `${found} of the ${total} spells your runes can make`);
@@ -856,6 +858,7 @@ export class Spellbook extends Container {
     const g = new Graphics();
     this.body.addChild(g);
     let firstKnown: string | null = null;
+    let firstGrey: string | null = null;
     for (let i = 0; i < n; i++) {
       for (let j = 0; j <= i; j++) {
         const a = runes[i];
@@ -865,9 +868,13 @@ export class Spellbook extends Container {
         const x = gx + j * cell;
         const y = gy + i * cell;
         const isKnown = known.has(sp.id);
-        if (isKnown) {
+        const lit = isKnown && made.has(sp.id);
+        if (lit) {
           g.roundRect(x + 2, y + 2, cell - 4, cell - 4, 6).fill({ fill: vGrad([[0, a.color], [1, b.color]]) }).stroke({ width: 2, color: C.ink });
           if (!firstKnown) firstKnown = sp.id;
+        } else if (isKnown) {
+          g.roundRect(x + 2, y + 2, cell - 4, cell - 4, 6).fill({ fill: vGrad([[0, greyHex(a.color, 0.55)], [1, greyHex(b.color, 0.4)]]) }).stroke({ width: 2, color: C.ink });
+          if (!firstGrey) firstGrey = sp.id;
         } else g.roundRect(x + 2, y + 2, cell - 4, cell - 4, 6).fill(0x1a1410).stroke({ width: 1.5, color: 0x3a2e24 });
         const hit = new Container();
         hit.position.set(x, y);
@@ -875,7 +882,7 @@ export class Spellbook extends Container {
         hit.eventMode = 'static';
         hit.cursor = 'pointer';
         if (isKnown) {
-          const t = headText(sp.name.slice(0, 1), cell * 0.55, { fill: 0xffffff });
+          const t = headText(sp.name.slice(0, 1), cell * 0.55, { fill: lit ? 0xffffff : 0xb8b0a8 });
           t.position.set(cell / 2, cell / 2 + 1);
           hit.addChild(t);
         } else {
@@ -891,6 +898,7 @@ export class Spellbook extends Container {
         this.body.addChild(hit);
       }
     }
+    firstKnown ??= firstGrey;
     const cardY = gy + n * cell + 12;
     const other = [...known].filter((id) => id.startsWith('sp_') && !runes.some((r, i) => runes.slice(i).some((r2) => spellFor(r.id, r2.id)?.id === id))).length;
     if (other) {
@@ -1077,4 +1085,11 @@ function mixHex(a: string, b: string, t: number): string {
   const y = hex(b);
   const ch = (sh: number): number => Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
   return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+}
+
+/** A colour turned grey (by luminance) and darkened, for spells not made this run. */
+function greyHex(c: string, light: number): string {
+  const x = hex(c);
+  const l = Math.round((0.299 * ((x >> 16) & 255) + 0.587 * ((x >> 8) & 255) + 0.114 * (x & 255)) * light);
+  return '#' + ((l << 16) | (l << 8) | l).toString(16).padStart(6, '0');
 }
