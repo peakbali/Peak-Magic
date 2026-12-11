@@ -1,6 +1,6 @@
 {
  "_notes": "Story layer (design/peak-magic-story-dialogue-v1.docx). Text only: nothing here changes gameplay. A storyline is picked at random per run (never the previous run's; affinity origins x2). Speakers: a slot name, 'player', 'head' (player's house head), 'narrator', 'cleverdore'. Tokens: {player} {playerFirst} {house} {quip:hello|worry|cheer} (the speaker's own quip) {head_y1} {head_proud} {origin_y1} {origin_end} {otherHouse1} {otherHouse2} {otherHouse3}. A line may carry \"if\": {\"house\": id, \"origin\": id} and \"else\": text. Monologue lines in (brackets) show as narrator boxes. House head ('head') lines are off for now (no portraits yet, Khen 2026-12-09); heads and head_y1 stay here for later.",
- "school": "Hardrock",
+ "school": "Everpeak",
  "characters": {
   "muggle_1": {
    "name": "Juniper Mott",
@@ -222,7 +222,7 @@
  "heads": {
   "griffindale": {
    "name": "Professor Ignatia Brassmane",
-   "proud": "THAT'S my student! {playerFirst}, that's the bravest heart Hardrock has seen in a century!"
+   "proud": "THAT'S my student! {playerFirst}, that's the bravest heart Everpeak has seen in a century!"
   },
   "ravencrest": {
    "name": "Professor Orrin Quillfeather",
@@ -302,7 +302,7 @@
     "year1": [
      {
       "who": "narrator",
-      "text": "The Welcoming Hall of Hardrock, first night of term. Four long tables, floating candles, and a feast that is starting to fidget."
+      "text": "The Welcoming Hall of Everpeak, first night of term. Four long tables, floating candles, and a feast that is starting to fidget."
      },
      {
       "who": "friend",
@@ -481,7 +481,7 @@
     "year1": [
      {
       "who": "narrator",
-      "text": "First night of term at Hardrock. The Welcoming Hall's enchanted ceiling shows the night sky, and one constellation is missing."
+      "text": "First night of term at Everpeak. The Welcoming Hall's enchanted ceiling shows the night sky, and one constellation is missing."
      },
      {
       "who": "stargazer",
@@ -493,7 +493,7 @@
      },
      {
       "who": "stargazer",
-      "text": "The Lantern powers Hardrock's wards. Without it, every pie in this hall is getting ideas."
+      "text": "The Lantern powers Everpeak's wards. Without it, every pie in this hall is getting ideas."
      },
      {
       "who": "player",
@@ -571,7 +571,7 @@
      },
      {
       "who": "cleverdore",
-      "text": "With the Lantern in my lamp, I will never age and never retire. Hardrock needs me, {playerFirst}."
+      "text": "With the Lantern in my lamp, I will never age and never retire. Everpeak needs me, {playerFirst}."
      },
      {
       "who": "sceptic",
@@ -583,7 +583,7 @@
      },
      {
       "who": "cleverdore",
-      "text": "Pop quiz, then. Question one: can a first-year beat a star? Let's find out."
+      "text": "Pop quiz, then. Question one: can a third-year beat a star? Let's find out."
      }
     ],
     "finale_after": [
@@ -620,7 +620,7 @@
     ],
     "rick": [
      "Those charts were torn by a hand wearing a golden ring.",
-     "Only one hand in all of Hardrock wears gold rings, young one."
+     "Only one hand in all of Everpeak wears gold rings, young one."
     ],
     "acro": [
      "The glow passed through my forest every night. It smelled of old books and peppermint.",
@@ -662,7 +662,7 @@
     "year1": [
      {
       "who": "narrator",
-      "text": "The Welcoming Hall of Hardrock. Above each table hangs a house crest, and each crest holds its house's heart-rune. The candles flicker, and the {otherHouse1} crest is gone."
+      "text": "The Welcoming Hall of Everpeak. Above each table hangs a house crest, and each crest holds its house's heart-rune. The candles flicker, and the {otherHouse1} crest is gone."
      },
      {
       "who": "accuser",
@@ -841,7 +841,7 @@
     "year1": [
      {
       "who": "narrator",
-      "text": "The Welcoming Hall. The Hardrock ghosts float in for the feast, as they have for three hundred years. Tonight, fewer of them come."
+      "text": "The Welcoming Hall. The Everpeak ghosts float in for the feast, as they have for three hundred years. Tonight, fewer of them come."
      },
      {
       "who": "lantern",
@@ -863,7 +863,7 @@
     "year2": [
      {
       "who": "narrator",
-      "text": "Year 2. Ghosts all over Hardrock are going pale and quiet. The oldest of them live in the Forbidden Wing."
+      "text": "Year 2. Ghosts all over Everpeak are going pale and quiet. The oldest of them live in the Forbidden Wing."
      },
      {
       "who": "shell",
@@ -919,7 +919,7 @@
      },
      {
       "who": "cleverdore",
-      "text": "Ah, {playerFirst}. Come to learn? I know everything now. Every spell ever cast at Hardrock."
+      "text": "Ah, {playerFirst}. Come to learn? I know everything now. Every spell ever cast at Everpeak."
      },
      {
       "who": "lantern",

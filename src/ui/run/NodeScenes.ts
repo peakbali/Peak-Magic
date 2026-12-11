@@ -845,7 +845,7 @@ export class EndScene extends RunScreen {
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
     let story = won
-      ? 'Hardrock is safe, and you graduate!'
+      ? 'Everpeak is safe, and you graduate!'
       : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you in ${actDef(run).name}, on floor ${run.path.length} of ${rowsOf(run)}.`;
     // a win opens the next difficulty
     const tier = tierOf(run);
