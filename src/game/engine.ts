@@ -150,6 +150,8 @@ export class Combat {
     return this.turnEnding;
   }
   playedThisTurn = 0;
+  /** Cards played by hand this turn that count toward the play limit (Fleeting cards don't). */
+  handPlays = 0;
   /** Times each card was played this fight, by card id without its evolution (for evolution). */
   plays: Record<string, number> = {};
   /** Relic powers that fire on events: foresight, familiar_summon (gaining Bond), lose_hp. */
@@ -394,9 +396,24 @@ export class Combat {
     return n > 0 && this.hook('ritual_discount') && !this.ritualThisTurn ? n - 1 : n;
   }
 
+  /** Most cards you may play by hand in one turn (config max_plays_per_turn). */
+  playLimit(): number {
+    return CONFIG.max_plays_per_turn ?? Infinity;
+  }
+
+  /** Whether playing this card uses one of the turn's plays (Fleeting cards are free). */
+  countsAsPlay(c: CardInst): boolean {
+    return !c.def.keywords.includes('fleeting');
+  }
+
+  /** True when the play limit stops this card (it would be playable otherwise). */
+  limitReached(c: CardInst): boolean {
+    return this.countsAsPlay(c) && this.handPlays >= this.playLimit();
+  }
+
   canPlay(c: CardInst): boolean {
     const hp = this.hpCostOf(c);
-    return !this.over && !this.peek && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
+    return !this.over && !this.limitReached(c) && !this.peek && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
   // ------------------------------------------------------------ flow
@@ -421,6 +438,7 @@ export class Combat {
   private playerTurnStart(): void {
     this.turn++;
     this.playedThisTurn = 0;
+    this.handPlays = 0;
     this.attackedThisTurn = false;
     this.lastPlayed = null;
     this.catDone = false;
@@ -877,6 +895,7 @@ export class Combat {
     if (!c || !this.canPlay(c)) return [];
     const firstCast = this.playedThisTurn === 0;
     const cost = this.costOf(c);
+    if (this.countsAsPlay(c)) this.handPlays++;
     if (c.def.cost > 0) this.firstSpellDone = true;
     if (c.def.grand) {
       this.firstGrandDone = true;
