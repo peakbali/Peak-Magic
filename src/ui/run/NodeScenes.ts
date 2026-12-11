@@ -825,8 +825,11 @@ function fitAbove(s: RunScreen, block: Container, h: number, top: number, bottom
 }
 
 export class EndScene extends RunScreen {
-  constructor(ctx: Ctx, run: RunState, onTitle: () => void, onNew: () => void) {
+  private onNext: () => void;
+  /** `onNext`: on to the milestone celebration and the House Cup (main.ts). */
+  constructor(ctx: Ctx, run: RunState, onNext: () => void) {
     super(ctx);
+    this.onNext = onNext;
     const won = run.screen.kind === 'won';
     this.paintBg(bgTexture(actBg(won ? SCREEN_BG.won : SCREEN_BG.lost, actOf(run))), 0.3);
     this.vignette(200, 300);
@@ -944,10 +947,12 @@ export class EndScene extends RunScreen {
         }
       };
     }
-    const nb = new Btn('New run', 260, 56, onNew, 'green');
-    nb.position.set(this.W / 2, this.H - 124);
-    const tb = new Btn('Title screen', 260, 48, onTitle);
-    tb.position.set(this.W / 2, this.H - 60);
-    this.content.addChild(nb, tb);
+    const nb = new Btn('Continue', 260, 56, onNext, 'green');
+    nb.position.set(this.W / 2, this.H - 92);
+    this.content.addChild(nb);
+  }
+
+  onBackKey(): void {
+    this.onNext();
   }
 }

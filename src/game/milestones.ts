@@ -381,3 +381,43 @@ export function holdTitle(id: string | undefined): boolean {
   });
   return true;
 }
+
+// ------------------------------------------------------------------ end-of-run celebration
+
+/** One milestone tier reached since the last celebration. */
+export interface NewTier {
+  def: MilestoneDef;
+  /** 0 = Bronze ... 3 = Diamond. */
+  tier: number;
+  coin: number;
+  /** The title this tier unlocks (Diamond only). */
+  title?: TitleDef;
+}
+
+/**
+ * A save from before the celebration screen starts counting from now: what is
+ * already reached is marked shown (called at start-up).
+ */
+export function initCelebrated(c: Ctx = ctxNow()): void {
+  if (c.m.celebrated) return;
+  const done: Record<string, number> = {};
+  for (const p of allProgress(c)) if (p.reached) done[p.def.id] = p.reached;
+  updateMeta((m) => ({ ...m, celebrated: done }));
+}
+
+/** Milestone tiers reached but not celebrated yet, in list order. */
+export function newTiers(c: Ctx = ctxNow()): NewTier[] {
+  const seen = c.m.celebrated ?? {};
+  const out: NewTier[] = [];
+  for (const p of sortedProgress(c)) {
+    for (let t = seen[p.def.id] ?? 0; t < p.reached; t++) out.push({ def: p.def, tier: t, coin: TIER_COIN[t], title: t === 3 ? p.title : undefined });
+  }
+  return out;
+}
+
+/** Marks every reached tier as celebrated. */
+export function markCelebrated(c: Ctx = ctxNow()): void {
+  const done: Record<string, number> = { ...(c.m.celebrated ?? {}) };
+  for (const p of allProgress(c)) if (p.reached > (done[p.def.id] ?? 0)) done[p.def.id] = p.reached;
+  updateMeta((m) => ({ ...m, celebrated: done }));
+}
