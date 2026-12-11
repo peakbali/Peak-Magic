@@ -4,6 +4,7 @@
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
+import { FAMILIAR_EVENT_PICKS, SHOP_FAMILIARS, familiarPrice } from '../../game/run';
 import { C, FONT_SIGN, bodyText, headText } from '../theme';
 import { Ctx, RT, SCREEN_BG, divider, panel } from './kit';
 import { PageScreen, ScrollBox } from './widgets';
@@ -32,6 +33,20 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Tap enemy intent to see its next move.' },
     { kind: 'bullet', text: 'Tap enemy body to see the battle log.' },
     { kind: 'bullet', text: 'Mana, draw and hand size can be upgraded later in the run.' },
+    { kind: 'label', text: 'Relics' },
+    { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
+    { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },
+    { kind: 'bullet', text: 'Relics give a passive bonus for the rest of the run. Tap a relic in battle to read it.' },
+    { kind: 'label', text: 'Familiars' },
+    {
+      kind: 'bullet',
+      text: `Pick 1 of ${FAMILIAR_EVENT_PICKS} in the Year 1 Familiar Den, paying with max HP, runes or a Grand Spell. Shops sell ${SHOP_FAMILIARS} for ${familiarPrice()} gold each.`,
+    },
+    { kind: 'bullet', text: 'One familiar at a time helps you in battle. A new one replaces the old.' },
+    { kind: 'bullet', text: 'Familiars last for this run only.' },
+    { kind: 'label', text: 'Titles' },
+    { kind: 'bullet', text: 'Some milestones grant a title at Diamond. Each title has a small passive.' },
+    { kind: 'bullet', text: 'Pick your title on the title screen, above Continue.' },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];
