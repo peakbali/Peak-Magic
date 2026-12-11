@@ -30,7 +30,7 @@ const LOOKS: Record<string, Look> = {
   flicker: { h: 0.76, hover: 24, attack: 'swoop', hurt: 'ghost' }, // Prankster Poltergeist
   phase_fade: { h: 0.96, hover: 14, attack: 'swoop', hurt: 'ghost' }, // Grey Lady of the Stacks
   clank: { h: 0.96, attack: 'slam', hurt: 'heavy' }, // Animated Armor
-  gallop: { h: 0.94, w: 1.12, hover: 8, attack: 'charge', hurt: 'ghost' }, // Nearly Headless Rick
+  gallop: { h: 0.94, w: 1.12, hover: 8, attack: 'charge', hurt: 'ghost' }, // Holding Head Rick
   stomp: { h: 0.64, w: 1.1, attack: 'charge', hurt: 'beast' }, // Thornback Boar
   swarm: { h: 0.86, hover: 18, attack: 'swoop', hurt: 'ghost' }, // Whisper Moth Swarm
   creak: { h: 0.76, attack: 'slam', hurt: 'heavy' }, // Mossy Grumblestump
@@ -246,7 +246,7 @@ export class EnemyView extends Container {
           .to(b, { y: 3, duration: 0.07, yoyo: true, repeat: 1 })
           .to({}, { duration: 0.2 });
         break;
-      case 'gallop': // Nearly Headless Rick: ghost horse rocking in a slow gallop
+      case 'gallop': // Holding Head Rick: ghost horse rocking in a slow gallop
         tl.to(b, { rotation: -0.05, y: -hv - 14, duration: 0.3, ease: 'sine.out' })
           .to(sh.scale, { x: 0.85, y: 0.85, duration: 0.3 }, '<')
           .to(b, { rotation: 0.035, y: -hv, duration: 0.3, ease: 'sine.in' })
