@@ -12,7 +12,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
-import { heldTitle } from './game/milestones';
+import { heldTitle, initCelebrated, newTiers } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
 import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
@@ -35,6 +35,8 @@ import { BestiaryScene } from './ui/run/BestiaryScene';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
+import { CelebrationScene } from './ui/run/Celebration';
+import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
@@ -287,6 +289,12 @@ async function main(): Promise<void> {
 
   // ---------------------------------------------------------------- the run
   let run: RunState | null = load();
+  // the end-of-run celebration counts from the first start with it
+  try {
+    initCelebrated();
+  } catch (e) {
+    logError('celebrated', e);
+  }
   // the Library remembers every material, rune and relic a run has held
   const persist = (): void => {
     clockTick(run);
@@ -332,6 +340,7 @@ async function main(): Promise<void> {
       store: () => store(),
       library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
       bestiary: () => void bestiary(),
+      houseCup: () => houseCupPage(),
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
     }));
   };
@@ -599,15 +608,22 @@ async function main(): Promise<void> {
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
           new EndScene(ctx(), r, () => {
             run = null;
-            title();
-          }, () => {
-            run = null;
-            pickOrigin();
+            afterRun(r.house);
           }),
         );
         break;
     }
   };
+
+  /** After the end report: the milestones reached (if any), then the House Cup. */
+  const afterRun = (house?: string): void => {
+    const cup = (): void =>
+      void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => pickOrigin(), onTitle: title }));
+    const fresh = newTiers();
+    if (fresh.length) void showWithBg(['bg_victory', 'bg_title'], () => new CelebrationScene(ctx(), fresh, cup));
+    else cup();
+  };
+  const houseCupPage = (): void => void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title));
 
   (window as unknown as { __route: () => void }).__route = route;
   // for profiling scripts: open the in-run spellbook on the current screen
@@ -615,7 +631,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;

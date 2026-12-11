@@ -10,6 +10,7 @@ import { FAMILIAR_BY_ID } from '../../game/data';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
+import { cupButton } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
 
@@ -18,6 +19,7 @@ export interface TitleNav {
   store: () => void;
   library: () => void;
   bestiary: () => void;
+  houseCup: () => void;
   settings: () => void;
 }
 
@@ -207,6 +209,11 @@ export class TitleScene extends RunScreen {
     const h = new Btn('History', 150, 56, () => openRunHistory(this, () => this.drawWandRow(), claim ? 2 : 0), 'dark', claim ? `${claim} to claim!` : n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
     h.position.set(88, this.top + 42);
     this.wandRow.addChild(h);
+    // under History: the House Cup
+    const cup = cupButton(46, this.nav.houseCup);
+    cup.label = 'houseCup';
+    cup.position.set(88, this.top + 102);
+    this.wandRow.addChild(cup);
     // top middle: settings (music and sound)
     const gear = roundButton('hud_gear', 44, this.nav.settings);
     gear.position.set(this.W / 2, this.top + 42);

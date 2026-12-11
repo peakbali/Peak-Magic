@@ -166,6 +166,11 @@ export interface Meta {
   claimed: Record<string, number>;
   /** The title held for the next run (milestone reward), if any. */
   title?: string;
+  /**
+   * Milestone tiers already shown on the end-of-run celebration, by milestone
+   * id. Missing on saves from before it: set to what is reached at start-up.
+   */
+  celebrated?: Record<string, number>;
 }
 
 /**
@@ -204,14 +209,22 @@ export interface Stats {
   bestCombo: number;
   bestEvos: number;
   bestCrafts: number;
+  /** House Cup (2026-12-11): wins per house and difficulty, keyed "house:tier". */
+  houseTierWins: Record<string, number>;
+  /** House Cup: COIN earned by runs of each house (won or lost), and each house's fastest win (ms). */
+  houseCoin: Record<string, number>;
+  houseBestTime: Record<string, number>;
 }
 
 export const freshStats = (): Stats => ({
   runs: 0, wins: 0, tierWins: {}, originWins: {}, houseWins: {}, houseWinsNormal: {}, streak: 0, bestStreak: 0, bestTime: 0, bosses: 0, elites: 0, flawless: 0,
   coinEarned: 0, runes: 0, runeKinds: [], perfect: 0, bestBond: 0, bestCombo: 0, bestEvos: 0, bestCrafts: 0,
+  houseTierWins: {}, houseCoin: {}, houseBestTime: {},
 });
 
 export const winKey = (origin: string, house: string): string => `${origin}:${house}`;
+/** Key of Stats.houseTierWins. */
+export const houseTierKey = (house: string, tier: Tier): string => `${house}:${tier}`;
 
 /** One finished run, for the history page. */
 export interface RunRecord {
@@ -318,7 +331,13 @@ export function migrateMeta(m: Partial<Meta>): Meta {
   let stats = m.stats ? cleanStats(m.stats) : statsFromHistory({ ...base, stats: freshStats(), claimed });
   // saves from before the house milestones: count Normal+ house wins from the history and the grid
   if (m.stats && !(m.stats as Partial<Stats>).houseWinsNormal) stats = { ...stats, houseWinsNormal: statsFromHistory({ ...base, stats: freshStats(), claimed }).houseWinsNormal };
-  return { ...base, stats, claimed, ...(typeof m.title === 'string' ? { title: m.title } : {}) };
+  // saves from before the House Cup: per-house difficulty wins, COIN and fastest win from the history and the grid
+  if (m.stats && !(m.stats as Partial<Stats>).houseTierWins) {
+    const h = statsFromHistory({ ...base, stats: freshStats(), claimed });
+    stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
+  }
+  const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
+  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}) };
 }
 
 const num = (v: unknown): number => Math.max(0, Number(v) || 0);
@@ -333,7 +352,7 @@ function cleanStats(s: Partial<Stats>): Stats {
     const fv = f[k];
     if (typeof fv === 'number') out[k] = num(s[k]);
   }
-  return { ...(out as unknown as Stats), tierWins: nums(s.tierWins), originWins: nums(s.originWins), houseWins: nums(s.houseWins), houseWinsNormal: nums(s.houseWinsNormal), runeKinds: strs(s.runeKinds) };
+  return { ...(out as unknown as Stats), tierWins: nums(s.tierWins), originWins: nums(s.originWins), houseWins: nums(s.houseWins), houseWinsNormal: nums(s.houseWinsNormal), runeKinds: strs(s.runeKinds), houseTierWins: nums(s.houseTierWins), houseCoin: nums(s.houseCoin), houseBestTime: nums(s.houseBestTime) };
 }
 
 /**
@@ -346,6 +365,7 @@ export function statsFromHistory(m: Meta): Stats {
   for (const r of old) {
     s.runs++;
     s.coinEarned += r.coin ?? 0;
+    if (r.house) s.houseCoin[r.house] = (s.houseCoin[r.house] ?? 0) + (r.coin ?? 0);
     // a won run beat all 4 bosses; a lost one every boss before its year
     s.bosses += r.won ? 4 : Math.max(0, (r.act ?? 1) - 1);
     const tier = r.tier ?? 'normal';
@@ -359,7 +379,9 @@ export function statsFromHistory(m: Meta): Stats {
     if (r.origin) s.originWins[r.origin] = (s.originWins[r.origin] ?? 0) + 1;
     if (r.house) s.houseWins[r.house] = (s.houseWins[r.house] ?? 0) + 1;
     if (r.house && tier !== 'easy') s.houseWinsNormal[r.house] = (s.houseWinsNormal[r.house] ?? 0) + 1;
+    if (r.house) s.houseTierWins[houseTierKey(r.house, tier)] = (s.houseTierWins[houseTierKey(r.house, tier)] ?? 0) + 1;
     if (r.time && (!s.bestTime || r.time < s.bestTime)) s.bestTime = r.time;
+    if (r.house && r.time && (!s.houseBestTime[r.house] || r.time < s.houseBestTime[r.house])) s.houseBestTime[r.house] = r.time;
   }
   // the history keeps only 30 runs: the Achievements grid can show more wins
   let cells = 0;
@@ -373,6 +395,10 @@ export function statsFromHistory(m: Meta): Stats {
       Object.entries(m.wins).filter(([kk]) => kk.endsWith(`:${h}`)).reduce((n, [, t]) => n + t.filter((x) => x !== 'easy').length, 0),
     );
     for (const t of tiers) s.tierWins[t] = Math.max(s.tierWins[t] ?? 0, Object.values(m.wins).filter((x) => x.includes(t)).length);
+    for (const t of tiers) {
+      const hk = houseTierKey(h, t);
+      s.houseTierWins[hk] = Math.max(s.houseTierWins[hk] ?? 0, Object.entries(m.wins).filter(([kk, x]) => kk.endsWith(`:${h}`) && x.includes(t)).length);
+    }
   }
   s.wins = Math.max(s.wins, cells);
   s.runs = Math.max(s.runs, s.wins);
@@ -512,16 +538,27 @@ export function addRunBonusCoin(extra: number): number {
   const m = meta();
   const [last, ...rest] = m.history;
   const history = last ? [{ ...last, coin: (last.coin ?? 0) + add }, ...rest] : m.history;
-  saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add } });
+  const houseCoin = last?.house ? { ...m.stats.houseCoin, [last.house]: (m.stats.houseCoin[last.house] ?? 0) + add } : m.stats.houseCoin;
+  saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add, houseCoin } });
   return add;
 }
 
 /** Lifetime counters after a finished run. */
 function runStats(old: Stats, r: RunResult, coin: number, rec?: { origin?: string; house?: string; time?: number }): Stats {
-  const s: Stats = { ...old, tierWins: { ...old.tierWins }, originWins: { ...old.originWins }, houseWins: { ...old.houseWins }, houseWinsNormal: { ...old.houseWinsNormal } };
+  const s: Stats = {
+    ...old,
+    tierWins: { ...old.tierWins },
+    originWins: { ...old.originWins },
+    houseWins: { ...old.houseWins },
+    houseWinsNormal: { ...old.houseWinsNormal },
+    houseTierWins: { ...old.houseTierWins },
+    houseCoin: { ...old.houseCoin },
+    houseBestTime: { ...old.houseBestTime },
+  };
   const tier = r.tier ?? 'normal';
   s.runs++;
   s.coinEarned += coin;
+  if (rec?.house) s.houseCoin[rec.house] = (s.houseCoin[rec.house] ?? 0) + coin;
   if (tier !== 'easy') {
     s.streak = r.won ? s.streak + 1 : 0;
     s.bestStreak = Math.max(s.bestStreak, s.streak);
@@ -532,7 +569,9 @@ function runStats(old: Stats, r: RunResult, coin: number, rec?: { origin?: strin
     if (rec?.origin) s.originWins[rec.origin] = (s.originWins[rec.origin] ?? 0) + 1;
     if (rec?.house) s.houseWins[rec.house] = (s.houseWins[rec.house] ?? 0) + 1;
     if (rec?.house && tier !== 'easy') s.houseWinsNormal[rec.house] = (s.houseWinsNormal[rec.house] ?? 0) + 1;
+    if (rec?.house) s.houseTierWins[houseTierKey(rec.house, tier)] = (s.houseTierWins[houseTierKey(rec.house, tier)] ?? 0) + 1;
     if (rec?.time && (!s.bestTime || rec.time < s.bestTime)) s.bestTime = rec.time;
+    if (rec?.house && rec.time && (!s.houseBestTime[rec.house] || rec.time < s.houseBestTime[rec.house])) s.houseBestTime[rec.house] = rec.time;
   }
   return s;
 }
