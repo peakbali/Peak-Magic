@@ -5,6 +5,7 @@
  "mana_per_turn": 1,
  "start_hand": 3,
  "max_hand": 6,
+ "max_plays_per_turn": 6,
  "draw_when_low": 3,
  "low_hand_threshold": 2,
  "draw_per_turn": 1,

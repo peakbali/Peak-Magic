@@ -120,7 +120,7 @@ export class CombatScene extends Container {
   private deckChip!: PileTile;
   private discardChip!: PileTile;
   /** Small row over the dashboard: mana per turn, draw per turn, max hand size. */
-  private statTexts: { mana: Text; draw: Text; hand: Text } | null = null;
+  private statTexts: { mana: Text; draw: Text; hand: Text; plays: Text } | null = null;
   private endBtn!: Container;
   private endGlow!: Graphics;
   private portrait!: Container;
@@ -789,7 +789,10 @@ export class CombatScene extends Container {
     const c = this.combat;
     switch (e.t) {
       case 'turn':
-        if (e.who === 'player') this.refreshFamiliar();
+        if (e.who === 'player') {
+          this.refreshFamiliar();
+          this.updateStats();
+        }
         if (e.who === 'player' && e.n > 1) {
           this.setTurnUi(true);
           sfx('turn');
@@ -1244,7 +1247,19 @@ export class CombatScene extends Container {
       },
       () => this.tip('Max hand size', `You can hold up to ${this.combat.maxHand()} cards. With a full hand you skip your draw.`, 'DECK', C.gold),
     );
-    this.statTexts = { mana: texts[0], draw: texts[1], hand: texts[2] };
+    // one card with a play arrow: cards played this turn out of the limit
+    make(
+      (c) => {
+        const b = sprite('card_back', ICON * 0.62, ICON * 0.85);
+        b.rotation = 0.2;
+        c.addChild(b);
+      },
+      () => {
+        const n = this.combat.playLimit();
+        this.tip('Cards per turn', `You can play up to ${n} cards each turn. Fleeting cards don't count, and an Echo card counts once. End your turn to reset it.`, 'RULE', C.gold);
+      },
+    );
+    this.statTexts = { mana: texts[0], draw: texts[1], hand: texts[2], plays: texts[3] };
     this.updateStats();
     // lay out centred on the screen, with a dark pill behind
     const widths = items.map((_c, i) => ICON + 3 + texts[i].width);
@@ -1273,12 +1288,16 @@ export class CombatScene extends Container {
   private updateStats(): void {
     if (!this.statTexts) return;
     const c = this.combat;
-    const { mana, draw, hand } = this.statTexts;
+    const { mana, draw, hand, plays } = this.statTexts;
     mana.text = `+${c.manaPerTurn()}`;
     draw.text = `+${c.drawPerTurn()}`;
     hand.text = String(c.maxHand());
     // Web shrinks the hand for a turn: show it in red
     hand.tint = c.st(c.player, 'web') > 0 ? 0xff9a8a : 0xffffff;
+    // cards played this turn out of the limit: red once used up
+    const lim = c.playLimit();
+    plays.text = `${Math.min(c.handPlays, lim)}/${lim}`;
+    plays.tint = c.handPlays >= lim ? 0xff9a8a : 0xffffff;
   }
 
   private updatePiles(): void {
@@ -1446,7 +1465,14 @@ export class CombatScene extends Container {
 
   private denied(cv: CardView): void {
     sfx('deny');
-    const why = cv.inst.def.cost < 0 ? 'CANNOT BE PLAYED' : 'NOT ENOUGH MANA';
+    const limit = this.combat.limitReached(cv.inst);
+    const why = cv.inst.def.cost < 0 ? 'CANNOT BE PLAYED' : limit ? `${this.combat.playLimit()} CARDS PER TURN` : 'NOT ENOUGH MANA';
+    if (limit && this.statTexts) {
+      const t = this.statTexts.plays;
+      gsap.fromTo(t.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.4 });
+      floatText(this.overlay, this.W / 2, this.H * 0.5 + 34, 'End your turn to play more', 0xffd7a0, 18, 20);
+      return;
+    }
     floatText(this.overlay, this.W / 2, this.H * 0.5, why, 0xff8a7a, 26, 30);
     shake(this.manaGem, 6, 0.3);
     gsap.fromTo(this.manaText.scale, { x: 1.4, y: 1.4 }, { x: 1, y: 1, duration: 0.4 });
@@ -1544,7 +1570,7 @@ export class CombatScene extends Container {
         } else tipFor(key, this.tooltip);
       });
     }
-    const hint = bodyText(playable ? 'Tap the card to cast it. Tap an icon to read it' : src.inst.def.cost < 0 ? 'This card cannot be played' : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
+    const hint = bodyText(playable ? 'Tap the card to cast it. Tap an icon to read it' : src.inst.def.cost < 0 ? 'This card cannot be played' : this.combat.limitReached(src.inst) ? `You already played ${this.combat.playLimit()} cards this turn` : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
     hint.anchor.set(0.5);
     hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);

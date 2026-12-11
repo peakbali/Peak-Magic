@@ -188,6 +188,8 @@ export interface GameConfig {
   mana_per_turn: number;
   start_hand: number;
   max_hand: number;
+  /** Cards the player may play by hand each turn (Fleeting cards and Echo's second cast don't count). */
+  max_plays_per_turn: number;
   draw_when_low: number;
   low_hand_threshold: number;
   draw_per_turn: number;
