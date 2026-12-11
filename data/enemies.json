@@ -306,7 +306,7 @@
     {"name": "Paper Cuts", "ops": [{"op": "apply", "status": "bleed", "amount": 2}, {"op": "apply", "status": "paralyze", "amount": 2}]},
     {"name": "Detention", "telegraph": true, "ops": [{"op": "apply", "status": "stun", "amount": 1}, {"op": "attack", "amount": 4}]}
    ]},
-   {"below": 0.33, "name": "Desperate Cleverdore", "enter_text": "'Impossible! I will not be stopped by a first-year!'", "pattern": [
+   {"below": 0.33, "name": "Desperate Cleverdore", "enter_text": "'Impossible! I will not be stopped by a mere student!'", "pattern": [
     {"name": "Griffin Flame", "ops": [{"op": "armor", "amount": 3}, {"op": "attack", "amount": 3}, {"op": "apply", "status": "burn", "amount": 3}]},
     {"name": "Serpent and Badger", "ops": [{"op": "apply", "status": "poison", "amount": 3}, {"op": "apply", "status": "bleed", "amount": 2}]},
     {"name": "Raven Hex", "ops": [{"op": "apply", "status": "weak", "amount": 4}, {"op": "apply", "status": "exposed", "amount": 3}]},

@@ -8,12 +8,12 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { HOUSES } from '../../game/data';
 import { houseCup, type HouseStanding } from '../../game/houseCup';
-import { TIERS, TIER_ORDER, meta, type Tier } from '../../game/meta';
+import { TIERS, TIER_ORDER, meta } from '../../game/meta';
 import { mmss } from '../../game/milestones';
 import { T as artT, has } from '../assets';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, type Ctx } from './kit';
-import { PageScreen, tabRow } from './widgets';
+import { PageScreen } from './widgets';
 import { crest } from './QuizScene';
 import { TIER_COLOR } from './DifficultyScene';
 
@@ -89,7 +89,9 @@ export function cupButton(size: number, onTap: () => void): Container {
 }
 
 const PLACE = ['1ST', '2ND', '3RD', '4TH'];
-const FILTERS: (Tier | undefined)[] = [undefined, ...TIER_ORDER];
+/** The column's natural height; on a tall screen it stretches up to COL_MAX. */
+const COL_H = 466;
+const COL_MAX = 560;
 
 export interface CupOpts {
   /** The house of the run that just ended: its column is marked "Your house". */
@@ -101,7 +103,6 @@ export interface CupOpts {
 
 export class HouseCupScene extends PageScreen {
   private opts: CupOpts;
-  private filter = 0;
   constructor(ctx: Ctx, onExit: () => void, opts: CupOpts = {}) {
     super(ctx, ['bg_lesson_neutral', 'bg_title'], onExit, 0.55);
     this.opts = opts;
@@ -122,35 +123,32 @@ export class HouseCupScene extends PageScreen {
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, y + 4);
     this.body.addChild(sub);
-    y += 32;
-    const tabs = tabRow(['All', 'Easy', 'Normal', 'Hard', 'Nightmare'], this.filter, this.W - 24, (i) => {
-      this.filter = i;
-      this.build();
-    });
-    tabs.position.set(12, y);
-    this.body.addChild(tabs);
-    y += 52;
-    const tier = FILTERS[this.filter];
-    const rows = houseCup(meta(), tier);
-    // the columns keep their size and shrink as one block on a short screen
+    y += 22;
+    // totals cover every difficulty; each column already lists the per-difficulty wins
+    // (Khen 2026-12-11: no filter tabs)
+    const rows = houseCup(meta());
+    // the columns stretch to fill a tall screen and shrink as one block on a short one
     const bottom = end ? this.H - 160 : this.H - 46;
     const gap = 5;
     const colW = (this.W - 16 - gap * 3) / 4;
-    const colH = 466;
-    const k = Math.min(1, (bottom - (y + 22) - 34) / colH);
+    const room = bottom - (y + 22) - 40;
+    const colH = Math.max(COL_H, Math.min(COL_MAX, room));
+    const k = Math.min(1, room / colH);
+    // whatever height is left over is split above and below the columns
+    y += Math.max(0, room - colH) / 2;
     const grid = new Container();
     grid.scale.set(k);
     grid.position.set((this.W - this.W * k) / 2, y + 22);
     this.body.addChild(grid);
     rows.forEach((r, i) => {
-      const col = this.column(r, colW, colH, tier);
+      const col = this.column(r, colW, colH);
       col.position.set(8 + i * (colW + gap), 0);
       grid.addChild(col);
       if (first) gsap.from(col, { alpha: 0, y: 30, duration: 0.45, delay: 0.1 + i * 0.09, ease: 'back.out(1.4)' });
     });
     const empty = rows.every((r) => r.wins === 0);
     const note = bodyText(
-      empty ? (tier ? `No ${TIERS[tier].name} wins yet.` : 'No wins yet: graduate to put your house on the board!') : 'Ties go to the house whose students earned more COIN.',
+      empty ? 'No wins yet: graduate to put your house on the board!' : 'Ties go to the house whose students earned more COIN.',
       14,
       C.textDim,
       { align: 'center', wordWrap: true, wordWrapWidth: this.W - 40 },
@@ -173,7 +171,7 @@ export class HouseCupScene extends PageScreen {
   }
 
   /** One house: trophy, crest, name, wins, the difficulty breakdown, COIN and fastest win. */
-  private column(r: HouseStanding, w: number, h: number, tier?: Tier): Container {
+  private column(r: HouseStanding, w: number, h: number): Container {
     const c = new Container();
     const house = HOUSES[r.house];
     const color = hex(house.color);
@@ -183,17 +181,21 @@ export class HouseCupScene extends PageScreen {
     const g = new Graphics();
     if (medal) for (let i = r.place === 1 ? 5 : 3; i >= 1; i--) g.roundRect(-i * 1.6, -i * 1.6, w + i * 3.2, h + i * 3.2, 10 + i * 1.6).stroke({ width: 2, color: medal.base, alpha: 0.13 });
     g.roundRect(0, 0, w, h, 10).fill({ color: 0x0a0708, alpha: 0.9 });
-    g.roundRect(0, 0, w, h * 0.42, 10).fill({ color, alpha: 0.38 });
-    g.rect(0, h * 0.42 - 10, w, 10).fill({ color, alpha: 0.38 });
+    // the tint ends just under the house name (the layout below adds 2 pads above it)
+    const tintH = 196 + ((h - COL_H) / 6.5) * 2.0;
+    g.roundRect(0, 0, w, tintH, 10).fill({ color, alpha: 0.38 });
+    g.rect(0, tintH - 10, w, 10).fill({ color, alpha: 0.38 });
     g.roundRect(0, 0, w, h, 10).stroke({ width: medal ? 2.5 : 1.5, color: medal ? medal.base : 0x5a4a3a });
     if (mine) g.roundRect(-4, -4, w + 8, h + 8, 13).stroke({ width: 2, color: 0x9ae07a, alpha: 0.9 });
     c.addChild(g);
     const cx = w / 2;
+    // extra height on a tall screen is shared out between the sections
+    const pad = (h - COL_H) / 6.5;
     // place and trophy above the crest
     const placeT = headText(PLACE[r.place - 1], 22, { fill: medal ? medal.light : 0x9a8a72 });
     placeT.position.set(cx, 18);
     c.addChild(placeT);
-    let y = 34;
+    let y = 34 + pad * 0.6;
     if (medal) {
       const t = trophy(r.place === 1 ? 64 : 52, medal);
       t.position.set(cx, y + 34);
@@ -205,7 +207,7 @@ export class HouseCupScene extends PageScreen {
       dash.position.set(cx, y + 34);
       c.addChild(dash);
     }
-    y += 76;
+    y += 76 + pad * 0.6;
     const cr = crest(r.house, 46);
     cr.position.set(cx, y + 26);
     c.addChild(cr);
@@ -214,37 +216,35 @@ export class HouseCupScene extends PageScreen {
     name.position.set(cx, y + 8);
     if (name.width > w - 8) name.scale.set((w - 8) / name.width);
     c.addChild(name);
-    y += 22;
+    y += 22 + pad * 0.8;
     // wins, big
     const wins = numText(r.wins, 40, medal ? medal.light : 0xf2e6cf);
     wins.anchor.set(0.5, 0);
     wins.position.set(cx, y);
     c.addChild(wins);
     y += wins.height - 4;
-    const wl = bodyText(tier ? `${TIERS[tier].name.toUpperCase()} WINS` : r.wins === 1 ? 'WIN' : 'WINS', 12, C.textDim, { fontWeight: '600', letterSpacing: 1.5 });
+    const wl = bodyText(r.wins === 1 ? 'WIN' : 'WINS', 12, C.textDim, { fontWeight: '600', letterSpacing: 1.5 });
     wl.anchor.set(0.5, 0);
     wl.position.set(cx, y);
     if (wl.width > w - 8) wl.scale.set((w - 8) / wl.width);
     c.addChild(wl);
-    y += 22;
+    y += 22 + pad;
     c.addChild(new Graphics().rect(8, y, w - 16, 1).fill({ color: 0xffffff, alpha: 0.18 }));
-    y += 6;
+    y += 6 + pad * 0.3;
     // per difficulty
     for (const t of TIER_ORDER) {
-      const on = !tier || tier === t;
       const l = bodyText(TIERS[t].name, 13, TIER_COLOR[t], { fontWeight: '600' });
       l.position.set(8, y);
       if (l.width > w - 34) l.scale.set((w - 34) / l.width);
       const n = numText(r.tiers[t], 15, r.tiers[t] ? 0xfff0d0 : 0x6a5a4a);
       n.anchor.set(1, 0);
       n.position.set(w - 8, y);
-      l.alpha = n.alpha = on ? 1 : 0.4;
       c.addChild(l, n);
-      y += 20;
+      y += 20 + pad * 0.15;
     }
-    y += 4;
+    y += 4 + pad * 0.3;
     c.addChild(new Graphics().rect(8, y, w - 16, 1).fill({ color: 0xffffff, alpha: 0.18 }));
-    y += 8;
+    y += 8 + pad;
     // COIN earned
     const ic = new Sprite(artT('hud_coin'));
     ic.anchor.set(0.5);
@@ -260,7 +260,7 @@ export class HouseCupScene extends PageScreen {
     cl.anchor.set(0.5, 0);
     cl.position.set(cx, y);
     c.addChild(cl);
-    y += 20;
+    y += 20 + pad;
     // fastest win
     const best = numText(r.best ? mmss(r.best) : '--', 15, r.best ? 0xbfe4ff : 0x6a5a4a);
     best.anchor.set(0.5, 0);
