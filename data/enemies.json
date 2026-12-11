@@ -264,7 +264,7 @@
   ]
  },
  "rick": {
-  "name": "Nearly Headless Rick", "act": 2, "tier": "boss", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 30 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 30, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
+  "name": "Holding Head Rick", "act": 2, "tier": "boss", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 30 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 30, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
   "pattern": [
    {"name": "Lance Charge", "telegraph": true, "ops": [{"op": "attack", "amount": 5}]},
    {"name": "Joust Guard", "ops": [{"op": "block", "amount": 5}, {"op": "apply", "status": "frail", "amount": 2}]},
