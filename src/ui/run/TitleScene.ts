@@ -278,22 +278,11 @@ export class TitleScene extends RunScreen {
   }
 }
 
-/** A round gold-rimmed (?) button, sized like the gear above it. */
+/** A plain gold "?" (no circle), sized like the gear above it, with a roomy round tap area. */
 function helpButton(size: number, onTap: () => void): Container {
   const c = new Container();
   const r = size / 2;
-  c.addChild(
-    new Graphics()
-      .circle(0, 2, r)
-      .fill({ color: 0x000000, alpha: 0.45 })
-      .circle(0, 0, r)
-      .fill(0x1f1611)
-      .circle(0, 0, r)
-      .stroke({ width: 3, color: C.gold })
-      .circle(0, 0, r - 5)
-      .stroke({ width: 1, color: C.goldDark, alpha: 0.9 }),
-  );
-  const q = headText('?', size * 0.72);
+  const q = headText('?', size * 1.1);
   q.position.set(0, 1);
   c.addChild(q);
   c.eventMode = 'static';
