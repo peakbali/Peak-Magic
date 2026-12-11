@@ -10,7 +10,7 @@ import { HOUSES } from '../../game/data';
 import { houseCup, type HouseStanding } from '../../game/houseCup';
 import { TIERS, TIER_ORDER, meta, type Tier } from '../../game/meta';
 import { mmss } from '../../game/milestones';
-import { T as artT } from '../assets';
+import { T as artT, has } from '../assets';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, type Ctx } from './kit';
 import { PageScreen, tabRow } from './widgets';
@@ -19,14 +19,27 @@ import { TIER_COLOR } from './DifficultyScene';
 
 /** Trophy metals for 1st, 2nd and 3rd. */
 export const CUP_METAL = [
-  { base: 0xf0c23e, light: 0xfff0a8, dark: 0x8a6210 },
-  { base: 0xb8c6d4, light: 0xf4f8fc, dark: 0x5a6878 },
-  { base: 0xc8783f, light: 0xf8c090, dark: 0x6a3410 },
+  { base: 0xf0c23e, light: 0xfff0a8, dark: 0x8a6210, art: 'trophy_gold' },
+  { base: 0xb8c6d4, light: 0xf4f8fc, dark: 0x5a6878, art: 'trophy_silver' },
+  { base: 0xc8783f, light: 0xf8c090, dark: 0x6a3410, art: 'trophy_bronze' },
 ];
 
-/** A drawn trophy cup, `h` tall, centred on (0, 0). */
+/**
+ * A trophy cup, `h` tall, centred on (0, 0): Khen's watercolour cup
+ * (src/art/ui/trophy_*.webp, tools/art/import_trophy_art.py), or a drawn one
+ * if the painting is missing.
+ */
 export function trophy(h: number, metal = CUP_METAL[0]): Container {
   const c = new Container();
+  c.eventMode = 'none';
+  if (has(metal.art)) {
+    const s = new Sprite(artT(metal.art));
+    s.anchor.set(0.5);
+    s.scale.set(h / s.texture.height);
+    s.eventMode = 'none';
+    c.addChild(s);
+    return c;
+  }
   const k = h / 100;
   const g = new Graphics();
   const ink = { width: 3 * k, color: 0x120a07 };
@@ -59,8 +72,8 @@ export function trophy(h: number, metal = CUP_METAL[0]): Container {
 export function cupButton(size: number, onTap: () => void): Container {
   const b = new Container();
   b.addChild(new Graphics().circle(0, 0, size / 2).fill({ color: 0x0e0a08, alpha: 0.88 }).stroke({ width: 2, color: C.gold }));
-  const t = trophy(size * 0.62);
-  t.y = size * 0.02;
+  const t = trophy(size * 0.74);
+  t.y = 0;
   b.addChild(t);
   b.eventMode = 'static';
   b.cursor = 'pointer';
