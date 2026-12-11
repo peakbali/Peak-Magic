@@ -134,12 +134,10 @@ export class HowToPlayScene extends PageScreen {
     let y = 6;
     for (const b of rules()) {
       if (b.kind === 'head') {
-        const t = headText(b.text, 28, { wordWrap: true, wordWrapWidth: iw, align: 'center', lineHeight: 32 });
-        t.anchor.set(0.5, 0);
-        t.position.set(iw / 2, y);
-        t.eventMode = 'none';
-        box.inner.addChild(t);
-        y += t.height + 10;
+        const f = flow(b.text, iw, 18, C.text, { center: true });
+        f.c.position.set(0, y);
+        box.inner.addChild(f.c);
+        y += f.h + 10;
         const d = divider(iw);
         d.position.set(iw / 2, y);
         d.eventMode = 'none';
@@ -180,7 +178,7 @@ export class HowToPlayScene extends PageScreen {
     end.c.position.set(0, y);
     box.inner.addChild(end.c);
     y += end.h + 4;
-    const sign = new Text({ text: 'Khen', style: { fontFamily: FONT_SIGN, fontSize: 46, fill: C.gold, padding: 16 } });
+    const sign = new Text({ text: 'Khen', style: { fontFamily: FONT_SIGN, fontSize: 23, fill: C.gold, padding: 10 } });
     sign.anchor.set(1, 0);
     sign.position.set(iw - 6, y);
     sign.eventMode = 'none';
