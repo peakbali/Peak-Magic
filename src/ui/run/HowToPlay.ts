@@ -1,0 +1,189 @@
+// How to play: the (?) page under the title screen's Settings gear. One
+// scrolling panel of short rules, with the game's own mana, hand and Block
+// icons drawn inline, and Khen's signature at the bottom.
+
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { CONFIG } from '../../game/data';
+import { C, FONT_SIGN, bodyText, headText } from '../theme';
+import { Ctx, RT, SCREEN_BG, divider, panel } from './kit';
+import { PageScreen, ScrollBox } from './widgets';
+
+/** Inline icon tokens: {mana}, {hand}, {block}. */
+const ICONS: Record<string, string> = { mana: 'hud_mana', hand: 'hud_deck', block: 'icon_block' };
+
+type Block = { kind: 'head' | 'text' | 'bullet' | 'label'; text: string };
+
+function rules(): Block[] {
+  const c = CONFIG;
+  return [
+    { kind: 'head', text: 'Welcome to Peak Magic! Everpeak awaits, so does your destiny.' },
+    { kind: 'label', text: 'Goal' },
+    { kind: 'text', text: 'Survive Years 1, 2 and 3, then beat Cleverdore at graduation.' },
+    { kind: 'label', text: 'Each run' },
+    {
+      kind: 'text',
+      text: 'Pick an origin, a wand and a house, then walk the map. Gather materials, craft runes, and combine 2-3 runes into spells. Spells are your cards and reset every run.',
+    },
+    { kind: 'label', text: 'Battle' },
+    { kind: 'bullet', text: `Start with ${c.start_mana} {mana}, gain +${c.mana_per_turn} {mana} each turn. Unspent {mana} carries over.` },
+    { kind: 'bullet', text: `Draw: if your {hand} has fewer than ${c.draw_when_low} cards, draw up to ${c.draw_when_low}. Otherwise draw ${c.draw_per_turn}.` },
+    { kind: 'bullet', text: `Max {hand}: ${c.max_hand} cards. Max ${c.max_plays_per_turn} cards played per turn.` },
+    { kind: 'bullet', text: '{block} soaks damage first.' },
+    { kind: 'bullet', text: 'Tap enemy intent to see its next move.' },
+    { kind: 'bullet', text: 'Tap enemy body to see the battle log.' },
+    { kind: 'bullet', text: 'Mana, draw and hand size can be upgraded later in the run.' },
+    { kind: 'label', text: 'Store' },
+    { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
+  ];
+}
+
+/**
+ * Lays out words and {icon} tokens left to right, wrapping at `w`. Returns
+ * the block and its height. Everything is passive (eventMode 'none') so it
+ * never catches a drag meant for the scroll box.
+ */
+function flow(text: string, w: number, size: number, color: number, opts: { bold?: boolean; center?: boolean } = {}): { c: Container; h: number } {
+  const c = new Container();
+  c.eventMode = 'none';
+  const lineH = Math.round(size * 1.35);
+  const icon = Math.round(size * 1.25);
+  const space = size * 0.28;
+  // words and icon tokens; pieces with no space between them (an icon and its
+  // comma) form one group that never splits across lines
+  const groups: { items: { o: Container; w: number }[]; w: number }[] = [];
+  let joined = false;
+  for (const p of text.match(/\{\w+\}|[^\s{]+|\s+/g) ?? []) {
+    if (/^\s+$/.test(p)) {
+      joined = false;
+      continue;
+    }
+    const o = new Container();
+    let pw: number;
+    const m = /^\{(\w+)\}$/.exec(p);
+    if (m && ICONS[m[1]]) {
+      const s = new Sprite(RT(ICONS[m[1]]));
+      s.anchor.set(0.5);
+      s.width = s.height = icon;
+      s.position.set(icon / 2, lineH / 2);
+      o.addChild(s);
+      pw = icon;
+    } else {
+      const t: Text = bodyText(p, size, color, opts.bold ? { fontWeight: '600' } : {});
+      t.anchor.set(0, 0.5);
+      t.y = lineH / 2;
+      o.addChild(t);
+      pw = t.width;
+    }
+    const g = joined ? groups[groups.length - 1] : undefined;
+    if (g) {
+      g.items.push({ o, w: pw });
+      g.w += pw;
+    } else groups.push({ items: [{ o, w: pw }], w: pw });
+    joined = true;
+  }
+  const lines: (typeof groups)[] = [[]];
+  let x = 0;
+  for (const g of groups) {
+    const cur = lines[lines.length - 1];
+    if (cur.length && x + space + g.w > w) {
+      lines.push([g]);
+      x = g.w;
+    } else {
+      x += (cur.length ? space : 0) + g.w;
+      cur.push(g);
+    }
+  }
+  lines.forEach((ln, li) => {
+    const total = ln.reduce((a, g) => a + g.w, 0) + space * Math.max(0, ln.length - 1);
+    let px = opts.center ? (w - total) / 2 : 0;
+    for (const g of ln) {
+      for (const it of g.items) {
+        it.o.position.set(px, li * lineH);
+        c.addChild(it.o);
+        px += it.w;
+      }
+      px += space;
+    }
+  });
+  return { c, h: lines.length * lineH };
+}
+
+export class HowToPlayScene extends PageScreen {
+  constructor(ctx: Ctx, onExit: () => void) {
+    super(ctx, SCREEN_BG.help, onExit, 0.6);
+    this.build();
+  }
+
+  build(): void {
+    this.clear();
+    const y0 = this.header('How to play') + 14;
+    const pw = Math.min(this.W - 28, 560);
+    const px = (this.W - pw) / 2;
+    const ph = this.H - y0 - 16;
+    const bg = panel(pw, ph, 12, 0.92);
+    bg.position.set(px, y0);
+    bg.eventMode = 'none';
+    this.body.addChild(bg);
+
+    const pad = 18;
+    const iw = pw - pad * 2;
+    const box = new ScrollBox(iw, ph - 24);
+    box.position.set(px + pad, y0 + 12);
+    this.body.addChild(box);
+
+    let y = 6;
+    for (const b of rules()) {
+      if (b.kind === 'head') {
+        const f = flow(b.text, iw, 18, C.text, { center: true });
+        f.c.position.set(0, y);
+        box.inner.addChild(f.c);
+        y += f.h + 10;
+        const d = divider(iw);
+        d.position.set(iw / 2, y);
+        d.eventMode = 'none';
+        box.inner.addChild(d);
+        y += 14;
+      } else if (b.kind === 'label') {
+        const t = headText(b.text, 22);
+        t.anchor.set(0, 0);
+        t.position.set(0, y + 8);
+        t.eventMode = 'none';
+        box.inner.addChild(t);
+        y += 36;
+      } else if (b.kind === 'text') {
+        const f = flow(b.text, iw, 18, C.text);
+        f.c.position.set(0, y);
+        box.inner.addChild(f.c);
+        y += f.h + 4;
+      } else {
+        const dot = new Graphics().circle(5, 12, 3.5).fill(C.gold);
+        dot.position.set(0, y);
+        dot.eventMode = 'none';
+        box.inner.addChild(dot);
+        const f = flow(b.text, iw - 18, 18, C.text);
+        f.c.position.set(18, y);
+        box.inner.addChild(f.c);
+        y += f.h + 6;
+      }
+    }
+
+    // closing note and signature
+    y += 14;
+    const d = divider(iw);
+    d.position.set(iw / 2, y);
+    d.eventMode = 'none';
+    box.inner.addChild(d);
+    y += 16;
+    const end = flow('Have fun! I hope you enjoy the game as much as I do!', iw, 19, C.goldLight, { bold: true, center: true });
+    end.c.position.set(0, y);
+    box.inner.addChild(end.c);
+    y += end.h + 4;
+    const sign = new Text({ text: 'Khen', style: { fontFamily: FONT_SIGN, fontSize: 23, fill: C.gold, padding: 10 } });
+    sign.anchor.set(1, 0);
+    sign.position.set(iw - 6, y);
+    sign.eventMode = 'none';
+    box.inner.addChild(sign);
+    y += sign.height + 10;
+    box.setContentHeight(y);
+  }
+}

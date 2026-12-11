@@ -5,6 +5,7 @@ import '@fontsource/bebas-neue/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
+import '@fontsource/great-vibes/latin-400.css';
 import { Application, Container, Graphics, Text, Ticker } from 'pixi.js';
 import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, toast } from './crash';
 import gsap from 'gsap';
@@ -19,7 +20,7 @@ import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
-import { FONT_BODY, FONT_HEAD, FONT_STORY } from './ui/theme';
+import { FONT_BODY, FONT_HEAD, FONT_SIGN, FONT_STORY } from './ui/theme';
 import { SCREEN_BG, actBg, loadRunArt, type Ctx } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
@@ -32,6 +33,7 @@ import { StoreScene, type StoreTab } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
 import { openSpellbook } from './ui/run/Spellbook';
 import { BestiaryScene } from './ui/run/BestiaryScene';
+import { HowToPlayScene } from './ui/run/HowToPlay';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
@@ -102,6 +104,7 @@ async function main(): Promise<void> {
     font(`500 20px "${FONT_BODY}"`),
     font(`600 20px "${FONT_BODY}"`),
     font(`italic 600 20px "${FONT_STORY}"`),
+    font(`400 20px "${FONT_SIGN}"`),
     loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
     loadRunArt(),
     loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)], Object.keys(SPOTS)),
@@ -342,6 +345,7 @@ async function main(): Promise<void> {
       bestiary: () => void bestiary(),
       houseCup: () => houseCupPage(),
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
+      help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)),
     }));
   };
 
@@ -631,7 +635,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
