@@ -4,6 +4,8 @@ export const FONT_HEAD = 'Bebas Neue';
 export const FONT_BODY = 'Barlow Condensed';
 /** Serif italic for story lines told over the art (portrait backstories). */
 export const FONT_STORY = 'Cormorant Garamond';
+/** Script hand for Khen's signature on the How to play page. */
+export const FONT_SIGN = 'Great Vibes';
 
 export const C = {
   ink: 0x120a07,

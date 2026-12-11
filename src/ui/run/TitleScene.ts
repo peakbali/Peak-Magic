@@ -13,6 +13,7 @@ import { openRunHistory } from './RunHistory';
 import { cupButton } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
+import { sfx } from '../../audio/audio';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
 export interface TitleNav {
@@ -21,6 +22,8 @@ export interface TitleNav {
   bestiary: () => void;
   houseCup: () => void;
   settings: () => void;
+  /** The (?) How to play page. */
+  help: () => void;
 }
 
 declare const __BUILD__: string;
@@ -218,6 +221,10 @@ export class TitleScene extends RunScreen {
     const gear = roundButton('hud_gear', 44, this.nav.settings);
     gear.position.set(this.W / 2, this.top + 42);
     this.wandRow.addChild(gear);
+    // right under it: (?) How to play
+    const help = helpButton(36, this.nav.help);
+    help.position.set(this.W / 2, this.top + 42 + 46);
+    this.wandRow.addChild(help);
   }
 
   /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */
@@ -269,4 +276,33 @@ export class TitleScene extends RunScreen {
     );
     if (go === 0) window.location.href = APK_URL;
   }
+}
+
+/** A round gold-rimmed (?) button, sized like the gear above it. */
+function helpButton(size: number, onTap: () => void): Container {
+  const c = new Container();
+  const r = size / 2;
+  c.addChild(
+    new Graphics()
+      .circle(0, 2, r)
+      .fill({ color: 0x000000, alpha: 0.45 })
+      .circle(0, 0, r)
+      .fill(0x1f1611)
+      .circle(0, 0, r)
+      .stroke({ width: 3, color: C.gold })
+      .circle(0, 0, r - 5)
+      .stroke({ width: 1, color: C.goldDark, alpha: 0.9 }),
+  );
+  const q = headText('?', size * 0.72);
+  q.position.set(0, 1);
+  c.addChild(q);
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (r + 8) * (r + 8) };
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return c;
 }

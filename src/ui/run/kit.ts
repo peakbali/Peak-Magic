@@ -65,6 +65,7 @@ export const SCREEN_BG = {
   store: ['bg_upgrade_shop', 'bg_shop'],
   library: ['bg_lesson_ravencrest', 'bg_title'],
   bestiary: ['bg_forbidden', 'bg_title'],
+  help: ['bg_lesson_neutral', 'bg_title'],
   newRun: ['bg_new_run', 'bg_title'],
 } satisfies Record<string, string[]>;
 
