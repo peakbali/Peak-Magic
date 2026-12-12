@@ -3,10 +3,10 @@
 // next goal, "3/8", four tier pips and a glass tube filled toward the next
 // tier, with bubbles rising in the liquid. Reached tiers are claimed for COIN.
 
-import { Container, Graphics, Sprite, Ticker } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture, Ticker } from 'pixi.js';
 import gsap from 'gsap';
 import { TIER_COIN, TIER_NAMES, allProgress, claim, claimAll, ctxNow, progressOf, sortedProgress, unclaimedCoin, type Progress } from '../../game/milestones';
-import { T, has } from '../assets';
+import { T, artSprite, freeOneOff, has, loadOneOff } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn } from './kit';
 import { ScrollBox } from './widgets';
@@ -127,6 +127,27 @@ interface Box extends Container {
   tick?: (t: number) => void;
 }
 
+/**
+ * A box painting. Spell art is lazy (artSprite loads it while on screen, at
+ * thumbnail size when small); enemy and event art is loaded for the box and
+ * freed again when the box goes. `fit` places it once its size is known.
+ */
+function boxArt(name: string, fit: (s: Sprite) => void): Sprite {
+  if (!/^(enemy|event)_/.test(name)) {
+    const s = artSprite(name);
+    fit(s);
+    return s;
+  }
+  const s = new Sprite(Texture.EMPTY);
+  void loadOneOff(name).then((ok) => {
+    if (!ok || s.destroyed || !has(name)) return;
+    s.texture = T(name);
+    fit(s);
+  });
+  s.on('destroyed', () => freeOneOff(name));
+  return s;
+}
+
 /** One milestone box. `onClaim` claims its next tier and rebuilds it. */
 export function milestoneBox(p: Progress, w: number, onClaim: () => void): Box {
   const box: Box = new Container();
@@ -134,19 +155,24 @@ export function milestoneBox(p: Progress, w: number, onClaim: () => void): Box {
   const hue = p.reached ? TIER_HUE[p.reached - 1] : NONE;
   const done = p.reached >= 4;
   const toward = TIER_HUE[Math.min(3, p.reached)];
-  // background: the milestone's art, darkened so the text reads
+  // background: the milestone's own painting (plus a cut-out emblem), darkened so the text reads
   const bg = new Container();
-  const art = p.def.art.find((n) => has(n));
-  if (art) {
-    const s = new Sprite(T(art));
-    const k = Math.max(w / s.texture.width, h / s.texture.height);
-    s.scale.set(k);
+  bg.addChild(boxArt(p.def.art, (s) => {
+    // fill the box; portraits show their face (top), paintings their middle
+    s.scale.set(Math.max(w / s.texture.width, h / s.texture.height) * 1.02);
     s.anchor.set(0.5);
-    // portraits and crests show their top; paintings their middle
-    s.position.set(w * 0.72, /^(player|crest|spirit)_/.test(art) ? s.height / 2 - 10 : h / 2);
-    bg.addChild(s);
+    s.position.set(w / 2, /^player_/.test(p.def.art) ? s.height / 2 - 10 : h / 2);
+  }));
+  if (p.def.emblem) {
+    const name = p.def.emblem;
+    bg.addChild(boxArt(name, (s) => {
+      // whole cut-outs (trophy, enemies) fit the box height; square icons have a margin, so a bit bigger
+      s.scale.set((h * (/^(trophy|enemy)_/.test(name) ? 0.92 : 1.0)) / s.texture.height);
+      s.anchor.set(0.5);
+      s.position.set(w - Math.max(70, s.width / 2 + 6), h / 2 + 4);
+    }));
   }
-  bg.addChild(new Graphics().rect(0, 0, w, h).fill({ color: 0x05030a, alpha: art ? 0.62 : 0.9 }));
+  bg.addChild(new Graphics().rect(0, 0, w, h).fill({ color: 0x05030a, alpha: 0.6 }));
   // left-to-right shade so the words on the left sit on dark
   for (let i = 0; i < 10; i++) bg.addChild(new Graphics().rect((w * i) / 10, 0, w / 10 + 1, h).fill({ color: 0x05030a, alpha: 0.32 * (1 - i / 10) }));
   // the tier's tone over everything
