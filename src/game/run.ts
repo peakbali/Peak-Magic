@@ -4,12 +4,12 @@
 // Map rules (v6 design section 7): 13 steps per act (Year 1: 14). Year 1 steps 1-3 are
 // gathering and events only; in Years 2 and 3 they can be anything (Khen 2026-12-12).
 // Step 4 is always a battle, the last step the boss. The step right before the
-// boss is only rest sites, merchants, familiar events or events. Rest sites, merchants and
-// familiar events are placed at random (Khen 2026-12-12): every map has at least
-// 3 rest sites, 2 merchants and 3 familiar events, and every path at least one
-// rest site. Every path has 2-3 gathering spots and as many events as battles
-// (give or take 1). Elites: 2 on the map, at most 1 on any single path (Year 1:
-// both on step 10). Each act starts from exactly 2 points and every step holds
+// boss is only rest sites, merchants, familiar events or events. Node counts per
+// map (Khen 2026-12-12, MAP_COUNTS): 3-4 rest sites, 2 merchants, 6-8 events,
+// 6-8 gathering spots, elites 2 in Year 1 and 3-4 in Years 2-3, familiar dens 3
+// in Year 1 only (every route passes one), the rest normal battles. Every path
+// has at least one rest site, 2-3 gathering spots and as many events as battles
+// (give or take 1). Elites: at most 1 on any single path (Year 1: both on step 10). Each act starts from exactly 2 points and every step holds
 // at most 3 nodes (2-3, except the step before the boss can narrow to 1).
 
 import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
@@ -47,8 +47,30 @@ export const ROWS = 13; // rows 0..11 are choices, row 12 is the boss (Years 2 a
 export const ROWS_Y1 = 14;
 /** Year 1: the elite step (step 10). */
 export const ELITE_ROW = 9;
-/** Fewest of each special node on one year's map (Khen 2026-12-12). */
-export const MAP_MIN = { rest: 3, shop: 2, familiar: 3 } as const;
+/** How many of each node kind one year's map holds, [min, max] (Khen 2026-12-12). Battles fill the rest. */
+export type CountedKind = 'rest' | 'shop' | 'elite' | 'familiar' | 'event' | 'gather';
+export function mapCounts(act: number): Record<CountedKind, [number, number]> {
+  const y1 = act === 1;
+  return {
+    rest: [3, 4],
+    shop: [2, 2],
+    elite: y1 ? [2, 2] : [3, 4],
+    familiar: y1 ? [3, 3] : [0, 0],
+    event: [6, 8],
+    gather: [6, 8],
+  };
+}
+const COUNTED: CountedKind[] = ['rest', 'shop', 'elite', 'familiar', 'event', 'gather'];
+/** How far a map's node counts are outside mapCounts (0 = all in range). */
+function countCost(nodes: MapNode[], act: number): number {
+  const want = mapCounts(act);
+  let c = 0;
+  for (const k of COUNTED) {
+    const n = nodes.filter((x) => x.kind === k).length;
+    c += Math.max(0, want[k][0] - n) + Math.max(0, n - want[k][1]);
+  }
+  return c;
+}
 /** Steps on a year's map, boss included (Graduation has its own short map). */
 export function rowsFor(act: number): number {
   return act === 1 ? ROWS_Y1 : ROWS;
@@ -454,51 +476,56 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   boss.kind = 'boss';
   for (const n of nodes) if (n.row === LAST_ROW) n.next = [boss.id];
 
-  // node types: rest sites, merchants and familiar events can be on any free step
-  const MIXED: NodeKind[] = ['fight', 'fight', 'fight', 'event', 'event', 'event', 'gather', 'shop', 'rest', 'familiar'];
-  const kinds = (row: number): NodeKind[] => {
-    if (row === FIRST_FIGHT_ROW || row === eliteRow) return ['fight'];
-    if (row < OPENING_ROWS && year1) return ['gather', 'event'];
-    if (row === LAST_ROW) return PRE_BOSS;
-    return MIXED;
-  };
-  for (const n of nodes) if (n.kind !== 'boss') n.kind = pick(kinds(n.row));
-  // Random kinds rarely meet the rules on every path, so repair them:
-  // change one node at a time and keep changes that don't make things worse.
+  // elites first: Year 1 both on step 10; later years 3-4 in steps 6..10, never
+  // two on one path (no elite can reach another)
   const paths = pathsThrough(nodes);
-  const cost = (): number => {
-    let c = 0;
-    for (const k of ['rest', 'shop', 'familiar'] as const) c += 2 * Math.max(0, MAP_MIN[k] - nodes.filter((n) => n.kind === k).length);
-    c += pathCost(nodes, paths, year1);
-    return c;
-  };
-  const free = nodes.filter((n) => n.kind !== 'boss' && n.row !== FIRST_FIGHT_ROW && n.row !== eliteRow);
-  let c = cost();
-  for (let it = 0; it < 4000 && c > 0; it++) {
-    const n = pick(free);
-    const was = n.kind;
-    n.kind = pick(kinds(n.row));
-    const c2 = cost();
-    if (c2 <= c) c = c2;
-    else n.kind = was;
-  }
-  if (c > 0) return null;
-  // exactly 2 elites, on different paths: Year 1 on step 10, later years in steps 6..10
-  const eliteSpots = nodes.filter((n) => (eliteRow >= 0 ? n.row === eliteRow : n.row >= FIRST_FIGHT_ROW + 2 && n.row <= LAST_ROW - 2) && n.kind === 'fight');
-  const shuffled = eliteSpots.sort(() => r() - 0.5);
+  const want = mapCounts(act);
+  const eliteSpots = nodes.filter((n) => (eliteRow >= 0 ? n.row === eliteRow : n.row >= FIRST_FIGHT_ROW + 2 && n.row <= LAST_ROW - 2));
+  const eliteTarget = want.elite[0] + Math.floor(r() * (want.elite[1] - want.elite[0] + 1));
   let placed = 0;
-  for (const n of shuffled) {
-    if (placed === 2) break;
+  for (const n of eliteSpots.sort(() => r() - 0.5)) {
+    if (placed === eliteTarget) break;
     n.kind = 'elite';
     if (paths.some((p) => p.filter((id) => nodes[id].kind === 'elite').length > 1)) n.kind = 'fight';
     else placed++;
   }
-  if (placed < 2) return null;
+  if (placed < want.elite[0]) return null;
+
+  // other node types: rest sites, merchants and (Year 1) familiar dens can be on any free step
+  const den = want.familiar[1] > 0;
+  const MIXED: NodeKind[] = ['fight', 'fight', 'event', 'event', 'gather', 'gather', 'shop', 'rest', ...(den ? ['familiar' as const] : [])];
+  const preBoss = PRE_BOSS.filter((k) => den || k !== 'familiar');
+  const kinds = (row: number): NodeKind[] => {
+    if (row === FIRST_FIGHT_ROW || row === eliteRow) return ['fight'];
+    if (row < OPENING_ROWS && year1) return ['gather', 'event'];
+    if (row === LAST_ROW) return preBoss;
+    return MIXED;
+  };
+  for (const n of nodes) if (n.kind !== 'boss' && n.kind !== 'elite') n.kind = pick(kinds(n.row));
+  // Random kinds rarely meet the rules on every path, so repair them:
+  // change one node at a time and keep changes that don't make things worse.
+  const cost = (): number => 2 * countCost(nodes, act) + pathCost(nodes, paths, year1, den);
+  const free = nodes.filter((n) => n.kind !== 'boss' && n.kind !== 'elite' && n.row !== FIRST_FIGHT_ROW && n.row !== eliteRow);
+  let c = cost();
+  // give up on a layout that stops improving (a fresh one is quicker than grinding)
+  for (let it = 0, best = 0; it < 6000 && c > 0 && it - best < STUCK; it++) {
+    const n = pick(free);
+    const was = n.kind;
+    n.kind = pick(kinds(n.row));
+    const c2 = cost();
+    if (c2 < c) best = it;
+    if (c2 <= c) c = c2;
+    else n.kind = was;
+  }
+  if (c > 0) return null;
   // enemies: picked at random from the Year's pools, easy foes early and the
   // harder ones later, and never the same foe twice on any one path. Paths
   // merge, so a foe must be new to every path through its node; a few random
   // tries almost always find such a layout (else only back-to-back repeats are avoided).
+  // only 2 elite foes per Year: with 3-4 elites each shows up more than once, but
+  // never twice on one route (no route has 2 elites)
   const elites = [...A.elites].sort(() => r() - 0.5);
+  let eliteNo = 0;
   const ordered = [...nodes].sort((a, b) => a.row - b.row || a.col - b.col);
   const parents = new Map<number, MapNode[]>();
   for (const n of nodes) for (const nx of n.next) parents.set(nx, [...(parents.get(nx) ?? []), n]);
@@ -529,12 +556,15 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
     /* try another random layout */
   }
   for (const n of ordered) {
-    if (n.kind === 'elite') n.enemy = elites.shift();
+    if (n.kind === 'elite') n.enemy = elites[eliteNo++ % elites.length];
     else if (n.kind === 'boss') n.enemy = A.boss;
     else if (n.kind === 'gather') n.spot = pick(Object.keys(SPOTS));
   }
   return nodes;
 }
+
+/** Repair steps without a better score before a map layout is dropped. */
+const STUCK = 200;
 
 /** The rest site, merchant and familiar node kinds (placed at random, never twice in a row on a path). */
 const SPECIAL: NodeKind[] = ['rest', 'shop', 'familiar'];
@@ -542,10 +572,10 @@ const SPECIAL: NodeKind[] = ['rest', 'shop', 'familiar'];
 const PRE_BOSS: NodeKind[] = ['event', 'event', 'rest', 'shop', 'familiar'];
 
 /** How badly the per-path rules are broken (0 = all hold). */
-function pathCost(nodes: MapNode[], paths: number[][], year1: boolean): number {
+function pathCost(nodes: MapNode[], paths: number[][], year1: boolean, den: boolean): number {
   let c = 0;
   for (const path of paths) {
-    let g = 0, b = 0, ev = 0, shop = 0, rest = 0, openG = false, openE = false;
+    let g = 0, b = 0, ev = 0, shop = 0, rest = 0, fam = 0, openG = false, openE = false;
     for (let i = 0; i < path.length; i++) {
       const k = nodes[path[i]].kind;
       if (i > 0 && SPECIAL.includes(k) && nodes[path[i - 1]].kind === k) c++;
@@ -555,14 +585,17 @@ function pathCost(nodes: MapNode[], paths: number[][], year1: boolean): number {
       } else if (k === 'event') {
         ev++;
         if (i < OPENING_ROWS) openE = true;
-      } else if (k === 'familiar') ev++;
-      else if (k === 'fight' || k === 'elite') b++;
+      } else if (k === 'familiar') {
+        ev++;
+        fam++;
+      } else if (k === 'fight' || k === 'elite') b++;
       else if (k === 'shop') shop++;
       else if (k === 'rest') rest++;
     }
     if (year1 && !openG) c++;
     if (year1 && !openE) c++;
     if (!rest) c++;
+    if (den && !fam) c++;
     c += Math.max(0, 2 - g) + Math.max(0, g - 3);
     c += Math.max(0, Math.abs(ev - b) - 1) + Math.max(0, 4 - b) + Math.max(0, shop - 2) + Math.max(0, rest - 3);
   }
@@ -590,16 +623,19 @@ export function mapProblems(nodes: MapNode[]): string[] {
   const ROWS = Math.max(...nodes.map((n) => n.row)) + 1;
   const year1 = ROWS === ROWS_Y1;
   if (year1 && nodes.some((n) => n.kind === 'elite' && n.row !== ELITE_ROW)) p.push('elite not on step 10');
-  const names = { rest: 'rest sites', shop: 'merchants', familiar: 'familiar events' };
-  for (const k of ['rest', 'shop', 'familiar'] as const)
-    if (nodes.filter((n) => n.kind === k).length < MAP_MIN[k]) p.push(`fewer than ${MAP_MIN[k]} ${names[k]}`);
+  const want = mapCounts(year1 ? 1 : 2);
+  const names: Record<CountedKind, string> = { rest: 'rest sites', shop: 'merchants', elite: 'elites', familiar: 'familiar dens', event: 'events', gather: 'gathering spots' };
+  for (const k of COUNTED) {
+    const n = nodes.filter((x) => x.kind === k).length;
+    const [lo, hi] = want[k];
+    if (n < lo || n > hi) p.push(`${n} ${names[k]} (want ${lo === hi ? lo : `${lo}-${hi}`})`);
+  }
   if (nodes.filter((n) => n.row === 0).length !== 2) p.push('not exactly 2 starting points');
   for (let row = 1; row < ROWS - 1; row++) {
     const count = nodes.filter((n) => n.row === row).length;
     if (count > MAX_PER_ROW) p.push(`step ${row + 1} has more than ${MAX_PER_ROW} nodes`);
     if (count < 2 && row !== ROWS - 2) p.push(`step ${row + 1} has only one node`);
   }
-  if (nodes.filter((n) => n.kind === 'elite').length !== 2) p.push('not exactly 2 elites');
   if (nodes.some((n) => n.row === ROWS - 2 && !PRE_BOSS.includes(n.kind))) p.push('step before the boss is not a rest site, merchant, familiar or event');
   for (const path of paths) {
     const k = path.map((id) => nodes[id].kind);
@@ -607,6 +643,7 @@ export function mapProblems(nodes: MapNode[]): string[] {
     if (k.length !== ROWS) p.push('path length');
     if (k[ROWS - 1] !== 'boss') p.push('path does not end at the boss');
     if (!k.includes('rest')) p.push('path without a rest site');
+    if (want.familiar[0] > 0 && !k.includes('familiar')) p.push('path without a familiar den');
     if (k.some((x, i) => i > 0 && SPECIAL.includes(x) && k[i - 1] === x)) p.push('same special node twice in a row');
     const open = k.slice(0, OPENING_ROWS);
     if (year1 && (!open.includes('gather') || !open.includes('event'))) p.push('opening needs a gathering spot and an event');
@@ -658,7 +695,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     // Runewright: no gold, but a base rune to start with
     if (o.start_gold !== undefined) run.gold = o.start_gold;
     const or = rng(hash(seed, 37));
-    for (let i = 0; i < (o.start_rune ?? 0); i++) {
+    for (let i = 0; i < (o.start_rune ?? 1500); i++) {
       const rune = BASE_RUNES[Math.floor(or() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -673,7 +710,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     run.hp = run.maxHp;
     run.gold += t.start_gold ?? 0;
     const tr = rng(hash(seed, 39));
-    for (let i = 0; i < (t.start_rune ?? 0); i++) {
+    for (let i = 0; i < (t.start_rune ?? 1500); i++) {
       const rune = BASE_RUNES[Math.floor(tr() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -1466,7 +1503,7 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
   let pick: Pick | undefined;
   const gained: string[] = [];
   for (const o of ops) {
-    const n = Number(o.amount ?? 0);
+    const n = Number(o.amount ?? 1500);
     switch (o.op) {
       case 'heal':
         run.hp = Math.min(run.maxHp, run.hp + n);

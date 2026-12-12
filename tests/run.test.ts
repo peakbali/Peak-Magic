@@ -80,7 +80,8 @@ describe('run flow', () => {
   it('Years 2 and 3 can open with any node (not only gathering)', () => {
     const open = new Set<string>();
     for (const act of [2, 3]) for (let seed = 1; seed < 60; seed++) for (const n of generateMap(seed, act)) if (n.row < 3) open.add(n.kind);
-    for (const k of ['gather', 'event', 'fight', 'rest', 'shop', 'familiar']) expect(open).toContain(k);
+    for (const k of ['gather', 'event', 'fight', 'rest', 'shop']) expect(open).toContain(k);
+    expect(open).not.toContain('familiar');
   });
 
   it('Year 2 and 3 maps use their own foes and the same map rules', () => {

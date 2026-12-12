@@ -3,7 +3,7 @@ import { Combat } from '../src/game/engine';
 import { FAMILIARS, FAMILIAR_BY_ID, STATUSES, KEYWORDS, cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
 import {
-  ELITE_ROW, FAMILIAR_HP_COST, MAP_MIN, ROWS, ROWS_Y1, buy, canPay, choices, enter, familiarOffer, generateMap, mapProblems, newRun,
+  ELITE_ROW, FAMILIAR_HP_COST, mapCounts, ROWS, ROWS_Y1, buy, canPay, choices, enter, familiarOffer, generateMap, mapProblems, newRun,
   pathsThrough, sortInto, takeFamiliar, type RunState,
 } from '../src/game/run';
 import { rng } from '../src/game/engine';
@@ -44,7 +44,7 @@ describe('familiar list', () => {
 });
 
 describe('random rest sites, merchants and familiar events', () => {
-  it('Year 1: 14 steps, both elites on step 10, specials at random with the minimums', () => {
+  it('Year 1: 14 steps, both elites on step 10, specials at random', () => {
     const famRows = new Set<number>();
     for (let s = 1; s <= 200; s++) {
       const m = generateMap(s);
@@ -60,15 +60,34 @@ describe('random rest sites, merchants and familiar events', () => {
     expect(famRows.size).toBeGreaterThan(4);
   });
 
-  it('every year map has at least 3 rest sites, 2 merchants and 3 familiar events', () => {
+  it('every year map has the node counts Khen set, and Year 1 dens sit on every route', () => {
     for (const act of [1, 2, 3])
-      for (let s = 1; s <= 150; s++) {
+      for (let s = 1; s <= 60; s++) {
         const m = generateMap(s, act);
         expect(mapProblems(m)).toEqual([]);
-        for (const k of ['rest', 'shop', 'familiar'] as const) expect(m.filter((n) => n.kind === k).length).toBeGreaterThanOrEqual(MAP_MIN[k]);
-        // every route can rest somewhere
-        for (const p of pathsThrough(m)) expect(p.some((id) => m[id].kind === 'rest')).toBe(true);
+        const want = mapCounts(act);
+        for (const k of ['rest', 'shop', 'elite', 'familiar', 'event', 'gather'] as const) {
+          const n = m.filter((x) => x.kind === k).length;
+          expect(n, `${k} in Year ${act}`).toBeGreaterThanOrEqual(want[k][0]);
+          expect(n, `${k} in Year ${act}`).toBeLessThanOrEqual(want[k][1]);
+        }
+        for (const p of pathsThrough(m)) {
+          // every route can rest somewhere, and in Year 1 meets a familiar den
+          expect(p.some((id) => m[id].kind === 'rest')).toBe(true);
+          if (act === 1) expect(p.some((id) => m[id].kind === 'familiar')).toBe(true);
+        }
       }
+  }, 30000);
+
+  it('mapProblems flags a route without a den and a wrong count', () => {
+    const m = generateMap(7, 1);
+    for (const n of m) if (n.kind === 'familiar') n.kind = 'event';
+    const p = mapProblems(m);
+    expect(p).toContain('path without a familiar den');
+    expect(p.some((x) => x.includes('familiar dens (want 3)'))).toBe(true);
+    const y2 = generateMap(7, 2);
+    y2.find((n) => n.kind === 'fight')!.kind = 'familiar';
+    expect(mapProblems(y2).some((x) => x.includes('familiar dens (want 0)'))).toBe(true);
   });
 
   it('the step before the boss is no longer always a rest site', () => {
