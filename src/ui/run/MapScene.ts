@@ -14,6 +14,8 @@ import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, kill,
 import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
 import { SPOTS, spotIn } from '../../game/craft';
+import { ensureStory } from '../../game/story';
+import { mapTint, spriteTint, type MapTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
 
@@ -96,7 +98,9 @@ export class MapScene extends RunScreen {
     this.onChange = onChange;
     this.rows = rowsOf(run);
     this.mapBg = actBg(SCREEN_BG.map, actOf(run));
-    this.paintBg(bgTexture(this.mapBg), 0.5);
+    const backdrop = this.paintBg(bgTexture(this.mapBg), 0.5);
+    const tint = storyMapTint(run);
+    if (tint && tint.bgStrength > 0) backdrop.tint = spriteTint(tint.color, tint.bgStrength);
     this.viewTop = this.top + BAR_H + RunBar.relicRow(run);
     this.viewH = this.H - this.viewTop;
     // Graduation's short map still fills the screen
@@ -105,7 +109,7 @@ export class MapScene extends RunScreen {
     this.content.addChild(this.sheet);
 
     // parchment with the painted map faintly showing through
-    this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed));
+    this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed, 1.5, tint));
     this.sheet.addChild(this.parchment);
     const paint = bgTexture(this.mapBg);
     if (paint !== artT('bg_placeholder')) {
@@ -662,6 +666,18 @@ export class MapScene extends RunScreen {
     const tex = this.parchment.texture;
     super.destroy(options);
     tex.destroy(true);
+  }
+}
+
+/**
+ * The run's storyline map hue. Picks the storyline now if no story scene has
+ * yet (the Year 1 scene plays over this map), so the very first map is tinted too.
+ */
+function storyMapTint(run: RunState): MapTint | null {
+  try {
+    return mapTint(ensureStory(run).id);
+  } catch {
+    return null;
   }
 }
 

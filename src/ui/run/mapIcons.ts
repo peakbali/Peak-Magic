@@ -207,7 +207,13 @@ export function drawRng(seed: number): () => number {
  * A tall parchment sheet with stains, fibres and darker torn edges, painted on
  * a canvas once per map screen.
  */
-export function parchmentTexture(w: number, h: number, seed: number, res = 1.5): Texture {
+export function parchmentTexture(
+  w: number,
+  h: number,
+  seed: number,
+  res = 1.5,
+  tint?: { color: string; strength: number } | null,
+): Texture {
   const cw = Math.round(w * res);
   const ch = Math.round(h * res);
   const cv = document.createElement('canvas');
@@ -267,6 +273,15 @@ export function parchmentTexture(w: number, h: number, seed: number, res = 1.5):
     g.addColorStop(1, 'rgba(92,58,26,0)');
     x.fillStyle = g;
     x.fillRect(0, 0, cw, ch);
+  }
+  // storyline hue (storyTint.ts): recolours the sheet but keeps its stains and fibres
+  if (tint && tint.strength > 0) {
+    x.globalCompositeOperation = 'color';
+    x.globalAlpha = Math.min(1, tint.strength);
+    x.fillStyle = tint.color;
+    x.fillRect(0, 0, cw, ch);
+    x.globalCompositeOperation = 'source-over';
+    x.globalAlpha = 1;
   }
   x.restore();
   // ink-brown outline on the torn edge
