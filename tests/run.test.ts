@@ -21,7 +21,7 @@ describe('Act 1 map', () => {
     }
   });
 
-  it('opens with gathering and events, and the first fight is step 4', () => {
+  it('Year 1 opens with gathering and events, and the first fight is step 4', () => {
     for (let s = 1; s <= 50; s++) {
       const m = generateMap(s);
       for (const n of m.filter((x) => x.row < 3)) expect(['gather', 'event']).toContain(n.kind);
@@ -77,11 +77,18 @@ describe('run flow', () => {
     expect(runResult(run, true)).toMatchObject({ act: 4, floors: ROWS_Y1 + ROWS * 2 + 2, won: true });
   });
 
+  it('Years 2 and 3 can open with any node (not only gathering)', () => {
+    const open = new Set<string>();
+    for (const act of [2, 3]) for (let seed = 1; seed < 60; seed++) for (const n of generateMap(seed, act)) if (n.row < 3) open.add(n.kind);
+    for (const k of ['gather', 'event', 'fight', 'rest', 'shop', 'familiar']) expect(open).toContain(k);
+  });
+
   it('Year 2 and 3 maps use their own foes and the same map rules', () => {
     for (const act of [2, 3]) {
       for (let seed = 1; seed < 30; seed++) {
         const m = generateMap(seed, act);
         expect(mapProblems(m)).toEqual([]);
+        for (const n of m.filter((x) => x.row === 3)) expect(n.kind).toBe('fight');
         const A = ACTS[act];
         for (const n of m) {
           if (n.kind === 'fight') expect([...A.easy, ...A.hard]).toContain(n.enemy);

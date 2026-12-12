@@ -3,7 +3,7 @@ import { Combat } from '../src/game/engine';
 import { FAMILIARS, FAMILIAR_BY_ID, STATUSES, KEYWORDS, cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
 import {
-  ELITE_ROW, FAMILIAR_HP_COST, FAMILIAR_ROW, ROWS_Y1, buy, canPay, choices, enter, familiarOffer, generateMap, mapProblems, newRun,
+  ELITE_ROW, FAMILIAR_HP_COST, MAP_MIN, ROWS, ROWS_Y1, buy, canPay, choices, enter, familiarOffer, generateMap, mapProblems, newRun,
   pathsThrough, sortInto, takeFamiliar, type RunState,
 } from '../src/game/run';
 import { rng } from '../src/game/engine';
@@ -43,26 +43,38 @@ describe('familiar list', () => {
   });
 });
 
-describe('Year 1 map with the familiar step', () => {
-  it('is 14 steps, step 9 all familiar events, both elites right after', () => {
+describe('random rest sites, merchants and familiar events', () => {
+  it('Year 1: 14 steps, both elites on step 10, specials at random with the minimums', () => {
+    const famRows = new Set<number>();
     for (let s = 1; s <= 200; s++) {
       const m = generateMap(s);
       expect(mapProblems(m)).toEqual([]);
       expect(Math.max(...m.map((n) => n.row)) + 1).toBe(ROWS_Y1);
-      expect(m.filter((n) => n.row === FAMILIAR_ROW).every((n) => n.kind === 'familiar')).toBe(true);
       const elites = m.filter((n) => n.kind === 'elite');
       expect(elites.length).toBe(2);
-      for (const e of elites) {
-        expect(e.row).toBe(ELITE_ROW);
-        // every way into an elite comes through a familiar event
-        for (const p of m.filter((n) => n.next.includes(e.id))) expect(p.kind).toBe('familiar');
-      }
+      for (const e of elites) expect(e.row).toBe(ELITE_ROW);
       for (const p of pathsThrough(m)) expect(p.length).toBe(ROWS_Y1);
+      for (const n of m) if (n.kind === 'familiar') famRows.add(n.row);
     }
+    // familiar events are no longer stuck on one step
+    expect(famRows.size).toBeGreaterThan(4);
   });
 
-  it('Years 2 and 3 have no familiar events', () => {
-    for (const act of [2, 3]) for (let s = 1; s < 20; s++) expect(generateMap(s, act).some((n) => n.kind === 'familiar')).toBe(false);
+  it('every year map has at least 3 rest sites, 2 merchants and 3 familiar events', () => {
+    for (const act of [1, 2, 3])
+      for (let s = 1; s <= 150; s++) {
+        const m = generateMap(s, act);
+        expect(mapProblems(m)).toEqual([]);
+        for (const k of ['rest', 'shop', 'familiar'] as const) expect(m.filter((n) => n.kind === k).length).toBeGreaterThanOrEqual(MAP_MIN[k]);
+        // every route can rest somewhere
+        for (const p of pathsThrough(m)) expect(p.some((id) => m[id].kind === 'rest')).toBe(true);
+      }
+  });
+
+  it('the step before the boss is no longer always a rest site', () => {
+    const kinds = new Set<string>();
+    for (const act of [1, 2, 3]) for (let s = 1; s <= 60; s++) for (const n of generateMap(s, act)) if (n.next.length === 1 && n.row === (act === 1 ? ROWS_Y1 : ROWS) - 2) kinds.add(n.kind);
+    expect(kinds.size).toBeGreaterThan(2);
   });
 });
 
@@ -71,14 +83,17 @@ function atDen(seed: number): RunState {
   const run = newRun(seed);
   sortInto(run, 'griffindale');
   run.screen = { kind: 'map' };
-  while (true) {
-    const next = choices(run)[0];
-    if (next.kind === 'familiar') {
-      enter(run, next.id);
+  // follow a path that reaches a familiar event
+  const path = pathsThrough(run.map).find((p) => p.some((id) => run.map[id].kind === 'familiar'))!;
+  for (const id of path) {
+    if (run.map[id].kind === 'familiar') {
+      expect(choices(run).map((n) => n.id)).toContain(id);
+      enter(run, id);
       return run;
     }
-    run.path.push(next.id);
+    run.path.push(id);
   }
+  throw new Error('no familiar event');
 }
 
 describe('familiar event', () => {
