@@ -308,6 +308,48 @@ export async function loadEventArt(id: string): Promise<void> {
   }
 }
 
+// ------------------------------------------------------------------ one-off art
+// Paintings normally loaded elsewhere (enemy cut-outs per fight, event art per
+// event) that a screen outside a run wants to show, e.g. the Milestones boxes.
+// Only what this loads is freed by freeOneOff, once nothing uses it.
+const oneOff = new Map<string, number>();
+const oneOffLoading: Record<string, Promise<boolean>> = {};
+
+/** Loads an enemy (public/art/enemies) or any src/art painting by name; pair every call with freeOneOff. */
+export async function loadOneOff(name: string): Promise<boolean> {
+  if (oneOff.has(name)) {
+    oneOff.set(name, oneOff.get(name)! + 1);
+    return oneOffLoading[name];
+  }
+  if (tex[name]) return true; // loaded by something else, which owns it
+  const src = name.startsWith('enemy_') ? `${BASE}enemies/${name}.webp` : REAL_BY_NAME[name];
+  if (!src) return false;
+  oneOff.set(name, 1);
+  oneOffLoading[name] = Assets.load<Texture>({ alias: name, src, data: SMOOTH }).then(
+    (t) => {
+      // all users may have gone while it loaded
+      if (oneOff.has(name)) tex[name] = t;
+      else void Assets.unload(name).catch(() => undefined);
+      return oneOff.has(name);
+    },
+    () => false,
+  );
+  return oneOffLoading[name];
+}
+
+/** Lets go of a painting loadOneOff loaded; it is freed when its last user lets go. */
+export function freeOneOff(name: string): void {
+  const n = oneOff.get(name);
+  if (!n) return;
+  if (n > 1) return void oneOff.set(name, n - 1);
+  oneOff.delete(name);
+  delete oneOffLoading[name];
+  if (tex[name]) {
+    delete tex[name];
+    void Assets.unload(name).catch(() => undefined);
+  }
+}
+
 // ------------------------------------------------------------------ prefetch
 // Opening an event (or rest, shop, gathering) waits for its paintings. On a
 // phone with no copy saved yet, downloading them took seconds behind a black

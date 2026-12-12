@@ -44,8 +44,14 @@ export interface MilestoneDef {
   show?: (v: number) => string;
   /** An extra check for a tier, beyond the number. */
   extra?: (tier: number, c: Ctx) => boolean;
-  /** Art for the box background (texture names, tried in order; all are loaded at start-up). */
-  art: string[];
+  /**
+   * The box's background painting. Every milestone has its own, never shared
+   * (tests/milestones_art.test.ts). Spell paintings load lazily; enemy_ and
+   * event_ art loads when the box is shown.
+   */
+  art: string;
+  /** A cut-out (trophy, enemy, crest, relic...) drawn over the right of the painting. */
+  emblem?: string;
 }
 
 const pct = (total: number, ps: number[]): [number, number, number, number] => ps.map((p) => Math.ceil((total * p) / 100)) as [number, number, number, number];
@@ -57,6 +63,9 @@ const allCells = (m: Meta): number => ORIGIN_ORDER.reduce((n, o) => n + cellsOf(
 const originsWon = (m: Meta, from: Tier = 'easy'): number =>
   ORIGIN_ORDER.filter((o) => houses().some((h) => (m.wins[winKey(o, h)] ?? []).some((t) => TIER_ORDER.indexOf(t) >= TIER_ORDER.indexOf(from)))).length;
 const maxOf = (r: Record<string, number>): number => Math.max(0, ...Object.values(r));
+
+/** House Glory backdrops: each house's animal in a painting (the crest sits on top). */
+const GLORY_ART: Record<string, string> = { griffindale: 'spell_brave_blaze', ravencrest: 'spell_starfire', huffleball: 'spell_kept_secret', slytherwyn: 'spell_cobra_strike' };
 
 /** Relics a run can actually find: the reward pool and every origin's starting relic. */
 export function findableRelics(): string[] {
@@ -79,10 +88,10 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [16, 48, 96, 128],
     goal: (n) => `Tick ${n} of the 128 Achievements boxes`,
     value: (c) => allCells(c.m),
-    art: ['spell_omniscience'],
+    art: 'spell_omniscience',
   },
   // ------------------------------------------------------------ clearing
-  { id: 'victor', name: 'Victor', group: 'clearing', goals: [1, 5, 15, 30], goal: (n) => `Win ${plural(n, 'run')}`, value: (c) => c.m.stats.wins, art: ['spell_radiance'] },
+  { id: 'victor', name: 'Victor', group: 'clearing', goals: [1, 5, 15, 30], goal: (n) => `Win ${plural(n, 'run')}`, value: (c) => c.m.stats.wins, art: 'spell_radiance', emblem: 'trophy_gold' },
   {
     id: 'hard_hero',
     name: 'Hard Hero',
@@ -90,7 +99,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [1, 3, 8, 15],
     goal: (n) => `Win ${plural(n, 'run')} on Hard or Nightmare`,
     value: (c) => (c.m.stats.tierWins.hard ?? 0) + (c.m.stats.tierWins.nightmare ?? 0),
-    art: ['spell_lionheart'],
+    art: 'spell_lionheart',
   },
   {
     id: 'nightmare_walker',
@@ -99,7 +108,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [1, 3, 6, 12],
     goal: (n) => `Win ${plural(n, 'run')} on Nightmare`,
     value: (c) => c.m.stats.tierWins.nightmare ?? 0,
-    art: ['spell_nightmare_realm'],
+    art: 'spell_nightmare_realm',
   },
   {
     id: 'on_a_roll',
@@ -108,10 +117,10 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [2, 3, 5, 8],
     goal: (n) => `Win ${n} runs in a row on Normal or harder`,
     value: (c) => c.m.stats.bestStreak,
-    art: ['spell_haste'],
+    art: 'spell_haste',
   },
-  { id: 'boss_slayer', name: 'Boss Slayer', group: 'clearing', goals: [10, 30, 80, 200], goal: (n) => `Beat ${n} bosses`, value: (c) => c.m.stats.bosses, art: ['map_boss'] },
-  { id: 'elite_hunter', name: 'Elite Hunter', group: 'clearing', goals: [20, 60, 120, 200], goal: (n) => `Beat ${n} elites`, value: (c) => c.m.stats.elites, art: ['map_elite'] },
+  { id: 'boss_slayer', name: 'Boss Slayer', group: 'clearing', goals: [10, 30, 80, 200], goal: (n) => `Beat ${n} bosses`, value: (c) => c.m.stats.bosses, art: 'spell_doomsday_clock', emblem: 'enemy_cleverdore' },
+  { id: 'elite_hunter', name: 'Elite Hunter', group: 'clearing', goals: [20, 60, 120, 200], goal: (n) => `Beat ${n} elites`, value: (c) => c.m.stats.elites, art: 'spell_nightfall', emblem: 'enemy_moonhowl_wolf' },
   {
     id: 'swift_mage',
     name: 'Swift Mage',
@@ -121,7 +130,7 @@ export const MILESTONES: MilestoneDef[] = [
     value: (c) => c.m.stats.bestTime,
     lower: true,
     show: (v) => (v ? mmss(v) : 'no win yet'),
-    art: ['spell_borrowed_time'],
+    art: 'spell_borrowed_time',
   },
   {
     id: 'flawless_boss',
@@ -130,11 +139,11 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [1, 3, 6, 10],
     goal: (n) => `Beat ${plural(n, 'boss', 'bosses')} without losing any HP`,
     value: (c) => c.m.stats.flawless,
-    art: ['spell_crystal_shield'],
+    art: 'spell_crystal_shield',
   },
-  { id: 'dedicated', name: 'Dedicated', group: 'clearing', goals: [10, 30, 75, 200], goal: (n) => `Finish ${n} runs, won or lost`, value: (c) => c.m.stats.runs, art: ['spell_last_stand'] },
+  { id: 'dedicated', name: 'Dedicated', group: 'clearing', goals: [10, 30, 75, 200], goal: (n) => `Finish ${n} runs, won or lost`, value: (c) => c.m.stats.runs, art: 'spell_last_stand' },
   // ------------------------------------------------------------ origins and houses
-  { id: 'many_faces', name: 'Many Faces', group: 'origins', goals: [2, 4, 6, 8], goal: (n) => `Win with ${n} different origins`, value: (c) => originsWon(c.m), art: ['player_stormborn_1'] },
+  { id: 'many_faces', name: 'Many Faces', group: 'origins', goals: [2, 4, 6, 8], goal: (n) => `Win with ${n} different origins`, value: (c) => originsWon(c.m), art: 'player_stormborn_1' },
   {
     id: 'origin_perfected',
     name: 'Origin Perfected',
@@ -142,7 +151,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [4, 8, 12, 16],
     goal: (n) => `Tick ${n} of 16 boxes with one origin`,
     value: (c) => Math.max(0, ...ORIGIN_ORDER.map((o) => cellsOf(c.m, o))),
-    art: ['player_runewright_1'],
+    art: 'player_runewright_1',
   },
   {
     id: 'grand_tour',
@@ -151,10 +160,10 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [2, 4, 6, 8],
     goal: (n) => `Win on Hard or harder with ${n} origins`,
     value: (c) => originsWon(c.m, 'hard'),
-    art: ['player_starfallen_1'],
+    art: 'player_starfallen_1',
   },
-  { id: 'origin_loyalty', name: 'Origin Loyalty', group: 'origins', goals: [3, 8, 15, 25], goal: (n) => `Win ${n} runs with the same origin`, value: (c) => maxOf(c.m.stats.originWins), art: ['player_muggle_1'] },
-  { id: 'house_pride', name: 'House Pride', group: 'origins', goals: [3, 10, 20, 40], goal: (n) => `Win ${n} runs with the same house`, value: (c) => maxOf(c.m.stats.houseWins), art: ['crest_griffindale'] },
+  { id: 'origin_loyalty', name: 'Origin Loyalty', group: 'origins', goals: [3, 8, 15, 25], goal: (n) => `Win ${n} runs with the same origin`, value: (c) => maxOf(c.m.stats.originWins), art: 'player_muggle_1' },
+  { id: 'house_pride', name: 'House Pride', group: 'origins', goals: [3, 10, 20, 40], goal: (n) => `Win ${n} runs with the same house`, value: (c) => maxOf(c.m.stats.houseWins), art: 'spell_glory_hound' },
   // one per house (Khen, 2026-12-08): wins on Normal or harder; Diamond grants the house's title
   ...(
     [
@@ -171,7 +180,8 @@ export const MILESTONES: MilestoneDef[] = [
       goals: [3, 8, 15, 25],
       goal: (n) => `Win ${plural(n, 'run')} as ${HOUSES[h]?.name ?? h} on Normal or harder`,
       value: (c) => c.m.stats.houseWinsNormal[h] ?? 0,
-      art: [`crest_${h}`],
+      art: GLORY_ART[h],
+      emblem: `crest_${h}`,
     }),
   ),
   // ------------------------------------------------------------ collection
@@ -182,7 +192,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: pct(WANDS.length, [25, 50, 75, 100]),
     goal: (n) => `Own ${n} of ${WANDS.length} wands`,
     value: (c) => c.m.wands.length,
-    art: ['wand_sunwood'],
+    art: 'spell_focused_flare', emblem: 'wand_sunwood',
   },
   {
     id: 'spellbook_scholar',
@@ -191,7 +201,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: pct(SPELLS.length, [25, 50, 75, 100]),
     goal: (n) => `Discover ${n} of ${SPELLS.length} spells`,
     value: (c) => c.book.filter((id) => spellIds.has(id)).length,
-    art: ['spell_grand_library'],
+    art: 'spell_grand_library',
   },
   {
     id: 'grand_archivist',
@@ -200,7 +210,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [15, 30, 45, 60].map((p) => Math.ceil((GRAND_SPELLS.length * p) / 60)) as [number, number, number, number],
     goal: (n) => `Discover ${n} of ${GRAND_SPELLS.length} Grand Spells`,
     value: (c) => c.book.filter((id) => grandIds.has(id)).length,
-    art: ['spell_oracles_codex'],
+    art: 'spell_oracles_codex',
   },
   {
     id: 'relic_hunter',
@@ -212,7 +222,7 @@ export const MILESTONES: MilestoneDef[] = [
       const all = new Set(findableRelics());
       return c.m.found.relics.filter((id) => all.has(id)).length;
     },
-    art: ['relic_prism_of_four_houses'],
+    art: 'spell_forbidden_text', emblem: 'relic_prism_of_four_houses',
   },
   {
     id: 'rune_savant',
@@ -223,7 +233,7 @@ export const MILESTONES: MilestoneDef[] = [
     value: (c) => c.m.stats.runes,
     // Diamond also needs every kind of rune crafted at least once
     extra: (tier, c) => tier < 3 || RUNES.every((r) => c.m.stats.runeKinds.includes(r.id)),
-    art: ['rune_time'],
+    art: 'spell_rune_wall', emblem: 'rune_time',
   },
   {
     id: 'house_collector',
@@ -232,11 +242,11 @@ export const MILESTONES: MilestoneDef[] = [
     goals: pct(HOUSE_CARDS.length, [25, 50, 75, 100]),
     goal: (n) => `Own ${n} of ${HOUSE_CARDS.length} Store house cards`,
     value: (c) => c.m.houseCards.length,
-    art: ['crest_huffleball'],
+    art: 'spell_friendly_rivalry',
   },
-  { id: 'nest_egg', name: 'Nest Egg', group: 'collection', goals: [1000, 5000, 15000, 40000], goal: (n) => `Earn ${n.toLocaleString('en')} COIN from runs`, value: (c) => c.m.stats.coinEarned, art: ['relic_gold_button'] },
+  { id: 'nest_egg', name: 'Nest Egg', group: 'collection', goals: [1000, 5000, 15000, 40000], goal: (n) => `Earn ${n.toLocaleString('en')} COIN from runs`, value: (c) => c.m.stats.coinEarned, art: 'spell_grand_ambition', emblem: 'relic_gold_button' },
   // ------------------------------------------------------------ battle and crafting
-  { id: 'bond_master', name: 'Bond Master', group: 'battle', goals: [5, 10, 15, 20], goal: (n) => `Reach Bond ${n} in a fight`, value: (c) => c.m.stats.bestBond, art: ['spirit_hearth'] },
+  { id: 'bond_master', name: 'Bond Master', group: 'battle', goals: [5, 10, 15, 20], goal: (n) => `Reach Bond ${n} in a fight`, value: (c) => c.m.stats.bestBond, art: 'spell_hearth_haven', emblem: 'spirit_hearth' },
   {
     id: 'grand_combo',
     name: 'Grand Combo',
@@ -244,9 +254,9 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [2, 3, 4, 5],
     goal: (n) => `Cast ${n} different Grand Spells in one fight`,
     value: (c) => c.m.stats.bestCombo,
-    art: ['spell_cataclysm'],
+    art: 'spell_cataclysm',
   },
-  { id: 'spell_evolver', name: 'Spell Evolver', group: 'battle', goals: [3, 6, 10, 15], goal: (n) => `Evolve cards ${n} times in one run`, value: (c) => c.m.stats.bestEvos, art: ['spell_paragon'] },
+  { id: 'spell_evolver', name: 'Spell Evolver', group: 'battle', goals: [3, 6, 10, 15], goal: (n) => `Evolve cards ${n} times in one run`, value: (c) => c.m.stats.bestEvos, art: 'spell_paragon' },
   {
     id: 'alchemists_day',
     name: "Alchemist's Day",
@@ -254,7 +264,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [5, 10, 15, 20],
     goal: (n) => `Craft ${n} different spells in one run`,
     value: (c) => c.m.stats.bestCrafts,
-    art: ['spell_eureka'],
+    art: 'spell_eureka',
   },
   {
     id: 'perfect_gatherer',
@@ -263,7 +273,7 @@ export const MILESTONES: MilestoneDef[] = [
     goals: [20, 60, 150, 300],
     goal: (n) => `Fill the gathering bar to the top ${n} times`,
     value: (c) => c.m.stats.perfect,
-    art: ['gather_tree_act2'],
+    art: 'spell_herbology', emblem: 'gather_tree_act2',
   },
 ];
 
