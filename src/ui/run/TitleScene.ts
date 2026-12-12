@@ -86,7 +86,7 @@ export class TitleScene extends RunScreen {
     const fams = this.topFams.length ? FAM_ROW : 0;
     const areaTop = this.top + this.H * (fams ? 0.2 : 0.3);
     const areaBottom = this.buttonsTop - 18 - fams;
-    const k = Math.min(1, Math.max(fams ? 0.5 : 0.6, (areaBottom - areaTop) / 218));
+    const k = Math.min(1, Math.max(fams ? 0.45 : 0.55, (areaBottom - areaTop) / 218));
     const cy = Math.min(this.top + this.H * 0.43, (areaTop + areaBottom) / 2 - 37 * k);
     const box = new Container();
     box.position.set(this.W / 2, cy);
