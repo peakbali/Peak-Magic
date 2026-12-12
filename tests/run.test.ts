@@ -100,6 +100,24 @@ describe('run flow', () => {
     }
   });
 
+  it('the step before the boss is never a battle or elite, in every year', () => {
+    const ok = ['rest', 'shop', 'familiar', 'event'];
+    for (const act of [1, 2, 3, FINAL_ACT]) {
+      for (let seed = 1; seed < 40; seed++) {
+        const m = generateMap(seed, act);
+        const bossRow = Math.max(...m.map((n) => n.row));
+        const pre = m.filter((n) => n.row === bossRow - 1);
+        expect(pre.length).toBeGreaterThan(0);
+        for (const n of pre) expect(ok).toContain(n.kind);
+      }
+    }
+    // mapProblems flags a battle there
+    const m = generateMap(5, 2);
+    const n = m.find((x) => x.row === Math.max(...m.map((y) => y.row)) - 1)!;
+    n.kind = 'fight';
+    expect(mapProblems(m)).toContain('step before the boss is not a rest site, merchant, familiar or event');
+  });
+
   it('Graduation is one choice (shop or rest) and Cleverdore', () => {
     const m = generateMap(3, FINAL_ACT);
     expect(m.filter((n) => n.row === 0).map((n) => n.kind).sort()).toEqual(['rest', 'shop']);
