@@ -507,11 +507,13 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   const cost = (): number => 2 * countCost(nodes, act) + pathCost(nodes, paths, year1, den);
   const free = nodes.filter((n) => n.kind !== 'boss' && n.kind !== 'elite' && n.row !== FIRST_FIGHT_ROW && n.row !== eliteRow);
   let c = cost();
-  for (let it = 0; it < 6000 && c > 0; it++) {
+  // give up on a layout that stops improving (a fresh one is quicker than grinding)
+  for (let it = 0, best = 0; it < 6000 && c > 0 && it - best < STUCK; it++) {
     const n = pick(free);
     const was = n.kind;
     n.kind = pick(kinds(n.row));
     const c2 = cost();
+    if (c2 < c) best = it;
     if (c2 <= c) c = c2;
     else n.kind = was;
   }
@@ -560,6 +562,9 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   }
   return nodes;
 }
+
+/** Repair steps without a better score before a map layout is dropped. */
+const STUCK = 200;
 
 /** The rest site, merchant and familiar node kinds (placed at random, never twice in a row on a path). */
 const SPECIAL: NodeKind[] = ['rest', 'shop', 'familiar'];
@@ -690,7 +695,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     // Runewright: no gold, but a base rune to start with
     if (o.start_gold !== undefined) run.gold = o.start_gold;
     const or = rng(hash(seed, 37));
-    for (let i = 0; i < (o.start_rune ?? 0); i++) {
+    for (let i = 0; i < (o.start_rune ?? 1500); i++) {
       const rune = BASE_RUNES[Math.floor(or() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -705,7 +710,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     run.hp = run.maxHp;
     run.gold += t.start_gold ?? 0;
     const tr = rng(hash(seed, 39));
-    for (let i = 0; i < (t.start_rune ?? 0); i++) {
+    for (let i = 0; i < (t.start_rune ?? 1500); i++) {
       const rune = BASE_RUNES[Math.floor(tr() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -1498,7 +1503,7 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
   let pick: Pick | undefined;
   const gained: string[] = [];
   for (const o of ops) {
-    const n = Number(o.amount ?? 0);
+    const n = Number(o.amount ?? 1500);
     switch (o.op) {
       case 'heal':
         run.hp = Math.min(run.maxHp, run.hp + n);
