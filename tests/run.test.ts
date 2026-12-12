@@ -365,3 +365,16 @@ describe('relics in combat', () => {
     expect([...c.draw, ...c.hand, ...c.discard].some((x) => x.def.id === '038')).toBe(true);
   });
 });
+
+describe('run start', () => {
+  it('a new run starts with at most a rune or two, whatever the origin and title', async () => {
+    const { ORIGINS } = await import('../src/game/data');
+    const { TITLE_BY_ID } = await import('../src/game/titles');
+    for (const o of [undefined, ...Object.keys(ORIGINS)])
+      for (const t of [undefined, ...Object.keys(TITLE_BY_ID)]) {
+        const run = newRun(11, undefined, o, undefined, t);
+        const held = Object.values(run.runes).reduce((a, b) => a + b, 0);
+        expect(held, `origin ${o} title ${t}`).toBeLessThanOrEqual(2);
+      }
+  });
+});

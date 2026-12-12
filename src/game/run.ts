@@ -695,7 +695,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     // Runewright: no gold, but a base rune to start with
     if (o.start_gold !== undefined) run.gold = o.start_gold;
     const or = rng(hash(seed, 37));
-    for (let i = 0; i < (o.start_rune ?? 1500); i++) {
+    for (let i = 0; i < (o.start_rune ?? 0); i++) {
       const rune = BASE_RUNES[Math.floor(or() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -710,7 +710,7 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     run.hp = run.maxHp;
     run.gold += t.start_gold ?? 0;
     const tr = rng(hash(seed, 39));
-    for (let i = 0; i < (t.start_rune ?? 1500); i++) {
+    for (let i = 0; i < (t.start_rune ?? 0); i++) {
       const rune = BASE_RUNES[Math.floor(tr() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
@@ -1503,7 +1503,7 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
   let pick: Pick | undefined;
   const gained: string[] = [];
   for (const o of ops) {
-    const n = Number(o.amount ?? 1500);
+    const n = Number(o.amount ?? 0);
     switch (o.op) {
       case 'heal':
         run.hp = Math.min(run.maxHp, run.hp + n);
