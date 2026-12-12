@@ -40,7 +40,7 @@ function rules(): Block[] {
     { kind: 'label', text: 'Familiars' },
     {
       kind: 'bullet',
-      text: `Pick 1 of ${FAMILIAR_EVENT_PICKS} in the Year 1 Familiar Den, paying with max HP, runes or a Grand Spell. Shops sell ${SHOP_FAMILIARS} for ${familiarPrice()} gold each.`,
+      text: `Pick 1 of ${FAMILIAR_EVENT_PICKS} at a Familiar Den (at least 3 on every map), paying with max HP, runes or a Grand Spell. Shops sell ${SHOP_FAMILIARS} for ${familiarPrice()} gold each.`,
     },
     { kind: 'bullet', text: 'One familiar at a time helps you in battle. A new one replaces the old.' },
     { kind: 'bullet', text: 'Familiars last for this run only.' },
