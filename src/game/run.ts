@@ -3,7 +3,8 @@
 //
 // Map rules (v6 design section 7): 13 steps per act (Year 1: 14). Year 1 steps 1-3 are
 // gathering and events only; in Years 2 and 3 they can be anything (Khen 2026-12-12).
-// Step 4 is always a battle, the last step the boss. Rest sites, merchants and
+// Step 4 is always a battle, the last step the boss. The step right before the
+// boss is only rest sites, merchants, familiar events or events. Rest sites, merchants and
 // familiar events are placed at random (Khen 2026-12-12): every map has at least
 // 3 rest sites, 2 merchants and 3 familiar events, and every path at least one
 // rest site. Every path has 2-3 gathering spots and as many events as battles
@@ -458,6 +459,7 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   const kinds = (row: number): NodeKind[] => {
     if (row === FIRST_FIGHT_ROW || row === eliteRow) return ['fight'];
     if (row < OPENING_ROWS && year1) return ['gather', 'event'];
+    if (row === LAST_ROW) return PRE_BOSS;
     return MIXED;
   };
   for (const n of nodes) if (n.kind !== 'boss') n.kind = pick(kinds(n.row));
@@ -536,6 +538,8 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
 
 /** The rest site, merchant and familiar node kinds (placed at random, never twice in a row on a path). */
 const SPECIAL: NodeKind[] = ['rest', 'shop', 'familiar'];
+/** The step right before the boss: never a battle or elite (Khen 2026-12-12). */
+const PRE_BOSS: NodeKind[] = ['event', 'event', 'rest', 'shop', 'familiar'];
 
 /** How badly the per-path rules are broken (0 = all hold). */
 function pathCost(nodes: MapNode[], paths: number[][], year1: boolean): number {
@@ -596,6 +600,7 @@ export function mapProblems(nodes: MapNode[]): string[] {
     if (count < 2 && row !== ROWS - 2) p.push(`step ${row + 1} has only one node`);
   }
   if (nodes.filter((n) => n.kind === 'elite').length !== 2) p.push('not exactly 2 elites');
+  if (nodes.some((n) => n.row === ROWS - 2 && !PRE_BOSS.includes(n.kind))) p.push('step before the boss is not a rest site, merchant, familiar or event');
   for (const path of paths) {
     const k = path.map((id) => nodes[id].kind);
     const count = (x: NodeKind): number => k.filter((y) => y === x).length;

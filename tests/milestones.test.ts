@@ -214,7 +214,7 @@ describe('titles', () => {
   it('Polymath gives 1 more material at every gathering spot', () => {
     const go = (title?: string): number => {
       const run = newRun(11, undefined, undefined, undefined, title);
-      const g = run.map.find((n) => n.kind === 'gather' && n.row > 2)!;
+      const g = run.map.find((n) => n.kind === 'gather' && n.row !== 2)!;
       run.path = [g.id];
       run.screen = { kind: 'gather', node: g.id, spot: g.spot ?? 'tree' };
       return finishGather(run, 0.6).length;
