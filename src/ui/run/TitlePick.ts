@@ -2,11 +2,11 @@
 // diamond-hued plate. Tapping it opens the list of titles: earned ones can be
 // held (one at a time, or none), the rest show which milestone grants them.
 
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { BlurFilter, Container, Graphics, Rectangle, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { MILESTONE_BY_ID, heldTitle, holdTitle, unlockedTitles } from '../../game/milestones';
 import { TITLES, type TitleDef } from '../../game/titles';
-import { C, bodyText, headText } from '../theme';
+import { C, FONT_SIGN, bodyText, headText } from '../theme';
 import { Btn, RunScreen, kill, panel } from './kit';
 import { onBack } from '../back';
 import { ScrollBox, padlock } from './widgets';
@@ -14,30 +14,42 @@ import { TIER_HUE } from './Milestones';
 
 const ICE = TIER_HUE[3];
 
-/** The plate above Continue: "TITLE · Archmage" and its passive, or a prompt to pick one. */
+/** Above Continue: a small white "TITLE" label over the held title's name in
+ *  glowing blue calligraphy (no box), or a plain prompt to pick one. */
 export function titlePill(t: TitleDef | undefined, w: number, onTap: () => void): Container {
   const c = new Container();
   const h = 44;
-  const g = new Graphics()
-    .roundRect(-w / 2, -h / 2, w, h, 12)
-    .fill({ color: t ? 0x0a2a36 : 0x15100c, alpha: 0.92 })
-    .roundRect(-w / 2, -h / 2, w, h, 12)
-    .stroke({ width: 2, color: t ? ICE.base : 0x6a5a48, alpha: t ? 1 : 0.8 });
-  c.addChild(g);
-  const tag = bodyText(t ? 'TITLE' : 'NO TITLE HELD', 11, t ? ICE.light : C.textDim, { fontWeight: '600', letterSpacing: 2 });
+  const tag = bodyText(t ? 'TITLE' : 'NO TITLE HELD', 11, t ? 0xffffff : C.textDim, { fontWeight: '600', letterSpacing: 2 });
   tag.anchor.set(0.5, 0);
-  tag.position.set(0, -h / 2 + 3);
+  tag.position.set(0, -h / 2 + 1);
   c.addChild(tag);
-  const name = headText(t ? t.name : 'Tap to pick a title', t ? 22 : 18, t ? { fill: ICE.light } : { fill: 0xd8c8a8 });
-  name.position.set(0, 7);
-  if (name.width > w - 30) name.scale.set((w - 30) / name.width);
-  c.addChild(name);
   if (t) {
-    const glow = new Graphics();
-    for (let i = 3; i >= 1; i--) glow.roundRect(-w / 2 - i * 1.5, -h / 2 - i * 1.5, w + i * 3, h + i * 3, 12 + i).stroke({ width: 2, color: ICE.base, alpha: 0.12 });
-    glow.eventMode = 'none';
-    c.addChildAt(glow, 0);
-    gsap.to(glow, { alpha: 0.4, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    const style = {
+      fontFamily: FONT_SIGN,
+      fontSize: 34,
+      fill: 0xeafaff,
+      padding: 16,
+      dropShadow: { color: ICE.base, alpha: 1, blur: 6, distance: 0, angle: 0 },
+    };
+    // a soft blurred copy behind the name breathes in and out as the glow
+    const halo = new Text({ text: t.name, style: { ...style, fill: 0x3fb8ff, stroke: { color: 0x3fb8ff, width: 4 }, dropShadow: undefined } });
+    halo.anchor.set(0.5);
+    halo.position.set(0, 10);
+    halo.filters = [new BlurFilter({ strength: 8, quality: 3 })];
+    halo.alpha = 0.9;
+    c.addChild(halo);
+    gsap.to(halo, { alpha: 0.45, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    const name = new Text({ text: t.name, style });
+    name.anchor.set(0.5);
+    name.position.set(0, 10);
+    c.addChild(name);
+    const fit = (w - 20) / name.width;
+    if (fit < 1) for (const x of [name, halo]) x.scale.set(fit);
+  } else {
+    const name = bodyText('Tap to pick a title', 17, 0xffffff, { fontWeight: '600' });
+    name.anchor.set(0.5);
+    name.position.set(0, 7);
+    c.addChild(name);
   }
   for (const ch of c.children) ch.eventMode = 'none';
   c.eventMode = 'static';
