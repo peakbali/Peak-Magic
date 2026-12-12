@@ -723,7 +723,9 @@ export class ActEndScene extends NodeScreen {
         if (n.width > tw - 8) n.scale.set((tw - 8) / n.width);
         tile.addChild(n);
         const have = run.bonus?.[id] ?? 0;
-        const d = bodyText(can || taken ? `${have} of 2 taken` : 'Maxed out', 13, C.textDim);
+        // after a pick only the taken tile stays live, but the others aren't maxed out
+        const maxed = !bonusChoices(run).includes(id) && !taken;
+        const d = bodyText(maxed ? 'Maxed out' : `${have} of 2 taken`, 13, C.textDim);
         d.anchor.set(0.5, 0);
         d.position.set(tw / 2, 68);
         tile.addChild(d);
