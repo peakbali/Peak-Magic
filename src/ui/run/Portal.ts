@@ -1,7 +1,7 @@
 // The Portal on the title screen (the Hollow Door, see game/portal.ts): a
 // round picture of the Door as it is now, with its HP bar under it. Tapping it
-// opens a panel with the big picture, the HP and a short line on what it is
-// (no numbers or formula: Khen 2026-12-14).
+// opens a panel with the big picture, the HP and one story line (no rules,
+// numbers or formula: Khen 2026-12-14).
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
@@ -86,10 +86,9 @@ export function portalButton(size: number, onTap: () => void): Container {
 function portalText(): string {
   const m = meta();
   const p = m.portal;
-  const how = 'Win fast, hit hard: every win cracks it.';
   if (p.hp > 0) {
-    if (!m.history.some((r) => r.won)) return `Something sleeps under Everpeak's oldest tower, behind a sealed door.\n\n${how}`;
-    return `Far below the oldest tower, the Hollow Door is cracking.\n\n${how}`;
+    if (!m.history.some((r) => r.won)) return "Something sleeps under Everpeak's oldest tower, behind a sealed door.";
+    return 'Far below the oldest tower, the Hollow Door is cracking.';
   }
   const cells = cellsCleared(m);
   const total = cellsTotal();
