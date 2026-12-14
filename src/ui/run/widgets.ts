@@ -180,10 +180,10 @@ export function tabRow(labels: string[], active: number, w: number, onPick: (i: 
     l.position.set(tw / 2, 20);
     // keep the label on the tab's face, inside the scrollwork at its rounded ends
     const lockedTab = !!locked?.[i] && !on;
-    // a padlock on the right end takes some of the room
-    const room = tw - (art ? face(name, th).cap * 1.4 : 12) - 4 - (lockedTab ? 14 : 0);
-    const lx = tw / 2 - (lockedTab ? 7 : 0);
-    l.position.x = lx;
+    // a padlock sits on the right end: a locked label stays centred and keeps clear
+    // of both rounded ends, the same on each side, so it never runs under the lock
+    const room = tw - (art ? face(name, th).cap * (lockedTab ? 2 : 1.4) : 12) - 4;
+    const lx = tw / 2;
     if (l.width > room * 1.25 && label.includes(' ')) {
       // two words that would shrink to a whisper ("HOUSE CARDS") stack on two lines instead
       l = headText(label.replace(' ', '\n'), 15, { ...ink, align: 'center', lineHeight: 14 });
