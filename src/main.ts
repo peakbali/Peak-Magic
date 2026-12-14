@@ -46,6 +46,7 @@ import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
 import { pickChoice, playStory } from './ui/StoryDialog';
 import { markCorruptedIntro, setEnding, strikePortal } from './game/portal';
+import { PortalStrikeScene, portalStrikeArt } from './ui/run/PortalStrike';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
@@ -467,9 +468,9 @@ async function main(): Promise<void> {
         return;
       }
       clockTick(r);
-      const strike = strikePortal(r);
+      // the blow is saved now; it is shown (and its story hint played) after the end report
+      strikePortal(r);
       if (run === r) persist();
-      if (strike?.scene) await playBoxes(host, portalBoxes(strike.scene, story, r));
     } catch (err) {
       logError('portal scene failed', err);
     }
@@ -499,7 +500,7 @@ async function main(): Promise<void> {
   const ART_WAIT_MS = 5000;
 
   /** Opens a screen after loading its painting, then frees the paintings it no longer needs. */
-  const showWithBg = (chain: string[], make: () => Container, also?: Promise<void>): Promise<boolean> => {
+  const showWithBg = (chain: string[], make: () => Container, also?: Promise<void>, keep: string[] = []): Promise<boolean> => {
     let used: string[] = [];
     // this screen's paintings go first: queued map prefetches wait
     pausePrefetch();
@@ -514,7 +515,7 @@ async function main(): Promise<void> {
       return make();
     }).then((swapped) => {
       if (swapped) {
-        releaseBackgrounds(used);
+        releaseBackgrounds([...used, ...keep]);
         releaseEventArt(!!also);
       }
       return swapped;
@@ -724,11 +725,31 @@ async function main(): Promise<void> {
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
           new EndScene(ctx(), r, () => {
             run = null;
-            afterRun(r.house);
+            afterEnd(r);
           }),
         );
         break;
     }
+  };
+
+  /**
+   * After the end report: a normal win shows its Portal blow (then the Door's
+   * story hint or the Door breaking), then on to the milestones and House Cup.
+   */
+  const afterEnd = (r: RunState): void => {
+    const s = r.portal;
+    if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house);
+    let sc: PortalStrikeScene | null = null;
+    const next = async (): Promise<void> => {
+      try {
+        if (s.scene && sc && !sc.destroyed) await playBoxes(sc, portalBoxes(s.scene, ensureStory(r), r));
+      } catch (err) {
+        logError('portal scene failed', err);
+      }
+      afterRun(r.house);
+    };
+    const doors = portalStrikeArt(s);
+    void showWithBg(['bg_title'], () => (sc = new PortalStrikeScene(ctx(), s, () => void next())), loadBackgrounds(doors).catch(() => undefined), doors);
   };
 
   /** After the end report: the milestones reached (if any), then the House Cup. */
@@ -747,7 +768,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;

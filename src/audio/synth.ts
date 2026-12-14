@@ -293,6 +293,28 @@ export const SOUNDS: Record<string, { label: string; group: string; play: Recipe
       noise(v, { dur: 0.45, vol: 0.22, filter: 'lowpass', f: 700, f2: 90 });
     },
   },
+  // ---------------------------------------------------------------- portal
+  thunder: {
+    label: 'Lightning strikes the Portal',
+    group: 'Portal',
+    play: (v) => {
+      // a sharp crack (bright noise and a falling buzz), then the low boom rolling after it
+      noise(v, { dur: 0.18, vol: 0.32, filter: 'highpass', f: 2500 });
+      tone(v, { f: 1800, f2: 120, dur: 0.22, vol: 0.08, type: 'sawtooth', lp: 4000 });
+      noise(v, { at: 0.04, dur: 1.3, vol: 0.3, filter: 'lowpass', f: 900, f2: 60, attack: 0.02 });
+      tone(v, { f: 70, f2: 30, at: 0.04, dur: 1.1, vol: 0.4 });
+    },
+  },
+  quake: {
+    label: 'Earthquake rumble',
+    group: 'Portal',
+    play: (v) => {
+      // a long, shaking low rumble that fades away, with a few stone cracks in it
+      noise(v, { dur: 1.8, vol: 0.34, filter: 'lowpass', f: 220, f2: 70, attack: 0.08 });
+      tone(v, { f: 44, f2: 32, dur: 1.7, vol: 0.32, vib: [9, 5], attack: 0.06 });
+      [0.15, 0.45, 0.8].forEach((at, i) => noise(v, { at, dur: 0.09, vol: 0.12 - i * 0.03, filter: 'bandpass', f: 1600, f2: 500, q: 3 }));
+    },
+  },
   // ---------------------------------------------------------------- potions
   uncork: {
     label: 'Potion uncorked',
