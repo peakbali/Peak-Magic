@@ -2,7 +2,7 @@
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { GRAND_SPELLS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
+import { CONFIG, GRAND_SPELLS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
@@ -501,10 +501,10 @@ export class LibraryScene extends PageScreen {
         box.addChild(h);
         y += 28;
         const stages: [string, string][] = [
-          ['2', `After ${SPELL_STEPS[0]} uses`],
-          ['3a', `After ${SPELL_STEPS[1]} uses, pick a path`],
+          ['2', `After ${SPELL_STEPS[0]} uses, ${CONFIG.evolve_cost['2']} gold`],
+          ['3a', `After ${SPELL_STEPS[1]} uses, ${CONFIG.evolve_cost['3']} gold, pick a path`],
           ['3b', ''],
-          ['4a', `After ${SPELL_STEPS[2]} uses`],
+          ['4a', `After ${SPELL_STEPS[2]} uses, ${CONFIG.evolve_cost['4']} gold`],
           ['4b', ''],
         ];
         for (const [tag, when] of stages) {

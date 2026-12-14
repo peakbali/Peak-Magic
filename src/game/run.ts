@@ -311,9 +311,11 @@ export interface RunState {
   uses?: Record<string, number>;
   /** Evolution stage of each card (all copies share it). */
   evo?: Record<string, Evo>;
-  /** Evolutions not shown yet ("sp_inferno@2"), and cards waiting for their stage 3 choice. */
+  /** Old saves only (evolution used to be free): no longer read. */
   evoNew?: string[];
   evoChoice?: string[];
+  /** Evolutions already offered ("sp_inferno@3"), and whether you could afford them then. */
+  evoSeen?: Record<string, boolean>;
   /** The wand carried this run (meta unlock, design doc 10). */
   wand?: string;
   /** Set once a 3-rune combine was tried (Elm Wand). */
@@ -1425,7 +1427,6 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   s.chosen = -1;
   s.cast = { spell: spellId, fit };
   addUse(run, spellId);
-  checkEvolutions(run);
   // Glass Wand: a useful spell gets the best outcome too
   const best = fit === 'very' || mod(run, 'glass') > 0;
   return applyOutcome(run, (best ? ev.spells.best : ev.spells.good).ops);
@@ -1456,44 +1457,81 @@ export function evoSteps(id: string, run?: RunState): number[] | null {
   return steps && cut ? steps.map((n) => Math.max(1, Math.ceil((n * (100 - cut)) / 100))) : steps;
 }
 
+/** Gold to evolve a card to a stage (config evolve_cost: Lv2 50, Lv3 75, Lv4 100). */
+export function evolveCost(stage: number): number {
+  return CONFIG.evolve_cost?.[String(stage)] ?? 0;
+}
+
+export interface ReadyEvo {
+  id: string;
+  /** The stage it can move up to. */
+  stage: 2 | 3 | 4;
+  cost: number;
+}
+
 /**
- * Moves cards up a stage when their uses pass a step. Stage 3 waits for your
- * choice (evoChoice); once chosen, enough uses go straight on to stage 4.
- * New stages are queued in evoNew to be shown on the next screen.
+ * Cards whose uses reached their next stage. Uses earn the right to evolve;
+ * gold pays for it (evolve()). One stage at a time: a card that is two stages
+ * behind shows the next one only, and the one after once that is paid.
  */
-export function checkEvolutions(run: RunState): void {
+export function readyEvolutions(run: RunState): ReadyEvo[] {
+  const out: ReadyEvo[] = [];
   for (const id of new Set(run.deck)) {
     const steps = evoSteps(id, run);
     if (!steps) continue;
-    const uses = run.uses?.[id] ?? 0;
-    const cur: Evo = run.evo?.[id] ?? { stage: 1 };
-    let next = cur.stage;
-    while (next < 4 && uses >= steps[next - 1]) {
-      if (next === 2 && !cur.branch) break;
-      next++;
-    }
-    if (next === 2 && uses >= steps[1] && !cur.branch && !run.evoChoice?.includes(id)) run.evoChoice = [...(run.evoChoice ?? []), id];
-    if (next > cur.stage) {
-      const e: Evo = { stage: next as Evo['stage'], branch: cur.branch };
-      run.evo = { ...(run.evo ?? {}), [id]: e };
-      run.evoNew = [...(run.evoNew ?? []), `${id}@${evoTag(e)}`];
-      tallyOf(run).evos += next - cur.stage;
-    }
+    const cur = run.evo?.[id]?.stage ?? 1;
+    if (cur >= 4 || (run.uses?.[id] ?? 0) < steps[cur - 1]) continue;
+    const stage = (cur + 1) as ReadyEvo['stage'];
+    out.push({ id, stage, cost: evolveCost(stage) });
   }
+  return out;
 }
 
-/** The stage 3 choice: Power (a) or Flow (b). */
-export function chooseBranch(run: RunState, id: string, branch: Branch): void {
-  if (!run.evoChoice?.includes(id)) return;
-  run.evoChoice = run.evoChoice.filter((x) => x !== id);
-  run.evo = { ...(run.evo ?? {}), [id]: { stage: 2, branch } };
-  checkEvolutions(run);
+/** The ready evolution of one card, if any. */
+export function readyEvo(run: RunState, id: string): ReadyEvo | undefined {
+  return readyEvolutions(run).find((r) => r.id === id);
+}
+
+/**
+ * Pays gold and moves a ready card up one stage. Stage 3 needs the Power (a)
+ * or Flow (b) choice. False (and nothing changes) if the card isn't ready or
+ * the gold is short.
+ */
+export function evolve(run: RunState, id: string, branch?: Branch): boolean {
+  const r = readyEvo(run, id);
+  if (!r || run.gold < r.cost) return false;
+  const cur = run.evo?.[id];
+  const b = r.stage === 3 ? branch : cur?.branch;
+  if (r.stage === 3 && !b) return false;
+  run.gold -= r.cost;
+  run.evo = { ...(run.evo ?? {}), [id]: { stage: r.stage, ...(b ? { branch: b } : {}) } };
+  tallyOf(run).evos += 1;
+  return true;
+}
+
+/** Key for "this card was offered this stage" in run.evoSeen. */
+const seenKey = (r: ReadyEvo): string => `${r.id}@${r.stage}`;
+
+/**
+ * Evolutions worth popping up after a fight or event: ones not offered yet,
+ * and ones you couldn't afford before but can now. Anything you skip stays
+ * ready, and the deck view lets you evolve it any time.
+ */
+export function evolutionsToOffer(run: RunState): ReadyEvo[] {
+  return readyEvolutions(run).filter((r) => {
+    const seen = run.evoSeen?.[seenKey(r)];
+    return seen === undefined || (seen === false && run.gold >= r.cost);
+  });
+}
+
+/** Notes that an evolution was offered (and whether you could afford it then). */
+export function markEvoOffered(run: RunState, r: ReadyEvo): void {
+  run.evoSeen = { ...(run.evoSeen ?? {}), [seenKey(r)]: run.gold >= r.cost };
 }
 
 /** Counts a fight's plays toward evolution (copies share one counter). */
 export function recordPlays(run: RunState, plays: Record<string, number>): void {
   for (const [id, n] of Object.entries(plays)) if (run.deck.includes(id)) addUse(run, id, n);
-  checkEvolutions(run);
 }
 
 function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined {

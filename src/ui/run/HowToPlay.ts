@@ -4,6 +4,7 @@
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
+import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVENT_PICKS, SHOP_FAMILIARS, familiarPrice } from '../../game/run';
 import { C, FONT_SIGN, bodyText, headText } from '../theme';
 import { Ctx, RT, SCREEN_BG, divider, panel } from './kit';
@@ -16,6 +17,7 @@ type Block = { kind: 'head' | 'text' | 'bullet' | 'label'; text: string };
 
 function rules(): Block[] {
   const c = CONFIG;
+  const ev = c.evolve_cost;
   return [
     { kind: 'head', text: 'Welcome to Peak Magic! Everpeak awaits, so does your destiny.' },
     { kind: 'label', text: 'Goal' },
@@ -33,6 +35,10 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Tap enemy intent to see its next move.' },
     { kind: 'bullet', text: 'Tap enemy body to see the battle log.' },
     { kind: 'bullet', text: 'Mana, draw and hand size can be upgraded later in the run.' },
+    { kind: 'label', text: 'Evolution' },
+    { kind: 'bullet', text: `Each play or event cast counts as a use. After ${SPELL_STEPS.join(', ')} uses (starter cards ${STARTER_STEPS.join(', ')}) a card is ready for its next level.` },
+    { kind: 'bullet', text: `Evolving costs gold: Lv 2 ${ev['2']}, Lv 3 ${ev['3']}, Lv 4 ${ev['4']}. At Lv 3 pick Power or Flow.` },
+    { kind: 'bullet', text: 'Not enough gold? The card stays ready. Tap it in your deck to evolve it later. Copies share one level.' },
     { kind: 'label', text: 'Relics' },
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },
