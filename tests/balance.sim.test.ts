@@ -4,6 +4,7 @@
 // TITLE=archmage (a milestone title id) plays with that title's passive.
 // FAMILIAR=teacup_dragon plays with that familiar. FAMILIAR=all compares every
 // familiar (and none) on the Year 1 elites and Bobby, 100 fights per house each.
+// CORRUPTED=1 plays Corrupted mode (use TIERS=nightmare). HP=30 starts the player with that max HP.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
@@ -20,7 +21,8 @@ const familiarEnv = ENV.FAMILIAR || undefined;
 
 function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare', familiar = familiarEnv === 'all' ? undefined : familiarEnv) {
   const deck = [...CONFIG.starting_deck, CONFIG.house_starters[house], ...extra];
-  const c = new Combat(id, { seed, deck, house, tier, title, familiar });
+  const hp = Number(ENV.HP) || undefined;
+  const c = new Combat(id, { seed, deck, house, tier, title, familiar, corrupted: !!ENV.CORRUPTED, playerHp: hp, playerMaxHp: hp });
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
@@ -40,6 +42,14 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
   function score(h: (typeof c.hand)[number]) {
     const e = h.def.effects;
     let s = 0;
+    if (ENV.SMART) {
+      // SMART=1: block while the coming attack would get through, else hit
+      const incoming = c.intentParts().filter((p) => p.kind === 'attack').reduce((n, p) => n + (p.value ?? 0) * (p.times ?? 1), 0);
+      const need = incoming - c.player.block;
+      const blocks = e.some((o) => o.op === 'block' || o.op === 'armor' || (o.op === 'gain' && (o as { status?: string }).status === 'evade'));
+      if (need > 0 && blocks) s += 30;
+      if (e.some((o) => o.op === 'heal') && c.player.hp < c.player.maxHp / 2) s += 20;
+    }
     if (e.some((o) => o.op === 'cleanse') && Object.keys(c.player.status).some((k) => ['poison', 'bleed', 'burn'].includes(k))) s += 50;
     if (e.some((o) => o.op === 'damage' || o.op === 'apply')) s += 10;
     if (e.some((o) => o.op === 'block')) s += 5;

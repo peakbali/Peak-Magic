@@ -173,8 +173,8 @@ function enemyPlaceholder(): Texture | undefined {
  */
 const missing = new Set<string>();
 const loadedBg = new Set<string>();
-/** Always kept in memory: the title and the map are the screens the player returns to. */
-const RESIDENT_BG = new Set(['bg_title', 'bg_map_act1']);
+/** Always kept in memory: the title and the map are the screens the player returns to (and the title's small Portal pictures, 256 px). */
+const RESIDENT_BG = new Set(['bg_title', 'bg_map_act1', ...['sealed', 'cracked', 'nearly', 'open'].map((d) => `portal_door_${d}_s`)]);
 
 export async function loadBackgrounds(names: string[]): Promise<void> {
   await Promise.all(

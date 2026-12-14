@@ -4,6 +4,7 @@
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
+import { PORTAL } from '../../game/portalMath';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVENT_PICKS, SHOP_FAMILIARS, familiarPrice } from '../../game/run';
 import { C, FONT_SIGN, bodyText, headText } from '../theme';
@@ -55,6 +56,10 @@ function rules(): Block[] {
     { kind: 'label', text: 'Titles' },
     { kind: 'bullet', text: 'Some milestones grant a title at Diamond. Each title has a small passive.' },
     { kind: 'bullet', text: 'Pick your title on the title screen, above Continue.' },
+    { kind: 'label', text: 'The Portal' },
+    { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },
+    { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2).' },
+    { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens beside New run.' },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];

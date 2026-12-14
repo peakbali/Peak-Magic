@@ -15,6 +15,7 @@ import {
   type ShopItem, beltFull, potionsOf, takeOfferedPotion,
 } from '../../game/run';
 import { formatPlayTime } from '../../game/clock';
+import { PORTAL } from '../../game/portalMath';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionColor, potionIcon } from '../potionArt';
 import { C, bodyText, headText, hex, numText } from '../theme';
@@ -854,12 +855,16 @@ export class EndScene extends RunScreen {
     gsap.from(t.scale, { x: t.scale.x * 2, y: t.scale.y * 2, duration: 0.5, ease: 'back.out(1.6)' });
     const lostAt = run.screen.kind === 'lost' ? run.map[run.screen.node] : undefined;
     let story = won
-      ? 'Everpeak is safe, and you graduate!'
+      ? run.corrupted
+        ? 'The dream is over. Everpeak is yours.'
+        : 'Everpeak is safe, and you graduate!'
       : `${enemyName(lostAt?.enemy) || 'A foe'} got the better of you in ${actDef(run).name}, on floor ${run.path.length} of ${rowsOf(run)}.`;
     // a win opens the next difficulty
     const tier = tierOf(run);
     const next = TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
-    if (won && next) story += `\n${TIERS[next].name} difficulty is now open.`;
+    if (won && next && !run.corrupted) story += `\n${TIERS[next].name} difficulty is now open.`;
+    const strike = won ? run.portal : undefined;
+    if (strike && strike.after <= 0 && strike.before > 0) story += '\nThe Hollow Door is broken.';
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);
@@ -868,7 +873,7 @@ export class EndScene extends RunScreen {
     const coinLine = (): string => `+${run.coin ?? 0}${run.coinDoubled ? ' (x2)' : ''}  (${meta().coin} total)`;
     let coinValue: Text | null = null;
     const stats: [string, string][] = [
-      ['Difficulty', TIERS[tierOf(run)].name],
+      ['Difficulty', run.corrupted ? 'Corrupted' : TIERS[tierOf(run)].name],
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Run time', formatPlayTime(run.time ?? 0)],
       ['Floors climbed', String(floorsClimbed(run))],
@@ -879,6 +884,15 @@ export class EndScene extends RunScreen {
       ['New recipes', String(run.discovered?.length ?? 0)],
       ['COIN earned', coinLine()],
     ];
+    // the Portal: this win's blow (biggest hit x time x difficulty) and what is left
+    if (strike) {
+      const x = (k: number): string => `x${k}`;
+      stats.push(
+        ['Biggest hit', String(strike.hit)],
+        ['Portal damage', `${strike.dmg.toLocaleString('en-US')}  (${strike.hit} ${x(strike.timeMult)} time ${x(strike.tierMult)} diff.)`],
+        ['Portal', strike.after > 0 ? `${strike.after.toLocaleString('en-US')} / ${PORTAL.hp.toLocaleString('en-US')} HP` : 'BROKEN'],
+      );
+    }
     if (run.coin) gsap.delayedCall(0.8, () => sfx('coin'));
     const pw = this.W - 48;
     const p = new Container();

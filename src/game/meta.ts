@@ -8,6 +8,7 @@ import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import type { CardDef, Op } from './types';
+import { CORRUPTED, PORTAL, portalDamage } from './portalMath';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -36,17 +37,17 @@ export const TIERS: Record<Tier, TierDef> = {
   nightmare: { id: 'nightmare', name: 'Nightmare', hp: 2, dmg: 2, coin: 2, blurb: 'Only the boldest wizards survive.' },
 };
 
-/** Enemy HP on a tier (never below 1). */
-export function tierHp(base: number, tier: Tier = 'normal'): number {
-  return Math.max(1, Math.round(base * TIERS[tier].hp));
+/** Enemy HP on a tier (never below 1). `k`: an extra multiplier on top (Corrupted mode). */
+export function tierHp(base: number, tier: Tier = 'normal', k = 1): number {
+  return Math.max(1, Math.round(base * TIERS[tier].hp * k));
 }
 /** Enemy Armor on a tier (starting Armor and Armor gains scale like HP). */
-export function tierArmor(base: number, tier: Tier = 'normal'): number {
-  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].hp));
+export function tierArmor(base: number, tier: Tier = 'normal', k = 1): number {
+  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].hp * k));
 }
 /** Enemy attack damage on a tier (an attack of 1 or more stays at least 1). */
-export function tierDmg(base: number, tier: Tier = 'normal'): number {
-  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].dmg));
+export function tierDmg(base: number, tier: Tier = 'normal', k = 1): number {
+  return base <= 0 ? base : Math.max(1, Math.round(base * TIERS[tier].dmg * k));
 }
 
 /**
@@ -171,6 +172,24 @@ export interface Meta {
    * id. Missing on saves from before it: set to what is reached at start-up.
    */
   celebrated?: Record<string, number>;
+  /** The Hollow Door under Everpeak (one per device): cracked by every win, Corrupted mode once broken. */
+  portal: PortalState;
+}
+
+/** Saved Portal state (Hollow Door doc section 9). */
+export interface PortalState {
+  /** HP left (config portal.hp at the start, 0 = broken). */
+  hp: number;
+  /** Cleverdore hints already played: 'first', '75', '50', '25', '10', 'door_break'. */
+  hints: string[];
+  /** The Door-breaking scene has played. */
+  broken: boolean;
+  /** The Corrupted intro has played (the first time Corrupted is opened). */
+  intro: boolean;
+  /** The latest ending picked after beating Dreaming Cleverdore. */
+  ending?: 'seal' | 'wake';
+  /** Corrupted runs won. */
+  corruptedWins: number;
 }
 
 /**
@@ -248,6 +267,12 @@ export interface RunRecord {
   time?: number;
   /** Year reached (4 = Graduation; missing on runs from before Year 2 existed = 1). */
   act?: number;
+  /** Biggest single damage dealt that run (missing on runs from before the Portal). */
+  hit?: number;
+  /** Portal damage the win did. */
+  portal?: number;
+  /** A Corrupted run (after the Door broke). */
+  corrupted?: boolean;
 }
 
 const META_KEY = 'peak-magic-meta-v1';
@@ -268,7 +293,9 @@ const fresh = (): Meta => ({
   origins: [],
   stats: freshStats(),
   claimed: {},
+  portal: freshPortal(),
 });
+export const freshPortal = (): PortalState => ({ hp: PORTAL.hp, hints: [], broken: false, intro: false, corruptedWins: 0 });
 let memoryMeta: Meta = fresh();
 
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -309,6 +336,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
   }
   const origins = migrateOrigins(m, history, wins);
   const base = {
+    portal: m.portal && typeof m.portal === 'object' ? cleanPortal(m.portal) : portalFromHistory(history),
     origins,
     coin: Math.max(0, Number(m.coin) || 0),
     wands,
@@ -336,6 +364,33 @@ export function migrateMeta(m: Partial<Meta>): Meta {
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
   return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}) };
+}
+
+/** A saved Portal with every field sane. */
+function cleanPortal(p: Partial<PortalState>): PortalState {
+  const f = freshPortal();
+  const hp = Number(p.hp);
+  return {
+    hp: Number.isFinite(hp) ? Math.max(0, Math.min(PORTAL.hp, Math.round(hp))) : f.hp,
+    hints: strs(p.hints),
+    broken: !!p.broken,
+    intro: !!p.intro,
+    corruptedWins: num(p.corruptedWins),
+    ...(p.ending === 'seal' || p.ending === 'wake' ? { ending: p.ending } : {}),
+  };
+}
+
+/**
+ * A save from before the Portal (Khen 2026-12-14: past wins count). Old run
+ * records never kept their biggest hit, so each stands in at config
+ * portal.old_win_hit, scaled by its difficulty and its run time (x1 if the run
+ * had no timer). No hints are marked as seen: the newest milestone already
+ * passed plays after the next win.
+ */
+export function portalFromHistory(history: RunRecord[]): PortalState {
+  let dmg = 0;
+  for (const r of history) if (r.won && !r.corrupted) dmg += r.portal ?? portalDamage(r.hit ?? PORTAL.old_win_hit, r.tier, r.time).dmg;
+  return { ...freshPortal(), hp: Math.max(0, PORTAL.hp - dmg) };
 }
 
 const num = (v: unknown): number => Math.max(0, Number(v) || 0);
@@ -504,6 +559,8 @@ export interface RunResult {
   tier?: Tier;
   /** Year reached (4 = Graduation). */
   act?: number;
+  /** A Corrupted run: COIN at config corrupted.coin instead of the tier's rate. */
+  corrupted?: boolean;
 }
 
 /**
@@ -515,7 +572,7 @@ export const COIN = { floor: 2, fight: 3, elite: 5, recipe: 1, win: 45 };
 
 export function coinFor(r: RunResult): number {
   const base = r.floors * COIN.floor + r.fights * COIN.fight + r.elites * COIN.elite + r.recipes * COIN.recipe + (r.won ? COIN.win : 0);
-  return Math.round(base * TIERS[r.tier ?? 'normal'].coin);
+  return Math.round(base * (r.corrupted ? CORRUPTED.coin : TIERS[r.tier ?? 'normal'].coin));
 }
 
 /** Adds a finished run's COIN (and marks its difficulty cleared on a win). Returns the COIN gained. */
@@ -532,7 +589,8 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
     const had = wins[k] ?? [];
     if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
   }
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec) });
+  const portal = r.won && r.corrupted ? { ...m.portal, corruptedWins: m.portal.corruptedWins + 1 } : m.portal;
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal });
   return coin;
 }
 

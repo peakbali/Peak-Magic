@@ -20,6 +20,7 @@ import {
 } from './craft';
 import type { EventChoice, EventDef, SpellFit } from './types';
 import type { RunStory } from './story';
+import type { PortalStrike } from './portalMath';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
 import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
@@ -367,6 +368,12 @@ export interface RunState {
   made?: string[];
   /** Your familiar (one at a time; a new one replaces it). */
   familiar?: string;
+  /** Biggest single damage dealt to an enemy this run (Portal damage on a win). Older saves have none. */
+  maxHit?: number;
+  /** The Portal damage this win did (set once, when Cleverdore falls), for the end report. */
+  portal?: PortalStrike;
+  /** A Corrupted run (after the Hollow Door broke): dream-twisted foes, its own story. */
+  corrupted?: boolean;
 }
 
 export function actOf(run: RunState): number {
@@ -839,7 +846,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */
@@ -934,6 +941,7 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   // milestones: elites and bosses beaten, flawless bosses, best Bond and Grand Spell combo
   const t = tallyOf(run);
   if (stats) {
+    run.maxHit = Math.max(run.maxHit ?? 0, stats.maxHit ?? 0);
     t.bond = Math.max(t.bond, stats.maxBond);
     if (win) t.combo = Math.max(t.combo, stats.grands);
   }

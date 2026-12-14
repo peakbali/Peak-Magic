@@ -1,0 +1,83 @@
+"""Import Khen's Hollow Door / Corrupted art (project folder "PORTAL ART/").
+
+Usage:  python3 tools/art/import_portal_art.py "<PORTAL ART folder>"
+
+The uploads are unnamed Gemini files; FILES maps each one to what it shows
+(checked by eye, 2026-12-14). Outputs go to public/art/backgrounds/ so the
+game loads and frees them like the other paintings:
+
+  portal_door_<state>.webp     768 px square, the Hollow Door for story scenes
+  portal_door_<state>_s.webp   256 px copy for the title-screen Portal button
+  portal_oneiros.webp          the sleeping dream god (story picture)
+  portal_dawn.webp             Everpeak at dawn (story picture, the ending)
+  portal_cleverdore_dream.webp Dreaming Cleverdore (story picture)
+  portal_cleverdore_dream_face.webp  his face, for the round chat portrait
+  bg_corrupted.webp            Everpeak in the dream, a full-height background
+                               (bottom faded to dark like the battle halls)
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'backgrounds')
+Q = 80
+
+# file name -> what it is
+FILES = {
+    'Gemini_Generated_Image_z5ogniz5ogniz5og.jpeg': 'door_sealed',     # chained rune wheel, glowing seals
+    'Gemini_Generated_Image_z5ogniz5ogniz5og(1).jpeg': 'door_cracked',  # purple lightning cracks across the wheel
+    'Gemini_Generated_Image_z5ogniz5ogniz5og(2).jpeg': 'door_nearly',   # split down the middle, the vortex showing
+    'Gemini_Generated_Image_z5ogniz5ogniz5og(3).jpeg': 'door_open',     # wheel broken away, the vortex open
+    'Gemini_Generated_Image_7hp34v7hp34v7hp3(1).jpeg': 'bg_corrupted',  # tall: Everpeak courtyard in the nightmare
+    'Gemini_Generated_Image_7hp34v7hp34v7hp3(2).jpeg': 'cleverdore_dream',
+    'Gemini_Generated_Image_7hp34v7hp34v7hp3(3).jpeg': 'oneiros',       # wide: starry sleeper on clouds
+    'Gemini_Generated_Image_7hp34v7hp34v7hp3(4).jpeg': 'dawn',          # wide: Everpeak at sunrise
+}
+
+FADE_FROM, FADE_TO = 0.72, 0.8
+FADE_COLOR = np.array([11, 8, 6], np.float32)
+
+
+def save(im: Image.Image, name: str) -> None:
+    path = os.path.join(OUT, f'{name}.webp')
+    im.save(path, 'WEBP', quality=Q, method=6)
+    print(f'{name}: {im.size[0]}x{im.size[1]} {os.path.getsize(path) // 1024} KB')
+
+
+def fit(im: Image.Image, w: int) -> Image.Image:
+    return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+
+
+def main(src: str) -> None:
+    os.makedirs(OUT, exist_ok=True)
+    for f, what in FILES.items():
+        path = os.path.join(src, f)
+        if not os.path.exists(path):
+            print('missing', f)
+            continue
+        im = Image.open(path).convert('RGB')
+        if what.startswith('door_'):
+            save(im.resize((768, 768), Image.LANCZOS), f'portal_{what}')
+            save(im.resize((256, 256), Image.LANCZOS), f'portal_{what}_s')
+        elif what == 'bg_corrupted':
+            im = fit(im, 1536)
+            a = np.asarray(im).astype(np.float32)
+            h = a.shape[0]
+            y = np.arange(h, dtype=np.float32) / h
+            k = np.clip((y - FADE_FROM) / (FADE_TO - FADE_FROM), 0, 1)[:, None, None] * 0.92
+            a = a * (1 - k) + FADE_COLOR * k
+            save(Image.fromarray(a.clip(0, 255).astype(np.uint8)), 'bg_corrupted')
+        elif what == 'cleverdore_dream':
+            save(im.resize((900, 900), Image.LANCZOS), 'portal_cleverdore_dream')
+            s = im.width
+            cx, cy, half = 0.47 * s, 0.25 * s, 0.15 * s
+            face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
+            save(face.resize((256, 256), Image.LANCZOS), 'portal_cleverdore_dream_face')
+        else:
+            save(fit(im, 1024), f'portal_{what}')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/PORTAL ART')

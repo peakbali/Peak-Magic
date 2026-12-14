@@ -1081,5 +1081,440 @@
     "Go. The path to the Headmaster is open."
    ]
   ]
+ },
+ "hollow_door": {
+  "_notes": "The Hollow Door (design/peak-magic-story-hollow-door-v1.docx). hints and door_break play after a normal run's Graduation scene when the Portal passes a milestone. corrupted.* is the Corrupted mode story. Speakers: narrator, player, cleverdore, cleverdore_dream (Dreaming Cleverdore), oneiros (voice from the Door), and the Corrupted cast slots friend / seer / ghostwise. Optional img: a picture shown above the chat box from that line on (public/art/backgrounds/<img>.webp).",
+  "hints": {
+   "first": [
+    {
+     "who": "narrator",
+     "text": "Far below the tower, something goes crack. Very small. Very old.",
+     "img": "portal_door_cracked"
+    },
+    {
+     "who": "cleverdore",
+     "text": "Did you hear that, dear? No? Good. Nothing. Old pipes."
+    }
+   ],
+   "75": [
+    {
+     "who": "narrator",
+     "text": "As Cleverdore sits down, the floor hums, like something huge breathing in its sleep."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Hush, hush. Not you, dear. I was talking to the floor."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Every time you beat me, the old lock downstairs gets a little looser. I do wish you'd lose, just once."
+    }
+   ],
+   "50": [
+    {
+     "who": "narrator",
+     "text": "The office shakes. On the wall, a portrait has fallen asleep, and it is smiling."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Halfway. Do you know what's under the oldest tower, {playerFirst}? A door. The Hollow Door.",
+     "img": "portal_door_cracked"
+    },
+    {
+     "who": "cleverdore",
+     "text": "All those jars and bottles went downstairs, you know. Not only for me. A sleeper must be fed, or it wakes up."
+    }
+   ],
+   "25": [
+    {
+     "who": "cleverdore",
+     "text": "Listen carefully, dear. I may not be able to say this next time."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Behind the Hollow Door sleeps Oneiros, a god of dreams. Everpeak was built on top of him like a blanket.",
+     "img": "portal_oneiros"
+    },
+    {
+     "who": "cleverdore",
+     "text": "I fed him dreams to keep him asleep. Every time you beat me, he goes hungry, and he dreams a little louder."
+    },
+    {
+     "who": "narrator",
+     "text": "For a moment, every candle in the office burns black. Then it's gone."
+    }
+   ],
+   "10": [
+    {
+     "who": "narrator",
+     "text": "Cleverdore doesn't get up this time. Under the floor, something knocks. Three times. Politely.",
+     "img": "portal_door_nearly"
+    },
+    {
+     "who": "cleverdore",
+     "text": "Too late to stop now. You're too good. I taught you too well."
+    },
+    {
+     "who": "cleverdore",
+     "text": "When the Door breaks, Everpeak becomes his dream, and his dreams have gone sour. I'll be standing at the Door, and I'm afraid I won't be myself."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Win anyway, {playerFirst}. Promise me."
+    }
+   ]
+  },
+  "door_break": [
+   {
+    "who": "narrator",
+    "text": "Cleverdore falls, and the whole tower answers with one enormous CRACK.",
+    "img": "portal_door_nearly"
+   },
+   {
+    "who": "narrator",
+    "text": "Far below, the Hollow Door splits from top to bottom. Purple light pours up the stairs, with the sound of someone yawning.",
+    "img": "portal_door_open"
+   },
+   {
+    "who": "oneiros",
+    "text": "...who... woke... me...?"
+   },
+   {
+    "who": "player",
+    "text": "Headmaster? What's down there?"
+   },
+   {
+    "who": "cleverdore",
+    "text": "Oh dear. Oh dear, oh dear. Run along home, {playerFirst}. Quickly now."
+   },
+   {
+    "who": "cleverdore",
+    "text": "I'll hold the Door as long as I can. When you see me next, I'm afraid I'll be someone else."
+   }
+  ],
+  "corrupted": {
+   "slots": {
+    "friend": [
+     "muggle_1",
+     "muggle_2",
+     "stormborn_2"
+    ],
+    "seer": [
+     "starfallen_1",
+     "starfallen_2",
+     "starfallen_3"
+    ],
+    "ghostwise": [
+     "gravewatch_1",
+     "gravewatch_2",
+     "gravewatch_3"
+    ]
+   },
+   "intro": [
+    {
+     "who": "narrator",
+     "text": "The next morning, Everpeak wakes up wrong.",
+     "img": "bg_corrupted"
+    },
+    {
+     "who": "narrator",
+     "text": "The stairs go down when you climb them. The portraits are all asleep. The sky is the colour of a bruise, and it is humming a lullaby."
+    },
+    {
+     "who": "seer",
+     "text": "I've dreamed about this place my whole life. I just never knew it was HIS dream."
+    },
+    {
+     "who": "ghostwise",
+     "text": "The ghosts are gone. All of them. They say the dream is too loud."
+    },
+    {
+     "who": "player",
+     "text": "Then we put it right. Wake him or put him back to sleep, either way we get our school back."
+    }
+   ],
+   "year1": [
+    {
+     "who": "narrator",
+     "text": "The Welcoming Hall. The candles float upside down, and the feast is asleep, snoring on its plates."
+    },
+    {
+     "who": "friend",
+     "text": "{quip:hello} ...Sorry. That came out backwards. Everything's coming out backwards today."
+    },
+    {
+     "who": "seer",
+     "text": "Don't wake the food. In a dream, the food bites harder."
+    },
+    {
+     "who": "narrator",
+     "text": "At the high table, the Headmaster's chair is empty. A long purple shadow sits in it instead."
+    },
+    {
+     "who": "player",
+     "text": "Year 1 again. I've beaten it before. I can beat it asleep."
+    }
+   ],
+   "year2": [
+    {
+     "who": "narrator",
+     "text": "Year 2. The Forbidden Wing folds back on itself, like a dream you can't get out of."
+    },
+    {
+     "who": "ghostwise",
+     "text": "Rick is here, but his head is dreaming a different dream from the rest of him. Neither half is happy."
+    },
+    {
+     "who": "seer",
+     "text": "Every door in this wing leads to the same place now. Down."
+    },
+    {
+     "who": "friend",
+     "text": "{quip:worry}"
+    },
+    {
+     "who": "player",
+     "text": "Then down we go."
+    }
+   ],
+   "year3": [
+    {
+     "who": "narrator",
+     "text": "Year 3. The Cursed Forest hangs upside down from the clouds, its roots reaching for the tower."
+    },
+    {
+     "who": "seer",
+     "text": "The trees keep whispering one name. Oneiros. Oneiros. He's trying to remember how to be awake."
+    },
+    {
+     "who": "ghostwise",
+     "text": "Acro has spun a web across the whole sky. She isn't hunting. She's catching bad dreams before they land."
+    },
+    {
+     "who": "friend",
+     "text": "{quip:worry} I liked it better when the forest was only cursed."
+    },
+    {
+     "who": "player",
+     "text": "One more Year. Then the Door."
+    }
+   ],
+   "finale_before": [
+    {
+     "who": "narrator",
+     "text": "The oldest tower, all the way down. The Hollow Door stands open, and Cleverdore stands in front of it.",
+     "img": "portal_door_open"
+    },
+    {
+     "who": "narrator",
+     "text": "His eyes are shut. He is fast asleep, and he is smiling someone else's smile.",
+     "img": "portal_cleverdore_dream"
+    },
+    {
+     "who": "cleverdore_dream",
+     "text": "Ah, {playerFirst}. My favourite student. Do you like my new dream?"
+    },
+    {
+     "who": "cleverdore_dream",
+     "text": "The old man is still in here somewhere. He keeps shouting 'run'. I don't think you will."
+    },
+    {
+     "who": "player",
+     "text": "Headmaster, if you can hear me: hold on. This is going to hurt."
+    },
+    {
+     "who": "cleverdore_dream",
+     "text": "Final exam, little dreamer. Wake me, if you can."
+    }
+   ],
+   "finale_after": [
+    {
+     "who": "narrator",
+     "text": "Cleverdore falls to his knees. The purple light pours out of him and slides back towards the Door.",
+     "img": "portal_door_open"
+    },
+    {
+     "who": "cleverdore",
+     "text": "{playerFirst}? Oh, thank goodness. My head. My poor old head."
+    },
+    {
+     "who": "oneiros",
+     "text": "...so... bright... are you... the one who kept knocking...?"
+    },
+    {
+     "who": "cleverdore",
+     "text": "Your choice now, dear. Close the Door and sing him back to sleep, or let him wake, and hope he wakes up kind."
+    }
+   ],
+   "choice": {
+    "seal": "Seal the Door",
+    "wake": "Let him wake"
+   },
+   "end_seal": [
+    {
+     "who": "player",
+     "text": "Go back to sleep. We'll keep the dreams gentle from now on."
+    },
+    {
+     "who": "narrator",
+     "text": "You push. Cleverdore pushes. The Door swings shut with the sound of a book closing at the end of a good story.",
+     "img": "portal_door_sealed"
+    },
+    {
+     "who": "oneiros",
+     "text": "...goodnight... little... wizard..."
+    },
+    {
+     "who": "cleverdore",
+     "text": "No more jars, I promise. From now on the students will read him bedtime stories. Much cheaper."
+    }
+   ],
+   "end_wake": [
+    {
+     "who": "player",
+     "text": "You've slept long enough. Wake up."
+    },
+    {
+     "who": "narrator",
+     "text": "The Door opens all the way. Something enormous and starry sits up, rubs its eyes, and blinks at the world.",
+     "img": "portal_oneiros"
+    },
+    {
+     "who": "oneiros",
+     "text": "...so this... is morning. I dreamed of it... for a thousand years."
+    },
+    {
+     "who": "oneiros",
+     "text": "No more nightmares in your halls. Thank you... for knocking."
+    },
+    {
+     "who": "cleverdore",
+     "text": "Well. That's my job gone. I suppose I could finally retire."
+    }
+   ],
+   "end_dawn": [
+    {
+     "who": "narrator",
+     "text": "Dawn comes up over Everpeak. A real dawn, gold and pink, and the right way up.",
+     "img": "portal_dawn"
+    },
+    {
+     "who": "narrator",
+     "text": "The stairs climb when you climb them. The portraits wake up and start complaining. The feast stays on its plates."
+    },
+    {
+     "who": "friend",
+     "text": "{quip:cheer}"
+    },
+    {
+     "who": "seer",
+     "text": "I didn't dream at all last night. It was wonderful."
+    },
+    {
+     "who": "player",
+     "text": "{origin_end}"
+    },
+    {
+     "who": "narrator",
+     "text": "The Hollow Door is quiet. Everpeak is yours. The End."
+    }
+   ],
+   "monologues": {
+    "head_chef_golem": [
+     [
+      "I dreamed I was a souffle. Then I fell.",
+      "(The golem sinks into a puddle of warm batter and starts to snore.)"
+     ],
+     [
+      "The ovens are full of moonlight. Nothing ever finishes baking here.",
+      "Wake the sleeper, little chef. I want to taste breakfast again."
+     ],
+     [
+      "You cooked the nightmare right out of me.",
+      "Tell the Door the kitchen is closed."
+     ]
+    ],
+    "cake_of_many_tiers": [
+     [
+      "In the dream I had a hundred tiers. You cut every single one."
+     ],
+     [
+      "I keep tasting candles that nobody blew out.",
+      "Is it someone's birthday? It feels like nobody's."
+     ],
+     [
+      "(The cake melts into sugar mist that drifts down the stairs.)",
+      "(Far below, something licks its lips.)"
+     ]
+    ],
+    "grey_lady_of_the_stacks": [
+     [
+      "The books are writing themselves now. In his handwriting.",
+      "Shhh. Don't read them."
+     ],
+     [
+      "I have shelved this dream three times, and it keeps falling open.",
+      "The last page is always a door."
+     ],
+     [
+      "Two hundred years I kept this library quiet.",
+      "Listen. He is snoring in every book."
+     ]
+    ],
+    "animated_armor": [
+     [
+      "CLANK. ...clank. ...zzz.",
+      "(The armor has fallen asleep standing up.)"
+     ],
+     [
+      "I dreamed there was a knight inside me. Then I looked.",
+      "Empty. Hollow. Like the Door."
+     ],
+     [
+      "'Stand guard,' they said. 'Guard WHAT?' I asked.",
+      "Now I know. I wish I didn't."
+     ]
+    ],
+    "moonhowl_wolf": [
+     [
+      "(The wolf howls, and the moon howls back. The moon has teeth tonight.)"
+     ],
+     [
+      "The moon is asleep, little wizard. Someone dreamed her purple."
+     ],
+     [
+      "(The wolf curls up at your feet, paws twitching, chasing something in its sleep.)"
+     ]
+    ],
+    "thornqueen_spider": [
+     [
+      "My webs catch nightmares now. They are heavier than flies.",
+      "Go. I have a sky to mend."
+     ],
+     [
+      "I dreamed I was small. A little garden spider. It was lovely.",
+      "Then I woke up here."
+     ],
+     [
+      "Every thread I spin, he dreams into a thorn.",
+      "Tell him the Thornqueen wants her own dreams back."
+     ]
+    ]
+   },
+   "boss": {
+    "bobby": [
+     "Bobby dreamed Bobby was a dragon! A very small dragon.",
+     "The Headmaster is not in his office. The Headmaster is downstairs. Bobby heard him crying."
+    ],
+    "rick": [
+     "My head dreamed it was back on my neck. The rest of me is very jealous.",
+     "Every door in this wing goes down now. At the bottom, someone is knocking from the other side."
+    ],
+    "acro": [
+     "Thank you, little one. My web was full. Too many nightmares for one spider.",
+     "The old man waits at the Door. He is not the old man any more. Be gentle with him, if you can."
+    ]
+   }
+  }
  }
 }
