@@ -40,7 +40,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Each play or event cast counts as a use. After ${SPELL_STEPS.join(', ')} uses (starter cards ${STARTER_STEPS.join(', ')}) a card is ready for its next level.` },
     { kind: 'bullet', text: `Evolving costs gold: Lv 2 ${ev['2']}, Lv 3 ${ev['3']}, Lv 4 ${ev['4']}. At Lv 3 pick Power or Flow.` },
     { kind: 'bullet', text: `Grand Spells also spend runes from their own recipe: Lv 2 ${gr['2']}, Lv 3 ${gr['3']}, Lv 4 ${gr['4']}. Any mix of those runes counts.` },
-    { kind: 'bullet', text: 'Not enough gold or runes? The card stays ready. Tap it in your deck to evolve it later. Copies share one level.' },
+    { kind: 'bullet', text: 'Not enough gold or runes? The card stays ready. Tap it in your deck to evolve it later. Each copy of a card has its own uses and level.' },
     { kind: 'label', text: 'Relics' },
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },

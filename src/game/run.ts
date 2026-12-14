@@ -277,6 +277,15 @@ export interface ShopItem {
   sold?: boolean;
 }
 
+/** One card in the deck: the uses and evolution of this copy only. */
+export interface CardCopy {
+  /** Copy number, unique in the run. */
+  n: number;
+  /** Times this copy was played in battle or cast in an event. */
+  uses?: number;
+  evo?: Evo;
+}
+
 export interface RunState {
   v: 2;
   seed: number;
@@ -307,14 +316,17 @@ export interface RunState {
   house?: string;
   /** Storyline and cast for the story scenes (text only, see story.ts). Picked the first time a scene plays. */
   story?: RunStory;
-  /** Times each spell was used this run, in battle or events (for evolution). */
+  /** Each card in the deck, in deck order: its own uses and evolution (copies don't share). */
+  copies?: CardCopy[];
+  /** Last copy number handed out (copies keep their number when the deck shifts). */
+  copyN?: number;
+  /** Old saves only (copies used to share uses and evolution by card id): moved into `copies` on load. */
   uses?: Record<string, number>;
-  /** Evolution stage of each card (all copies share it). */
   evo?: Record<string, Evo>;
   /** Old saves only (evolution used to be free): no longer read. */
   evoNew?: string[];
   evoChoice?: string[];
-  /** Evolutions already offered ("sp_inferno@3"), and whether you could afford them then. */
+  /** Evolutions already offered ("sp_inferno#4@3": card, copy number, stage), and whether you could afford them then. */
   evoSeen?: Record<string, boolean>;
   /** The wand carried this run (meta unlock, design doc 10). */
   wand?: string;
@@ -808,7 +820,10 @@ export function chooseStarter(run: RunState, id: string): boolean {
   if (!ok) return false;
   const at = run.deck.findIndex((c) => c === def || HOUSE_CARD_BY_ID[c]?.house === run.house);
   if (at < 0) run.deck.push(id);
-  else run.deck[at] = id;
+  else {
+    copiesOf(run)[at] = newCopy(run);
+    run.deck[at] = id;
+  }
   return true;
 }
 
@@ -910,7 +925,7 @@ export function enter(run: RunState, id: number): void {
 }
 
 /** Called when a fight ends. */
-export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<string, number> = {}, deathSaved = false, stats?: FightStats): void {
+export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<number, number> = {}, deathSaved = false, stats?: FightStats): void {
   const s = run.screen;
   if (s.kind !== 'fight') return;
   if (deathSaved) run.deathSaveUsed = true;
@@ -1050,6 +1065,7 @@ export function takeRelic(run: RunState, id: string): void {
 }
 
 export function removeCard(run: RunState, index: number): void {
+  copiesOf(run).splice(index, 1);
   run.deck.splice(index, 1);
 }
 
@@ -1216,7 +1232,8 @@ function pay(run: RunState, c: FamiliarCost): boolean {
       take(c.rune);
       break;
     case 'grand':
-      run.deck.splice(run.deck.indexOf(c.card), 1);
+      // the copy with the least progress goes
+      removeCard(run, weakestCopy(run, c.card));
       break;
   }
   return true;
@@ -1426,27 +1443,107 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   if (fit === 'none' || !ev.spells) return undefined;
   s.chosen = -1;
   s.cast = { spell: spellId, fit };
-  addUse(run, spellId);
+  addUse(run, castCopy(run, spellId));
   // Glass Wand: a useful spell gets the best outcome too
   const best = fit === 'very' || mod(run, 'glass') > 0;
   return applyOutcome(run, (best ? ev.spells.best : ev.spells.good).ops);
 }
 
-export function addUse(run: RunState, spellId: string, n = 1): void {
-  run.uses = { ...(run.uses ?? {}), [spellId]: (run.uses?.[spellId] ?? 0) + n };
+// ------------------------------------------------------------------ card copies
+// Each card in the deck has its own uses and evolution: two Infernos level up
+// separately. run.copies runs alongside run.deck (same order). Cards pushed
+// onto the deck get a fresh copy the next time anything reads it.
+
+export function newCopy(run: RunState): CardCopy {
+  run.copyN = (run.copyN ?? 0) + 1;
+  return { n: run.copyN };
+}
+
+/**
+ * The deck's copies, in deck order. An older save (copies shared uses and
+ * evolution by card id) moves over here: every copy keeps the level and uses
+ * its card had, so nothing already paid for is lost.
+ */
+export function copiesOf(run: RunState): CardCopy[] {
+  if (!run.copies) {
+    const evo = run.evo ?? {};
+    const uses = run.uses ?? {};
+    const seen = run.evoSeen ?? {};
+    run.copies = run.deck.map((id) => {
+      const c = newCopy(run);
+      if (uses[id]) c.uses = uses[id];
+      if (evo[id]) c.evo = { ...evo[id] };
+      return c;
+    });
+    // offers already made carry over to every copy
+    const moved: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(seen)) {
+      if (k.includes('#')) moved[k] = v;
+      else {
+        const [id, stage] = k.split('@');
+        run.deck.forEach((d, i) => {
+          if (d === id) moved[`${id}#${run.copies![i].n}@${stage}`] = v;
+        });
+      }
+    }
+    if (run.evoSeen) run.evoSeen = moved;
+    delete run.evo;
+    delete run.uses;
+  }
+  const c = run.copies;
+  while (c.length < run.deck.length) c.push(newCopy(run));
+  if (c.length > run.deck.length) c.length = run.deck.length;
+  return c;
+}
+
+/** Adds uses to one copy (by deck index). */
+export function addUse(run: RunState, at: number, n = 1): void {
+  const c = copiesOf(run)[at];
+  if (c && run.deck[at]) c.uses = (c.uses ?? 0) + n;
+}
+
+/** Uses of the copy at a deck index. */
+export function usesAt(run: RunState, at: number): number {
+  return copiesOf(run)[at]?.uses ?? 0;
+}
+
+/** Evolution of the copy at a deck index. */
+export function evoAt(run: RunState, at: number): Evo | undefined {
+  return copiesOf(run)[at]?.evo;
+}
+
+const progress = (run: RunState, i: number): number => (evoAt(run, i)?.stage ?? 1) * 10000 + usesAt(run, i);
+
+/** Deck indexes of every copy of a card. */
+function indexesOf(run: RunState, id: string): number[] {
+  return run.deck.flatMap((d, i) => (d === id ? [i] : []));
+}
+
+/** The copy an event cast counts for: the one furthest along that can still evolve. */
+function castCopy(run: RunState, id: string): number {
+  const at = indexesOf(run, id);
+  const open = at.filter((i) => (evoAt(run, i)?.stage ?? 1) < 4);
+  return (open.length ? open : at).reduce((a, b) => (progress(run, b) > progress(run, a) ? b : a), at[0]);
+}
+
+/** The copy with the least progress (the one to give up when a card is spent). */
+function weakestCopy(run: RunState, id: string): number {
+  const at = indexesOf(run, id);
+  return at.reduce((a, b) => (progress(run, b) < progress(run, a) ? b : a), at[0]);
 }
 
 // ------------------------------------------------------------------ evolution (design doc 6)
 
-/** The deck id of a card with its current evolution ("sp_inferno@3a"). */
-export function evolvedId(run: RunState, id: string): string {
-  const tag = evoTag(run.evo?.[id]);
+/** The deck id of one copy with its evolution ("sp_inferno@3a"), by deck index. */
+export function evolvedAt(run: RunState, at: number): string {
+  const id = run.deck[at];
+  const tag = evoTag(evoAt(run, at));
   return tag ? `${id}@${tag}` : id;
 }
 
-/** Your deck as it plays in battle, with every evolution applied. */
+/** Your deck as it plays in battle, each copy with its own evolution. */
 export function battleDeck(run: RunState): string[] {
-  return run.deck.map((id) => evolvedId(run, id));
+  return run.deck.map((_, i) => evolvedAt(run, i));
 }
 
 /** Uses each stage needs. With a run, the Cherry Wand cuts them by 20%. */
@@ -1471,6 +1568,10 @@ export function evolveRuneCost(id: string, stage: number): number {
 }
 
 export interface ReadyEvo {
+  /** Deck index of the copy. */
+  at: number;
+  /** Its copy number (stays the same when the deck shifts). */
+  copy: number;
   id: string;
   /** The stage it can move up to. */
   stage: 2 | 3 | 4;
@@ -1493,40 +1594,46 @@ export function canPayEvo(run: RunState, r: ReadyEvo): boolean {
 }
 
 /**
- * Cards whose uses reached their next stage. Uses earn the right to evolve;
- * gold pays for it (evolve()). One stage at a time: a card that is two stages
+ * Copies whose uses reached their next stage. Uses earn the right to evolve;
+ * gold pays for it (evolve()). One stage at a time: a copy that is two stages
  * behind shows the next one only, and the one after once that is paid.
  */
 export function readyEvolutions(run: RunState): ReadyEvo[] {
   const out: ReadyEvo[] = [];
-  for (const id of new Set(run.deck)) {
+  const copies = copiesOf(run);
+  run.deck.forEach((id, at) => {
     const steps = evoSteps(id, run);
-    if (!steps) continue;
-    const cur = run.evo?.[id]?.stage ?? 1;
-    if (cur >= 4 || (run.uses?.[id] ?? 0) < steps[cur - 1]) continue;
+    if (!steps) return;
+    const cur = copies[at].evo?.stage ?? 1;
+    if (cur >= 4 || (copies[at].uses ?? 0) < steps[cur - 1]) return;
     const stage = (cur + 1) as ReadyEvo['stage'];
     const runes = evolveRuneCost(id, stage);
     const runeIds = runes ? [...new Set(cardDef(id)?.runes ?? [])] : [];
-    out.push({ id, stage, cost: evolveCost(stage), runes, runeIds });
-  }
+    out.push({ at, copy: copies[at].n, id, stage, cost: evolveCost(stage), runes, runeIds });
+  });
   return out;
 }
 
-/** The ready evolution of one card, if any. */
-export function readyEvo(run: RunState, id: string): ReadyEvo | undefined {
-  return readyEvolutions(run).find((r) => r.id === id);
+/** The ready evolution of the copy at a deck index, if any. */
+export function readyEvo(run: RunState, at: number): ReadyEvo | undefined {
+  return readyEvolutions(run).find((r) => r.at === at);
+}
+
+/** How many copies of a card the deck holds. */
+export function copyCount(run: RunState, id: string): number {
+  return run.deck.filter((d) => d === id).length;
 }
 
 /**
- * Pays gold (and runes, for a Grand Spell) and moves a ready card up one
- * stage. Stage 3 needs the Power (a) or Flow (b) choice. False (and nothing
- * changes) if the card isn't ready or you can't pay.
+ * Pays gold (and runes, for a Grand Spell) and moves one ready copy (by deck
+ * index) up one stage. Stage 3 needs the Power (a) or Flow (b) choice. False
+ * (and nothing changes) if the copy isn't ready or you can't pay.
  */
-export function evolve(run: RunState, id: string, branch?: Branch): boolean {
-  const r = readyEvo(run, id);
+export function evolve(run: RunState, at: number, branch?: Branch): boolean {
+  const r = readyEvo(run, at);
   if (!r || !canPayEvo(run, r)) return false;
-  const cur = run.evo?.[id];
-  const b = r.stage === 3 ? branch : cur?.branch;
+  const copy = copiesOf(run)[at];
+  const b = r.stage === 3 ? branch : copy.evo?.branch;
   if (r.stage === 3 && !b) return false;
   run.gold -= r.cost;
   // runes: take from whichever matching rune you hold most of
@@ -1535,13 +1642,13 @@ export function evolve(run: RunState, id: string, branch?: Branch): boolean {
     run.runes[x] = (run.runes[x] ?? 0) - 1;
     if (run.runes[x] <= 0) delete run.runes[x];
   }
-  run.evo = { ...(run.evo ?? {}), [id]: { stage: r.stage, ...(b ? { branch: b } : {}) } };
+  copy.evo = { stage: r.stage, ...(b ? { branch: b } : {}) };
   tallyOf(run).evos += 1;
   return true;
 }
 
-/** Key for "this card was offered this stage" in run.evoSeen. */
-const seenKey = (r: ReadyEvo): string => `${r.id}@${r.stage}`;
+/** Key for "this copy was offered this stage" in run.evoSeen. */
+const seenKey = (r: ReadyEvo): string => `${r.id}#${r.copy}@${r.stage}`;
 
 /**
  * Evolutions worth popping up after a fight or event: ones not offered yet,
@@ -1560,9 +1667,9 @@ export function markEvoOffered(run: RunState, r: ReadyEvo): void {
   run.evoSeen = { ...(run.evoSeen ?? {}), [seenKey(r)]: canPayEvo(run, r) };
 }
 
-/** Counts a fight's plays toward evolution (copies share one counter). */
-export function recordPlays(run: RunState, plays: Record<string, number>): void {
-  for (const [id, n] of Object.entries(plays)) if (run.deck.includes(id)) addUse(run, id, n);
+/** Counts a fight's plays toward evolution, by deck index (each copy counts its own). */
+export function recordPlays(run: RunState, plays: Record<number, number>): void {
+  for (const [at, n] of Object.entries(plays)) addUse(run, Number(at), n);
 }
 
 function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined {
@@ -1680,7 +1787,10 @@ export function load(): RunState | null {
     const run = JSON.parse(raw) as RunState;
     if (run.v !== 2 || !Array.isArray(run.map) || !Array.isArray(run.deck)) return null;
     if (run.screen.kind === 'won' || run.screen.kind === 'lost') return null;
+    // older saves: give each copy the level and uses its card had
+    const copies = copiesOf(run);
     // drop cards that no longer exist in the data
+    run.copies = copies.filter((_, i) => !!cardDef(run.deck[i]));
     run.deck = run.deck.filter((id) => !!cardDef(id));
     return run;
   } catch {

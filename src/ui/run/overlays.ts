@@ -106,12 +106,13 @@ export function showDeck(s: RunScreen, run: RunState, onChange?: () => void): vo
   const y = title(layer, s, `Your deck (${run.deck.length})`, ready.length ? `${ready.length === 1 ? '1 card is' : `${ready.length} cards are`} ready to evolve. Tap one to evolve it with gold (Grand Spells also take runes).` : undefined);
   const gridH = s.H - y - 90;
   const deck = battleDeck(run);
-  const readyOf = (i: number) => ready.find((r) => r.id === run.deck[i]);
+  // each copy has its own level and its own ready tag
+  const readyOf = (i: number) => ready.find((r) => r.at === i);
   const grid = new CardGrid(deck, s.W - 32, gridH, (i) => {
     const r = readyOf(i);
     if (!r || !onChange) return void inspectCard(s, deck[i]);
     close(layer);
-    void showEvolutions(s, run, onChange, r.id).then(() => showDeck(s, run, onChange));
+    void showEvolutions(s, run, onChange, r.at).then(() => showDeck(s, run, onChange));
   });
   grid.views.forEach((v, i) => {
     const r = readyOf(i);

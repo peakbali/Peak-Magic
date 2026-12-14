@@ -6,7 +6,7 @@ import {
   book, craftSpell, craftTriple, tripleKey, clueFor, clueText, gatherYield, giveClue, giveMaterials, grandFor, reachableGrands, isDiscovered, isKnownDud, resetSpellbook, rollMaterials, runRunes, SPOTS, spellFor, spellbook,
 } from '../src/game/craft';
 import {
-  actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, visibleChoices,
+  actEvents, castInEvent, chooseEvent, eventSpells, finishGather, newRun, sortInto, spellFit, usesAt, visibleChoices,
 } from '../src/game/run';
 import { buyRecipe, endRun, resetMeta } from '../src/game/meta';
 
@@ -485,7 +485,7 @@ describe('events with spells', () => {
     expect(run.screen.kind === 'event' && run.screen.cast).toEqual({ spell: 'sp_inferno', fit: 'very' });
     expect(run.screen.kind === 'event' && run.screen.gained?.length).toBe(4);
     expect(run.deck).toContain('sp_inferno');
-    expect(run.uses?.sp_inferno).toBe(1);
+    expect(usesAt(run, run.deck.indexOf('sp_inferno'))).toBe(1);
     // one spell per event
     expect(castInEvent(run, 'sp_tidal_wall')).toBeUndefined();
   });

@@ -92,7 +92,7 @@ export class CombatScene extends Container {
   private top: number;
   private combat: Combat;
   private setup: FightSetup;
-  private onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean, stats: FightStats) => void;
+  private onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void;
 
   // layers
   private bg = new Container();
@@ -151,7 +151,7 @@ export class CombatScene extends Container {
   /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
   private ext: number;
 
-  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<string, number>, deathSaved: boolean, stats: FightStats) => void) {
+  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void) {
     super();
     this.ext = Math.max(0, ext);
     this.W = W;
@@ -1931,7 +1931,7 @@ export class CombatScene extends Container {
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
     const btn = new Button(label, 220, 56, () => {
       if (reviving) return;
-      this.onDone(win, this.combat.player.hp, this.combat.plays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size });
+      this.onDone(win, this.combat.player.hp, this.combat.slotPlays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size });
     }, win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);

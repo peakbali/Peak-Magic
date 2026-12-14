@@ -4,13 +4,14 @@
 // side by side, with an Evolve button that shows the price and greys out when
 // you can't pay. A Grand Spell also spends runes from its own recipe (config
 // evolve_grand_runes: Lv2 1, Lv3 2, Lv4 3), shown as a row of rune icons with
-// how many you hold. Stage 3 is the Power / Flow choice. "Later" keeps the card
+// how many you hold. Stage 3 is the Power / Flow choice. Each copy of a card
+// evolves on its own, so two ready Infernos are offered one after the other. "Later" keeps the card
 // ready; the deck view offers it again any time.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
-import { canPayEvo, evoRunesOwned, evolutionsToOffer, evolve, evolvedId, markEvoOffered, readyEvo, type ReadyEvo, type RunState } from '../../game/run';
+import { canPayEvo, copyCount, evoAt, evoRunesOwned, evolutionsToOffer, evolve, evolvedAt, markEvoOffered, readyEvo, type ReadyEvo, type RunState } from '../../game/run';
 import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText } from '../theme';
@@ -47,16 +48,20 @@ export function hasEvolutions(run: RunState): boolean {
 }
 
 /**
- * Offers ready evolutions one by one, then resolves. With `only`, offers just
- * that card (from the deck view), whether it was offered before or not.
+ * Offers ready evolutions one by one, then resolves. With `only` (a deck
+ * index), offers just that copy (from the deck view), whether it was offered
+ * before or not.
  * `onChange` saves the run and refreshes the gold on screen.
  */
-export async function showEvolutions(s: RunScreen, run: RunState, onChange: () => void, only?: string): Promise<void> {
-  const next = (skipped: Set<string>): ReadyEvo | undefined => {
-    if (only) return skipped.has(only) ? undefined : readyEvo(run, only);
-    return evolutionsToOffer(run).find((r) => !skipped.has(r.id));
+export async function showEvolutions(s: RunScreen, run: RunState, onChange: () => void, only?: number): Promise<void> {
+  const next = (skipped: Set<number>): ReadyEvo | undefined => {
+    if (only !== undefined) {
+      const r = readyEvo(run, only);
+      return r && !skipped.has(r.copy) ? r : undefined;
+    }
+    return evolutionsToOffer(run).find((r) => !skipped.has(r.copy));
   };
-  const skipped = new Set<string>();
+  const skipped = new Set<number>();
   if (!next(skipped)) return;
   const { W, H, ext } = s;
   const layer = new Container();
@@ -78,7 +83,7 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
   const rightX = W / 2 + ((CARD_W * csc) / 2 + 8);
 
   for (let r = next(skipped); r; r = next(skipped)) {
-    if (!only) markEvoOffered(run, r);
+    if (only === undefined) markEvoOffered(run, r);
     onChange();
     clear();
     const base = cardDef(r.id);
@@ -88,8 +93,11 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
     head.position.set(W / 2, s.top + 62);
     if (head.width > W - 30) head.scale.set((W - 30) / head.width);
     page.addChild(head);
+    // with several copies, say this is one of them (each evolves on its own)
+    const copies = copyCount(run, r.id);
+    const which = copies > 1 ? ` This is 1 of your ${copies} ${base.name} cards; the others keep their own level.` : '';
     const sub = bodyText(
-      r.stage === 3 ? `Lv ${r.stage} costs ${evoPrice(r)}. Pick a path: the other closes for this run.` : `${base.name} can reach Lv ${r.stage} for ${evoPrice(r)}.`,
+      (r.stage === 3 ? `Lv ${r.stage} costs ${evoPrice(r)}. Pick a path: the other closes for this run.` : `${base.name} can reach Lv ${r.stage} for ${evoPrice(r)}.`) + which,
       16,
       C.textDim,
       { align: 'center', wordWrap: true, wordWrapWidth: W - 50 },
@@ -148,9 +156,9 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
         addRunes(purse.y + purse.height + 26);
         laterBtn.position.set(W / 2, H - 60);
       } else {
-        const now = cardSprite(evolvedId(run, r.id), csc);
+        const now = cardSprite(evolvedAt(run, r.at), csc);
         now.position.set(leftX, cardY);
-        const then = cardSprite(`${r.id}@${r.stage === 2 ? '2' : `4${run.evo?.[r.id]?.branch ?? 'a'}`}`, csc);
+        const then = cardSprite(`${r.id}@${r.stage === 2 ? '2' : `4${evoAt(run, r.at)?.branch ?? 'a'}`}`, csc);
         then.position.set(rightX, cardY);
         if (!afford) then.alpha = 0.55;
         page.addChild(now, then);
@@ -171,14 +179,14 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
       page.addChild(laterBtn);
     });
     later = null;
-    if (choice === 'later' || !evolve(run, r.id, choice === 'a' || choice === 'b' ? choice : undefined)) {
-      skipped.add(r.id);
+    if (choice === 'later' || !evolve(run, r.at, choice === 'a' || choice === 'b' ? choice : undefined)) {
+      skipped.add(r.copy);
       continue;
     }
     onChange();
     // the reveal: the new card big in the middle
     clear();
-    const id = evolvedId(run, r.id);
+    const id = evolvedAt(run, r.at);
     const v = cardSprite(id, sc);
     v.position.copyFrom(mid);
     page.addChild(v);

@@ -24,6 +24,8 @@ export type Side = 'player' | 'enemy';
 export interface CardInst {
   uid: number;
   def: CardDef;
+  /** Index in the run's deck, for cards that came from it (each copy evolves on its own). */
+  slot?: number;
 }
 
 export interface Fighter {
@@ -154,6 +156,8 @@ export class Combat {
   handPlays = 0;
   /** Times each card was played this fight, by card id without its evolution (for evolution). */
   plays: Record<string, number> = {};
+  /** Times each deck copy was played this fight, by its index in the deck you brought (for evolution). */
+  slotPlays: Record<number, number> = {};
   /** Relic powers that fire on events: foresight, familiar_summon (gaining Bond), lose_hp. */
   private triggers: Record<string, { ops: Op[]; once: boolean; used: boolean }[]> = {};
   private attackedThisTurn = false;
@@ -251,7 +255,7 @@ export class Combat {
     if (this.enemyDef.hit_reduction) this.enemy.status.intangible = this.enemyDef.hit_reduction;
     for (const [k, v] of Object.entries(opts.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
     const deck = opts.deck ?? Combat.startingDeck(this.rand);
-    this.draw = deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
+    this.draw = deck.map((id, slot) => ({ uid: this.uidSeq++, def: cardDef(id), slot }));
     this.shuffle(this.draw);
     // Relics (and the wand, passed in the same list): fight-start effects,
     // start-of-turn powers and rule mods (max hand).
@@ -987,6 +991,7 @@ export class Combat {
     if (this.playedThisTurn === 3 && !this.over) this.fire('third_card');
     const base = c.def.id.split('@')[0];
     this.plays[base] = (this.plays[base] ?? 0) + 1;
+    if (c.slot !== undefined) this.slotPlays[c.slot] = (this.slotPlays[c.slot] ?? 0) + 1;
     if (this.over) {
       this.discard.push(c);
       this.emit({ t: 'discard', uid });
