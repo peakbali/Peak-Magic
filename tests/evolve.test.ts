@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import {
-  RELIC_RUNES, battleDeck, canCraftRelic, craftRelic, evolutionsToOffer, evolve, evolveCost, markEvoOffered, readyEvolutions, fightOver, newRun, pickCraftedRelic,
+  RELIC_RUNES, battleDeck, canCraftRelic, craftRelic, evolutionsToOffer, evolve, evolveCost, evolveRuneCost, markEvoOffered, readyEvolutions, fightOver, newRun, pickCraftedRelic,
   recordPlays, relicOffers, rest, takeRelic,
 } from '../src/game/run';
 import { rng } from '../src/game/engine';
@@ -49,7 +49,7 @@ describe('evolution', () => {
     run.gold = 0;
     recordPlays(run, { sp_inferno: 4 });
     expect(run.evo?.sp_inferno).toBeUndefined();
-    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 2, cost: 50 }]);
+    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 2, cost: 50, runes: 0, runeIds: [] }]);
     // too poor: nothing changes, the card stays ready
     expect(evolve(run, 'sp_inferno')).toBe(false);
     run.gold = 60;
@@ -60,7 +60,7 @@ describe('evolution', () => {
     expect(readyEvolutions(run)).toEqual([]);
     recordPlays(run, { sp_inferno: 16 });
     // 20 uses passes both steps, but stages are paid one at a time
-    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 3, cost: 75 }]);
+    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 3, cost: 75, runes: 0, runeIds: [] }]);
     run.gold = 200;
     expect(evolve(run, 'sp_inferno')).toBe(false);
     expect(evolve(run, 'sp_inferno', 'b')).toBe(true);
@@ -70,6 +70,43 @@ describe('evolution', () => {
     expect(run.gold).toBe(25);
     expect(battleDeck(run)).toContain('sp_inferno@4b');
     expect(evolve(run, 'sp_inferno')).toBe(false);
+  });
+
+  it('Grand Spells also spend 1 / 2 / 3 runes from their own recipe, any mix', () => {
+    expect([2, 3, 4].map((st) => evolveRuneCost('gs_sunburst', st))).toEqual([1, 2, 3]);
+    expect(evolveRuneCost('sp_inferno', 2)).toBe(0);
+    const run = newRun(5);
+    run.deck.push('gs_sunburst');
+    run.runes = { water: 5 };
+    run.gold = 500;
+    recordPlays(run, { gs_sunburst: 4 });
+    const [r] = readyEvolutions(run);
+    expect(r).toEqual({ id: 'gs_sunburst', stage: 2, cost: 50, runes: 1, runeIds: ['fire', 'air', 'light'] });
+    // a rune outside the recipe doesn't count
+    expect(evolve(run, 'gs_sunburst')).toBe(false);
+    expect(run.gold).toBe(500);
+    run.runes.light = 1;
+    expect(evolve(run, 'gs_sunburst')).toBe(true);
+    expect(run.gold).toBe(450);
+    expect(run.runes).toEqual({ water: 5 });
+    // Lv3 needs 2: one fire and one air will do; gold alone is not enough
+    recordPlays(run, { gs_sunburst: 6 });
+    run.runes.fire = 1;
+    expect(evolve(run, 'gs_sunburst', 'a')).toBe(false);
+    expect(evolutionsToOffer(run)[0]).toMatchObject({ stage: 3, runes: 2 });
+    markEvoOffered(run, readyEvolutions(run)[0]);
+    expect(evolutionsToOffer(run)).toEqual([]);
+    run.runes.air = 1;
+    // offered again now that it can be paid
+    expect(evolutionsToOffer(run).map((x) => x.id)).toEqual(['gs_sunburst']);
+    expect(evolve(run, 'gs_sunburst', 'a')).toBe(true);
+    expect(run.runes).toEqual({ water: 5 });
+    // Lv4 takes 3, from whichever you hold most of
+    recordPlays(run, { gs_sunburst: 10 });
+    run.runes = { fire: 3, light: 1 };
+    expect(evolve(run, 'gs_sunburst')).toBe(true);
+    expect(run.runes).toEqual({ light: 1 });
+    expect(run.gold).toBe(450 - 75 - 100);
   });
 
   it('offers a ready card once, and again only when gold now covers it', () => {

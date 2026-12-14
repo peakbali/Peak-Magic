@@ -500,11 +500,16 @@ export class LibraryScene extends PageScreen {
         h.position.set(0, y);
         box.addChild(h);
         y += 28;
+        // Grand Spells also spend runes from their recipe
+        const price = (st: string): string => {
+          const n = def.grand ? (CONFIG.evolve_grand_runes?.[st] ?? 0) : 0;
+          return `${CONFIG.evolve_cost[st]} gold${n ? ` + ${n} rune${n === 1 ? '' : 's'}` : ''}`;
+        };
         const stages: [string, string][] = [
-          ['2', `After ${SPELL_STEPS[0]} uses, ${CONFIG.evolve_cost['2']} gold`],
-          ['3a', `After ${SPELL_STEPS[1]} uses, ${CONFIG.evolve_cost['3']} gold, pick a path`],
+          ['2', `After ${SPELL_STEPS[0]} uses, ${price('2')}`],
+          ['3a', `After ${SPELL_STEPS[1]} uses, ${price('3')}, pick a path`],
           ['3b', ''],
-          ['4a', `After ${SPELL_STEPS[2]} uses, ${CONFIG.evolve_cost['4']} gold`],
+          ['4a', `After ${SPELL_STEPS[2]} uses, ${price('4')}`],
           ['4b', ''],
         ];
         for (const [tag, when] of stages) {

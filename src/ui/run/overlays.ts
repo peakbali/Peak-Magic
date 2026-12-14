@@ -8,7 +8,7 @@ import { CardView } from '../CardView';
 import { showGloss } from '../gloss';
 import { glossPanel } from '../hud';
 import { cardKeys } from '../richText';
-import { battleDeck, readyEvolutions, type RunState } from '../../game/run';
+import { battleDeck, canPayEvo, readyEvolutions, type RunState } from '../../game/run';
 import { showEvolutions } from './EvolveOverlay';
 import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from './kit';
@@ -97,13 +97,13 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
 
 /**
  * The whole deck. Tap a card to see it big. Cards whose uses earned an
- * evolution show "Lv N: X gold" and tapping one offers it (gold pays for it).
+ * evolution show "Lv N: X gold" (plus "+N runes" on a Grand Spell) and tapping one offers it (gold pays for it).
  * `onChange` saves the run after an evolution; without it the view is read-only.
  */
 export function showDeck(s: RunScreen, run: RunState, onChange?: () => void): void {
   const layer = layerFor(s);
   const ready = onChange ? readyEvolutions(run) : [];
-  const y = title(layer, s, `Your deck (${run.deck.length})`, ready.length ? `${ready.length === 1 ? '1 card is' : `${ready.length} cards are`} ready to evolve. Tap one to evolve it with gold.` : undefined);
+  const y = title(layer, s, `Your deck (${run.deck.length})`, ready.length ? `${ready.length === 1 ? '1 card is' : `${ready.length} cards are`} ready to evolve. Tap one to evolve it with gold (Grand Spells also take runes).` : undefined);
   const gridH = s.H - y - 90;
   const deck = battleDeck(run);
   const readyOf = (i: number) => ready.find((r) => r.id === run.deck[i]);
@@ -117,8 +117,8 @@ export function showDeck(s: RunScreen, run: RunState, onChange?: () => void): vo
     const r = readyOf(i);
     if (!r) return;
     const tag = new Container();
-    const ok = run.gold >= r.cost;
-    const txt = headText(`Lv ${r.stage}: ${r.cost} gold`, 14, { fill: ok ? C.gold : 0xb0a8a0 });
+    const ok = canPayEvo(run, r);
+    const txt = headText(`Lv ${r.stage}: ${r.cost} gold${r.runes ? ` +${r.runes} rune${r.runes === 1 ? '' : 's'}` : ''}`, 14, { fill: ok ? C.gold : 0xb0a8a0 });
     const w = txt.width + 14;
     const bg = new Graphics()
       .roundRect(-w / 2, -11, w, 22, 7)

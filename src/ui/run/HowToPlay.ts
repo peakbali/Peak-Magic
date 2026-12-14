@@ -18,6 +18,7 @@ type Block = { kind: 'head' | 'text' | 'bullet' | 'label'; text: string };
 function rules(): Block[] {
   const c = CONFIG;
   const ev = c.evolve_cost;
+  const gr = c.evolve_grand_runes;
   return [
     { kind: 'head', text: 'Welcome to Peak Magic! Everpeak awaits, so does your destiny.' },
     { kind: 'label', text: 'Goal' },
@@ -38,7 +39,8 @@ function rules(): Block[] {
     { kind: 'label', text: 'Evolution' },
     { kind: 'bullet', text: `Each play or event cast counts as a use. After ${SPELL_STEPS.join(', ')} uses (starter cards ${STARTER_STEPS.join(', ')}) a card is ready for its next level.` },
     { kind: 'bullet', text: `Evolving costs gold: Lv 2 ${ev['2']}, Lv 3 ${ev['3']}, Lv 4 ${ev['4']}. At Lv 3 pick Power or Flow.` },
-    { kind: 'bullet', text: 'Not enough gold? The card stays ready. Tap it in your deck to evolve it later. Copies share one level.' },
+    { kind: 'bullet', text: `Grand Spells also spend runes from their own recipe: Lv 2 ${gr['2']}, Lv 3 ${gr['3']}, Lv 4 ${gr['4']}. Any mix of those runes counts.` },
+    { kind: 'bullet', text: 'Not enough gold or runes? The card stays ready. Tap it in your deck to evolve it later. Copies share one level.' },
     { kind: 'label', text: 'Relics' },
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },

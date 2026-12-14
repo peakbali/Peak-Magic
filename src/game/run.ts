@@ -1462,11 +1462,34 @@ export function evolveCost(stage: number): number {
   return CONFIG.evolve_cost?.[String(stage)] ?? 0;
 }
 
+/**
+ * Runes a Grand Spell also needs to evolve to a stage (config
+ * evolve_grand_runes: Lv2 1, Lv3 2, Lv4 3). Other cards need none.
+ */
+export function evolveRuneCost(id: string, stage: number): number {
+  return cardDef(id)?.grand ? (CONFIG.evolve_grand_runes?.[String(stage)] ?? 0) : 0;
+}
+
 export interface ReadyEvo {
   id: string;
   /** The stage it can move up to. */
   stage: 2 | 3 | 4;
+  /** Gold. */
   cost: number;
+  /** Runes to spend (Grand Spells only), any of `runeIds`. */
+  runes: number;
+  /** The runes that count: the ones in the Grand Spell's recipe. */
+  runeIds: string[];
+}
+
+/** How many of the runes that count you hold. */
+export function evoRunesOwned(run: RunState, r: ReadyEvo): number {
+  return r.runeIds.reduce((n, x) => n + (run.runes[x] ?? 0), 0);
+}
+
+/** Enough gold, and enough matching runes for a Grand Spell. */
+export function canPayEvo(run: RunState, r: ReadyEvo): boolean {
+  return run.gold >= r.cost && evoRunesOwned(run, r) >= r.runes;
 }
 
 /**
@@ -1482,7 +1505,9 @@ export function readyEvolutions(run: RunState): ReadyEvo[] {
     const cur = run.evo?.[id]?.stage ?? 1;
     if (cur >= 4 || (run.uses?.[id] ?? 0) < steps[cur - 1]) continue;
     const stage = (cur + 1) as ReadyEvo['stage'];
-    out.push({ id, stage, cost: evolveCost(stage) });
+    const runes = evolveRuneCost(id, stage);
+    const runeIds = runes ? [...new Set(cardDef(id)?.runes ?? [])] : [];
+    out.push({ id, stage, cost: evolveCost(stage), runes, runeIds });
   }
   return out;
 }
@@ -1493,17 +1518,23 @@ export function readyEvo(run: RunState, id: string): ReadyEvo | undefined {
 }
 
 /**
- * Pays gold and moves a ready card up one stage. Stage 3 needs the Power (a)
- * or Flow (b) choice. False (and nothing changes) if the card isn't ready or
- * the gold is short.
+ * Pays gold (and runes, for a Grand Spell) and moves a ready card up one
+ * stage. Stage 3 needs the Power (a) or Flow (b) choice. False (and nothing
+ * changes) if the card isn't ready or you can't pay.
  */
 export function evolve(run: RunState, id: string, branch?: Branch): boolean {
   const r = readyEvo(run, id);
-  if (!r || run.gold < r.cost) return false;
+  if (!r || !canPayEvo(run, r)) return false;
   const cur = run.evo?.[id];
   const b = r.stage === 3 ? branch : cur?.branch;
   if (r.stage === 3 && !b) return false;
   run.gold -= r.cost;
+  // runes: take from whichever matching rune you hold most of
+  for (let i = 0; i < r.runes; i++) {
+    const x = [...r.runeIds].sort((p, q) => (run.runes[q] ?? 0) - (run.runes[p] ?? 0))[0];
+    run.runes[x] = (run.runes[x] ?? 0) - 1;
+    if (run.runes[x] <= 0) delete run.runes[x];
+  }
   run.evo = { ...(run.evo ?? {}), [id]: { stage: r.stage, ...(b ? { branch: b } : {}) } };
   tallyOf(run).evos += 1;
   return true;
@@ -1520,13 +1551,13 @@ const seenKey = (r: ReadyEvo): string => `${r.id}@${r.stage}`;
 export function evolutionsToOffer(run: RunState): ReadyEvo[] {
   return readyEvolutions(run).filter((r) => {
     const seen = run.evoSeen?.[seenKey(r)];
-    return seen === undefined || (seen === false && run.gold >= r.cost);
+    return seen === undefined || (seen === false && canPayEvo(run, r));
   });
 }
 
 /** Notes that an evolution was offered (and whether you could afford it then). */
 export function markEvoOffered(run: RunState, r: ReadyEvo): void {
-  run.evoSeen = { ...(run.evoSeen ?? {}), [seenKey(r)]: run.gold >= r.cost };
+  run.evoSeen = { ...(run.evoSeen ?? {}), [seenKey(r)]: canPayEvo(run, r) };
 }
 
 /** Counts a fight's plays toward evolution (copies share one counter). */

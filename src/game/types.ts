@@ -198,6 +198,8 @@ export interface GameConfig {
   rest_heal_pct: number;
   /** Gold to evolve a card to stage 2, 3 and 4 (keys "2", "3", "4"). */
   evolve_cost: Record<string, number>;
+  /** Extra runes a Grand Spell spends to evolve, by stage (any rune in its recipe). */
+  evolve_grand_runes: Record<string, number>;
   house_starters: Record<string, string>;
   gold: { combat: [number, number]; elite: [number, number]; boss: [number, number]; start: number };
   prices: {
