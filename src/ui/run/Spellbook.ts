@@ -190,8 +190,8 @@ export class Spellbook extends Container {
       );
       const l = headText(label, 20, on ? (tabArt ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 });
       l.position.set(tw / 2, 20);
-      // keep the label on the tab's plain face, clear of its rounded ends
-      const room = tw - (tabArt ? face(on ? 'tab_on' : 'tab_off', 40).cap * 2 : 12) - 4;
+      // keep the label on the tab's face, inside the scrollwork at its rounded ends (as tabRow)
+      const room = tw - (tabArt ? face(on ? 'tab_on' : 'tab_off', 40).cap * 1.4 : 12) - 4;
       if (l.width > room) l.scale.set(room / l.width);
       t.addChild(l);
       t.position.set(20 + i * tw, top + 66);

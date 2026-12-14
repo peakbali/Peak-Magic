@@ -105,8 +105,12 @@ const TYPE_LABEL: Record<string, string> = { spell: 'Spell', ward: 'Ward', growt
 interface FrameLayout {
   titleY: number;
   titleW: number;
-  /** Title centre x, when the plank is off-centre from the cost gem (default: card centre). */
-  titleX?: number;
+  /**
+   * Plank right inner edge, on frames whose plank runs under the cost gem: the
+   * title stays centred on the card while it fits clear of the gem (titleW is that
+   * centred width), and a longer one slides right up to this edge.
+   */
+  titleRight?: number;
   /** Tallest the title may be (the plank's inner height); default: no limit. */
   titleH?: number;
   box: { x: number; y: number; w: number; h: number };
@@ -130,21 +134,21 @@ const FRAME: Record<string, FrameLayout> = {
   // the art window is a rectangle and the type label sits on the bottom border.
   // Titles sit right of the cost gem in the top-left corner.
   evo2: {
-    titleX: 254, titleY: 66, titleW: 290, titleH: 36, top: 14,
+    titleY: 67, titleW: 236, titleRight: 402, titleH: 40, top: 14,
     win: { x: 35, y: 106, w: 370, h: 261 },
     runes: { x: 368, y: 144, size: 60 },
     box: { x: 45, y: 403, w: 350, h: 178 },
     plate: { y: 607, w: 180 }, plateInk: { fill: 0x24324a, stroke: 0xeef1f6 },
   },
   power: {
-    titleX: 228, titleY: 30, titleW: 244, titleH: 44, top: 17,
+    titleY: 28, titleW: 236, titleRight: 362, titleH: 44, top: 17,
     win: { x: 45, y: 63, w: 350, h: 324 },
     runes: { x: 352, y: 112, size: 60 },
     box: { x: 43, y: 428, w: 353, h: 161 },
     plate: { y: 611, w: 170 }, plateInk: { fill: 0xffe7b0, stroke: 0x3a0a10 },
   },
   flow: {
-    titleX: 222, titleY: 33, titleW: 226, titleH: 34, top: 8,
+    titleY: 30, titleW: 236, titleRight: 344, titleH: 40, top: 8,
     win: { x: 66, y: 64, w: 308, h: 295 },
     runes: { x: 338, y: 100, size: 60 },
     box: { x: 49, y: 423, w: 341, h: 158 },
@@ -277,8 +281,18 @@ export class CardView extends Container {
       resolution: textRes,
     });
     title.anchor.set(0.5);
-    title.position.set(L.titleX ?? CARD_W / 2, L.titleY);
-    const tk = Math.min(1, L.titleW / title.width, L.titleH ? L.titleH / (title.height * 0.8) : 1);
+    // fit the plank's height, then its width
+    const hk = Math.min(1, L.titleH ? L.titleH / (title.height * 0.8) : 1);
+    let tx = CARD_W / 2;
+    let tk = Math.min(hk, L.titleW / title.width);
+    if (L.titleRight && title.width * hk > L.titleW) {
+      // too long to centre clear of the cost gem: keep its left edge just past the
+      // gem and let it run right along the plank
+      const left = CARD_W / 2 - L.titleW / 2;
+      tk = Math.min(hk, (L.titleRight - left) / title.width);
+      tx = left + (title.width * tk) / 2;
+    }
+    title.position.set(tx, L.titleY);
     title.scale.set(tk);
     this.addChild(title);
 

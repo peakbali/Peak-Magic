@@ -242,11 +242,19 @@ export class EventScene extends NodeScreen {
       ic.position.set(20 + i * 15, 20);
       c.addChild(ic);
     });
-    const name = bodyText(def.name, 16, fit === 'none' ? 0x8a7e70 : 0xfff4dc, { fontWeight: '600' });
-    name.anchor.set(0, 0.5);
+    const ink = fit === 'none' ? 0x8a7e70 : 0xfff4dc;
+    let name = bodyText(def.name, 16, ink, { fontWeight: '600' });
     const nx = 20 + Math.min(3, rs.length) * 15 + 8;
+    const room = w - nx - 10;
+    if (name.width > room * 1.15 && def.name.includes(' ')) {
+      // a long name ("Fountain of Youth III") takes two lines rather than shrinking to a whisper
+      const mid = def.name.length / 2;
+      const cut = [...def.name.matchAll(/ /g)].map((m) => m.index!).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+      name = bodyText(`${def.name.slice(0, cut)}\n${def.name.slice(cut + 1)}`, 14, ink, { fontWeight: '600', lineHeight: 15 });
+    }
+    name.anchor.set(0, 0.5);
     name.position.set(nx, 21);
-    if (name.width > w - nx - 10) name.scale.set((w - nx - 10) / name.width);
+    if (name.width > room) name.scale.set(room / name.width);
     c.addChild(name);
     if (fit === 'none') c.alpha = 0.7;
     c.eventMode = 'static';

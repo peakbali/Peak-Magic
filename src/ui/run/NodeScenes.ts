@@ -131,7 +131,14 @@ export class NodeScreen extends RunScreen {
     if (t.width > this.W - 40) t.scale.set((this.W - 40) / t.width);
     this.content.addChild(t);
     gsap.from(t, { alpha: 0, y: y - 12, duration: 0.35 });
-    const s = bodyText(sub, 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
+    // a dark halo keeps the line readable over bright spots in the painted backgrounds
+    const s = bodyText(sub, 17, C.textDim, {
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: this.W - 50,
+      stroke: { color: 0x0c0705, width: 3, join: 'round' },
+      dropShadow: { color: 0x000000, alpha: 0.9, blur: 5, distance: 0, angle: 0 },
+    });
     s.anchor.set(0.5, 0);
     s.position.set(this.W / 2, y + 28);
     this.content.addChild(s);

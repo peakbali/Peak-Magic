@@ -175,14 +175,24 @@ export function tabRow(labels: string[], active: number, w: number, onPick: (i: 
           .fill({ fill: vGrad(on ? [[0, '#6a4a18'], [1, '#2a1a06']] : [[0, '#1e1712'], [1, '#100b08']]) })
           .stroke({ width: 2, color: on ? C.gold : 0x4a3a2a }),
     );
-    const l = headText(label, 20, on ? (art ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 });
+    const ink = on ? (art ? { fill: 0x2a1404, stroke: { width: 0, color: 0 }, dropShadow: false } : {}) : { fill: 0x9a8a72 };
+    let l = headText(label, 20, ink);
     l.position.set(tw / 2, 20);
-    // keep the label on the tab's plain face, clear of its rounded ends
-    const room = tw - (art ? face(name, th).cap * 2 : 12) - 4;
+    // keep the label on the tab's face, inside the scrollwork at its rounded ends
+    const lockedTab = !!locked?.[i] && !on;
+    // a padlock on the right end takes some of the room
+    const room = tw - (art ? face(name, th).cap * 1.4 : 12) - 4 - (lockedTab ? 14 : 0);
+    const lx = tw / 2 - (lockedTab ? 7 : 0);
+    l.position.x = lx;
+    if (l.width > room * 1.25 && label.includes(' ')) {
+      // two words that would shrink to a whisper ("HOUSE CARDS") stack on two lines instead
+      l = headText(label.replace(' ', '\n'), 15, { ...ink, align: 'center', lineHeight: 14 });
+      l.position.set(lx, 20);
+    }
     if (l.width > room) l.scale.set(room / l.width);
     t.addChild(l);
     // the chosen tab skips it: the page itself says it is locked
-    if (locked?.[i] && !on) {
+    if (lockedTab) {
       l.alpha = 0.6;
       const lock = padlock(0.62);
       lock.position.set(tw - 12, 9);

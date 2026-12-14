@@ -156,27 +156,53 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
       if (prev && prev.length === 1 && 'word' in prev[0] && /^[+-]?\d+$/.test(prev[0].word) && 'icon' in tok[0]) prev.push({ gap: glue }, ...tok);
       else tokens.push(tok);
     }
+    // "Apply" then "3 [Burn]." -> one token, so a line never ends on the verb with
+    // its amount and icon starting the next line ("Apply / 3 [Burn].")
+    for (let i = tokens.length - 1; i > 0; i--) {
+      const t = tokens[i];
+      const prev = tokens[i - 1];
+      const amountIcon = t.length > 2 && 'word' in t[0] && /^[+-]?\d+$/.test(t[0].word) && 'gap' in t[1];
+      if (amountIcon && prev.length === 1 && 'word' in prev[0] && /^[A-Za-z]+$/.test(prev[0].word)) {
+        tokens.splice(i - 1, 2, [...prev, { gap: space }, ...t]);
+      }
+    }
     const tokW = (t: Item[]): number => t.reduce((w, it) => w + ('icon' in it ? iconW : 'gap' in it ? it.gap : measure(it.word)), 0);
 
-    const lines: Item[][][] = [[]];
-    let lw = 0;
-    for (const t of tokens) {
-      const w = tokW(t);
-      const line = lines[lines.length - 1];
-      if (line.length && lw + space + w > width) {
-        lines.push([t]);
-        lw = w;
-      } else {
-        lw += (line.length ? space : 0) + w;
-        line.push(t);
+    const wrap = (maxW: number): Item[][][] => {
+      const out: Item[][][] = [[]];
+      let lw = 0;
+      for (const t of tokens) {
+        const w = tokW(t);
+        const line = out[out.length - 1];
+        if (line.length && lw + space + w > maxW) {
+          out.push([t]);
+          lw = w;
+        } else {
+          lw += (line.length ? space : 0) + w;
+          line.push(t);
+        }
       }
+      return out;
+    };
+    const lineW = (l: Item[][]): number => l.reduce((w, t, i) => w + tokW(t) + (i ? space : 0), 0);
+    let lines = wrap(width);
+    if (center && lines.length > 1 && lineW(lines[lines.length - 1]) < 0.4 * Math.max(...lines.map(lineW))) {
+      // centred text ending on a lone word or two: take the narrowest width that
+      // still needs as many lines, so the lines come out even
+      let lo = width * 0.4;
+      let hi = width;
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        if (wrap(mid).length > lines.length) lo = mid;
+        else hi = mid;
+      }
+      lines = wrap(hi);
     }
 
     for (const line of lines) {
       const hasIcon = line.some((t) => t.some((it) => 'icon' in it));
       const h = hasIcon ? Math.max(lh, iconW * 0.95) : lh;
-      const lineW = line.reduce((w, t, i) => w + tokW(t) + (i ? space : 0), 0);
-      let x = center ? (width - lineW) / 2 : 0;
+      let x = center ? (width - lineW(line)) / 2 : 0;
       let run = '';
       let runX = x;
       const flush = (): void => {
