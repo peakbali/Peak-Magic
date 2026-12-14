@@ -23,6 +23,8 @@ const CHAR_S = 0.014; // typing speed, seconds per letter
 
 function portraitTex(b: StoryBox): Texture | null {
   if (b.kind === 'player' || b.kind === 'cast') return faceTex(b.face);
+  // Dreaming Cleverdore: his face from the dream painting, when it is loaded
+  if (b.dream && has('portal_cleverdore_dream_face')) return T('portal_cleverdore_dream_face');
   if (b.kind === 'head' && b.house && has(`crest_${b.house}`)) return T(`crest_${b.house}`);
   if (b.kind === 'enemy' && b.enemy && has(`enemy_${b.enemy}`)) return T(`enemy_${b.enemy}`);
   return null;
@@ -30,6 +32,7 @@ function portraitTex(b: StoryBox): Texture | null {
 
 function nameColor(b: StoryBox): number {
   if (b.kind === 'player') return C.goldLight;
+  if (b.dream || b.kind === 'oneiros') return 0xd6a8ff;
   if (b.kind === 'enemy') return 0xff9a8a;
   if (b.kind === 'head' && b.house && HOUSES[b.house]) return hex(HOUSES[b.house].color2 ?? '#ffffff');
   return 0xcfe6ff;
@@ -43,7 +46,9 @@ function portrait(b: StoryBox): Container {
   c.addChild(new Graphics().circle(0, 0, PR + 4).fill({ color: 0x0b0806 }));
   if (tex) {
     const s = new Sprite(tex);
-    s.anchor.set(0.5, b.kind === 'enemy' ? 0.45 : 0.5);
+    s.anchor.set(0.5, b.kind === 'enemy' && !b.dream ? 0.45 : 0.5);
+    // the plain Cleverdore art stands in for his dream face, tinted purple
+    if (b.dream && tex !== T('portal_cleverdore_dream_face')) s.tint = 0xb58cff;
     const k = (PR * 2) / Math.min(tex.width || 1, tex.height || 1);
     s.scale.set(b.kind === 'head' ? k * 0.9 : k);
     const mask = new Graphics().circle(0, 0, PR).fill(0xffffff);
@@ -54,7 +59,26 @@ function portrait(b: StoryBox): Container {
     t.anchor.set(0.5);
     c.addChild(t);
   }
-  c.addChild(new Graphics().circle(0, 0, PR + 2).stroke({ width: 4, color: C.gold }).circle(0, 0, PR + 6).stroke({ width: 2, color: 0x050302 }));
+  const ring = b.dream ? 0xa070ff : C.gold;
+  c.addChild(new Graphics().circle(0, 0, PR + 2).stroke({ width: 4, color: ring }).circle(0, 0, PR + 6).stroke({ width: 2, color: 0x050302 }));
+  return c;
+}
+
+/** The picture a scene shows above the chat box (Door, Oneiros, dawn...), framed. */
+function picture(name: string, maxW: number, maxH: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const tex = T(name);
+  const k = Math.min(maxW / (tex.width || 1), maxH / (tex.height || 1));
+  const w = (tex.width || 1) * k;
+  const h = (tex.height || 1) * k;
+  c.addChild(new Graphics().roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 12).fill({ color: 0x050302 }).stroke({ width: 2, color: 0x8a64c8, alpha: 0.9 }));
+  const s = new Sprite(tex);
+  s.anchor.set(0.5);
+  s.scale.set(k);
+  const mask = new Graphics().roundRect(-w / 2, -h / 2, w, h, 8).fill(0xffffff);
+  s.mask = mask;
+  c.addChild(s, mask);
   return c;
 }
 
@@ -99,6 +123,25 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     frame.addChild(count);
     layer.addChild(frame);
 
+    // the scene's picture (if any) sits above the box, centred in the space left
+    const pic = new Container();
+    pic.eventMode = 'none';
+    layer.addChildAt(pic, 1);
+    let picName = '';
+    const showPicture = (name?: string): void => {
+      if (!name || name === picName || !has(name)) return;
+      picName = name;
+      const old = pic.children.slice();
+      const top = (d.top ?? 0) + 16;
+      const room = boxY - 80 - top;
+      const p = picture(name, W - 36, Math.max(120, room));
+      p.position.set(W / 2, top + room / 2);
+      pic.addChild(p);
+      p.alpha = 0;
+      gsap.to(p, { alpha: 1, duration: 0.5 });
+      for (const o of old) gsap.to(o, { alpha: 0, duration: 0.4, onComplete: () => o.destroy({ children: true }) });
+    };
+
     // name plate and portrait sit on the box's top edge
     const head = new Container();
     head.eventMode = 'none';
@@ -126,6 +169,7 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       if (finished) return;
       finished = true;
       typing?.kill();
+      shimmer?.kill();
       gsap.killTweensOf(more);
       layer.eventMode = 'none';
       gsap.to(layer, {
@@ -140,9 +184,25 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       setTimeout(resolve, 600);
     };
 
+    // Oneiros (the voice from the Door) speaks from a dark box with shimmering purple text
+    const dreamBox = new Graphics();
+    dreamBox.roundRect(0, 0, boxW, boxH, 14).fill({ color: 0x0c0618, alpha: 0.97 }).stroke({ width: 3, color: 0x050302 });
+    dreamBox.roundRect(4, 4, boxW - 8, boxH - 8, 11).stroke({ width: 1.5, color: 0xa070ff, alpha: 0.9 });
+    dreamBox.visible = false;
+    frame.addChildAt(dreamBox, 1);
+    let shimmer: gsap.core.Tween | null = null;
+
     const show = (b: StoryBox): void => {
       head.removeChildren().forEach((c) => c.destroy({ children: true }));
-      const narrator = b.kind === 'narrator';
+      showPicture(b.img);
+      const oneiros = b.kind === 'oneiros';
+      dreamBox.visible = oneiros;
+      shimmer?.kill();
+      shimmer = null;
+      text.alpha = 1;
+      text.style.fill = oneiros ? 0xe2c8ff : C.text;
+      if (oneiros) shimmer = gsap.to(text, { alpha: 0.55, duration: 1.1, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      const narrator = b.kind === 'narrator' || oneiros;
       const right = b.kind === 'player';
       const style = text.style;
       style.fontFamily = narrator ? FONT_STORY : 'Barlow Condensed';
@@ -151,8 +211,13 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       style.fontSize = narrator ? 21 : 20;
       style.align = narrator ? 'center' : 'left';
       text.anchor.set(narrator ? 0.5 : 0, 0);
-      text.position.set(narrator ? boxW / 2 : 18, narrator ? 20 : 40);
-      if (!narrator) {
+      text.position.set(narrator ? boxW / 2 : 18, narrator ? (oneiros ? 30 : 20) : 40);
+      if (oneiros) {
+        const name = headText('ONEIROS', 22, { fill: nameColor(b) });
+        name.anchor.set(0.5, 1);
+        name.position.set(W / 2, boxY - 4);
+        head.addChild(name);
+      } else if (!narrator) {
         const p = portrait(b);
         const px = right ? W - 12 - PR - 14 : 12 + PR + 14;
         p.position.set(px, boxY - 14);
@@ -168,7 +233,8 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       typing?.kill();
       typing = gsap.to(prog, {
         n: full.length,
-        duration: Math.min(2.2, full.length * CHAR_S),
+        // the dream god talks slowly
+        duration: Math.min(oneiros ? 3.2 : 2.2, full.length * CHAR_S * (oneiros ? 2.2 : 1)),
         ease: 'none',
         onUpdate: () => {
           if (!text.destroyed) text.text = full.slice(0, Math.round(prog.n));
@@ -212,5 +278,56 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     layer.alpha = 0;
     gsap.to(layer, { alpha: 1, duration: 0.25 });
     next();
+  });
+}
+
+/**
+ * A choice over `host` (the ending after Dreaming Cleverdore): a dimmed
+ * screen, a question, and one button per option. Resolves with the index
+ * picked. No Skip: the story waits for an answer (Back picks the first).
+ */
+export function pickChoice(host: Container, d: DialogDims, question: string, options: string[]): Promise<number> {
+  if (host.destroyed || !options.length) return Promise.resolve(0);
+  return new Promise<number>((resolve) => {
+    const { W, H } = d;
+    const ext = d.ext ?? 0;
+    const layer = new Container();
+    layer.label = 'storyChoice';
+    layer.eventMode = 'static';
+    layer.addChild(new Graphics().rect(-ext - 10, -100, W + ext * 2 + 20, H + 200).fill({ color: 0x07030f, alpha: 0.78 }));
+    layer.hitArea = { contains: () => true };
+    const q = new Text({ text: question, style: { fontFamily: FONT_STORY, fontStyle: 'italic', fontWeight: '600', fontSize: 24, fill: 0xe2c8ff, align: 'center', wordWrap: true, wordWrapWidth: W - 60 } });
+    q.anchor.set(0.5);
+    q.position.set(W / 2, H * 0.42 - options.length * 40);
+    layer.addChild(q);
+    let done = false;
+    const pick = (i: number): void => {
+      if (done) return;
+      done = true;
+      gsap.to(layer, { alpha: 0, duration: 0.25, onComplete: () => !layer.destroyed && layer.destroy({ children: true }) });
+      resolve(i);
+    };
+    options.forEach((label, i) => {
+      const b = new Container();
+      b.label = `storyChoice${i}`;
+      b.eventMode = 'static';
+      b.cursor = 'pointer';
+      const t = headText(label.toUpperCase(), 26, { fill: 0xfff0d0 });
+      t.anchor.set(0.5);
+      const bw = Math.max(240, t.width + 40);
+      b.addChild(new Graphics().roundRect(-bw / 2, -30, bw, 60, 14).fill({ color: i ? 0x2a1240 : 0x14203a }).stroke({ width: 3, color: i ? 0xb07cff : 0x8ab8ff }), t);
+      b.position.set(W / 2, H * 0.5 + i * 84);
+      b.on('pointertap', (e) => {
+        e.stopPropagation();
+        pick(i);
+      });
+      layer.addChild(b);
+      gsap.from(b, { alpha: 0, y: b.y + 20, duration: 0.4, delay: 0.2 + i * 0.12 });
+    });
+    onBack(layer, () => pick(0));
+    layer.on('destroyed', () => pick(0));
+    host.addChild(layer);
+    layer.alpha = 0;
+    gsap.to(layer, { alpha: 1, duration: 0.3 });
   });
 }

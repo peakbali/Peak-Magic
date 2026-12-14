@@ -38,6 +38,25 @@
  "potion_drop": {"elite": 40, "boss": 60},
  "potion_odds": {"common": 60, "uncommon": 32, "rare": 8},
  "shop_potions": 2,
+ "portal": {
+  "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x time multiplier x difficulty multiplier. time: [minutes under, multiplier], first match wins, else slow. old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint.",
+  "hp": 10000,
+  "time": [[15, 3], [18, 2.5], [20, 2], [23, 1.5], [25, 1], [30, 0.8]],
+  "slow": 0.5,
+  "tier": {"easy": 0.5, "normal": 1, "hard": 1.5, "nightmare": 2},
+  "old_win_hit": 22,
+  "hints": [75, 50, 25, 10]
+ },
+ "corrupted": {
+  "_notes": "Corrupted mode, open once the Portal is at 0 and all 128 Achievement cells are cleared. Foes get Nightmare stats times these (boss_* for Cleverdore). Khen asked for 2x Nightmare (Cleverdore 4x); attack damage is capped lower because player HP stays around 10-30, so 4x Nightmare hits (Cleverdore's opener 64) would one-shot through any Block. Statuses (Poison, Bleed, Power...) never scale with difficulty. coin: COIN multiplier for the run (Nightmare is 2).",
+  "hp": 2,
+  "armor": 2,
+  "dmg": 1.5,
+  "boss_hp": 4,
+  "boss_armor": 2,
+  "boss_dmg": 2,
+  "coin": 3
+ },
  "acts": [
   {"act": 1, "name": "Year 1", "location": "Welcoming Hall", "theme": "food", "rows": 9, "boss": "bobby", "bg": "res://assets/art/bg/act1.svg"},
   {"act": 2, "name": "Year 2", "location": "Forbidden Wing", "theme": "ghost", "rows": 9, "boss": "rick", "bg": "res://assets/art/bg/act2.svg"},

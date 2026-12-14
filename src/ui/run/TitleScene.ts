@@ -14,6 +14,8 @@ import { cupButton } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
 import { sfx } from '../../audio/audio';
+import { corruptedOpen } from '../../game/portal';
+import { openPortal, portalButton } from './Portal';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
 export interface TitleNav {
@@ -24,6 +26,8 @@ export interface TitleNav {
   settings: () => void;
   /** The (?) How to play page. */
   help: () => void;
+  /** Start a Corrupted run (shown once the Hollow Door is broken and every Achievements cell is cleared). */
+  corrupted: () => void;
 }
 
 declare const __BUILD__: string;
@@ -47,6 +51,8 @@ export class TitleScene extends RunScreen {
   private onContinue: () => void;
   private onNew: () => void;
   private nav: TitleNav;
+  /** Corrupted mode is open: its button sits beside New run. */
+  private corrupted = corruptedOpen();
 
   constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void, nav: TitleNav) {
     super(ctx);
@@ -173,18 +179,21 @@ export class TitleScene extends RunScreen {
     if (this.hasSave) {
       const c = new Btn('Continue', 270, 60, this.onContinue, 'green');
       c.position.set(this.W / 2, by);
-      const n = new Btn('New run', 270, 52, async () => {
+      const startOver = (go: () => void) => async (): Promise<void> => {
         const ok = await this.modal('Start over?', 'Your current run will be lost.', [{ label: 'Start a new run', tone: 'red' }, { label: 'Keep my run' }]);
-        if (ok === 0) this.onNew();
-      });
-      n.position.set(this.W / 2, by + 68);
+        if (ok === 0) go();
+      };
+      const n = new Btn('New run', this.corrupted ? 131 : 270, 52, startOver(this.onNew));
+      n.position.set(this.W / 2 - (this.corrupted ? 69.5 : 0), by + 68);
       this.content.addChild(c, n);
       gsap.from([c, n], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.4 });
+      if (this.corrupted) this.corruptedButton(this.W / 2 + 69.5, by + 68, 52, startOver(this.nav.corrupted));
     } else {
-      const n = new Btn('New run', 270, 64, this.onNew, 'green');
-      n.position.set(this.W / 2, by + 2);
+      const n = new Btn('New run', this.corrupted ? 131 : 270, 64, this.onNew, 'green');
+      n.position.set(this.W / 2 - (this.corrupted ? 69.5 : 0), by + 2);
       this.content.addChild(n);
       gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
+      if (this.corrupted) this.corruptedButton(this.W / 2 + 69.5, by + 2, 64, this.nav.corrupted);
     }
     // Library and Bestiary side by side under the run buttons
     const ry = by + (this.hasSave ? 68 : 2) + (this.hasSave ? 26 : 32) + 32;
@@ -195,6 +204,21 @@ export class TitleScene extends RunScreen {
     best.position.set(this.W / 2 + half / 2 + 4, ry);
     this.content.addChild(lib, best);
     gsap.from([lib, best], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.55 });
+  }
+
+  /** Corrupted (beside New run): a dark, dream-purple button that pulses. */
+  private corruptedButton(x: number, y: number, h: number, onTap: () => void): void {
+    const b = new Btn('Corrupted', 131, h, onTap, 'dark');
+    b.label = 'corrupted';
+    b.tint = 0xa890ff;
+    b.position.set(x, y);
+    const glow = new Graphics();
+    for (let i = 0; i < 8; i++) glow.roundRect(-70 - i * 2, -h / 2 - i * 2, 140 + i * 4, h + i * 4, 14 + i * 2).fill({ color: 0xa070ff, alpha: 0.05 });
+    glow.position.set(x, y);
+    glow.eventMode = 'none';
+    this.content.addChild(glow, b);
+    gsap.to(glow, { alpha: 0.3, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.from(b, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.48 });
   }
 
   /** Top right: the Store. Top left: past runs. */
@@ -220,6 +244,10 @@ export class TitleScene extends RunScreen {
     cup.label = 'houseCup';
     cup.position.set(88, this.top + 102);
     this.wandRow.addChild(cup);
+    // under the Store: the Portal (the Hollow Door) and its HP
+    const portal = portalButton(50, () => openPortal(this));
+    portal.position.set(this.W - 88, this.top + 106);
+    this.wandRow.addChild(portal);
     // top middle: settings (music and sound)
     const gear = roundButton('hud_gear', 44, this.nav.settings);
     gear.position.set(this.W / 2, this.top + 42);

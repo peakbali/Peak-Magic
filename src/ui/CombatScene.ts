@@ -27,6 +27,10 @@ import { ads } from '../ads';
 
 export interface FightSetup {
   enemyId: string;
+  /** Corrupted mode: dream-twisted foes (stronger, purple), Dreaming Cleverdore. */
+  corrupted?: boolean;
+  /** A painting to fight in instead of the act's hall (loaded by the caller). */
+  bgName?: string;
   deck: string[];
   hp: number;
   maxHp: number;
@@ -159,7 +163,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, corrupted: setup.corrupted });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -194,6 +198,10 @@ export class CombatScene extends Container {
   private get handY(): number {
     return this.H - 238;
   }
+  /** The foe's name (Corrupted Cleverdore is Dreaming Cleverdore). */
+  private get enemyName(): string {
+    return this.setup.corrupted && this.setup.enemyId === 'cleverdore' ? 'Dreaming Cleverdore' : this.combat.enemyDef.name;
+  }
   private get playY(): number {
     return this.H - 342;
   }
@@ -204,9 +212,10 @@ export class CombatScene extends Container {
   private build(): void {
     const { W, H } = this;
     // background, cover-fit and extended for wide screens
-    const bg = new Sprite(combatBg(this.combat.enemyDef.act, this.combat.enemyDef.tier));
+    const bg = new Sprite(this.setup.bgName && artHas(this.setup.bgName) ? T(this.setup.bgName) : combatBg(this.combat.enemyDef.act, this.combat.enemyDef.tier));
     bg.anchor.set(0.5, 0.62);
-    bg.tint = 0xc4c4c4; // dim the painting a touch so the enemy pops
+    // dim the painting a touch so the enemy pops (Corrupted: darker and purple)
+    bg.tint = this.setup.corrupted ? 0x8a74b0 : 0xc4c4c4;
     const s = Math.max((W + this.ext * 2) / bg.texture.width, H / bg.texture.height) * 1.04;
     bg.scale.set(s);
     bg.position.set(W / 2, this.footY);
@@ -225,6 +234,8 @@ export class CombatScene extends Container {
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
     this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20);
     this.enemy.position.set(W / 2, this.footY);
+    // Corrupted: every foe is dream-twisted (purple), Cleverdore most of all
+    if (this.setup.corrupted) this.enemy.tint = this.setup.enemyId === 'cleverdore' ? 0xb88cff : 0xd8c4ff;
     this.enemy.eventMode = 'static';
     this.enemy.cursor = 'pointer';
     this.enemy.on('pointertap', (e) => {
@@ -242,7 +253,7 @@ export class CombatScene extends Container {
     this.world.addChild(this.intent);
 
     // top bar
-    this.topBar = new TopBar(W, def.name, this.tip, () => this.showEnemyInfo());
+    this.topBar = new TopBar(W, this.enemyName, this.tip, () => this.showEnemyInfo());
     this.topBar.y = this.top + 8;
     this.hud.addChild(this.topBar);
     // starting Armor (Animated Armor, Rick) shows from the first turn
@@ -1931,7 +1942,7 @@ export class CombatScene extends Container {
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
     const btn = new Button(label, 220, 56, () => {
       if (reviving) return;
-      this.onDone(win, this.combat.player.hp, this.combat.slotPlays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size });
+      this.onDone(win, this.combat.player.hp, this.combat.slotPlays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size, maxHit: this.combat.maxHit });
     }, win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);

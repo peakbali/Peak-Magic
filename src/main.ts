@@ -43,8 +43,9 @@ import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
-import { afterFight, ensureStory, sceneBoxes, yearScene, type SceneKey } from './game/story';
-import { playStory } from './ui/StoryDialog';
+import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
+import { pickChoice, playStory } from './ui/StoryDialog';
+import { markCorruptedIntro, setEnding, strikePortal } from './game/portal';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
@@ -89,6 +90,12 @@ async function main(): Promise<void> {
   const root = new Container();
   app.stage.addChild(root);
   // status and keyword explanations float above every screen (see gloss.ts)
+  // Corrupted runs: the whole game looks darker and dream-purple (a multiply
+  // tint and a vignette over every screen; nothing here takes taps)
+  const dreamLayer = new Container();
+  dreamLayer.eventMode = 'none';
+  dreamLayer.visible = false;
+  app.stage.addChild(dreamLayer);
   const glossLayer = new Container();
   app.stage.addChild(glossLayer);
 
@@ -111,6 +118,8 @@ async function main(): Promise<void> {
     // only the title and the map stay loaded; every other painting is loaded
     // just before its screen opens and freed after it closes (see route)
     loadBackgrounds(['bg_title', 'bg_map_act1']),
+    // the title's Portal button (256 px copies, kept loaded)
+    loadBackgrounds(['sealed', 'cracked', 'nearly', 'open'].map((d) => `portal_door_${d}_s`)),
   ]);
   loading.destroy();
 
@@ -124,6 +133,32 @@ async function main(): Promise<void> {
     root.position.set((w - DESIGN_W * scale) / 2, 0);
     glossLayer.scale.set(scale);
     glossLayer.position.copyFrom(root.position);
+    if (dreamLayer.visible) drawDream();
+  };
+  /** Draws the Corrupted tint for the window's size. */
+  const drawDream = (): void => {
+    for (const ch of dreamLayer.removeChildren()) ch.destroy();
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const tint = new Graphics().rect(0, 0, w, h).fill(0x9884c4);
+    tint.blendMode = 'multiply';
+    const edge = new Graphics();
+    // vignette: dark rings closing in from the edges
+    for (let i = 0; i < 14; i++) {
+      const k = i / 14;
+      edge.rect(-2, -2, w + 4, h * 0.05 * (1 - k) + 2).fill({ color: 0x0a0414, alpha: 0.05 });
+      edge.rect(-2, h - h * 0.07 * (1 - k), w + 4, h * 0.07 * (1 - k) + 2).fill({ color: 0x0a0414, alpha: 0.06 });
+      edge.rect(-2, -2, w * 0.06 * (1 - k) + 2, h + 4).fill({ color: 0x0a0414, alpha: 0.05 });
+      edge.rect(w - w * 0.06 * (1 - k), -2, w * 0.06 * (1 - k) + 2, h + 4).fill({ color: 0x0a0414, alpha: 0.05 });
+    }
+    dreamLayer.addChild(tint, edge);
+  };
+  /** Turns the Corrupted look on or off. */
+  const setDream = (on: boolean): void => {
+    if (on === dreamLayer.visible) return;
+    dreamLayer.visible = on;
+    if (on) drawDream();
+    else for (const ch of dreamLayer.removeChildren()) ch.destroy();
   };
   initGloss(glossLayer, () => ({ W: dims.W, H: dims.H, top: safeTop() / root.scale.x }));
   const ctx = (): Ctx => {
@@ -338,8 +373,10 @@ async function main(): Promise<void> {
     if (updateReady()) return reloadNow();
     clockPause(run);
     runScreen = false;
+    setDream(false);
     playMusic('menu');
-    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => pickOrigin(), {
+    showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => startRun(false), {
+      corrupted: () => startRun(true),
       store: () => store(),
       library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
       bestiary: () => void bestiary(),
@@ -362,6 +399,12 @@ async function main(): Promise<void> {
    * sorting quiz, the house card and the difficulty.
    */
   let chosen: { origin: string; face: string } | null = null;
+  /** The run being set up is a Corrupted one (the title's Corrupted button). */
+  let corruptedPick = false;
+  const startRun = (corrupted: boolean): void => {
+    corruptedPick = corrupted;
+    pickOrigin();
+  };
   const pickOrigin = (): void => {
     playMusic('menu');
     showWithBg(SCREEN_BG.newRun, () =>
@@ -377,6 +420,11 @@ async function main(): Promise<void> {
     showWithBg(SCREEN_BG.newRun, () =>
       new WandPickScene(ctx(), pickOrigin, (wand) => {
         run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand, c.origin, c.face, heldTitle()?.id);
+        // Corrupted: always at Nightmare plus the dream's own boost (no difficulty pick)
+        if (corruptedPick) {
+          run.corrupted = true;
+          run.tier = 'nightmare';
+        }
         persist();
         route();
       }, () => store(pickWand)),
@@ -387,13 +435,51 @@ async function main(): Promise<void> {
    * Plays one of the run's story scenes over `host` (once per run; text only,
    * nothing in the run changes but the list of scenes seen).
    */
+  /** Plays chat boxes over `host` after loading the art they show (foes, pictures). */
+  const playBoxes = async (host: Container, boxes: StoryBox[]): Promise<void> => {
+    try {
+      const foes = [...new Set(boxes.map((b) => b.enemy).filter((e): e is string => !!e))];
+      const pics = boxImages(boxes);
+      if (boxes.some((b) => b.dream)) pics.push('portal_cleverdore_dream_face');
+      await Promise.all([foes.length ? loadEnemyArt(foes) : undefined, pics.length ? loadBackgrounds(pics) : undefined]);
+    } catch (err) {
+      logError('story art failed', err);
+    }
+    await playStory(host, ctx(), boxes);
+  };
+
+  /**
+   * Graduation is won: a normal run cracks the Portal and plays its hint (or
+   * the Door breaking); a Corrupted run asks Seal or Wake, plays that ending
+   * and the shared Dawn. Text only (the Portal blow is saved first).
+   */
+  const graduationCoda = async (host: Container, r: RunState): Promise<void> => {
+    try {
+      const story = ensureStory(r);
+      if (r.corrupted) {
+        const ch = endingChoice();
+        const pick = await pickChoice(host, ctx(), 'The Door is open. What will you do?', [ch.seal, ch.wake]);
+        const ending = pick === 1 ? 'wake' : 'seal';
+        setEnding(ending);
+        await playBoxes(host, corruptedBoxes(ending === 'wake' ? 'end_wake' : 'end_seal', story, r));
+        await playBoxes(host, corruptedBoxes('end_dawn', story, r));
+        return;
+      }
+      clockTick(r);
+      const strike = strikePortal(r);
+      if (run === r) persist();
+      if (strike?.scene) await playBoxes(host, portalBoxes(strike.scene, story, r));
+    } catch (err) {
+      logError('portal scene failed', err);
+    }
+  };
+
   const playScene = async (host: Container, r: RunState, key: SceneKey): Promise<void> => {
     try {
       const story = ensureStory(r);
       if (story.seen.includes(key)) return;
       const boxes = sceneBoxes(story, key, r);
-      if (boxes.some((b) => b.kind === 'enemy' && b.enemy)) await loadEnemyArt([...new Set(boxes.map((b) => b.enemy).filter((e): e is string => !!e))]);
-      await playStory(host, ctx(), boxes);
+      await playBoxes(host, boxes);
       story.seen.push(key);
       if (run === r) persist();
     } catch (err) {
@@ -454,12 +540,16 @@ async function main(): Promise<void> {
     // a new version was installed: pick it up on the map (the run is saved there)
     if (s.kind === 'map' && updateReady()) return reloadNow();
     runScreen = s.kind !== 'won' && s.kind !== 'lost';
+    // Corrupted runs look dark and dream-purple (the won screen is the dawn after it)
+    setDream(!!r.corrupted && s.kind !== 'won');
     if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
     // the menu tune for the Sorting and the end screens, each year's own tune in it
     playMusic(['quiz', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
     // each year has its own paintings (Year 1's stay as the fallback)
     const bgOf = (chain: string[]): string[] => actBg(chain, act);
+    // Corrupted: Everpeak in the dream stands behind the run's rooms
+    const roomBg = (chain: string[]): string[] => (r.corrupted ? ['bg_corrupted', ...bgOf(chain)] : bgOf(chain));
     switch (s.kind) {
       case 'quiz':
         showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, () => {
@@ -489,7 +579,15 @@ async function main(): Promise<void> {
           }, () => void menu(), persist, (() => {
             // the year's story scene plays before the map's opening pan
             const key = yearScene(act);
-            return key && !r.story?.seen.includes(key) ? (host: Container) => playScene(host, r, key) : undefined;
+            if (!key || ensureStory(r).seen.includes(key)) return undefined;
+            return async (host: Container) => {
+              // the first Corrupted run opens with the Corrupted intro (once per device)
+              if (r.corrupted && act === 1 && !meta().portal.intro) {
+                await playBoxes(host, corruptedBoxes('intro', ensureStory(r), r));
+                markCorruptedIntro();
+              }
+              await playScene(host, r, key);
+            };
           })()),
         ).then((swapped) => swapped && prefetchNext(r));
         break;
@@ -501,11 +599,15 @@ async function main(): Promise<void> {
         let used: string[] = [];
         let ended = false;
         void show(async () => {
-          const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(combatBgChain(def.act, def.tier))]);
+          // Corrupted: normal foes and elites fight in Everpeak's dream; bosses keep their arenas
+          const chain = combatBgChain(def.act, def.tier);
+          const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(r.corrupted && n.kind !== 'boss' ? ['bg_corrupted', ...chain] : chain)]);
           used = bg ? [bg] : [];
           const c = ctx();
           const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
             enemyId: id,
+            corrupted: r.corrupted,
+            bgName: bg,
             deck: battleDeck(r),
             hp: r.hp,
             maxHp: r.maxHp,
@@ -550,7 +652,13 @@ async function main(): Promise<void> {
             };
             if (!win || (n.kind !== 'elite' && n.kind !== 'boss')) return finish();
             // story: the foe's last words, or the Graduation ending (text only)
-            if (n.kind === 'boss' && act >= FINAL_ACT) return void playScene(scene, r, 'finale_after').then(finish);
+            if (n.kind === 'boss' && act >= FINAL_ACT) {
+              // the Portal counts this fight's biggest hit too
+              r.maxHit = Math.max(r.maxHit ?? 0, stats?.maxHit ?? 0);
+              return void playScene(scene, r, 'finale_after')
+                .then(() => graduationCoda(scene, r))
+                .then(finish, finish);
+            }
             let boxes: ReturnType<typeof afterFight> = [];
             try {
               boxes = afterFight(id, def.name, ensureStory(r), r, r.seed + s.node * 7);
@@ -577,19 +685,19 @@ async function main(): Promise<void> {
         showWithBg(bgOf(r.map[s.node]?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward), () => new RewardScene(ctx(), r, persist, toMap));
         break;
       case 'rest':
-        showWithBg(bgOf(SCREEN_BG.rest), () => new RestScene(ctx(), r, persist, toMap));
+        showWithBg(roomBg(SCREEN_BG.rest), () => new RestScene(ctx(), r, persist, toMap));
         break;
       case 'shop':
-        showWithBg(bgOf(SCREEN_BG.shop), () => new ShopScene(ctx(), r, persist, toMap));
+        showWithBg(roomBg(SCREEN_BG.shop), () => new ShopScene(ctx(), r, persist, toMap));
         break;
       case 'event':
-        showWithBg(bgOf(SCREEN_BG.event), () => new EventScene(ctx(), r, persist, toMap), loadEventArt(s.event));
+        showWithBg(roomBg(SCREEN_BG.event), () => new EventScene(ctx(), r, persist, toMap), loadEventArt(s.event));
         break;
       case 'gather':
-        showWithBg(bgOf(SCREEN_BG.gather), () => new GatherScene(ctx(), r, persist, toMap));
+        showWithBg(roomBg(SCREEN_BG.gather), () => new GatherScene(ctx(), r, persist, toMap));
         break;
       case 'familiar':
-        showWithBg(bgOf(SCREEN_BG.event), () => new FamiliarScene(ctx(), r, persist, toMap));
+        showWithBg(roomBg(SCREEN_BG.event), () => new FamiliarScene(ctx(), r, persist, toMap));
         break;
       case 'won':
       case 'lost':
@@ -607,6 +715,9 @@ async function main(): Promise<void> {
             killedBy: s.kind === 'lost' ? r.map[s.node]?.enemy : undefined,
             act,
             time: r.time,
+            hit: r.maxHit,
+            portal: r.portal?.dmg,
+            ...(r.corrupted ? { corrupted: true } : {}),
           });
         save(null);
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
@@ -622,7 +733,7 @@ async function main(): Promise<void> {
   /** After the end report: the milestones reached (if any), then the House Cup. */
   const afterRun = (house?: string): void => {
     const cup = (): void =>
-      void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => pickOrigin(), onTitle: title }));
+      void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => startRun(false), onTitle: title }));
     const fresh = newTiers();
     if (fresh.length) void showWithBg(['bg_victory', 'bg_title'], () => new CelebrationScene(ctx(), fresh, cup));
     else cup();

@@ -1,0 +1,161 @@
+// The Portal on the title screen (the Hollow Door, see game/portal.ts): a
+// round picture of the Door as it is now, with its HP bar under it. Tapping it
+// opens a panel with the big picture, the HP and how wins crack it.
+
+import { Container, Graphics, Sprite } from 'pixi.js';
+import gsap from 'gsap';
+import { meta } from '../../game/meta';
+import { PORTAL, cellsCleared, cellsTotal, corruptedOpen, doorArt } from '../../game/portal';
+import { T, has, loadBackgrounds } from '../assets';
+import { onBack } from '../back';
+import { sfx } from '../../audio/audio';
+import { C, bodyText, headText } from '../theme';
+import { Btn, kill, panel, type RunScreen } from './kit';
+
+const PURPLE = 0xa070ff;
+
+/** "9,820" */
+const n = (x: number): string => Math.round(x).toLocaleString('en-US');
+
+/** An HP bar (purple fill on a dark track), `w` wide. */
+export function portalBar(w: number, h: number, hp: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const k = Math.max(0, Math.min(1, hp / PORTAL.hp));
+  c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color: 0x0a0612, alpha: 0.92 }).stroke({ width: 1.5, color: 0x050302 }));
+  if (k > 0) c.addChild(new Graphics().roundRect(-w / 2 + 2, -h / 2 + 2, Math.max(h - 4, (w - 4) * k), h - 4, (h - 4) / 2).fill({ color: PURPLE }));
+  c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).stroke({ width: 1.2, color: 0xd6b8ff, alpha: 0.6 }));
+  return c;
+}
+
+/** The Door as it looks now, in a circle (small 256 px copy). */
+function doorDisc(size: number, hp: number): Container {
+  const c = new Container();
+  const name = `portal_door_${doorArt(hp)}_s`;
+  c.addChild(new Graphics().circle(0, 0, size / 2 + 2).fill({ color: 0x0b0612 }));
+  if (has(name)) {
+    const s = new Sprite(T(name));
+    s.anchor.set(0.5);
+    s.scale.set(size / (s.texture.width || 1));
+    const mask = new Graphics().circle(0, 0, size / 2).fill(0xffffff);
+    s.mask = mask;
+    c.addChild(s, mask);
+  } else {
+    const q = headText('?', size * 0.6, { fill: PURPLE });
+    q.anchor.set(0.5);
+    c.addChild(q);
+  }
+  c.addChild(new Graphics().circle(0, 0, size / 2 + 1).stroke({ width: 2.5, color: PURPLE }));
+  return c;
+}
+
+/** Title-screen button: the Door, a glow when it's broken, the HP bar and number under it. */
+export function portalButton(size: number, onTap: () => void): Container {
+  const hp = meta().portal.hp;
+  const b = new Container();
+  b.label = 'portal';
+  const glow = new Graphics();
+  for (let i = 0; i < 10; i++) glow.circle(0, 0, size / 2 + 2 + i * 2.2).fill({ color: PURPLE, alpha: 0.05 });
+  b.addChild(glow);
+  gsap.to(glow, { alpha: 0.35, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  b.addChild(doorDisc(size, hp));
+  const bar = portalBar(size + 34, 9, hp);
+  bar.y = size / 2 + 10;
+  b.addChild(bar);
+  const t = bodyText(hp > 0 ? n(hp) : 'BROKEN', 13, 0xe2c8ff, { fontWeight: '600', letterSpacing: 1 });
+  t.anchor.set(0.5, 0);
+  t.position.set(0, size / 2 + 16);
+  t.eventMode = 'none';
+  b.addChild(t);
+  b.eventMode = 'static';
+  b.cursor = 'pointer';
+  b.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= size / 2 + 18 && y >= -size / 2 - 6 && y <= size / 2 + 34 };
+  b.on('pointerdown', () => gsap.to(b.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
+  b.on('pointerup', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+  b.on('pointerupoutside', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2 }));
+  b.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return b;
+}
+
+/** The text under the big picture: what the Portal is and what is left to do. */
+function portalText(): string {
+  const m = meta();
+  const p = m.portal;
+  const how = 'Every win cracks it: your biggest single hit of the run x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5, Normal x1, Hard x1.5, Nightmare x2).';
+  if (p.hp > 0) {
+    if (!m.history.some((r) => r.won)) return `Something sleeps under Everpeak's oldest tower, behind a sealed door.\n\n${how}`;
+    return `Far below the oldest tower, the Hollow Door is cracking.\n\n${how}`;
+  }
+  const cells = cellsCleared(m);
+  const total = cellsTotal();
+  if (!corruptedOpen(m)) return `The Hollow Door is broken, and Everpeak is starting to dream.\n\nCorrupted mode opens once every Achievements cell is cleared: ${cells} / ${total}.`;
+  const end = p.ending === 'seal' ? ' Last time, you sealed the Door.' : p.ending === 'wake' ? ' Last time, you let him wake.' : '';
+  return `The Hollow Door is broken. Corrupted mode is open: tap Corrupted beside New run.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
+}
+
+/** The Portal panel: big Door picture (the 768 px one once loaded), HP bar and text. Tap Close or Back. */
+export function openPortal(s: RunScreen): void {
+  const hp = meta().portal.hp;
+  const layer = new Container();
+  layer.label = 'portalPanel';
+  layer.eventMode = 'static';
+  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x07030f, alpha: 0.82 });
+  dim.eventMode = 'static';
+  layer.addChild(dim);
+  const pw = s.W - 32;
+  const body = bodyText(portalText(), 17, C.text, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40, lineHeight: 22 });
+  body.anchor.set(0.5, 0);
+  const pic = Math.min(pw - 40, s.H - 330 - body.height);
+  const ph = 60 + pic + 64 + body.height + 90;
+  const box = new Container();
+  box.position.set(16, Math.max(s.top + 10, (s.H - ph) / 2));
+  box.addChild(panel(pw, ph, 14, 0.97));
+  const t = headText('THE HOLLOW DOOR', 30, { fill: 0xe2c8ff });
+  t.position.set(pw / 2, 34);
+  box.addChild(t);
+  // picture: the small copy at once, the big one when it arrives
+  const frame = new Container();
+  frame.position.set(pw / 2, 60 + pic / 2);
+  const small = `portal_door_${doorArt(hp)}_s`;
+  const big = `portal_door_${doorArt(hp)}`;
+  const put = (name: string): void => {
+    if (!has(name) || frame.destroyed) return;
+    for (const ch of frame.removeChildren()) ch.destroy();
+    const sp = new Sprite(T(name));
+    sp.anchor.set(0.5);
+    sp.scale.set(pic / (sp.texture.width || 1));
+    const mask = new Graphics().roundRect(-pic / 2, -pic / 2, pic, pic, 12).fill(0xffffff);
+    sp.mask = mask;
+    frame.addChild(new Graphics().roundRect(-pic / 2 - 4, -pic / 2 - 4, pic + 8, pic + 8, 14).fill(0x050302).stroke({ width: 2, color: PURPLE }), sp, mask);
+  };
+  put(small);
+  void loadBackgrounds([big]).then(() => put(big));
+  box.addChild(frame);
+  let y = 60 + pic + 22;
+  const bar = portalBar(pw - 60, 16, hp);
+  bar.position.set(pw / 2, y);
+  box.addChild(bar);
+  const hpT = bodyText(hp > 0 ? `${n(hp)} / ${n(PORTAL.hp)} HP` : `0 / ${n(PORTAL.hp)} HP · BROKEN`, 17, 0xe2c8ff, { fontWeight: '600' });
+  hpT.anchor.set(0.5, 0);
+  hpT.position.set(pw / 2, y + 14);
+  box.addChild(hpT);
+  y += 46;
+  body.position.set(pw / 2, y);
+  box.addChild(body);
+  const closeIt = (): void => {
+    layer.eventMode = 'none';
+    gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+  };
+  const btn = new Btn('Close', 200, 50, closeIt, 'dark');
+  btn.position.set(pw / 2, ph - 40);
+  box.addChild(btn);
+  layer.addChild(box);
+  onBack(layer, closeIt);
+  dim.on('pointertap', closeIt);
+  s.overlay.addChild(layer);
+  gsap.from(layer, { alpha: 0, duration: 0.18 });
+}

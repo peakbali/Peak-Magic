@@ -11,12 +11,15 @@ import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, FamiliarDef, Op } from
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
 import { TITLE_BY_ID } from './titles';
+import { CORRUPTED } from './portalMath';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
 export interface FightStats {
   hpTaken: number;
   maxBond: number;
   grands: number;
+  /** Biggest single damage dealt to the enemy (any source: cards, Poison/Burn/Bleed ticks, the spirit...). For the Portal. */
+  maxHit?: number;
 }
 
 export type Side = 'player' | 'enemy';
@@ -192,6 +195,11 @@ export class Combat {
 
   /** Difficulty tier: scales the enemy's HP and attack damage (Normal = base). */
   readonly tier: Tier;
+  /** Corrupted mode: extra multipliers on top of the tier (HP, Armor, attack damage). */
+  readonly corrupted: boolean = false;
+  private readonly boostHp: number = 1;
+  private readonly boostArmor: number = 1;
+  private readonly boostDmg: number = 1;
   /** Wing-dust Pouch: set once the first card that costs mana is played. */
   private firstSpellDone = false;
   /** Archivist title: set once the first Grand Spell is played. */
@@ -201,6 +209,8 @@ export class Combat {
   /** For milestones: HP lost to the enemy (not Ritual costs), the highest Bond, and the Grand Spells cast. */
   hpTaken = 0;
   maxBond = 0;
+  /** Biggest single damage dealt to the enemy this fight (the Portal counts the run's biggest). */
+  maxHit = 0;
   grandsCast = new Set<string>();
   /** Muggle origin: set once the first attack of the fight lands. */
   private firstAttackDone = false;
@@ -237,6 +247,8 @@ export class Combat {
       title?: string;
       /** Your familiar (data/familiars.json). */
       familiar?: string;
+      /** Corrupted mode: Nightmare stats x config corrupted.hp / dmg (Cleverdore x corrupted.boss). */
+      corrupted?: boolean;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -248,9 +260,16 @@ export class Combat {
     const maxHp = opts.playerMaxHp ?? CONFIG.start_hp;
     this.player = { hp: opts.playerHp ?? maxHp, maxHp, block: 0, armor: 0, status: {} };
     this.tier = opts.tier ?? 'normal';
-    const ehp = tierHp(this.enemyDef.hp, this.tier);
+    if (opts.corrupted) {
+      this.corrupted = true;
+      const boss = enemyId === 'cleverdore';
+      this.boostHp = boss ? CORRUPTED.boss_hp : CORRUPTED.hp;
+      this.boostArmor = boss ? CORRUPTED.boss_armor : CORRUPTED.armor;
+      this.boostDmg = boss ? CORRUPTED.boss_dmg : CORRUPTED.dmg;
+    }
+    const ehp = tierHp(this.enemyDef.hp, this.tier, this.boostHp);
     this.enemy = { hp: ehp, maxHp: ehp, block: 0, armor: 0, status: {} };
-    this.enemy.armor = tierArmor(this.enemyDef.start_armor ?? 0, this.tier);
+    this.enemy.armor = tierArmor(this.enemyDef.start_armor ?? 0, this.tier, this.boostArmor);
     // Weeping Book Ghost: shown as a status so the player can read it
     if (this.enemyDef.hit_reduction) this.enemy.status.intangible = this.enemyDef.hit_reduction;
     for (const [k, v] of Object.entries(opts.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
@@ -1182,7 +1201,7 @@ export class Combat {
       const amount = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          for (let i = 0, n = this.attackTimes(this.num(o.times ?? 1)); i < n && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier), 'attack');
+          for (let i = 0, n = this.attackTimes(this.num(o.times ?? 1)); i < n && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier, this.boostDmg), 'attack');
           break;
         case 'steal_mana': {
           // Prankster Poltergeist, Cleverdore: takes mana you saved up
@@ -1197,7 +1216,7 @@ export class Combat {
           this.gainBlock(this.enemy, amount);
           break;
         case 'armor': {
-          const n = tierArmor(amount, this.tier);
+          const n = tierArmor(amount, this.tier, this.boostArmor);
           this.enemy.armor += n;
           this.emit({ t: 'armor', target: 'enemy', amount: n, total: this.enemy.armor });
           break;
@@ -1344,6 +1363,7 @@ export class Combat {
     who.hp = Math.max(0, who.hp - left);
     const hurt = left > 0 && who === this.player;
     if (hurt && status !== 'ritual') this.hpTaken += left;
+    if (who === this.enemy && dmg > this.maxHit) this.maxHit = dmg;
     this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
     // Phoenix (Phoenix Tonic, Rebirth): the first fall to 0 HP this fight heals you instead
     if (who.hp <= 0 && who === this.player && this.st(who, 'phoenix') > 0) {
@@ -1377,7 +1397,7 @@ export class Combat {
       const v = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier)), times: this.attackTimes(this.num(o.times ?? 1)) });
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier, this.boostDmg)), times: this.attackTimes(this.num(o.times ?? 1)) });
           break;
         case 'steal_mana':
           parts.push({ kind: 'steal', value: v });
@@ -1386,7 +1406,7 @@ export class Combat {
           parts.push({ kind: 'block', value: v });
           break;
         case 'armor':
-          parts.push({ kind: 'armor', value: tierArmor(v, this.tier) });
+          parts.push({ kind: 'armor', value: tierArmor(v, this.tier, this.boostArmor) });
           break;
         case 'apply':
           parts.push({ kind: 'debuff', value: this.capped(o, this.player, v), status: o.status, ...(o.cap !== undefined ? { cap: o.cap } : {}) });
