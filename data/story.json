@@ -1177,7 +1177,8 @@
    },
    {
     "who": "oneiros",
-    "text": "...who... woke... me...?"
+    "text": "...who... woke... me...?",
+    "img": "portal_oneiros"
    },
    {
     "who": "player",
@@ -1218,7 +1219,8 @@
     },
     {
      "who": "narrator",
-     "text": "The stairs go down when you climb them. The portraits are all asleep. The sky is the colour of a bruise, and it is humming a lullaby."
+     "text": "The stairs go down when you climb them. The portraits are all asleep. The sky is the colour of a bruise, and it is humming a lullaby.",
+     "img": "portal_oneiros_tall"
     },
     {
      "who": "seer",
@@ -1339,7 +1341,8 @@
     },
     {
      "who": "oneiros",
-     "text": "...so... bright... are you... the one who kept knocking...?"
+     "text": "...so... bright... are you... the one who kept knocking...?",
+     "img": "portal_oneiros"
     },
     {
      "who": "cleverdore",
@@ -1376,8 +1379,8 @@
     },
     {
      "who": "narrator",
-     "text": "The Door opens all the way. Something enormous and starry sits up, rubs its eyes, and blinks at the world.",
-     "img": "portal_oneiros"
+     "text": "The Door opens all the way. Something enormous unfolds two black wings, and a drift of red poppy petals blows up the stairs.",
+     "img": "portal_oneiros_tall"
     },
     {
      "who": "oneiros",

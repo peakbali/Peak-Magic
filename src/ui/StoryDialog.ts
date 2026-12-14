@@ -25,6 +25,8 @@ function portraitTex(b: StoryBox): Texture | null {
   if (b.kind === 'player' || b.kind === 'cast') return faceTex(b.face);
   // Dreaming Cleverdore: his face from the dream painting, when it is loaded
   if (b.dream && has('portal_cleverdore_dream_face')) return T('portal_cleverdore_dream_face');
+  // Oneiros: the Oneiroi's faceless head, when it is loaded
+  if (b.kind === 'oneiros' && has('portal_oneiros_face')) return T('portal_oneiros_face');
   if (b.kind === 'head' && b.house && has(`crest_${b.house}`)) return T(`crest_${b.house}`);
   if (b.kind === 'enemy' && b.enemy && has(`enemy_${b.enemy}`)) return T(`enemy_${b.enemy}`);
   return null;
@@ -59,7 +61,7 @@ function portrait(b: StoryBox): Container {
     t.anchor.set(0.5);
     c.addChild(t);
   }
-  const ring = b.dream ? 0xa070ff : C.gold;
+  const ring = b.dream || b.kind === 'oneiros' ? 0xa070ff : C.gold;
   c.addChild(new Graphics().circle(0, 0, PR + 2).stroke({ width: 4, color: ring }).circle(0, 0, PR + 6).stroke({ width: 2, color: 0x050302 }));
   return c;
 }
@@ -211,8 +213,19 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       style.fontSize = narrator ? 21 : 20;
       style.align = narrator ? 'center' : 'left';
       text.anchor.set(narrator ? 0.5 : 0, 0);
-      text.position.set(narrator ? boxW / 2 : 18, narrator ? (oneiros ? 30 : 20) : 40);
-      if (oneiros) {
+      const godFace = oneiros && has('portal_oneiros_face');
+      text.position.set(narrator ? boxW / 2 : 18, narrator ? (oneiros ? (godFace ? 40 : 30) : 20) : 40);
+      if (godFace) {
+        // the Oneiroi's head in a purple ring, its name beside it
+        const p = portrait(b);
+        const px = 12 + PR + 14;
+        p.position.set(px, boxY - 14);
+        const name = headText('ONEIROS', 22, { fill: nameColor(b) });
+        name.anchor.set(0, 1);
+        name.position.set(px + PR + 12, boxY - 4);
+        head.addChild(name, p);
+        gsap.from(p.scale, { x: 0.8, y: 0.8, duration: 0.25, ease: 'back.out(2)' });
+      } else if (oneiros) {
         const name = headText('ONEIROS', 22, { fill: nameColor(b) });
         name.anchor.set(0.5, 1);
         name.position.set(W / 2, boxY - 4);

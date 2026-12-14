@@ -441,6 +441,7 @@ async function main(): Promise<void> {
       const foes = [...new Set(boxes.map((b) => b.enemy).filter((e): e is string => !!e))];
       const pics = boxImages(boxes);
       if (boxes.some((b) => b.dream)) pics.push('portal_cleverdore_dream_face');
+      if (boxes.some((b) => b.kind === 'oneiros')) pics.push('portal_oneiros_face');
       await Promise.all([foes.length ? loadEnemyArt(foes) : undefined, pics.length ? loadBackgrounds(pics) : undefined]);
     } catch (err) {
       logError('story art failed', err);

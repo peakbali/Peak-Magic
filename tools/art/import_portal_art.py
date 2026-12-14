@@ -8,7 +8,9 @@ game loads and frees them like the other paintings:
 
   portal_door_<state>.webp     768 px square, the Hollow Door for story scenes
   portal_door_<state>_s.webp   256 px copy for the title-screen Portal button
-  portal_oneiros.webp          the sleeping dream god (story picture)
+  portal_oneiros.webp          the Oneiroi, wide (story picture)
+  portal_oneiros_tall.webp     the Oneiroi, tall (story picture, phone-filling)
+  portal_oneiros_face.webp     its head, for the round chat portrait
   portal_dawn.webp             Everpeak at dawn (story picture, the ending)
   portal_cleverdore_dream.webp Dreaming Cleverdore (story picture)
   portal_cleverdore_dream_face.webp  his face, for the round chat portrait
@@ -32,7 +34,10 @@ FILES = {
     'Gemini_Generated_Image_z5ogniz5ogniz5og(3).jpeg': 'door_open',     # wheel broken away, the vortex open
     'Gemini_Generated_Image_7hp34v7hp34v7hp3(1).jpeg': 'bg_corrupted',  # tall: Everpeak courtyard in the nightmare
     'Gemini_Generated_Image_7hp34v7hp34v7hp3(2).jpeg': 'cleverdore_dream',
-    'Gemini_Generated_Image_7hp34v7hp34v7hp3(3).jpeg': 'oneiros',       # wide: starry sleeper on clouds
+    # The Oneiroi (Khen 2026-12-14), replacing the first starry-sleeper stand-in:
+    # a faceless winged dream god in a poppy field among ruins
+    'Gemini_Generated_Image_40ubqs40ubqs40ub.jpeg': 'oneiros',          # wide
+    'Gemini_Generated_Image_s7jvjes7jvjes7jv.jpeg': 'oneiros_tall',     # tall, also gives the round face
     'Gemini_Generated_Image_7hp34v7hp34v7hp3(4).jpeg': 'dawn',          # wide: Everpeak at sunrise
 }
 
@@ -75,6 +80,11 @@ def main(src: str) -> None:
             cx, cy, half = 0.47 * s, 0.25 * s, 0.15 * s
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_cleverdore_dream_face')
+        elif what == 'oneiros_tall':
+            save(fit(im, 800), 'portal_oneiros_tall')
+            cx, cy, half = 0.415 * im.width, 0.185 * im.height, 0.13 * im.width
+            face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
+            save(face.resize((256, 256), Image.LANCZOS), 'portal_oneiros_face')
         else:
             save(fit(im, 1024), f'portal_{what}')
 
