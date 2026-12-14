@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
-import { meta, topFamiliars } from '../../game/meta';
+import { topFamiliars } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
@@ -187,31 +187,34 @@ export class TitleScene extends RunScreen {
       gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
     }
     // Library and Bestiary side by side under the run buttons
-    const m = meta();
     const ry = by + (this.hasSave ? 68 : 2) + (this.hasSave ? 26 : 32) + 32;
     const half = 133;
-    const lib = new Btn('Library', half, 50, this.nav.library, 'dark', 'Runes, spells, relics');
-    const best = new Btn('Bestiary', half, 50, this.nav.bestiary, 'dark', `${m.seen.length} foes met`);
+    const lib = new Btn('Library', half, 50, this.nav.library, 'dark');
+    const best = new Btn('Bestiary', half, 50, this.nav.bestiary, 'dark');
     lib.position.set(this.W / 2 - half / 2 - 4, ry);
     best.position.set(this.W / 2 + half / 2 + 4, ry);
     this.content.addChild(lib, best);
     gsap.from([lib, best], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.55 });
   }
 
-  /** Top right: the Store and your COIN. Top left: past runs. */
+  /** Top right: the Store. Top left: past runs. */
   private drawWandRow(): void {
     for (const ch of this.wandRow.removeChildren()) ch.destroy({ children: true });
-    const m = meta();
-    const b = new Btn('Store', 150, 56, this.nav.store, 'gold', `${m.coin} COIN`);
+    const b = new Btn('Store', 150, 56, this.nav.store, 'gold');
     b.position.set(this.W - 88, this.top + 42);
     this.wandRow.addChild(b);
     // top left: past runs
-    const n = m.history.length;
-    // milestone tiers waiting to be claimed show on the button and open that tab
+    // milestone tiers waiting to be claimed show as a red count badge and open that tab
     const claim = unclaimed();
-    const h = new Btn('History', 150, 56, () => openRunHistory(this, () => this.drawWandRow(), claim ? 2 : 0), 'dark', claim ? `${claim} to claim!` : n ? `${n} run${n === 1 ? '' : 's'}` : 'no runs yet');
+    const h = new Btn('History', 150, 56, () => openRunHistory(this, () => this.drawWandRow(), claim ? 2 : 0), 'dark');
     h.position.set(88, this.top + 42);
     this.wandRow.addChild(h);
+    if (claim) {
+      const dot = countBadge(claim);
+      dot.position.set(88 + 75 - 8, this.top + 42 - 28 + 4);
+      this.wandRow.addChild(dot);
+      gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
     // under History: the House Cup
     const cup = cupButton(46, this.nav.houseCup);
     cup.label = 'houseCup';
@@ -237,8 +240,8 @@ export class TitleScene extends RunScreen {
     label.position.set(this.W / 2, y - 40);
     this.installRow.addChild(label);
     const half = 160;
-    const install = new Btn('Install app', half, 50, () => void this.install(), 'gold', 'Home screen, full screen');
-    const apk = new Btn('Android APK', half, 50, () => void this.apk(), 'dark', 'Download the app file');
+    const install = new Btn('Install', half, 50, () => void this.install(), 'gold');
+    const apk = new Btn('APK', half, 50, () => void this.apk(), 'dark');
     install.position.set(this.W / 2 - half / 2 - 6, y);
     apk.position.set(this.W / 2 + half / 2 + 6, y);
     this.installRow.addChild(install, apk);
@@ -293,5 +296,18 @@ function helpButton(size: number, onTap: () => void): Container {
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Small red count on a button's corner (milestone tiers waiting). Not tappable: taps go to the button. */
+function countBadge(n: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const t = headText(String(n), 15);
+  t.anchor.set(0.5);
+  t.y = 1;
+  const w = Math.max(24, t.width + 12);
+  c.addChild(new Graphics().roundRect(-w / 2, -12, w, 24, 12).fill(0xc0282a).stroke({ width: 2.5, color: 0x120806 }));
+  c.addChild(t);
   return c;
 }
