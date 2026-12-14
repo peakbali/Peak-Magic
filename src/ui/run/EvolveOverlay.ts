@@ -1,158 +1,159 @@
-// Shows the evolutions earned in the last fight or event (design doc 6): a
-// short glow as each card moves up a stage, and the stage 3 choice as two
-// cards side by side.
+// Evolutions (design doc 6): uses earn a card the right to evolve, gold pays
+// for it (config evolve_cost: Lv2 50, Lv3 75, Lv4 100). After a fight or an
+// event this offers each newly ready card: the card now and what it becomes,
+// side by side, with an Evolve button that shows the price and greys out when
+// you can't pay. Stage 3 is the Power / Flow choice. "Later" keeps the card
+// ready; the deck view offers it again any time.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
-import { chooseBranch, evoSteps, type RunState } from '../../game/run';
+import { evolutionsToOffer, evolve, evolvedId, markEvoOffered, readyEvo, type ReadyEvo, type RunState } from '../../game/run';
 import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText } from '../theme';
 import { Btn, RunScreen, cardSprite, kill } from './kit';
 import { onBack } from '../back';
 
-const STAGE_WORD = ['', 'stage 1', 'stage 2', 'stage 3', 'stage 4'];
-
-function previous(id: string): string {
-  const [base, tag] = id.split('@');
-  const n = Number(tag[0]);
-  if (n <= 2) return base;
-  if (n === 3) return `${base}@2`;
-  return `${base}@3${tag[1] ?? 'a'}`;
-}
-
-/** True if there is anything to show. */
+/** True if there is anything to offer after this fight or event. */
 export function hasEvolutions(run: RunState): boolean {
-  return !!(run.evoNew?.length || run.evoChoice?.length);
+  return evolutionsToOffer(run).length > 0;
 }
 
-/** Plays every pending evolution, then resolves. `onChange` saves the run. */
-export async function showEvolutions(s: RunScreen, run: RunState, onChange: () => void): Promise<void> {
-  if (!hasEvolutions(run)) return;
+/**
+ * Offers ready evolutions one by one, then resolves. With `only`, offers just
+ * that card (from the deck view), whether it was offered before or not.
+ * `onChange` saves the run and refreshes the gold on screen.
+ */
+export async function showEvolutions(s: RunScreen, run: RunState, onChange: () => void, only?: string): Promise<void> {
+  const next = (skipped: Set<string>): ReadyEvo | undefined => {
+    if (only) return skipped.has(only) ? undefined : readyEvo(run, only);
+    return evolutionsToOffer(run).find((r) => !skipped.has(r.id));
+  };
+  const skipped = new Set<string>();
+  if (!next(skipped)) return;
   const { W, H, ext } = s;
   const layer = new Container();
   layer.eventMode = 'static';
-  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.9 }));
+  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.97 }));
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.25 });
-  // a choice between two paths: back does nothing here
-  onBack(layer, () => undefined);
   const page = new Container();
   layer.addChild(page);
   const clear = (): void => {
     for (const ch of page.removeChildren()) kill(ch as Container);
   };
-  const mid = { x: W / 2, y: H * 0.45 };
+  let later: (() => void) | null = null;
+  onBack(layer, () => later?.());
+  const mid = { x: W / 2, y: H * 0.47 };
   const sc = Math.min((W - 130) / CARD_W, (H * 0.42) / CARD_H);
-  const button = (label: string): Promise<void> =>
-    new Promise((res) => {
-      const b = new Btn(label, 200, 50, () => res(), 'green');
-      b.position.set(W / 2, H - 60);
-      page.addChild(b);
-      gsap.from(b, { alpha: 0, duration: 0.25 });
-    });
+  const csc = Math.min((W - 48) / 2 / CARD_W, (H * 0.46) / CARD_H);
+  const leftX = W / 2 - ((CARD_W * csc) / 2 + 8);
+  const rightX = W / 2 + ((CARD_W * csc) / 2 + 8);
 
-  // simple stage ups first (stage 2, and stage 4 on a chosen branch)
-  while (run.evoNew?.length) {
-    const id = run.evoNew[0];
-    run.evoNew = run.evoNew.slice(1);
+  for (let r = next(skipped); r; r = next(skipped)) {
+    if (!only) markEvoOffered(run, r);
     onChange();
-    const def = cardDef(id);
-    if (!def) continue;
     clear();
-    const head = headText('Spell evolved!', 42);
-    head.position.set(W / 2, mid.y - (CARD_H * sc) / 2 - 40);
-    page.addChild(head);
-    const before = cardSprite(previous(id), sc);
-    before.position.copyFrom(mid);
-    page.addChild(before);
-    await wait(0.35);
-    await new Promise<void>((res) => gsap.to(before.scale, { x: 0.01, duration: 0.2, ease: 'power2.in', onComplete: res }));
-    kill(before);
-    flashAt(page, mid.x, mid.y, 0xfff0b8, 4);
-    burst(page, mid.x, mid.y, C.gold, 24, 200, 0.24);
-    const after = cardSprite(id, sc);
-    after.position.copyFrom(mid);
-    after.scale.set(0.01, sc);
-    page.addChild(after);
-    await new Promise<void>((res) => gsap.to(after.scale, { x: sc, duration: 0.3, ease: 'back.out(2)', onComplete: res }));
-    const baseId = id.split('@')[0];
-    const steps = evoSteps(baseId, run);
-    const stage = def.evo?.stage ?? 2;
-    const used = run.uses?.[baseId] ?? 0;
-    const next = !steps || stage >= 4 ? '' : used >= steps[stage - 1] ? ' It is ready to evolve again: choose its path next.' : ` Next stage at ${steps[stage - 1]} uses.`;
-    const sub = bodyText(
-      `${def.name.replace(/ [IV]+$/, '')} reached ${STAGE_WORD[stage]} after ${used} uses.${next}`,
-      17,
-      C.text,
-      { align: 'center', wordWrap: true, wordWrapWidth: W - 60 },
-    );
-    sub.anchor.set(0.5, 0);
-    sub.position.set(W / 2, mid.y + (CARD_H * sc) / 2 + 16);
-    page.addChild(sub);
-    await button('Nice!');
-  }
-
-  // the stage 3 choice: Power or Flow
-  while (run.evoChoice?.length) {
-    const base = run.evoChoice[0];
-    clear();
-    const name = cardDef(base).name;
-    const head = headText(`${name} evolves`, 38);
-    head.position.set(W / 2, s.top + 70);
+    const base = cardDef(r.id);
+    const afford = run.gold >= r.cost;
+    const head = headText(r.stage === 3 ? `${base.name} evolves` : 'Ready to evolve!', 38);
+    head.position.set(W / 2, s.top + 62);
     if (head.width > W - 30) head.scale.set((W - 30) / head.width);
     page.addChild(head);
-    const sub = bodyText('Choose one. The other path is closed for this run.', 17, C.textDim, { align: 'center' });
+    const sub = bodyText(
+      r.stage === 3 ? `Lv ${r.stage} costs ${r.cost} gold. Pick a path: the other closes for this run.` : `${base.name} can reach Lv ${r.stage} for ${r.cost} gold.`,
+      16,
+      C.textDim,
+      { align: 'center', wordWrap: true, wordWrapWidth: W - 50 },
+    );
     sub.anchor.set(0.5, 0);
-    sub.position.set(W / 2, s.top + 98);
+    sub.position.set(W / 2, s.top + 90);
     page.addChild(sub);
-    const csc = Math.min((W - 48) / 2 / CARD_W, (H * 0.5) / CARD_H);
-    const picked = await new Promise<'a' | 'b'>((res) => {
-      (['a', 'b'] as const).forEach((b, i) => {
-        const v = cardSprite(`${base}@3${b}`, csc);
-        const x = W / 2 + (i ? 1 : -1) * ((CARD_W * csc) / 2 + 8);
-        v.position.set(x, H * 0.48);
-        page.addChild(v);
-        gsap.from(v, { alpha: 0, y: v.y + 30, duration: 0.3, delay: i * 0.1 });
-        const tag = headText(b === 'a' ? 'Power' : 'Flow', 26, { fill: b === 'a' ? 0xff9a6a : 0x7ad8ff });
-        tag.position.set(x, H * 0.48 + (CARD_H * csc) / 2 + 22);
-        const why = bodyText(b === 'a' ? 'Bigger numbers' : 'Cheaper or faster', 14, C.textDim);
-        why.anchor.set(0.5, 0);
-        why.position.set(x, tag.y + 16);
-        page.addChild(tag, why);
-        v.eventMode = 'static';
-        v.cursor = 'pointer';
-        v.on('pointertap', () => res(b));
-      });
+    const cardY = mid.y + 6;
+    const cardBottom = cardY + (CARD_H * csc) / 2;
+
+    // a gold line under the cards: what you have, and what's missing
+    const purse = bodyText(
+      afford ? `You have ${run.gold} gold.` : `You have ${run.gold} gold: ${r.cost - run.gold} short. It stays ready, evolve it from your deck later.`,
+      15,
+      afford ? C.gold : 0xff8a7a,
+      { align: 'center', wordWrap: true, wordWrapWidth: W - 50 },
+    );
+    purse.anchor.set(0.5, 0);
+    page.addChild(purse);
+
+    const choice = await new Promise<'later' | 'a' | 'b' | 'go'>((res) => {
+      later = () => res('later');
+      const laterBtn = new Btn('Later', r.stage === 3 ? 200 : 150, 50, () => res('later'), 'dark');
+      if (r.stage === 3) {
+        (['a', 'b'] as const).forEach((b, i) => {
+          const x = i ? rightX : leftX;
+          const v = cardSprite(`${r.id}@3${b}`, csc);
+          v.position.set(x, cardY);
+          if (!afford) v.alpha = 0.45;
+          page.addChild(v);
+          gsap.from(v, { alpha: 0, y: v.y + 30, duration: 0.3, delay: i * 0.1 });
+          const tag = headText(b === 'a' ? 'Power' : 'Flow', 26, { fill: b === 'a' ? 0xff9a6a : 0x7ad8ff });
+          tag.position.set(x, cardBottom + 22);
+          const why = bodyText(b === 'a' ? 'Bigger numbers' : 'Cheaper or faster', 14, C.textDim);
+          why.anchor.set(0.5, 0);
+          why.position.set(x, tag.y + 16);
+          page.addChild(tag, why);
+          if (afford) {
+            v.eventMode = 'static';
+            v.cursor = 'pointer';
+            v.on('pointertap', () => res(b));
+          }
+        });
+        purse.position.set(W / 2, cardBottom + 60);
+        laterBtn.position.set(W / 2, H - 60);
+      } else {
+        const now = cardSprite(evolvedId(run, r.id), csc);
+        now.position.set(leftX, cardY);
+        const then = cardSprite(`${r.id}@${r.stage === 2 ? '2' : `4${run.evo?.[r.id]?.branch ?? 'a'}`}`, csc);
+        then.position.set(rightX, cardY);
+        if (!afford) then.alpha = 0.55;
+        page.addChild(now, then);
+        gsap.from(then, { alpha: 0, x: then.x - 30, duration: 0.3, delay: 0.1 });
+        for (const [x, t] of [[leftX, 'Now'], [rightX, `Lv ${r.stage}`]] as const) {
+          const l = headText(t, 24, { fill: x === rightX ? C.gold : 0xd8dde8 });
+          l.position.set(x, cardBottom + 20);
+          page.addChild(l);
+        }
+        purse.position.set(W / 2, cardBottom + 42);
+        const go = new Btn('Evolve', 170, 54, () => res('go'), 'gold', `${r.cost} gold`);
+        go.setEnabled(afford);
+        go.position.set(W / 2 + 90, H - 60);
+        laterBtn.position.set(W / 2 - 90, H - 60);
+        page.addChild(go);
+      }
+      page.addChild(laterBtn);
     });
-    chooseBranch(run, base, picked);
-    // the stage 3 card was just chosen on screen, so it needs no second reveal
-    run.evoNew = (run.evoNew ?? []).filter((x) => x !== `${base}@3${picked}`);
-    onChange();
-    clear();
-    const chosen = cardSprite(`${base}@3${picked}`, sc);
-    chosen.position.copyFrom(mid);
-    page.addChild(chosen);
-    flashAt(page, mid.x, mid.y, 0xfff0b8, 4);
-    burst(page, mid.x, mid.y, picked === 'a' ? 0xff9a6a : 0x7ad8ff, 24, 200, 0.24);
-    gsap.from(chosen.scale, { x: sc * 1.2, y: sc * 1.2, duration: 0.35, ease: 'back.out(2)' });
-    await wait(0.9);
-    // a stage 4 that came straight after the choice
-    while (run.evoNew?.length) {
-      const id = run.evoNew[0];
-      run.evoNew = run.evoNew.slice(1);
-      onChange();
-      clear();
-      const v = cardSprite(id, sc);
-      v.position.copyFrom(mid);
-      page.addChild(v);
-      const h2 = headText('And again: stage 4!', 38);
-      h2.position.set(W / 2, mid.y - (CARD_H * sc) / 2 - 40);
-      page.addChild(h2);
-      flashAt(page, mid.x, mid.y, 0xfff0b8, 4);
-      await button('Nice!');
+    later = null;
+    if (choice === 'later' || !evolve(run, r.id, choice === 'a' || choice === 'b' ? choice : undefined)) {
+      skipped.add(r.id);
+      continue;
     }
+    onChange();
+    // the reveal: the new card big in the middle
+    clear();
+    const id = evolvedId(run, r.id);
+    const v = cardSprite(id, sc);
+    v.position.copyFrom(mid);
+    page.addChild(v);
+    const h2 = headText(`Lv ${r.stage}!`, 42);
+    h2.position.set(W / 2, mid.y - (CARD_H * sc) / 2 - 36);
+    page.addChild(h2);
+    flashAt(page, mid.x, mid.y, 0xfff0b8, 4);
+    const hue = r.stage === 3 ? (choice === 'a' ? 0xff9a6a : 0x7ad8ff) : C.gold;
+    burst(page, mid.x, mid.y, hue, 24, 200, 0.24);
+    gsap.from(v.scale, { x: sc * 1.2, y: sc * 1.2, duration: 0.35, ease: 'back.out(2)' });
+    const paid = bodyText(`Paid ${r.cost} gold. ${run.gold} left.`, 16, C.gold, { align: 'center' });
+    paid.anchor.set(0.5, 0);
+    paid.position.set(W / 2, mid.y + (CARD_H * sc) / 2 + 14);
+    page.addChild(paid);
+    await wait(1.1);
   }
   await new Promise<void>((res) => gsap.to(layer, { alpha: 0, duration: 0.2, onComplete: res }));
   kill(layer);

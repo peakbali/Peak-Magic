@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import {
-  RELIC_RUNES, battleDeck, canCraftRelic, checkEvolutions, chooseBranch, craftRelic, fightOver, newRun, pickCraftedRelic,
+  RELIC_RUNES, battleDeck, canCraftRelic, craftRelic, evolutionsToOffer, evolve, evolveCost, markEvoOffered, readyEvolutions, fightOver, newRun, pickCraftedRelic,
   recordPlays, relicOffers, rest, takeRelic,
 } from '../src/game/run';
 import { rng } from '../src/game/engine';
@@ -42,33 +42,61 @@ describe('evolution', () => {
     }
   });
 
-  it('plays in battle count, stage 3 waits for a choice, copies share a counter', () => {
+  it('uses make a card ready; gold pays 50 / 75 / 100; stage 3 needs a path; copies share it', () => {
+    expect([2, 3, 4].map(evolveCost)).toEqual([50, 75, 100]);
     const run = newRun(1);
     run.deck.push('sp_inferno', 'sp_inferno');
+    run.gold = 0;
     recordPlays(run, { sp_inferno: 4 });
+    expect(run.evo?.sp_inferno).toBeUndefined();
+    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 2, cost: 50 }]);
+    // too poor: nothing changes, the card stays ready
+    expect(evolve(run, 'sp_inferno')).toBe(false);
+    run.gold = 60;
+    expect(evolve(run, 'sp_inferno')).toBe(true);
+    expect(run.gold).toBe(10);
     expect(run.evo?.sp_inferno?.stage).toBe(2);
-    expect(run.evoNew).toEqual(['sp_inferno@2']);
     expect(battleDeck(run).filter((x) => x === 'sp_inferno@2').length).toBe(2);
-    recordPlays(run, { sp_inferno: 6 });
-    expect(run.evo?.sp_inferno?.stage).toBe(2);
-    expect(run.evoChoice).toEqual(['sp_inferno']);
-    chooseBranch(run, 'sp_inferno', 'b');
+    expect(readyEvolutions(run)).toEqual([]);
+    recordPlays(run, { sp_inferno: 16 });
+    // 20 uses passes both steps, but stages are paid one at a time
+    expect(readyEvolutions(run)).toEqual([{ id: 'sp_inferno', stage: 3, cost: 75 }]);
+    run.gold = 200;
+    expect(evolve(run, 'sp_inferno')).toBe(false);
+    expect(evolve(run, 'sp_inferno', 'b')).toBe(true);
     expect(run.evo?.sp_inferno).toEqual({ stage: 3, branch: 'b' });
-    recordPlays(run, { sp_inferno: 10 });
+    expect(run.gold).toBe(125);
+    expect(evolve(run, 'sp_inferno')).toBe(true);
+    expect(run.gold).toBe(25);
     expect(battleDeck(run)).toContain('sp_inferno@4b');
+    expect(evolve(run, 'sp_inferno')).toBe(false);
+  });
+
+  it('offers a ready card once, and again only when gold now covers it', () => {
+    const run = newRun(4);
+    run.deck.push('sp_inferno');
+    run.gold = 20;
+    recordPlays(run, { sp_inferno: 4 });
+    const [r] = evolutionsToOffer(run);
+    expect(r.id).toBe('sp_inferno');
+    markEvoOffered(run, r);
+    expect(evolutionsToOffer(run)).toEqual([]);
+    run.gold = 50;
+    expect(evolutionsToOffer(run).map((x) => x.id)).toEqual(['sp_inferno']);
+    markEvoOffered(run, r);
+    expect(evolutionsToOffer(run)).toEqual([]);
   });
 
   it('starter cards need 20 uses; a lost fight counts nothing', () => {
     const run = newRun(2);
     recordPlays(run, { '000': 19 });
-    expect(run.evo?.['000']).toBeUndefined();
+    expect(readyEvolutions(run)).toEqual([]);
     recordPlays(run, { '000': 1 });
-    expect(run.evo?.['000']?.stage).toBe(2);
+    expect(readyEvolutions(run).map((r) => r.id)).toEqual(['000']);
     const run2 = newRun(3);
     run2.screen = { kind: 'fight', node: 0 };
     fightOver(run2, false, 0, { '001': 50 });
     expect(run2.uses?.['001']).toBeUndefined();
-    checkEvolutions(run2);
   });
 
   it('Rebound brings the card back to your hand once per fight', () => {

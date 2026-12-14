@@ -13,6 +13,7 @@
  "familiar_summon_cost": 2,
  "familiar_cooldown": 3,
  "rest_heal_pct": 50,
+ "evolve_cost": {"2": 50, "3": 75, "4": 100},
  "revive_hp_pct": 50,
  "starting_deck": ["000", "001", "002", "002"],
  "starting_random_commons": 0,

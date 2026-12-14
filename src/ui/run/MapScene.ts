@@ -136,7 +136,7 @@ export class MapScene extends RunScreen {
     this.sheet.addChild(this.pickRing);
 
     this.tip = new TopTip(this.W);
-    this.bar = new RunBar(this.W, run, () => showDeck(this, run), (t, x) => this.showTip(t, x), () => this.onMenu(), () => {
+    this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => { this.onChange(); this.bar.refresh(); }), (t, x) => this.showTip(t, x), () => this.onMenu(), () => {
       this.hidePeek();
       this.tip.hide();
       openSpellbook(this, run, () => {
