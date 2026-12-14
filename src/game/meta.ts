@@ -141,7 +141,7 @@ export interface Meta {
    * the "hardest win" line read it; difficulty unlocks use wins per pairing.
    */
   cleared: Partial<Record<Tier, boolean>>;
-  /** Finished runs, newest first (at most HISTORY_MAX). */
+  /** Every finished run, newest first (no limit). */
   history: RunRecord[];
   /** Extra house starter cards bought in the Store. */
   houseCards: string[];
@@ -250,8 +250,6 @@ export interface RunRecord {
   act?: number;
 }
 
-export const HISTORY_MAX = 30;
-
 const META_KEY = 'peak-magic-meta-v1';
 const fresh = (): Meta => ({
   coin: 0,
@@ -356,8 +354,8 @@ function cleanStats(s: Partial<Stats>): Stats {
 }
 
 /**
- * Stats for a save from before milestones: what the run history (the last 30
- * runs), the Achievements grid and the Store purchases can tell.
+ * Stats for a save from before milestones: what the run history (saves from
+ * before 2026-12-14 kept only their last 30 runs), the Achievements grid and the Store purchases can tell.
  */
 export function statsFromHistory(m: Meta): Stats {
   const s = freshStats();
@@ -383,7 +381,7 @@ export function statsFromHistory(m: Meta): Stats {
     if (r.time && (!s.bestTime || r.time < s.bestTime)) s.bestTime = r.time;
     if (r.house && r.time && (!s.houseBestTime[r.house] || r.time < s.houseBestTime[r.house])) s.houseBestTime[r.house] = r.time;
   }
-  // the history keeps only 30 runs: the Achievements grid can show more wins
+  // older saves kept only 30 runs: the Achievements grid can show more wins
   let cells = 0;
   for (const [k, tiers] of Object.entries(m.wins)) {
     const [o, h] = k.split(':');
@@ -444,8 +442,19 @@ function saveMeta(m: Meta): void {
   try {
     localStorage.setItem(META_KEY, JSON.stringify(m));
   } catch {
-    /* kept in memory only */
+    // storage full: every run is still kept, but the oldest half lose their relic lists
+    try {
+      localStorage.setItem(META_KEY, JSON.stringify(slimHistory(m)));
+    } catch {
+      /* kept in memory only */
+    }
   }
+}
+
+/** The save with the relic lists dropped from the older half of the history (the rows just show fewer icons). */
+export function slimHistory(m: Meta): Meta {
+  const keep = Math.ceil(m.history.length / 2);
+  return { ...m, history: m.history.map((r, i) => (i < keep || !r.relics.length ? r : { ...r, relics: [] })) };
 }
 
 /** For tests: back to a brand new player. */
@@ -514,7 +523,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
   const m = meta();
   const coin = coinFor(r);
   const history = rec
-    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: r.tier ?? 'normal', act: r.act ?? rec.act }, ...m.history].slice(0, HISTORY_MAX)
+    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: r.tier ?? 'normal', act: r.act ?? rec.act }, ...m.history]
     : m.history;
   const tier = r.tier ?? 'normal';
   let wins = m.wins;
