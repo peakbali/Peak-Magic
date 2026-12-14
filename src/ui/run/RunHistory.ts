@@ -1,12 +1,13 @@
-// Run history (title screen): every finished run, newest first, with a short
-// summary on top (drag to scroll), and an Achievements tab: which difficulty
-// each origin and house pairing has won.
+// Run history (title screen): every finished run, newest first (no limit),
+// with house and origin filters and a short summary on top (drag to scroll),
+// and an Achievements tab: which difficulty each origin and house pairing has won.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { HOUSES, ORIGINS, ORIGIN_ORDER } from '../../game/data';
 import { TIERS, TIER_ORDER, WAND_BY_ID, meta, originOpen, winKey, type Meta, type RunRecord } from '../../game/meta';
 import { ACTS, enemyName } from '../../game/run';
+import { filterRuns, runSummary, type RunFilter } from '../../game/history';
 import { T, faceTex, has } from '../assets';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, RunScreen, kill, panel, relicTex } from './kit';
@@ -139,54 +140,107 @@ export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): voi
   layer.addChild(back);
 }
 
-/** The Runs tab: a summary line and the scrolling list. */
-function runList(layer: Container, m: Meta, W: number, y0: number, height: number): void {
-  const runs = m.history;
-  const wins = runs.filter((r) => r.won).length;
-  const best = runs.reduce((b, r) => Math.max(b, r.floors), 0);
-  const summary = runs.length
-    ? `${runs.length} run${runs.length === 1 ? '' : 's'} · ${wins} won · best ${best} floors · ${m.coin} COIN to spend`
-    : 'No finished runs yet. Your runs show up here when they end.';
-  const sum = bodyText(summary, 16, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40 });
-  sum.anchor.set(0.5, 0);
-  sum.position.set(W / 2, y0);
-  layer.addChild(sum);
+const CHIP_H = 40;
 
-  // scrolling list
-  const listTop = sum.y + sum.height + 14;
-  const listH = y0 + height - listTop;
-  const view = new Container();
-  view.position.set(0, listTop);
-  const mask = new Graphics().rect(0, 0, W, listH).fill(0xffffff);
-  view.addChild(mask);
-  const list = new Container();
-  list.mask = mask;
-  view.addChild(list);
-  layer.addChild(view);
-  runs.forEach((r, i) => {
-    const rw = row(r, W - 24);
-    rw.position.set(12, i * ROW_H);
-    list.addChild(rw);
-    if (i < 8) gsap.from(rw, { alpha: 0, y: rw.y + 16, duration: 0.25, delay: i * 0.04 });
-  });
-  const maxScroll = Math.max(0, runs.length * ROW_H - listH);
-  if (maxScroll > 0) {
-    const hit = new Graphics().rect(0, 0, W, listH).fill({ color: 0xffffff, alpha: 0.001 });
-    view.addChildAt(hit, 0);
-    view.eventMode = 'static';
-    let drag: { y: number; s: number } | null = null;
-    view.on('pointerdown', (e) => (drag = { y: e.global.y, s: list.y }));
-    view.on('globalpointermove', (e) => {
-      if (drag) list.y = Math.max(-maxScroll, Math.min(0, drag.s + e.global.y - drag.y));
+/**
+ * One row of filter chips: "All" then one picture chip per choice. A choice
+ * with no runs is dimmed but can still be picked.
+ */
+function chipRow(ids: string[], pick: string | null, w: number, art: (id: string, r: number) => Container, count: (id: string) => number, onPick: (id: string | null) => void): Container {
+  const row = new Container();
+  const n = ids.length + 1;
+  const gap = 4;
+  const cw = (w - gap * (n - 1)) / n;
+  const r = Math.min(15, cw / 2 - 3);
+  [null, ...ids].forEach((id, i) => {
+    const c = new Container();
+    const on = id === pick;
+    c.addChild(
+      new Graphics()
+        .roundRect(0, 0, cw, CHIP_H, 10)
+        .fill({ color: on ? 0x5a3e14 : 0x171009, alpha: 0.95 })
+        .stroke({ width: on ? 2.5 : 1.5, color: on ? C.gold : 0x4a3a2a }),
+    );
+    if (id === null) {
+      const l = headText('All', 18, on ? {} : { fill: 0x9a8a72 });
+      l.position.set(cw / 2, CHIP_H / 2);
+      if (l.width > cw - 6) l.scale.set((cw - 6) / l.width);
+      c.addChild(l);
+    } else {
+      const a = art(id, r);
+      a.position.set(cw / 2, CHIP_H / 2);
+      a.alpha = on ? 1 : count(id) ? 0.8 : 0.3;
+      c.addChild(a);
+    }
+    for (const ch of c.children) ch.eventMode = 'none';
+    c.position.set(i * (cw + gap), 0);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = { contains: (x: number, y: number) => x >= 0 && x <= cw && y >= 0 && y <= CHIP_H };
+    c.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (!on) onPick(id);
     });
-    view.on('pointerup', () => (drag = null));
-    view.on('pointerupoutside', () => (drag = null));
-    view.on('wheel', (e) => (list.y = Math.max(-maxScroll, Math.min(0, list.y - e.deltaY))));
-    // fade at the bottom edge hints that the list scrolls
-    const fade = new Graphics();
-    for (let i = 0; i < 12; i++) fade.rect(0, listH - 24 + i * 2, W, 2).fill({ color: 0x05030a, alpha: i / 12 });
-    view.addChild(fade);
-  }
+    row.addChild(c);
+  });
+  return row;
+}
+
+/** The Runs tab: house and origin filters, a summary line and the scrolling list. */
+function runList(layer: Container, m: Meta, W: number, y0: number, height: number): void {
+  const all = m.history;
+  const f: RunFilter = { house: null, origin: null };
+  const houses = Object.keys(HOUSES);
+  const filters = new Container();
+  filters.position.set(12, y0);
+  layer.addChild(filters);
+  const body = new Container();
+  layer.addChild(body);
+  // the picture on an origin chip: its first portrait
+  const originArt = (id: string, r: number): Container => facePortrait(ORIGINS[id].faces[0], r - 1, 1.5);
+  const houseArt = (id: string, r: number): Container => crest(id, r * 1.5);
+
+  const draw = (): void => {
+    for (const ch of filters.removeChildren()) ch.destroy({ children: true });
+    for (const ch of body.removeChildren()) ch.destroy({ children: true });
+    // nothing to sort through until there are runs
+    let y = y0;
+    if (all.length) {
+      // counts within the other filter, so a dimmed chip means "no runs with this pair"
+      const hRow = chipRow(houses, f.house, W - 24, houseArt, (h) => all.filter((r) => r.house === h && (!f.origin || r.origin === f.origin)).length, (h) => {
+        f.house = h;
+        draw();
+      });
+      const oRow = chipRow(ORIGIN_ORDER, f.origin, W - 24, originArt, (o) => all.filter((r) => r.origin === o && (!f.house || r.house === f.house)).length, (o) => {
+        f.origin = o;
+        draw();
+      });
+      oRow.y = CHIP_H + 6;
+      filters.addChild(hRow, oRow);
+      y += CHIP_H * 2 + 14;
+    }
+    const runs = filterRuns(all, f);
+    const sum = bodyText(runSummary(runs, all.length, f, m.coin), 16, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40 });
+    sum.anchor.set(0.5, 0);
+    sum.position.set(W / 2, y);
+    body.addChild(sum);
+
+    // the list: rows are only built as they scroll near view, so any number of runs opens fast
+    const listTop = sum.y + sum.height + 12;
+    const box = new ScrollBox(W, y0 + height - listTop);
+    box.position.set(0, listTop);
+    body.addChild(box);
+    runs.forEach((r, i) => {
+      if (i < 6) {
+        const rw = row(r, W - 24);
+        rw.position.set(12, i * ROW_H);
+        box.inner.addChild(rw);
+        gsap.from(rw, { alpha: 0, y: rw.y + 16, duration: 0.25, delay: i * 0.04 });
+      } else box.addLazy(12, i * ROW_H, ROW_H, () => row(r, W - 24));
+    });
+    box.setContentHeight(runs.length * ROW_H);
+  };
+  draw();
 }
 
 /**
