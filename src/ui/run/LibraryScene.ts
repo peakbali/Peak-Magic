@@ -7,7 +7,7 @@ import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from
 import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, meta } from '../../game/meta';
-import { MASTERY, canHaveMastery, isMasteryHouseCard, masteryCost, masteryNextText, masteryPips, masteryText } from '../../game/mastery';
+import { MASTERY, MASTERY_BLUE, canHaveMastery, isMasteryHouseCard, masteryCost, masteryNextText, masteryPips, masteryText } from '../../game/mastery';
 import type { CardDef } from '../../game/types';
 import { sfx } from '../../audio/audio';
 import { T as artT } from '../assets';
@@ -581,7 +581,7 @@ export class LibraryScene extends PageScreen {
     };
     if (lv > 0) add('Now', masteryText(def, lv), C.gold);
     if (lv < MASTERY.max_level) {
-      add('', masteryNextText(def, lv + 1), 0x9ad0ff, 0x9ad0ff);
+      add('', masteryNextText(def, lv + 1), MASTERY_BLUE, MASTERY_BLUE);
     }
     return y + 8;
   }

@@ -2,7 +2,8 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } f
 import gsap from 'gsap';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
 import { meta, type Tier } from '../game/meta';
-import { canHaveMastery, masteryPips, masteryText } from '../game/mastery';
+import { canHaveMastery } from '../game/mastery';
+import { masteryBox } from './masteryBox';
 import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
@@ -1610,15 +1611,10 @@ export class CombatScene extends Container {
     hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);
     // Spell Mastery: only the zoomed-in card shows the level and its passive
-    const ml = canHaveMastery(src.inst.def) ? this.combat.masteryOf(src.inst.def) : 0;
-    if (ml > 0) {
-      const mt = richBody(`Mastery M${ml}  ${masteryPips(ml)}\n${masteryText(src.inst.def, ml)}`, 15, C.text, { wordWrapWidth: this.W - 60, align: 'center', lineHeight: 20 });
-      mt.pivot.x = (this.W - 60) / 2;
-      mt.position.set(this.W / 2, hint.y + 18);
-      // a dark plate so the line reads over the hand behind it
-      const plate = new Graphics().roundRect(mt.x - mt.pivot.x - 10, mt.y - 6, mt.pivot.x * 2 + 20, mt.height + 12, 10).fill({ color: 0x120c08, alpha: 0.9 }).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
-      plate.eventMode = 'none';
-      layer.addChild(plate, mt);
+    if (canHaveMastery(src.inst.def)) {
+      const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
+      mb.position.set(this.W / 2, hint.y + 18);
+      layer.addChild(mb);
     }
     this.overlay.addChild(layer);
     const targetY = Math.max(ty + 200, this.H * 0.47);

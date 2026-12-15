@@ -7,8 +7,9 @@ import { canUpgrade, cardDef } from '../../game/data';
 import { CardView } from '../CardView';
 import { showGloss } from '../gloss';
 import { glossPanel } from '../hud';
-import { cardKeys, richBody } from '../richText';
-import { canHaveMastery, masteryPips, masteryText } from '../../game/mastery';
+import { cardKeys } from '../richText';
+import { canHaveMastery } from '../../game/mastery';
+import { masteryBox } from '../masteryBox';
 import { masteryLevel } from '../../game/meta';
 import { battleDeck, canPayEvo, readyEvolutions, type RunState } from '../../game/run';
 import { showEvolutions } from './EvolveOverlay';
@@ -69,8 +70,8 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
     y += p.height + 6;
   }
   // Spell Mastery: shown only on the zoomed-in card, under it
-  const ml = !extra && canHaveMastery(def) ? masteryLevel(def.id) : 0;
-  const bottom = extra ? s.H * 0.8 : s.H - (ml > 0 ? 130 : 60);
+  const showMastery = !extra && canHaveMastery(def);
+  const bottom = extra ? s.H * 0.8 : s.H - (showMastery ? 130 : 60);
   const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
   const v = new CardView({ uid: -1, def }, false);
   v.scale.set(scale);
@@ -87,15 +88,10 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
       else showGloss(key);
     });
   }
-  if (ml > 0) {
-    const mt = richBody(`Mastery M${ml}  ${masteryPips(ml)}\n${masteryText(def, ml)}`, 15, C.text, { wordWrapWidth: s.W - 60, align: 'center', lineHeight: 20 });
-    mt.pivot.x = (s.W - 60) / 2;
-    mt.position.set(s.W / 2, v.y + (CARD_SIZE.h * scale) / 2 + 12);
-    mt.eventMode = 'none';
-    // a dark plate so the line reads over the hand behind it
-    const plate = new Graphics().roundRect(mt.x - mt.pivot.x - 10, mt.y - 6, mt.pivot.x * 2 + 20, mt.height + 12, 10).fill({ color: 0x120c08, alpha: 0.9 }).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
-    plate.eventMode = 'none';
-    layer.addChild(plate, mt);
+  if (showMastery) {
+    const mb = masteryBox(def, masteryLevel(def.id), s.W - 60);
+    mb.position.set(s.W / 2, v.y + (CARD_SIZE.h * scale) / 2 + 12);
+    layer.addChild(mb);
   }
   if (extra) extra(layer, v.y + (CARD_SIZE.h * scale) / 2);
   else {
