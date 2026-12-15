@@ -92,6 +92,13 @@ function castColor(def: CardInst['def'] | undefined): number {
 }
 
 
+/** The icon for what a Mastery passive did: its status, or Block/Armor/heal/draw/mana/damage. */
+function masteryIcon(op: string, status?: string) {
+  if (status) return iconFor(status);
+  const name = { block: 'icon_block', armor: 'icon_armor', strip_armor: 'icon_armor', heal: 'intent_heal', draw: 'hud_deck', mana: 'hud_mana', hit: 'intent_attack' }[op];
+  return name && artHas(name) ? T(name) : iconFor('buff');
+}
+
 /** One fight, drawn and animated. Owns its own layers and input. */
 export class CombatScene extends Container {
   readonly W: number;
@@ -970,14 +977,15 @@ export class CombatScene extends Container {
         await this.foresight(e.uids, cast);
         break;
       case 'mastery': {
-        // Spell Mastery: the card in hand pulses and "MASTERY" floats up; its effects follow
+        // Spell Mastery: the card in hand pulses and a small "M10" floats up with
+        // what fired under it ("3 [Burn]"); its effects follow
         const v = this.cards.find((x) => x.inst.uid === e.uid && !x.destroyed);
         if (v) {
           sfx('spirit', 0.6, 1.3);
           gsap.killTweensOf(v.scale);
           const s0 = v.scale.x;
           gsap.to(v.scale, { x: s0 * 1.14, y: s0 * 1.14, duration: 0.14, yoyo: true, repeat: 1, ease: 'sine.out', onComplete: () => v.scale.set(s0) });
-          floatText(this.frontFx, v.x, v.y - 90 * s0, `MASTERY M${e.level}`, C.gold, 20, 30);
+          this.masteryFloat(v.x, v.y - 90 * s0, e.level, e.fx);
           await wait(0.25);
         }
         break;
@@ -2020,5 +2028,37 @@ export class CombatScene extends Container {
     if (win) {
       for (let i = 0; i < 4; i++) gsap.delayedCall(0.1 + i * 0.15, () => burst(this.overlay, this.W / 2 + (Math.random() - 0.5) * 240, cy + (Math.random() - 0.5) * 80, 0xffd070, 18, 160, 0.26));
     }
+  }
+  /** Mastery proc label: small gold "M10", and under it each effect as amount then icon ("3 [Burn]"). */
+  private masteryFloat(x: number, y: number, level: number, fx: { op: string; status?: string; amount: number }[]): void {
+    const box = new Container();
+    box.eventMode = 'none';
+    const lv = numText(`M${level}`, 13, C.gold);
+    lv.position.set(0, -14);
+    box.addChild(lv);
+    const row = new Container();
+    let rx = 0;
+    for (const f of fx) {
+      const n = numText(f.op === 'strip_armor' ? `-${f.amount}` : String(f.amount), 20, 0xffffff);
+      n.anchor.set(0, 0.5);
+      n.position.set(rx, 0);
+      row.addChild(n);
+      rx += n.width + 2;
+      const ic = new Sprite(masteryIcon(f.op, f.status));
+      ic.scale.set(22 / Math.max(1, ic.texture.height));
+      ic.anchor.set(0, 0.5);
+      ic.position.set(rx, 0);
+      row.addChild(ic);
+      rx += ic.width + 8;
+    }
+    row.position.set(-(rx - 8) / 2, 8);
+    box.addChild(row);
+    const half = Math.max(rx / 2, 20) + 6;
+    box.position.set(Math.min(Math.max(x, half), 390 - half), y);
+    box.scale.set(0.2);
+    this.frontFx.addChild(box);
+    gsap.to(box.scale, { x: 1, y: 1, duration: 0.35, ease: 'back.out(3)' });
+    gsap.to(box, { y: y - 30, duration: 1.1, ease: 'power2.out' });
+    gsap.to(box, { alpha: 0, duration: 0.35, delay: 0.9, onComplete: () => box.destroy({ children: true }) });
   }
 }
