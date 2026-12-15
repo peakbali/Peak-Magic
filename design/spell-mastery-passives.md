@@ -1,11 +1,11 @@
 # Spell Mastery: permanent passive upgrades (design v1)
 
-Status: **design only, nothing built.** Khen's idea (2026-12-15), with his answers to the first proposal:
+Status: **design only, nothing built.** v2: all 10 open questions answered by Khen (2026-12-15), see section 11. Khen's idea (2026-12-15), with his answers to the first proposal:
 
 1. The passive fires once at the start of each of your turns, for every copy that is in your **hand**. Draw pile and discard don't roll.
 2. **No cap** on procs per turn. The effect size grows with level, not only the chance.
 3. COIN cost goes from about 100-200 at level 1 up to 1,000 at level 10. The level is permanent and belongs to the card.
-4. Passive effects do **not** count toward the Portal's biggest hit.
+4. A passive's own direct damage does **not** count toward the Portal's biggest hit (simple rule, section 8).
 5. Each rune family gets its own themed passive.
 
 ## 1. Name: "Mastery"
@@ -113,13 +113,15 @@ Starters are in every deck of every run, so they are the "safe" first purchase. 
 
 | Group | Count | Note |
 |---|---|---|
-| Two-rune spells | 105 | Known recipe needed, you can't master a spell you never crafted |
-| Grand Spells | 60 | Must own the recipe first |
+| Two-rune spells | 105 | Must have crafted it at least once |
+| Grand Spells | 60 | Must have crafted it at least once |
 | House cards | 24 | 4 defaults + 20 store cards, must own the card |
 | Starters | 3 | Basic Attack, Zap, Ward |
 | **Total** | **192** | |
 
-The older cards in data/cards.json that runs no longer offer are left out.
+The older cards in data/cards.json that runs no longer offer are left out (Khen confirmed).
+
+Mastery is **final**: no reset and no COIN refund. It is bought with **COIN only** (no ad discounts).
 
 ## 5. COIN cost table
 
@@ -176,59 +178,61 @@ Example: a full hand of M10 Fire spells (6 cards) averages about 9 Burn per turn
 | Difficulty | Passives don't scale with tier, so they matter less on Nightmare | Good: they help most where players struggle. No change needed. |
 | Easy becomes trivial | A maxed deck can carry Easy | Acceptable, Easy is for learning. |
 | Corrupted | Corrupted foes have 2x Nightmare HP (Cleverdore 4x) | Mastery is the long-term way to beat Corrupted. Revisit the Corrupted multipliers after Mastery ships. |
-| Portal shortcut | Passive damage would raise the biggest hit | Passives never count (section 8). |
+| Portal shortcut | Passive damage would raise the biggest hit | Direct passive damage never counts (section 8). |
 | New players | They have no Mastery and face the same foes | Enemies stay tuned for M0. Mastery is pure bonus. |
 
-## 8. Portal: passives don't count
+## 8. Portal: the simple rule
 
-Khen's rule: Mastery must not raise the Portal's biggest-hit number.
+Khen chose the simple version (2026-12-15):
 
-- Direct damage from a proc (Basic Attack, Zap passives) never updates the fight's biggest hit.
-- Burn, Poison and Bleed stacks added by a proc are tracked as "passive stacks". When the status ticks, the part of the tick that came from passive stacks is left out of the biggest-hit number.
-- Fury and Exposed from procs: the hit is measured as if those passive stacks weren't there.
+- Direct damage from a proc (the Basic Attack and Zap passives) never updates the fight's biggest hit.
+- **Everything else counts as normal.** Burn, Poison and Bleed ticks count in full, even if a passive added some of the stacks. Hits boosted by passive Fury or Exposed count in full too.
 
-This needs a little bookkeeping in the engine (a passive-stack count next to each status). If it gets too complicated, a simpler fallback is: the Portal ignores any status tick at all on turns where a passive added that status. See open question 4.
+No extra bookkeeping is needed in the engine: the proc's own damage just skips the biggest-hit update.
 
-## 9. UI sketch
+## 9. UI rules (Khen 2026-12-15)
 
-**Library (title screen)**
-- Each spell, Grand Spell, house card and starter shows a 10-pip Mastery bar under its name (empty pips at M0).
-- Tapping an entry opens its close-up: the played text, then a new line, for example *"Mastery 3: 15% at turn start, apply 1 Burn."*
-- Under it: a **Master** button with the next level's cost ("M4: 300 COIN"). It greys out when you can't afford it. A preview line shows the next level's chance and effect, and marks M6 and M10 as "Power jump".
-- A filter or tab in the Library: "Mastered", sorted by level.
-- Locked entries (recipe not known) show the passive but can't be bought.
+**Small card views (hand, deck view, Library grid)**
+- Nothing new on the card: no Mastery text, no description, no pips, no badge. The small card stays exactly as it is now.
 
-**Card frame (battle and deck view)**
-- A small badge in the bottom corner in the rune's colour: "M4". Nothing at M0.
-- Grand Spells at M10 get a tiny three-rune "Resonance" mark.
+**Zoomed-in card (close-up)**
+- This is the only place Mastery shows: the M level (M0-M10), a 10-pip bar, and the passive line, for example *"Mastery 3: 15% at turn start, apply 1 Burn."*
+- Grand Spells at M10 also show "Resonance: all three passives at once."
+
+**Where you upgrade**
+- **Only in the Library, on the title screen (main menu).** In the Library close-up: a **Master** button with the next level's cost ("M4: 300 COIN"), greyed out when you can't afford it or haven't crafted the spell yet. A preview line shows the next level's chance and effect, and marks M6 and M10 as "Power jump".
+- Spells never crafted show their passive in the close-up but can't be mastered yet ("Craft it once to unlock Mastery").
 
 **Battle**
-- At turn start, each card that procs pulses once and a small icon flies to the target (enemy for debuffs, you for Block/heal/Fury). Then a short combined number pops (for example "+3 Burn").
+- No Mastery upgrade choices or offers in battle (or anywhere during a run).
+- At turn start, each card that procs pulses once and a small icon flies to the target (enemy for debuffs, you for Block, heal or Fury), then a short number pops (for example "+3 Burn"). No ember or glow particles.
 - The Battle History panel gets a "Mastery" source line, so players can see how much the passives did.
-
-**Run deck view**
-- Shows both the evolution level and the Mastery badge on each card. Mastery can't be bought during a run, only from the title-screen Library.
 
 **How to Play page**
 - Add a short "Mastery" section next to "Evolution", explaining the difference.
 
 ## 10. Data sketch (for later, when building)
 
-- Meta save: `mastery: { [cardOrSpellId]: level }`.
+- Meta save: `mastery: { [cardOrSpellId]: level }`, plus a `crafted` set of spell ids (the unlock gate).
 - `config.json`: `mastery: { chance_per_level: 5, cost: [150, 200, ...], grand_mult: 1.5, bands: { B: 6, C: 10 } }`.
 - `runes.json`: each rune gets `passive: { op, status?, amount: [A, B, C] }`.
 - Starters and house cards get their own `passive` field, or point at a rune.
 - The engine rolls passives in the start-of-turn step and logs them under the source "mastery".
 
-## 11. Open questions for Khen
+## 11. Decisions (Khen 2026-12-15)
 
-1. **Name:** OK with "Mastery" (M1-M10) so it doesn't clash with evolution Lv2-4? Or do you prefer stars?
-2. **Costs:** OK with 150 → 1,000 (4,950 to max one card), and Grand Spells at 1.5x (7,425)?
-3. **Rune passives:** any you want to change? The ones I'm least sure about are Mind (Paralyze), Ambition (Cursed) and Time (mana).
-4. **Portal bookkeeping:** exact passive-stack tracking (fair, more work) or the simple fallback (section 8)?
-5. **Mixed spells:** random pick between the two runes on a proc, or should a mixed spell always use its first rune?
-6. **Grand Spell Resonance at M10** (all three passives at once): keep it?
-7. **Refund or reset:** can players reset Mastery for COIN back (for example 50%), or is it final?
-8. **Unlock gate:** must a spell be crafted at least once before it can be mastered (proposed), or can any known recipe be mastered?
-9. **Old cards.json reward cards:** leave them out (proposed), or include them?
-10. **Ads:** should a rewarded ad give a small COIN discount on a Mastery purchase, or keep Mastery COIN-only?
+| # | Question | Khen's answer |
+|---|---|---|
+| 1 | Name | **Mastery** (M1-M10) |
+| 2 | Costs | **OK:** 150 → 1,000, 4,950 to max one card; Grand Spells 1.5x (7,425) |
+| 3 | Rune passives | **OK** as written in section 4 (Mind Paralyze, Ambition Cursed, Time mana included) |
+| 4 | Portal bookkeeping | **Simple:** count everything except a proc's own direct damage (section 8) |
+| 5 | Mixed spells | **Random pick** between the two runes on each proc |
+| 6 | Grand Spell Resonance at M10 | **Keep** |
+| 7 | Refund or reset | **Final**, no reset |
+| 8 | Unlock gate | **Must be crafted at least once** |
+| 9 | Old cards.json reward cards | **Leave out** |
+| 10 | Ads | **COIN only** |
+| UI | Card views | No text, pips or badge on small cards (hand, Library grid). M level, pips and description only in the zoomed-in card. No Mastery choice in battle. Upgrade only in the Library on the main menu. |
+
+Next step: building waits for Khen's "go".
