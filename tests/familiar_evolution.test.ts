@@ -22,64 +22,51 @@ function yearChange(run: RunState): void {
 }
 
 describe('familiar evolution data', () => {
-  it('every familiar has a PRO and a MAX stage with text, and MAX names its bonus', () => {
+  it('every familiar has a PRO and a MAX stage with text, and no extra bonus effects', () => {
     for (const f of FAMILIARS) {
       expect(f.pro?.text, f.id).toBeTruthy();
       expect(f.max?.text, f.id).toBeTruthy();
-      expect(f.max?.bonus, f.id).toBeTruthy();
       expect(f.pro!.text).not.toBe(f.text);
       expect(f.max!.text).not.toBe(f.pro!.text);
+      // Khen 2026-12-15: MAX is the same effect one step up, not PRO plus a bonus
+      expect(f.max?.bonus, f.id).toBeUndefined();
+      expect(f.max?.fight_start && !f.pro?.fight_start, f.id).toBeFalsy();
     }
   });
 
-  it('stages merge: MAX keeps PRO numbers it does not change', () => {
+  it('stages scale the same number: Teacup Dragon Burn 1 / 2 / 3', () => {
     expect(familiarAt('teacup_dragon', 0)!.effects[0].amount).toBe(1);
     expect(familiarAt('teacup_dragon', 1)!.effects[0].amount).toBe(2);
     const max = familiarAt('teacup_dragon', 2)!;
-    expect(max.effects[0].amount).toBe(2);
-    expect(max.fight_start?.[0]).toMatchObject({ op: 'apply', status: 'burn', amount: 3 });
+    expect(max.effects).toEqual([{ op: 'apply', status: 'burn', amount: 3 }]);
+    expect(max.fight_start ?? null).toBeNull();
     expect(max.stage).toBe(2);
-    expect(familiarAt('thunder_hare', 2)!.every).toBe(3);
+    expect(familiarAt('thunder_hare', 1)!.every).toBe(3);
+    expect(familiarAt('thunder_hare', 2)!.every).toBe(2);
     expect(familiarAt('nope', 1)).toBeNull();
   });
 });
 
 describe('familiar evolution in battle', () => {
-  it('PRO Teacup Dragon applies 2 Burn a turn, MAX also 3 at fight start', () => {
-    const base = fight('teacup_dragon', 0);
-    base.start();
-    expect(base.enemy.status.burn).toBe(1);
-    const pro = fight('teacup_dragon', 1);
-    pro.start();
-    expect(pro.enemy.status.burn).toBe(2);
-    const max = fight('teacup_dragon', 2);
-    max.start();
-    expect(max.enemy.status.burn).toBe(5);
+  it('Teacup Dragon applies 1 / 2 / 3 Burn a turn', () => {
+    for (const [stage, burn] of [[0, 1], [1, 2], [2, 3]] as const) {
+      const c = fight('teacup_dragon', stage);
+      c.start();
+      expect(c.enemy.status.burn).toBe(burn);
+    }
   });
 
-  it('Firefly Swarm: PRO adds 2 Fireflies, MAX also applies Burn', () => {
-    const ff = fight('firefly_swarm', 1);
-    ff.start();
-    expect(ff.hand.filter((c) => c.def.id === 'fam_firefly').length).toBe(2);
-    const ffMax = fight('firefly_swarm', 2);
-    ffMax.start();
-    expect(ffMax.enemy.status.burn).toBe(1);
+  it('Firefly Swarm adds 1 / 2 / 3 Fireflies', () => {
+    for (const [stage, n] of [[0, 1], [1, 2], [2, 3]] as const) {
+      const c = fight('firefly_swarm', stage);
+      c.start();
+      expect(c.hand.filter((x) => x.def.id === 'fam_firefly').length).toBe(n);
+    }
   });
 
-  it('a MAX hook familiar runs its bonus too (Dust Bunny heals)', () => {
-    const c = fight('dust_bunny', 2);
-    c.player.hp = 500;
-    c.start();
-    expect(c.player.hp).toBe(501);
-  });
-
-  it('Static Eel MAX damage counts as the familiar', () => {
-    const c = fight('static_eel', 2);
-    c.start();
-    const hp = c.enemy.hp;
-    c.player.block = 999;
-    c.endTurn();
-    expect(c.enemy.hp).toBeLessThan(hp);
+  it('a MAX hook familiar uses its MAX number (Shadow Cat deals 4)', () => {
+    expect(familiarAt('shadow_cat', 2)!.vals).toMatchObject({ n: 4 });
+    expect(familiarAt('dust_bunny', 2)!.vals).toMatchObject({ n: 3 });
   });
 });
 
