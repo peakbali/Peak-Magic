@@ -153,7 +153,7 @@ export function passiveWords(p: MasteryPassive, level: number): string {
   }
 }
 
-/** The passive line for the zoomed-in card, e.g. "M3 · 15% each turn in hand: apply 1 Burn or 1 Bleed." */
+/** A level's passive in the Library's wording, e.g. "M3 - 15% chance to apply 1 Burn or apply 1 Bleed each turn it starts in your hand." */
 export function masteryText(def: CardDef, level: number): string {
   const ps = masteryPassives(def);
   if (!ps.length) return '';
@@ -161,20 +161,24 @@ export function masteryText(def: CardDef, level: number): string {
   const words = ps.map((p) => passiveWords(p, level));
   const resonance = def.grand && level >= MASTERY.band_c;
   const what = resonance ? `${words.join(', ')} (all at once)` : words.join(' or ');
-  return `${pct}% each turn it starts in your hand: ${what}.`;
+  return `M${level} - ${pct}% chance to ${what} each turn it starts in your hand.`;
 }
 
 /** The Library's next-level line, e.g. "Next: M1 - 5% chance to apply 1 Burn or heal 1 each turn it starts in your hand." */
 export function masteryNextText(def: CardDef, level: number): string {
-  const ps = masteryPassives(def);
-  if (!ps.length) return '';
-  const pct = Math.round(masteryChance(level) * 100);
-  const words = ps.map((p) => passiveWords(p, level));
-  const resonance = def.grand && level >= MASTERY.band_c;
-  const what = resonance ? `${words.join(', ')} (all at once)` : words.join(' or ');
+  const line = masteryText(def, level);
+  if (!line) return '';
   const jump = level === MASTERY.band_b || level === MASTERY.band_c ? ' Power jump!' : '';
-  return `Next: M${level} - ${pct}% chance to ${what} each turn it starts in your hand.${jump}`;
+  return `Next: ${line}${jump}`;
 }
+
+/** The zoomed card's passive line: the current level's wording, or the next level (like the Library) at M0. */
+export function masteryCardText(def: CardDef, level: number): string {
+  return level > 0 ? masteryText(def, level) : masteryNextText(def, 1);
+}
+
+/** Blue used for Mastery passive lines (Library and zoomed cards). */
+export const MASTERY_BLUE = 0x9ad0ff;
 
 /** The 10-pip bar as text: filled pips for the level, hollow for the rest. */
 export function masteryPips(level: number): string {
