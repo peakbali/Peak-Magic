@@ -12,8 +12,9 @@
 // (give or take 1). Elites: at most 1 on any single path (Year 1: both on step 10). Each act starts from exactly 2 points and every step holds
 // at most 3 nodes (2-3, except the step before the boss can narrow to 1).
 
-import { ALL_HOUSE_STARTERS, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
+import { canHaveMastery, masteryId } from './mastery';
 import {
   BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
@@ -846,7 +847,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */

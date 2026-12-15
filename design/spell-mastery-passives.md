@@ -113,10 +113,10 @@ Starters are in every deck of every run, so they are the "safe" first purchase. 
 
 | Group | Count | Note |
 |---|---|---|
-| Two-rune spells | 105 | Must have crafted it at least once |
-| Grand Spells | 60 | Must have crafted it at least once |
-| House cards | 24 | 4 defaults + 20 store cards, must own the card |
-| Starters | 3 | Basic Attack, Zap, Ward |
+| Two-rune spells | 105 | Needs a full XP bar (section 5b) |
+| Grand Spells | 60 | Needs a full XP bar (section 5b) |
+| House cards | 24 | 4 defaults + 20 store cards, needs a full XP bar |
+| Starters | 3 | Basic Attack, Zap, Ward, needs a full XP bar |
 | **Total** | **192** | |
 
 The older cards in data/cards.json that runs no longer offer are left out (Khen confirmed).
@@ -153,6 +153,24 @@ COIN per full win today: Easy about 120, Normal about 200, Hard about 300, Night
 | Everything to M10 (192 items) | about 5,000 | about 2,500 |
 
 So a player can always afford something small after a win, and a few favourites can reach M10 over a season of play, but "master everything" is out of reach. That is the point: COIN never stops having a use.
+
+## 5b. Mastery XP bar (Khen 2026-12-15)
+
+Each card has **one XP bar**, shared by all its copies (evolved or not). The bar must be full before the next level can be bought, and the COIN price above still applies. This replaced the "craft it once" gate.
+
+- XP comes **only from won runs**. Every card in your deck when you win gets XP once (two Wards still get it once):
+
+| Difficulty | XP per win |
+|---|---|
+| Easy | 1 |
+| Normal | 2 |
+| Hard | 3 |
+| Nightmare | 4 |
+| Corrupted | 6 |
+
+- The bar counts total XP. A card needs **2 XP in all for M1, 4 for M2, ... 20 for M10** (each level is one more Normal win). So a card you play every run is ready for M10 after about **10 Normal wins**; COIN is then the real limit.
+- XP past the current step carries on: a card with 9 XP at M1 can buy M2, M3 and M4 as soon as COIN allows.
+- Numbers live in `config.json` `mastery.xp_per_win` and `mastery.xp_total`.
 
 ## 6. How strong is it? (expected procs)
 
@@ -200,8 +218,8 @@ No extra bookkeeping is needed in the engine: the proc's own damage just skips t
 - Grand Spells at M10 also show "Resonance: all three passives at once."
 
 **Where you upgrade**
-- **Only in the Library, on the title screen (main menu).** In the Library close-up: a **Master** button with the next level's cost ("M4: 300 COIN"), greyed out when you can't afford it or haven't crafted the spell yet. A preview line shows the next level's chance and effect, and marks M6 and M10 as "Power jump".
-- Spells never crafted show their passive in the close-up but can't be mastered yet ("Craft it once to unlock Mastery").
+- **Only in the Library, on the title screen (main menu).** In the Library close-up: a **Master** button with the next level's cost ("M4: 300 COIN"), greyed out when you can't afford it or its XP bar isn't full yet ("Master (needs XP)"). The XP bar sits under the pips. A preview line shows the next level's chance and effect, and marks M6 and M10 as "Power jump".
+- The zoomed-in card (Library, deck view and battle) also shows the XP bar under the passive line: a tube that fills toward the next level with "XP 3 / 4" beside it, green with "ready" when full. Small cards never show it.
 
 **Battle**
 - No Mastery upgrade choices or offers in battle (or anywhere during a run).
@@ -213,7 +231,7 @@ No extra bookkeeping is needed in the engine: the proc's own damage just skips t
 
 ## 10. Data sketch (for later, when building)
 
-- Meta save: `mastery: { [cardOrSpellId]: level }`, plus a `crafted` set of spell ids (the unlock gate).
+- Meta save: `mastery: { [cardOrSpellId]: level }` and `masteryXp: { [cardOrSpellId]: xp }` (the unlock gate).
 - `config.json`: `mastery: { chance_per_level: 5, cost: [150, 200, ...], grand_mult: 1.5, bands: { B: 6, C: 10 } }`.
 - `runes.json`: each rune gets `passive: { op, status?, amount: [A, B, C] }`.
 - Starters and house cards get their own `passive` field, or point at a rune.
@@ -230,9 +248,9 @@ No extra bookkeeping is needed in the engine: the proc's own damage just skips t
 | 5 | Mixed spells | **Random pick** between the two runes on each proc |
 | 6 | Grand Spell Resonance at M10 | **Keep** |
 | 7 | Refund or reset | **Final**, no reset |
-| 8 | Unlock gate | **Must be crafted at least once** |
+| 8 | Unlock gate | ~~Must be crafted at least once~~ replaced by the **Mastery XP bar** (section 5b, Khen 2026-12-15) |
 | 9 | Old cards.json reward cards | **Leave out** |
 | 10 | Ads | **COIN only** |
 | UI | Card views | No text, pips or badge on small cards (hand, Library grid). M level, pips and description only in the zoomed-in card. No Mastery choice in battle. Upgrade only in the Library on the main menu. |
 
-Built in PR #146. Quick-fight test: `?enemy=<id>&deck=...&mastery=10` puts every deck card at that level.
+Built in PR #146. XP bar added 2026-12-15. Quick-fight test: `?enemy=<id>&deck=...&mastery=10` puts every deck card at that level.
