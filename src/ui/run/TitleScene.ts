@@ -288,10 +288,14 @@ export class TitleScene extends RunScreen {
     play.label = 'play';
     play.position.set(this.W / 2, y);
     const halo = deco(new Graphics());
-    for (let i = 0; i < 8; i++) halo.roundRect(-PLAY_W / 2 - 2 - i * 2.5, -PLAY_H / 2 - 2 - i * 2.5, PLAY_W + 4 + i * 5, PLAY_H + 4 + i * 5, 16 + i * 2).fill({ color: 0xffb040, alpha: 0.045 });
+    // a slight glow hugging the button's pill shape, a few units out (Khen: small offset, not a big halo)
+    for (let i = 1; i <= 3; i++) {
+      const o = i * 2;
+      halo.roundRect(-PLAY_W / 2 + 2 - o, -PLAY_H / 2 + 6 - o, PLAY_W - 4 + o * 2, PLAY_H - 12 + o * 2, (PLAY_H - 12) / 2 + o).stroke({ width: 2.5, color: 0xffc050, alpha: 0.5 - i * 0.13 });
+    }
     halo.position.set(this.W / 2, y);
     this.content.addChild(halo, play);
-    gsap.to(halo, { alpha: 0.35, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.to(halo, { alpha: 0.55, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     gsap.from(play, { alpha: 0, y: '+=20', duration: 0.45, delay: 0.35 });
     if (this.hasSave) {
       const n = sideTab('New', SIDE_W, 54, startOver(this.onNew));
