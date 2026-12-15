@@ -32,7 +32,7 @@ export function portalBar(w: number, h: number, hp: number, tone: number = PURPL
 }
 
 /** The Door as it looks now, in a circle (small 256 px copy). */
-function doorDisc(size: number, hp: number, tone: number = PURPLE): Container {
+function doorDisc(size: number, hp: number, tone: number = PURPLE, rim = true): Container {
   const c = new Container();
   const name = `portal_door_${doorArt(hp)}_s`;
   c.addChild(new Graphics().circle(0, 0, size / 2 + 2).fill({ color: 0x0b0612 }));
@@ -48,7 +48,7 @@ function doorDisc(size: number, hp: number, tone: number = PURPLE): Container {
     q.anchor.set(0.5);
     c.addChild(q);
   }
-  c.addChild(new Graphics().circle(0, 0, size / 2 + 1).stroke({ width: 2.5, color: tone }));
+  if (rim) c.addChild(new Graphics().circle(0, 0, size / 2 + 1).stroke({ width: 2.5, color: tone }));
   return c;
 }
 
@@ -61,16 +61,23 @@ export function portalButton(size: number, onTap: () => void): Container {
   for (let i = 0; i < 10; i++) glow.circle(0, 0, size / 2 + 2 + i * 2.2).fill({ color: GOLD, alpha: 0.05 });
   b.addChild(glow);
   gsap.to(glow, { alpha: 0.35, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  b.addChild(doorDisc(size, hp, GOLD));
+  b.addChild(doorDisc(size, hp, GOLD, false));
   // HP as a ring around the Door (Khen 2026-12-15): dark track, gold arc from the top, clockwise
-  const r = size / 2 + 5;
+  // (thin, Khen 2026-12-15; drawn as a polyline: Pixi's arc() after a circle() left a stray line)
+  const r = size / 2 + 2.5;
   const k = Math.max(0, Math.min(1, hp / PORTAL.hp));
   const ring = new Graphics();
-  ring.circle(0, 0, r).stroke({ width: 6, color: 0x0a0612, alpha: 0.9 });
+  ring.circle(0, 0, r).stroke({ width: 3.5, color: 0x0a0612, alpha: 0.95 });
   if (k > 0) {
+    const steps = Math.max(2, Math.ceil(96 * k));
     const a0 = -Math.PI / 2;
-    const a1 = a0 + Math.PI * 2 * k;
-    ring.moveTo(Math.cos(a0) * r, Math.sin(a0) * r).arc(0, 0, r, a0, a1).stroke({ width: 4.5, color: GOLD, cap: 'round' });
+    const pts: number[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + (Math.PI * 2 * k * i) / steps;
+      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const arc = new Graphics().poly(pts, false).stroke({ width: 2.5, color: GOLD, cap: 'round', join: 'round' });
+    ring.addChild(arc);
   }
   ring.eventMode = 'none';
   b.addChild(ring);
@@ -85,7 +92,7 @@ export function portalButton(size: number, onTap: () => void): Container {
   b.addChild(band, t);
   b.eventMode = 'static';
   b.cursor = 'pointer';
-  b.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (r + 10) * (r + 10) };
+  b.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (r + 12) * (r + 12) };
   b.on('pointerdown', () => gsap.to(b.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
   b.on('pointerup', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
   b.on('pointerupoutside', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2 }));
