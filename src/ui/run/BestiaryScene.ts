@@ -13,7 +13,7 @@ import { buyFamiliarEvo, familiarEvoState, familiarKnown, familiarUnlocked, fami
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
-import { T, has } from '../assets';
+import { T, familiarHasStageArt, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { SCREEN_BG, type Ctx } from './kit';
 import { ENEMY_ORDER } from '../GalleryScene';
@@ -278,18 +278,37 @@ export class BestiaryScene extends PageScreen {
           return y + t.height;
         }
         // the three stages: Base, PRO evolution, MAX evolution (locked ones dimmed)
+        // each with its own painting on the left (locked stages as a dark silhouette; '?' until that art exists)
+        const TH = 58;
+        const tx = TH + 10;
         for (const st of [0, 1, 2] as const) {
           const d = familiarAt(id, st)!;
           const open = st <= evo;
           const col = open ? STAGE_COLOR[st] : 0x7a6a58;
+          const top = y;
+          if (st === 0 || familiarHasStageArt(id, st)) {
+            const pic = familiarBadge(id, TH, st);
+            pic.eventMode = 'none';
+            if (!open) {
+              pic.tint = 0x2a2018;
+              pic.alpha = 0.85;
+            }
+            pic.position.set(TH / 2, top + TH / 2);
+            box.addChild(pic);
+          } else {
+            const q = headText('?', 34, { fill: 0x5a4a3a });
+            q.eventMode = 'none';
+            q.position.set(TH / 2, top + TH / 2);
+            box.addChild(q);
+          }
           const head = bodyText(`${stageName(st, true).toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
-          head.position.set(0, y);
+          head.position.set(tx, y);
           box.addChild(head);
           y += 16;
-          const line = bodyText(d.text, 14, open ? C.text : 0x9a8a78, { wordWrap: true, wordWrapWidth: w, lineHeight: 18 });
-          line.position.set(0, y);
+          const line = bodyText(d.text, 14, open ? C.text : 0x9a8a78, { wordWrap: true, wordWrapWidth: w - tx, lineHeight: 18 });
+          line.position.set(tx, y);
           box.addChild(line);
-          y += line.height + 8;
+          y = Math.max(y + line.height, top + TH) + 8;
         }
         // XP bar toward the next stage
         if (evo < FAMILIAR_MAX_STAGE) {

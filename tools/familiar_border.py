@@ -1,5 +1,6 @@
 # Familiar cut-outs: swap the white sticker border for a thin dark outline (Khen 2026-12-09).
-# usage: python3 tools/familiar_border.py in.webp out.webp [outline_px=3] [pocket_px=250] [debug.png|""] [no_opening=1]
+# usage: python3 tools/familiar_border.py in.webp out.webp [outline_px=3] [pocket_px=250] [debug.png|""] [no_opening=1] [no_band=1]
+# no_band=1: the art has no white sticker border (e.g. the PRO/MAX evolution set), only add the outline.
 # Pockets = enclosed pure-white sticker fill (e.g. between arm and wing); use pocket_px 999999 for
 # white-furred/glassy familiars (frost_ferret, static_eel, mirror_magpie) and 40 for rage_imp.
 # Needs numpy, scipy, Pillow.
@@ -9,6 +10,7 @@ from scipy import ndimage as nd
 src, dst = sys.argv[1], sys.argv[2]
 POCKET = int(sys.argv[4]) if len(sys.argv)>4 else 250
 NOOPEN = int(sys.argv[6]) if len(sys.argv)>6 else 0
+NOBAND = int(sys.argv[7]) if len(sys.argv)>7 else 0
 T = float(sys.argv[3]) if len(sys.argv)>3 else 3.0
 im = np.array(Image.open(src).convert('RGBA')).astype(np.float32)
 rgb, a = im[...,:3], im[...,3]/255
@@ -32,6 +34,7 @@ for i in range(1, pn+1):
     if m.sum() >= POCKET:
         band |= nd.binary_dilation(m, iterations=2) & whitish
         added.append(int(m.sum()))
+if NOBAND: band[:] = False
 print('pockets', added)
 if len(sys.argv)>5 and sys.argv[5]:
     dbg=im.copy(); pk=np.zeros_like(solid)
