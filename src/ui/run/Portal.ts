@@ -10,7 +10,7 @@ import { PORTAL, cellsCleared, cellsTotal, corruptedOpen, doorArt } from '../../
 import { T, has, loadBackgrounds } from '../assets';
 import { onBack } from '../back';
 import { sfx } from '../../audio/audio';
-import { C, bodyText, headText } from '../theme';
+import { C, bodyText, headText, numText } from '../theme';
 import { Btn, kill, panel, type RunScreen } from './kit';
 
 const PURPLE = 0xa070ff;
@@ -52,7 +52,7 @@ function doorDisc(size: number, hp: number, tone: number = PURPLE): Container {
   return c;
 }
 
-/** Title-screen button (gold, to match the menu): the Door, a glow when it's broken, the HP bar and number under it. */
+/** Title-screen button (gold, to match the menu): the Door in a ring that is its HP bar, the number inside. */
 export function portalButton(size: number, onTap: () => void): Container {
   const hp = meta().portal.hp;
   const b = new Container();
@@ -62,17 +62,30 @@ export function portalButton(size: number, onTap: () => void): Container {
   b.addChild(glow);
   gsap.to(glow, { alpha: 0.35, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   b.addChild(doorDisc(size, hp, GOLD));
-  const bar = portalBar(size + 12, 8, hp, GOLD, C.goldLight);
-  bar.y = size / 2 + 10;
-  b.addChild(bar);
-  const t = bodyText(hp > 0 ? n(hp) : 'BROKEN', 13, C.goldLight, { fontWeight: '600', letterSpacing: 1 });
-  t.anchor.set(0.5, 0);
-  t.position.set(0, size / 2 + 16);
+  // HP as a ring around the Door (Khen 2026-12-15): dark track, gold arc from the top, clockwise
+  const r = size / 2 + 5;
+  const k = Math.max(0, Math.min(1, hp / PORTAL.hp));
+  const ring = new Graphics();
+  ring.circle(0, 0, r).stroke({ width: 6, color: 0x0a0612, alpha: 0.9 });
+  if (k > 0) {
+    const a0 = -Math.PI / 2;
+    const a1 = a0 + Math.PI * 2 * k;
+    ring.moveTo(Math.cos(a0) * r, Math.sin(a0) * r).arc(0, 0, r, a0, a1).stroke({ width: 4.5, color: GOLD, cap: 'round' });
+  }
+  ring.eventMode = 'none';
+  b.addChild(ring);
+  // the number sits inside the circle, on a dark band so it reads over the painting
+  const t = numText(hp > 0 ? n(hp) : 'BROKEN', hp > 0 ? 13 : 10, C.goldLight);
+  t.anchor.set(0.5);
+  t.position.set(0, size * 0.22);
+  if (t.width > size - 6) t.scale.set((size - 6) / t.width);
+  const band = new Graphics().roundRect(-t.width / 2 - 5, size * 0.22 - 9, t.width + 10, 18, 9).fill({ color: 0x050302, alpha: 0.72 });
+  band.eventMode = 'none';
   t.eventMode = 'none';
-  b.addChild(t);
+  b.addChild(band, t);
   b.eventMode = 'static';
   b.cursor = 'pointer';
-  b.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= size / 2 + 18 && y >= -size / 2 - 6 && y <= size / 2 + 34 };
+  b.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (r + 10) * (r + 10) };
   b.on('pointerdown', () => gsap.to(b.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
   b.on('pointerup', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
   b.on('pointerupoutside', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2 }));
