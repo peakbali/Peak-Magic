@@ -1,18 +1,19 @@
-// Title screen: logo, Continue / New run, and the "put it on your phone" buttons.
+// Title screen: a mobile-game lobby layout (top bar, side buttons, big Play, bottom nav).
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
-import { C, bodyText, headText } from '../theme';
-import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture } from './kit';
-import { topFamiliars } from '../../game/meta';
+import { C, bodyText, headText, numText } from '../theme';
+import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad } from './kit';
+import { meta, topFamiliars } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
-import { cupButton } from './HouseCup';
+import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
+import { T, has } from '../assets';
 import { sfx } from '../../audio/audio';
 import { corruptedOpen } from '../../game/portal';
 import { openPortal, portalButton } from './Portal';
@@ -32,26 +33,47 @@ export interface TitleNav {
 
 declare const __BUILD__: string;
 
-/** Room the held-title row takes above Continue. */
-const TITLE_ROW = 52;
+/** Top bar (gear, COIN) and bottom nav heights. */
+const BAR = 52;
+const NAV = 78;
+/** Big Play / Continue button and the side tabs beside it. */
+const PLAY_W = 190;
+const PLAY_H = 70;
+const SIDE_W = 80;
+/** Round side buttons (left and right columns) and the room one takes with its label. */
+const SIDE_R = 27;
+const SIDE_STEP = 86;
+/** Room the held-title row takes above Play. */
+const TITLE_ROW = 62;
 /** Room the most-picked familiars take under the logo; size of the top one and of #2 / #3. */
 const FAM_ROW = 108;
 const FAM_TOP = 90;
 const FAM_SIDE = 62;
 
+/** Decorative pieces never take taps (a static screen hit-tests every child). */
+function deco<T extends Container>(x: T): T {
+  x.eventMode = 'none';
+  return x;
+}
+
+/**
+ * Home screen, laid out like a mobile game lobby: a top bar (settings, COIN),
+ * round buttons down both sides of the logo, a big Play button low down and a
+ * bottom nav of the meta pages.
+ */
 export class TitleScene extends RunScreen {
-  private installRow = new Container();
-  private wandRow = new Container();
   private hasSave: boolean;
-  /** A title is earned: its row sits above Continue. */
+  /** A title is earned: its row sits above Play. */
   private titled = unlockedTitles().length > 0;
   private titleRow = new Container();
+  private navRow = new Container();
+  private rightCol = new Container();
   /** The 3 most picked familiars (picked at least once), most first. */
   private topFams = topFamiliars(3).filter((id) => FAMILIAR_BY_ID[id]);
   private onContinue: () => void;
   private onNew: () => void;
   private nav: TitleNav;
-  /** Corrupted mode is open: its button sits beside New run. */
+  /** Corrupted mode is open: its button sits left of Play. */
   private corrupted = corruptedOpen();
 
   constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void, nav: TitleNav) {
@@ -61,40 +83,50 @@ export class TitleScene extends RunScreen {
     this.onContinue = onContinue;
     this.onNew = onNew;
     this.paintBg(bgTexture(SCREEN_BG.title), 0.25, 'top');
-    this.vignette(90, 380);
+    this.vignette(90, 300);
     this.sparkles();
     this.logo();
-    this.buttons();
-    this.content.addChild(this.wandRow);
-    this.drawWandRow();
-    this.content.addChild(this.installRow);
-    this.drawInstallRow();
-    onInstallChange(() => !this.destroyed && this.drawInstallRow());
-    const v = bodyText(`Early build ${typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'}`, 13, 0x8a7a68);
-    v.anchor.set(0.5, 1);
-    v.position.set(this.W / 2, this.H - 8);
+    this.topBar();
+    this.leftColumn();
+    this.content.addChild(this.rightCol);
+    this.drawRightColumn();
+    onInstallChange(() => !this.destroyed && this.drawRightColumn());
+    this.playRow();
+    this.content.addChild(this.navRow);
+    this.drawNav();
+    const v = deco(bodyText(`Early build ${typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'}`, 11, 0x8a7a68));
+    v.anchor.set(1, 1);
+    v.alpha = 0.8;
+    v.position.set(this.W - 8, this.navTop - 4);
     this.content.addChild(v);
   }
 
-  /** Top of the Continue / New run buttons; the logo must stay above it. */
+  private get navTop(): number {
+    return this.H - NAV;
+  }
+
+  /** Centre line of the Play row. */
+  private get playY(): number {
+    return this.navTop - 20 - PLAY_H / 2;
+  }
+
+  /** Top of the Play row (and the held title above it); the logo must stay above it. */
   private get buttonsTop(): number {
-    // the install row (and its label) takes the bottom 176 units when shown
-    const bottom = this.H - (isInstalled() || isNativeApp() ? 46 : 176);
-    // Continue / New run, then the Library and Bestiary row
-    return bottom - (this.hasSave ? 120 : 64) - 58 - (this.titled ? TITLE_ROW : 0);
+    return this.playY - PLAY_H / 2 - (this.titled ? TITLE_ROW : 0);
   }
 
   private logo(): void {
-    // The logo sits under the castle in bg_title (the top third of the painting)
-    // and above the buttons: centred in the space between, shrunk if it is short.
+    // The logo sits under the castle in bg_title, between the top bar and the
+    // Play row (with the familiar row under it), shrunk if the room is short.
     // Its block runs from 72 above the centre line to 146 below it (218 tall).
-    // with the familiar row under it, the logo may climb higher over the castle
+    // On tall screens the familiars grow (up to 1.4x) and stand just above Play.
     const fams = this.topFams.length ? FAM_ROW : 0;
-    const areaTop = this.top + this.H * (fams ? 0.2 : 0.3);
-    const areaBottom = this.buttonsTop - 18 - fams;
+    const feet = this.buttonsTop - 14;
+    const areaTop = this.top + BAR + Math.max(8, this.H * (fams ? 0.1 : 0.18) - BAR);
+    const areaBottom = feet - (fams ? Math.min(FAM_ROW * 1.4, Math.max(FAM_ROW, (feet - areaTop - 218) * 0.6)) : 0);
     const k = Math.min(1, Math.max(fams ? 0.45 : 0.55, (areaBottom - areaTop) / 218));
-    const cy = Math.min(this.top + this.H * 0.43, (areaTop + areaBottom) / 2 - 37 * k);
-    const box = new Container();
+    const cy = Math.min(this.top + this.H * (fams ? 0.4 : 0.45), (areaTop + areaBottom) / 2 - 37 * k);
+    const box = deco(new Container());
     box.position.set(this.W / 2, cy);
     box.scale.set(k);
     const glow = new Graphics();
@@ -115,21 +147,20 @@ export class TitleScene extends RunScreen {
     gsap.from([peak, magic], { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
     gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
     if (fams) {
-      // on short screens (Continue + a held title) the row shrinks to fit under the tagline
+      // on short screens the row shrinks to fit under the tagline
       const under = cy + 146 * k + 8;
-      const f = Math.min(1, Math.max(0.5, (this.buttonsTop - 10 - under) / (FAM_TOP + 10)));
-      this.familiarRow(Math.min(this.buttonsTop - 10, under + (FAM_TOP + 8) * f), f);
+      const f = Math.min(1.4, Math.max(0.5, (feet - under) / (FAM_TOP + 10)));
+      this.familiarRow(feet, f);
     }
   }
 
   /**
    * The most picked familiars, between the tagline and the held title /
-   * Continue: #1 in the middle and bigger, #2 and #3 either side, smaller and
-   * see-through. Each moves in its own slow idle. `feet` is their ground line, `scale` shrinks the row on short screens.
+   * Play: #1 in the middle and bigger, #2 and #3 either side, smaller and
+   * see-through. `feet` is their ground line, `scale` shrinks the row on short screens.
    */
   private familiarRow(feet: number, scale = 1): void {
-    const row = new Container();
-    row.eventMode = 'none';
+    const row = deco(new Container());
     row.position.set(this.W / 2, feet);
     row.scale.set(scale);
     // #2 left, #3 right, drawn first so #1 sits in front
@@ -163,117 +194,159 @@ export class TitleScene extends RunScreen {
     }
   }
 
-  /** The held title (milestone reward) above Continue: tap to read it or pick another. */
+  /** Top bar: settings gear on the left, the COIN counter (opens the Store) on the right. */
+  private topBar(): void {
+    const bar = deco(new Graphics());
+    const x0 = -this.ext - 2;
+    const w = this.W + this.ext * 2 + 4;
+    const h = this.top + BAR;
+    bar.rect(x0, 0, w, h).fill({ fill: vGrad([[0, '#1d140f'], [1, '#0d0907']]), alpha: 0.94 });
+    bar.rect(x0, h - 3, w, 3).fill(C.goldDark);
+    bar.rect(x0, h - 3, w, 1).fill(C.gold);
+    bar.rect(x0, h, w, 10).fill({ fill: vGrad([[0, '#000000aa'], [1, '#00000000']]) });
+    this.content.addChild(bar);
+    const cy = this.top + BAR / 2 - 1;
+    const gear = roundButton('hud_gear', 40, this.nav.settings);
+    gear.label = 'settings';
+    gear.position.set(30, cy);
+    gear.hitArea = { contains: (x: number, y: number) => x * x + y * y <= 26 * 26 };
+    this.content.addChild(gear);
+    const coin = coinPill(meta().coin, this.nav.store);
+    coin.position.set(this.W - 12, cy);
+    this.content.addChild(coin);
+  }
+
+  /** Left column: the House Cup, then the Portal (the Hollow Door) with its HP. */
+  private leftColumn(): void {
+    const x = 20 + SIDE_R;
+    const y0 = this.top + BAR + 20 + SIDE_R;
+    const cup = sideButton(deco(artOr('side_cup', SIDE_R * 1.3, () => trophy(SIDE_R * 1.25))), 'Cup', this.nav.houseCup);
+    cup.label = 'houseCup';
+    cup.position.set(x, y0);
+    const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
+    portal.position.set(x, y0 + SIDE_STEP + 2);
+    this.content.addChild(cup, portal);
+    gsap.from([cup, portal], { alpha: 0, x: '-=20', duration: 0.4, stagger: 0.08, delay: 0.3 });
+  }
+
+  /** Right column: (?) How to play, then Install and APK on the web. */
+  private drawRightColumn(): void {
+    for (const ch of this.rightCol.removeChildren()) ch.destroy({ children: true });
+    const x = this.W - 20 - SIDE_R;
+    let y = this.top + BAR + 20 + SIDE_R;
+    const q = deco(artOr('side_help', SIDE_R * 1.3, () => {
+      const t = headText('?', SIDE_R * 1.3);
+      t.y = 2;
+      const c = new Container();
+      c.addChild(t);
+      return c;
+    }));
+    const help = sideButton(q, 'Help', this.nav.help);
+    help.label = 'help';
+    help.position.set(x, y);
+    this.rightCol.addChild(help);
+    if (isInstalled() || isNativeApp()) return;
+    y += SIDE_STEP;
+    const install = sideButton(deco(artOr('side_install', SIDE_R * 1.3, () => installIcon(SIDE_R))), 'Install', () => void this.install());
+    install.label = 'install';
+    install.position.set(x, y);
+    y += SIDE_STEP;
+    const apk = sideButton(deco(artOr('side_apk', SIDE_R * 1.3, () => phoneIcon(SIDE_R))), 'APK', () => void this.apk());
+    apk.label = 'apk';
+    apk.position.set(x, y);
+    if (isIOS()) {
+      apk.alpha = 0.4;
+      apk.eventMode = 'none';
+    }
+    this.rightCol.addChild(install, apk);
+  }
+
+  /** The held title (milestone reward) above Play: tap to read it or pick another. */
   private drawTitleRow(): void {
     for (const ch of this.titleRow.removeChildren()) ch.destroy({ children: true });
     if (!this.titled) return;
-    const pill = titlePill(heldTitle(), 270, () => openTitlePicker(this, () => this.drawTitleRow()));
-    pill.position.set(this.W / 2, this.buttonsTop + 26);
+    const pill = titlePill(heldTitle(), 260, () => openTitlePicker(this, () => this.drawTitleRow()));
+    pill.position.set(this.W / 2, this.buttonsTop + 24);
     this.titleRow.addChild(pill);
   }
 
-  private buttons(): void {
+  /** Big Play (or Continue) in the middle; New run to its right when a run is saved, Corrupted to its left once open. */
+  private playRow(): void {
     this.content.addChild(this.titleRow);
     this.drawTitleRow();
-    const by = this.buttonsTop + 30 + (this.titled ? TITLE_ROW : 0);
+    const y = this.playY;
+    const side = PLAY_W / 2 + 6 + SIDE_W / 2;
+    const startOver = (go: () => void) => async (): Promise<void> => {
+      const ok = await this.modal('Start over?', 'Your current run will be lost.', [{ label: 'Start a new run', tone: 'red' }, { label: 'Keep my run' }]);
+      if (ok === 0) go();
+    };
+    const play = new Btn(this.hasSave ? 'Continue' : 'Play', PLAY_W, PLAY_H, this.hasSave ? this.onContinue : this.onNew, 'gold');
+    play.label = 'play';
+    play.position.set(this.W / 2, y);
+    const halo = deco(new Graphics());
+    for (let i = 0; i < 8; i++) halo.roundRect(-PLAY_W / 2 - 2 - i * 2.5, -PLAY_H / 2 - 2 - i * 2.5, PLAY_W + 4 + i * 5, PLAY_H + 4 + i * 5, 16 + i * 2).fill({ color: 0xffb040, alpha: 0.045 });
+    halo.position.set(this.W / 2, y);
+    this.content.addChild(halo, play);
+    gsap.to(halo, { alpha: 0.35, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.from(play, { alpha: 0, y: '+=20', duration: 0.45, delay: 0.35 });
     if (this.hasSave) {
-      const c = new Btn('Continue', 270, 60, this.onContinue, 'green');
-      c.position.set(this.W / 2, by);
-      const startOver = (go: () => void) => async (): Promise<void> => {
-        const ok = await this.modal('Start over?', 'Your current run will be lost.', [{ label: 'Start a new run', tone: 'red' }, { label: 'Keep my run' }]);
-        if (ok === 0) go();
-      };
-      const n = new Btn('New run', this.corrupted ? 131 : 270, 52, startOver(this.onNew));
-      n.position.set(this.W / 2 - (this.corrupted ? 69.5 : 0), by + 68);
-      this.content.addChild(c, n);
-      gsap.from([c, n], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.4 });
-      if (this.corrupted) this.corruptedButton(this.W / 2 + 69.5, by + 68, 52, startOver(this.nav.corrupted));
-    } else {
-      const n = new Btn('New run', this.corrupted ? 131 : 270, 64, this.onNew, 'green');
-      n.position.set(this.W / 2 - (this.corrupted ? 69.5 : 0), by + 2);
+      const n = sideTab('New', SIDE_W, 54, startOver(this.onNew));
+      n.label = 'newRun';
+      n.position.set(this.W / 2 + side, y);
       this.content.addChild(n);
-      gsap.from(n, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.4 });
-      if (this.corrupted) this.corruptedButton(this.W / 2 + 69.5, by + 2, 64, this.nav.corrupted);
+      gsap.from(n, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.45 });
     }
-    // Library and Bestiary side by side under the run buttons
-    const ry = by + (this.hasSave ? 68 : 2) + (this.hasSave ? 26 : 32) + 32;
-    const half = 133;
-    const lib = new Btn('Library', half, 50, this.nav.library, 'dark');
-    const best = new Btn('Bestiary', half, 50, this.nav.bestiary, 'dark');
-    lib.position.set(this.W / 2 - half / 2 - 4, ry);
-    best.position.set(this.W / 2 + half / 2 + 4, ry);
-    this.content.addChild(lib, best);
-    gsap.from([lib, best], { alpha: 0, y: '+=20', duration: 0.4, stagger: 0.08, delay: 0.55 });
+    if (this.corrupted) this.corruptedButton(this.W / 2 - side, y, 54, this.hasSave ? startOver(this.nav.corrupted) : this.nav.corrupted);
   }
 
-  /** Corrupted (beside New run): a dark, dream-purple button that pulses. */
+  /** Corrupted (left of Play): a dark, dream-purple button that pulses. */
   private corruptedButton(x: number, y: number, h: number, onTap: () => void): void {
-    const b = new Btn('Corrupted', 131, h, onTap, 'dark');
+    const b = sideTab('Corrupted', SIDE_W, h, onTap, 0x2a1840, 0xb48cff);
     b.label = 'corrupted';
-    b.tint = 0xa890ff;
     b.position.set(x, y);
-    const glow = new Graphics();
-    for (let i = 0; i < 8; i++) glow.roundRect(-70 - i * 2, -h / 2 - i * 2, 140 + i * 4, h + i * 4, 14 + i * 2).fill({ color: 0xa070ff, alpha: 0.05 });
+    const glow = deco(new Graphics());
+    const hw = SIDE_W / 2;
+    for (let i = 0; i < 8; i++) glow.roundRect(-hw - i * 2, -h / 2 - i * 2, SIDE_W + i * 4, h + i * 4, 14 + i * 2).fill({ color: 0xa070ff, alpha: 0.05 });
     glow.position.set(x, y);
-    glow.eventMode = 'none';
     this.content.addChild(glow, b);
     gsap.to(glow, { alpha: 0.3, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    gsap.from(b, { alpha: 0, y: '+=20', duration: 0.4, delay: 0.48 });
+    gsap.from(b, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.45 });
   }
 
-  /** Top right: the Store. Top left: past runs. */
-  private drawWandRow(): void {
-    for (const ch of this.wandRow.removeChildren()) ch.destroy({ children: true });
-    const b = new Btn('Store', 150, 56, this.nav.store, 'gold');
-    b.position.set(this.W - 88, this.top + 42);
-    this.wandRow.addChild(b);
-    // top left: past runs
-    // milestone tiers waiting to be claimed show as a red count badge and open that tab
+  /** Bottom nav: Store, Library, Home (this screen), Bestiary, History. */
+  private drawNav(): void {
+    for (const ch of this.navRow.removeChildren()) ch.destroy({ children: true });
+    const top = this.navTop;
+    const x0 = -this.ext - 2;
+    const w = this.W + this.ext * 2 + 4;
+    const bg = deco(new Graphics());
+    bg.rect(x0, top, w, this.H - top + 4).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
+    bg.rect(x0, top, w, 3).fill(C.goldDark);
+    bg.rect(x0, top, w, 1).fill(C.gold);
+    bg.rect(x0, top - 10, w, 10).fill({ fill: vGrad([[0, '#00000000'], [1, '#00000099']]) });
+    this.navRow.addChild(bg);
+    // milestone tiers waiting to be claimed show as a red count badge on History and open that tab
     const claim = unclaimed();
-    const h = new Btn('History', 150, 56, () => openRunHistory(this, () => this.drawWandRow(), claim ? 2 : 0), 'dark');
-    h.position.set(88, this.top + 42);
-    this.wandRow.addChild(h);
-    if (claim) {
-      const dot = countBadge(claim);
-      dot.position.set(88 + 75 - 8, this.top + 42 - 28 + 4);
-      this.wandRow.addChild(dot);
-      gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    }
-    // under History: the House Cup
-    const cup = cupButton(46, this.nav.houseCup);
-    cup.label = 'houseCup';
-    cup.position.set(88, this.top + 102);
-    this.wandRow.addChild(cup);
-    // under the Store: the Portal (the Hollow Door) and its HP
-    const portal = portalButton(50, () => openPortal(this));
-    portal.position.set(this.W - 88, this.top + 106);
-    this.wandRow.addChild(portal);
-    // top middle: settings (music and sound)
-    const gear = roundButton('hud_gear', 44, this.nav.settings);
-    gear.position.set(this.W / 2, this.top + 42);
-    this.wandRow.addChild(gear);
-    // right under it: (?) How to play
-    const help = helpButton(36, this.nav.help);
-    help.position.set(this.W / 2, this.top + 42 + 46);
-    this.wandRow.addChild(help);
-  }
-
-  /** "Install app" and "Android APK" buttons. Hidden once it runs from the home screen. */
-  private drawInstallRow(): void {
-    for (const ch of this.installRow.removeChildren()) ch.destroy({ children: true });
-    if (isInstalled() || isNativeApp()) return;
-    const y = this.H - 110;
-    const label = bodyText('PLAY IT ON YOUR PHONE', 14, C.textDim, { letterSpacing: 2, fontWeight: '600' });
-    label.anchor.set(0.5);
-    label.position.set(this.W / 2, y - 40);
-    this.installRow.addChild(label);
-    const half = 160;
-    const install = new Btn('Install', half, 50, () => void this.install(), 'gold');
-    const apk = new Btn('APK', half, 50, () => void this.apk(), 'dark');
-    install.position.set(this.W / 2 - half / 2 - 6, y);
-    apk.position.set(this.W / 2 + half / 2 + 6, y);
-    this.installRow.addChild(install, apk);
-    if (isIOS()) apk.setEnabled(false);
+    const tabs: { label: string; icon: Container; onTap?: () => void; badge?: number }[] = [
+      { label: 'Store', icon: artOr('nav_store', 40, () => hudIcon('hud_coin', 34)), onTap: this.nav.store },
+      { label: 'Library', icon: artOr('nav_library', 40, () => hudIcon('hud_book', 36)), onTap: this.nav.library },
+      { label: 'Home', icon: artOr('nav_home', 42, () => homeIcon(30)) },
+      { label: 'Bestiary', icon: artOr('nav_bestiary', 40, () => clawIcon(30)), onTap: this.nav.bestiary },
+      { label: 'History', icon: artOr('nav_history', 40, () => hudIcon('hud_map', 34)), onTap: () => openRunHistory(this, () => this.drawNav(), claim ? 2 : 0), badge: claim },
+    ];
+    const tw = this.W / tabs.length;
+    tabs.forEach((t, i) => {
+      const tab = navTab(t.label, t.icon, tw - 6, NAV - 10, !t.onTap, t.onTap);
+      tab.label = t.label.toLowerCase();
+      tab.position.set(tw * (i + 0.5), top + NAV / 2 + 1);
+      this.navRow.addChild(tab);
+      if (t.badge) {
+        const dot = countBadge(t.badge);
+        dot.position.set(tw * (i + 0.5) + 20, top + 14);
+        this.navRow.addChild(dot);
+        gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      }
+    });
   }
 
   private async install(): Promise<void> {
@@ -309,22 +382,173 @@ export class TitleScene extends RunScreen {
   }
 }
 
-/** A plain gold "?" (no circle), sized like the gear above it, with a roomy round tap area. */
-function helpButton(size: number, onTap: () => void): Container {
+/** A round framed button (btn_round) with an icon in it and a one-word label under it. */
+function sideButton(icon: Container, label: string, onTap: () => void): Container {
   const c = new Container();
-  const r = size / 2;
-  const q = headText('?', size * 1.1);
-  q.position.set(0, 1);
-  c.addChild(q);
+  const ring = deco(new Sprite(T('btn_round')));
+  ring.anchor.set(0.5);
+  ring.width = ring.height = SIDE_R * 2;
+  c.addChild(ring, icon);
+  const t = deco(bodyText(label.toUpperCase(), 12, C.goldLight, { fontWeight: '700', letterSpacing: 1, stroke: { color: 0x0a0604, width: 3 } }));
+  t.anchor.set(0.5, 0);
+  t.y = SIDE_R + 3;
+  c.addChild(t);
   c.eventMode = 'static';
   c.cursor = 'pointer';
-  c.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (r + 8) * (r + 8) };
+  c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= SIDE_R + 8 && y >= -SIDE_R - 8 && y <= SIDE_R + 20 };
+  c.on('pointerdown', () => gsap.to(c.scale, { x: 0.92, y: 0.92, duration: 0.08 }));
+  c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+  c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
   c.on('pointertap', (e) => {
     e.stopPropagation();
     sfx('tap');
     onTap();
   });
   return c;
+}
+
+/** A flat tab beside Play (New, Corrupted): dark plate, coloured rim, one word. */
+function sideTab(label: string, w: number, h: number, onTap: () => void, fill = 0x1e150f, rim: number = C.gold): Container {
+  const c = new Container();
+  const g = deco(new Graphics());
+  g.roundRect(-w / 2, -h / 2, w, h, 12).fill({ color: fill, alpha: 0.95 }).stroke({ width: 2.5, color: rim });
+  g.roundRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 9).stroke({ width: 1, color: rim, alpha: 0.35 });
+  const t = deco(headText(label, 21, rim === C.gold ? {} : { fill: 0xe2d0ff }));
+  t.y = 1;
+  if (t.width > w - 12) t.scale.set((w - 12) / t.width);
+  c.addChild(g, t);
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= w / 2 + 4 && Math.abs(y) <= h / 2 + 6 };
+  c.on('pointerdown', () => gsap.to(c.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
+  c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+  c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return c;
+}
+
+/** One tab of the bottom nav: icon over a one-word label; the current screen's tab sits raised and lit. */
+function navTab(label: string, icon: Container, w: number, h: number, active: boolean, onTap?: () => void): Container {
+  const c = new Container();
+  const slot = deco(new Graphics());
+  if (active) {
+    slot.roundRect(-w / 2, -h / 2 - 6, w, h + 6, 12).fill({ fill: vGrad([[0, '#6a4a24'], [1, '#2a1a0c']]) }).stroke({ width: 2, color: C.gold });
+  } else {
+    slot.roundRect(-w / 2, -h / 2, w, h, 10).fill({ fill: vGrad([[0, '#2e2118'], [1, '#160f0b']]) }).stroke({ width: 1.5, color: 0x5a3e22 });
+  }
+  c.addChild(slot);
+  icon.y = active ? -14 : -9;
+  c.addChild(deco(icon));
+  const t = deco(headText(label, 15, active ? {} : { fill: 0xd8c49a }));
+  t.y = h / 2 - 13;
+  if (t.width > w - 6) t.scale.set((w - 6) / t.width);
+  c.addChild(t);
+  c.eventMode = 'static';
+  c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= w / 2 + 3 && Math.abs(y) <= h / 2 + 6 };
+  if (!onTap) return c;
+  c.cursor = 'pointer';
+  c.on('pointerdown', () => gsap.to(c.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
+  c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+  c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return c;
+}
+
+/** COIN counter in the top bar (right-aligned at x = 0): coin, amount and a green "+" that opens the Store. */
+function coinPill(amount: number, onTap: () => void): Container {
+  const c = new Container();
+  const num = deco(numText(amount.toLocaleString('en-US'), 22, C.goldLight));
+  num.anchor.set(1, 0.5);
+  const w = Math.max(118, num.width + 82);
+  const h = 36;
+  const g = deco(new Graphics());
+  g.roundRect(-w, -h / 2, w, h, h / 2).fill({ color: 0x050302, alpha: 0.75 }).stroke({ width: 1.5, color: 0x6a4a28 });
+  c.addChild(g);
+  const coin = deco(new Sprite(T('hud_coin')));
+  coin.anchor.set(0.5);
+  coin.width = coin.height = 38;
+  coin.position.set(-w + 14, 0);
+  num.position.set(-34, 1);
+  const plus = deco(new Graphics());
+  plus.circle(-16, 0, 12).fill(0x3f9a38).stroke({ width: 2, color: 0x0a1a08 });
+  plus.rect(-22, -2, 12, 4).fill(0xffffff).rect(-18, -6, 4, 12).fill(0xffffff);
+  c.addChild(coin, num, plus);
+  c.label = 'coin';
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.hitArea = { contains: (x: number, y: number) => x >= -w - 10 && x <= 6 && Math.abs(y) <= h / 2 + 8 };
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return c;
+}
+
+/** The painted icon `name` (src/art/ui/<name>.webp, see design/title-menu-art-prompts.md) once it exists, else the drawn placeholder. */
+function artOr(name: string, size: number, placeholder: () => Container): Container {
+  return has(name) ? hudIcon(name, size) : placeholder();
+}
+
+/** A painted HUD icon (src/art/ui/hud_*) at the given size. */
+function hudIcon(name: string, size: number): Container {
+  const s = new Sprite(T(name));
+  s.anchor.set(0.5);
+  s.width = s.height = size;
+  const c = new Container();
+  c.addChild(s);
+  return c;
+}
+
+const ICON_LINE = { width: 3.5, color: C.goldLight, cap: 'round', join: 'round' } as const;
+const ICON_EDGE = { width: 7, color: 0x120a07, cap: 'round', join: 'round' } as const;
+
+/** Drawn placeholder: arrow down into a tray (Install). */
+function installIcon(r: number): Container {
+  const g = new Graphics();
+  const k = r / 27;
+  for (const st of [ICON_EDGE, ICON_LINE]) {
+    g.moveTo(0, -12 * k).lineTo(0, 5 * k).moveTo(-7 * k, -2 * k).lineTo(0, 5 * k).lineTo(7 * k, -2 * k).stroke(st);
+    g.moveTo(-12 * k, 4 * k).lineTo(-12 * k, 11 * k).lineTo(12 * k, 11 * k).lineTo(12 * k, 4 * k).stroke(st);
+  }
+  return deco(g);
+}
+
+/** Drawn placeholder: a phone with an arrow down (Android APK). */
+function phoneIcon(r: number): Container {
+  const g = new Graphics();
+  const k = r / 27;
+  g.roundRect(-9 * k, -14 * k, 18 * k, 28 * k, 4 * k).stroke(ICON_EDGE).roundRect(-9 * k, -14 * k, 18 * k, 28 * k, 4 * k).stroke(ICON_LINE);
+  for (const st of [ICON_EDGE, ICON_LINE]) g.moveTo(0, -7 * k).lineTo(0, 5 * k).moveTo(-4 * k, 1 * k).lineTo(0, 5 * k).lineTo(4 * k, 1 * k).stroke({ ...st, width: st.width - 1 });
+  return deco(g);
+}
+
+/** Drawn placeholder: a glowing four-point star (Home). */
+function homeIcon(size: number): Container {
+  const c = new Container();
+  const glow = new Graphics();
+  for (let i = 0; i < 6; i++) glow.circle(0, 0, size * 0.3 + i * 3).fill({ color: 0xffd070, alpha: 0.07 });
+  const s = new Graphics().star(0, 0, 4, size * 0.55, size * 0.2).fill(0xffe9a8).stroke({ width: 2.5, color: 0x3a2008 });
+  c.addChild(glow, s);
+  return c;
+}
+
+/** Drawn placeholder: three claw slashes (Bestiary). */
+function clawIcon(size: number): Container {
+  const g = new Graphics();
+  const k = size / 30;
+  for (const st of [{ ...ICON_EDGE, width: 8 }, { ...ICON_LINE, width: 4.5 }]) {
+    for (const dx of [-8, 0, 8]) g.moveTo((dx - 5) * k, -12 * k).quadraticCurveTo((dx + 3) * k, -2 * k, (dx + 2) * k, 13 * k).stroke(st);
+  }
+  return g;
 }
 
 /** Small red count on a button's corner (milestone tiers waiting). Not tappable: taps go to the button. */
