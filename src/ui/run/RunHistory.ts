@@ -85,11 +85,16 @@ function row(r: RunRecord, w: number): Container {
   return c;
 }
 
-export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): void {
-  const { W, H, ext, top } = s;
+/**
+ * The History page (Runs, Achievements, Milestones) over screen `s`. `bottom`
+ * is where its content ends (above the title's nav bar); returns its close.
+ */
+export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0, bottom = s.H): () => void {
+  const { W, ext, top } = s;
+  const H = bottom;
   const layer = new Container();
   layer.eventMode = 'static';
-  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.985 }));
+  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, s.H).fill({ color: 0x05030a, alpha: 0.985 }));
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.2 });
   const close = (): void => {
@@ -138,6 +143,7 @@ export function openRunHistory(s: RunScreen, onClose?: () => void, tab = 0): voi
   const back = new Btn('Back', 150, 48, close);
   back.position.set(W / 2, H - 44);
   layer.addChild(back);
+  return close;
 }
 
 const CHIP_H = 40;
