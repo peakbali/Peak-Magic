@@ -84,7 +84,10 @@ export class TitleScene extends RunScreen {
     this.hasSave = hasSave;
     this.onContinue = onContinue;
     this.onNew = onNew;
-    this.paintBg(bgTexture(SCREEN_BG.title), 0.25, 'top');
+    // the painting starts under the top bar and a little lower, so the castle sits lower on the
+    // screen (Khen 2026-12-15); its dark foot spills past the bottom, under the nav bar
+    const art = this.paintBg(bgTexture(SCREEN_BG.title), 0.25, 'top');
+    art.y = this.top + BAR + this.H * 0.04;
     this.vignette(90, 300);
     this.sparkles();
     this.logo();
