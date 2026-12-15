@@ -1,7 +1,7 @@
 # Peak Magic: home screen (title menu) art prompts
 
 The home screen was redesigned on 15 Dec 2026 in the style of a mobile game lobby: top bar with the gear and COIN,
-round buttons down both sides of the logo, a big Play button low down and a bottom nav bar
+the Cup and Portal either side of the logo, Help / Install / APK in the top bar beside the gear, a big Play button low down and a bottom nav bar
 (Store, Library, Home, Bestiary, History). Everything works now with **code-drawn placeholders**. These pieces would
 make it look finished. Same rules as `ui-art-prompts.md` (attach a finished UI piece as the style reference, magenta
 #FF00FF or transparent background, no text).
@@ -26,7 +26,7 @@ make it look finished. Same rules as `ui-art-prompts.md` (attach a finished UI p
 | 12 | Nav bar strip | `nav_bar.png` | 1536 x 256 | drawn dark wood gradient | needs a small wiring step |
 | 13 | Play button plate | `btn_play.png` | 1536 x 512 | the gold button | needs a small wiring step |
 
-Icons 1-9 sit on a 54 px round frame (`btn_round`) or a 72 px nav slot, so they must read at about 36 px: one bold
+Icons sit on a round frame (`btn_round`, 54 px for the Cup, 38 px for Help / Install / APK in the top bar) or a 72 px nav slot, so they must read at about 25-36 px: one bold
 object, thick outline, no fine detail.
 
 ## STYLE (paste after every subject)
