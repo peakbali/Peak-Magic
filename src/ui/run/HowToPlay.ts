@@ -1,4 +1,4 @@
-// How to play: the (?) Help button on the title screen's right column. One
+// How to play: the (?) Help button in the title screen's top bar. One
 // scrolling panel of short rules, with the game's own mana, hand and Block
 // icons drawn inline, and Khen's signature at the bottom.
 

@@ -42,7 +42,9 @@ const PLAY_H = 70;
 const SIDE_W = 80;
 /** Round side buttons (left and right columns) and the room one takes with its label. */
 const SIDE_R = 27;
-const SIDE_STEP = 86;
+/** Round icon buttons in the top bar row beside the gear: radius and spacing. */
+const BAR_R = 19;
+const BAR_STEP = 46;
 /** Room the held-title row takes above Play. */
 const TITLE_ROW = 62;
 /** Room the most-picked familiars take under the logo; size of the top one and of #2 / #3. */
@@ -67,7 +69,7 @@ export class TitleScene extends RunScreen {
   private titled = unlockedTitles().length > 0;
   private titleRow = new Container();
   private navRow = new Container();
-  private rightCol = new Container();
+  private barIcons = new Container();
   /** The 3 most picked familiars (picked at least once), most first. */
   private topFams = topFamiliars(3).filter((id) => FAMILIAR_BY_ID[id]);
   private onContinue: () => void;
@@ -87,10 +89,10 @@ export class TitleScene extends RunScreen {
     this.sparkles();
     this.logo();
     this.topBar();
-    this.leftColumn();
-    this.content.addChild(this.rightCol);
-    this.drawRightColumn();
-    onInstallChange(() => !this.destroyed && this.drawRightColumn());
+    this.sideButtons();
+    this.content.addChild(this.barIcons);
+    this.drawBarIcons();
+    onInstallChange(() => !this.destroyed && this.drawBarIcons());
     this.playRow();
     this.content.addChild(this.navRow);
     this.drawNav();
@@ -194,7 +196,7 @@ export class TitleScene extends RunScreen {
     }
   }
 
-  /** Top bar: settings gear on the left, the COIN counter (opens the Store) on the right. */
+  /** Top bar: settings gear on the left (Help, Install, APK join it in drawBarIcons), the COIN counter (opens the Store) on the right. */
   private topBar(): void {
     const bar = deco(new Graphics());
     const x0 = -this.ext - 2;
@@ -209,56 +211,56 @@ export class TitleScene extends RunScreen {
     const gear = roundButton('hud_gear', 40, this.nav.settings);
     gear.label = 'settings';
     gear.position.set(30, cy);
-    gear.hitArea = { contains: (x: number, y: number) => x * x + y * y <= 26 * 26 };
+    gear.hitArea = { contains: (x: number, y: number) => x * x + y * y <= 23 * 23 };
     this.content.addChild(gear);
     const coin = coinPill(meta().coin, this.nav.store);
     coin.position.set(this.W - 12, cy);
     this.content.addChild(coin);
   }
 
-  /** Left column: the House Cup, then the Portal (the Hollow Door) with its HP. */
-  private leftColumn(): void {
-    const x = 20 + SIDE_R;
+  /** Left: the House Cup. Right: the Portal (the Hollow Door) with its HP. */
+  private sideButtons(): void {
     const y0 = this.top + BAR + 20 + SIDE_R;
     const cup = sideButton(deco(artOr('side_cup', SIDE_R * 1.3, () => trophy(SIDE_R * 1.25))), 'Cup', this.nav.houseCup);
     cup.label = 'houseCup';
-    cup.position.set(x, y0);
+    cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
-    portal.position.set(x, y0 + SIDE_STEP + 2);
+    portal.position.set(this.W - 20 - SIDE_R, y0);
     this.content.addChild(cup, portal);
-    gsap.from([cup, portal], { alpha: 0, x: '-=20', duration: 0.4, stagger: 0.08, delay: 0.3 });
+    gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
+    gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
   }
 
-  /** Right column: (?) How to play, then Install and APK on the web. */
-  private drawRightColumn(): void {
-    for (const ch of this.rightCol.removeChildren()) ch.destroy({ children: true });
-    const x = this.W - 20 - SIDE_R;
-    let y = this.top + BAR + 20 + SIDE_R;
-    const q = deco(artOr('side_help', SIDE_R * 1.3, () => {
-      const t = headText('?', SIDE_R * 1.3);
-      t.y = 2;
+  /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */
+  private drawBarIcons(): void {
+    for (const ch of this.barIcons.removeChildren()) ch.destroy({ children: true });
+    const cy = this.top + BAR / 2 - 1;
+    let x = 30 + BAR_STEP;
+    const q = deco(artOr('side_help', BAR_R * 1.3, () => {
+      const t = headText('?', BAR_R * 1.35);
+      t.y = 1;
       const c = new Container();
       c.addChild(t);
       return c;
     }));
-    const help = sideButton(q, 'Help', this.nav.help);
+    const help = barButton(q, this.nav.help);
     help.label = 'help';
-    help.position.set(x, y);
-    this.rightCol.addChild(help);
+    help.position.set(x, cy);
+    this.barIcons.addChild(help);
     if (isInstalled() || isNativeApp()) return;
-    y += SIDE_STEP;
-    const install = sideButton(deco(artOr('side_install', SIDE_R * 1.3, () => installIcon(SIDE_R))), 'Install', () => void this.install());
+    x += BAR_STEP;
+    const install = barButton(deco(artOr('side_install', BAR_R * 1.3, () => installIcon(BAR_R))), () => void this.install());
     install.label = 'install';
-    install.position.set(x, y);
-    y += SIDE_STEP;
-    const apk = sideButton(deco(artOr('side_apk', SIDE_R * 1.3, () => phoneIcon(SIDE_R))), 'APK', () => void this.apk());
+    install.position.set(x, cy);
+    x += BAR_STEP;
+    const apk = barButton(deco(artOr('side_apk', BAR_R * 1.3, () => phoneIcon(BAR_R))), () => void this.apk());
     apk.label = 'apk';
-    apk.position.set(x, y);
+    apk.position.set(x, cy);
     if (isIOS()) {
       apk.alpha = 0.4;
       apk.eventMode = 'none';
     }
-    this.rightCol.addChild(install, apk);
+    this.barIcons.addChild(install, apk);
   }
 
   /** The held title (milestone reward) above Play: tap to read it or pick another. */
@@ -421,6 +423,27 @@ function sideTab(label: string, w: number, h: number, onTap: () => void, fill = 
   c.cursor = 'pointer';
   c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= w / 2 + 4 && Math.abs(y) <= h / 2 + 6 };
   c.on('pointerdown', () => gsap.to(c.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
+  c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+  c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
+  c.on('pointertap', (e) => {
+    e.stopPropagation();
+    sfx('tap');
+    onTap();
+  });
+  return c;
+}
+
+/** A small round framed icon button for the top bar row (no label). */
+function barButton(icon: Container, onTap: () => void): Container {
+  const c = new Container();
+  const ring = deco(new Sprite(T('btn_round')));
+  ring.anchor.set(0.5);
+  ring.width = ring.height = BAR_R * 2;
+  c.addChild(ring, icon);
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (BAR_R + 4) * (BAR_R + 4) };
+  c.on('pointerdown', () => gsap.to(c.scale, { x: 0.9, y: 0.9, duration: 0.08 }));
   c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
   c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
   c.on('pointertap', (e) => {
