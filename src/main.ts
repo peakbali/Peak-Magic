@@ -1,3 +1,4 @@
+import { masteryId } from './game/mastery';
 import { glossOpen, hideGloss, initGloss } from './ui/gloss';
 import { closeTopOverlay } from './ui/back';
 import { installBackKey } from './backKey';
@@ -318,6 +319,8 @@ async function main(): Promise<void> {
           title: params.get('title') ?? undefined,
           // ?familiar=teacup_dragon tests a familiar
           familiar: params.get('familiar') ?? undefined,
+          // ?mastery=10 tests Spell Mastery: every card in the deck at that level
+          ...(params.get('mastery') ? { mastery: Object.fromEntries((params.get('deck')?.split(',') ?? Combat.startingDeck(rng(seed))).map((id) => [masteryId(id), Math.min(10, Number(params.get('mastery')) || 0)])) } : {}),
         }, () => fightOnce());
         void s.start();
         return s;

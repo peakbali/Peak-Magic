@@ -2,6 +2,7 @@
 // scrolling panel of short rules, with the game's own mana, hand and Block
 // icons drawn inline, and Khen's signature at the bottom.
 
+import { MASTERY } from '../../game/mastery';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
 import { PORTAL } from '../../game/portalMath';
@@ -42,6 +43,10 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Evolving costs gold: Lv 2 ${ev['2']}, Lv 3 ${ev['3']}, Lv 4 ${ev['4']}. At Lv 3 pick Power or Flow.` },
     { kind: 'bullet', text: `Grand Spells also spend runes from their own recipe: Lv 2 ${gr['2']}, Lv 3 ${gr['3']}, Lv 4 ${gr['4']}. Any mix of those runes counts.` },
     { kind: 'bullet', text: 'Not enough gold or runes? The card stays ready. Tap it in your deck to evolve it later. Each copy of a card has its own uses and level.' },
+    { kind: 'label', text: 'Mastery' },
+    { kind: 'bullet', text: `Mastery is a permanent level, M1 to M${MASTERY.max_level}, bought with COIN in the Library on the main menu. It stays in every run.` },
+    { kind: 'bullet', text: `At the start of your turn, each mastered card in your hand has a ${MASTERY.chance_per_level}% chance per level to fire its passive (M${MASTERY.max_level}: ${MASTERY.chance_per_level * MASTERY.max_level}%). Fire Burns, Water gives Block, Light heals, and so on.` },
+    { kind: 'bullet', text: `The passive gets stronger at M${MASTERY.band_b} and M${MASTERY.band_c}. A spell must be crafted once before it can be mastered. Zoom in on a card to see its Mastery.` },
     { kind: 'label', text: 'Relics' },
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },

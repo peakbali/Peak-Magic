@@ -2,11 +2,14 @@
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { CONFIG, GRAND_SPELLS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
+import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
-import { meta } from '../../game/meta';
+import { buyMastery, masteryLevel, masteryState, meta } from '../../game/meta';
+import { MASTERY, canHaveMastery, isMasteryHouseCard, masteryCost, masteryPips, masteryText } from '../../game/mastery';
+import type { CardDef } from '../../game/types';
+import { sfx } from '../../audio/audio';
 import { T as artT } from '../assets';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
@@ -40,7 +43,16 @@ export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells:
   return { mats: new Set(m.found.mats), runes, spells, relics: new Set(m.found.relics), potions: new Set(m.found.potions ?? []) };
 }
 
-type SpellKind = 'spells' | 'grand';
+type SpellKind = 'spells' | 'grand' | 'cards';
+
+/** Cards with Mastery besides spells: the starters, the 4 default house cards and the 20 store house cards. */
+const MASTERY_CARDS: string[] = [...new Set([...CONFIG.starting_deck, ...Object.values(CONFIG.house_starters), ...HOUSE_CARDS.map((c) => c.id)])];
+
+/** Cards you own: starters and default house cards always, store house cards once bought. */
+function ownedCards(): Set<string> {
+  const m = meta();
+  return new Set(MASTERY_CARDS.filter((id) => !isMasteryHouseCard(id) || Object.values(CONFIG.house_starters).includes(id) || m.houseCards.includes(id)));
+}
 
 // kept between visits to the Library (for this session)
 const spellView: { kind: SpellKind; filter: SpellFilter; sort: SpellSort } = { kind: 'spells', filter: emptyFilter(), sort: 'found' };
@@ -95,6 +107,7 @@ export class LibraryScene extends PageScreen {
       ]),
       ['tab', 'spells-grand', (c) => this.tabBody(c, 'spells', 'grand')],
       ['tab', 'spells-spells', (c) => this.tabBody(c, 'spells', 'spells')],
+      ['tab', 'spells-cards', (c) => this.tabBody(c, 'spells', 'cards')],
     ]);
   }
 
@@ -112,6 +125,7 @@ export class LibraryScene extends PageScreen {
   private refreshSpells(): void {
     this.dropPanes('tab:spells-spells');
     this.dropPanes('tab:spells-grand');
+    this.dropPanes('tab:spells-cards');
     this.show();
   }
 
@@ -162,14 +176,15 @@ export class LibraryScene extends PageScreen {
     const y = this.headY + 52;
     const w = this.W - 24;
     const { filter, sort } = spellView;
-    const found = libraryFound().spells;
-    const all = (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((s) => s.id);
+    const found = kind === 'cards' ? ownedCards() : libraryFound().spells;
+    const all = kind === 'cards' ? MASTERY_CARDS : (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((s) => s.id);
     const got = all.filter((id) => found.has(id)).length;
 
     // controls: kind toggle on the left, Filter and Sort on the right
     const kw = Math.round(w * 0.46);
-    const kinds = tabRow(['Spells', 'Grand'], kind === 'grand' ? 1 : 0, kw, (i) => {
-      spellView.kind = i ? 'grand' : 'spells';
+    const KINDS: SpellKind[] = ['spells', 'grand', 'cards'];
+    const kinds = tabRow(['Spells', 'Grand', 'Cards'], KINDS.indexOf(kind), kw, (i) => {
+      spellView.kind = KINDS[i];
       this.show();
     });
     kinds.position.set(12, y);
@@ -194,7 +209,8 @@ export class LibraryScene extends PageScreen {
     c.addChild(sb);
 
     const ids = filterSpells(all, found, filter, sort, cardDef);
-    const label = n ? `Showing ${ids.length} · ${got} / ${all.length} found` : `${got} / ${all.length} found`;
+    const word = kind === 'cards' ? 'owned' : 'found';
+    const label = n ? `Showing ${ids.length} · ${got} / ${all.length} ${word}` : `${got} / ${all.length} ${word}`;
     const line = bodyText(label, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
     line.anchor.set(0.5);
     line.position.set(this.W / 2, y + 54);
@@ -360,7 +376,10 @@ export class LibraryScene extends PageScreen {
       const found = have.has(id);
       let v: Container;
       if (found) v = cardSprite(id, sc);
-      else {
+      else if (isMasteryHouseCard(id)) {
+        v = cardSprite(id, sc);
+        v.alpha = 0.4;
+      } else {
         v = new Container();
         const back = new Sprite(artT('card_back'));
         back.anchor.set(0.5);
@@ -376,6 +395,7 @@ export class LibraryScene extends PageScreen {
       v.on('pointertap', () => {
         if (box.dragged()) return;
         if (found) this.spellDetail(id);
+        else if (isMasteryHouseCard(id)) popup(this, (b, bw) => this.textBlock(b, bw, cardDef(id)?.name ?? 'House card', 'Buy this house card in the Store to use it and to master it.'), [{ label: 'Close' }]);
         else popup(this, (b, bw) => this.textBlock(b, bw, 'Unknown spell', 'Combine two runes in the spellbook during a run to discover it. Grand Spells need three runes and their recipe from the Store.'), [{ label: 'Close' }]);
       });
       return v;
@@ -469,7 +489,8 @@ export class LibraryScene extends PageScreen {
     popup(
       this,
       (box, w) => {
-        const sc = Math.min(0.3, (w * 0.4) / CARD_SIZE.w);
+        // a smaller card on short screens, so Mastery and the upgrades fit with the buttons
+        const sc = Math.min(this.H < 760 && canHaveMastery(def) ? 0.22 : 0.3, (w * 0.4) / CARD_SIZE.w);
         const v = cardSprite(id, sc);
         v.position.set((CARD_SIZE.w * sc) / 2, (CARD_SIZE.h * sc) / 2);
         v.eventMode = 'static';
@@ -486,15 +507,17 @@ export class LibraryScene extends PageScreen {
         if (n.width > w - x) n.scale.set((w - x) / n.width);
         box.addChild(n);
         const rs = (def.runes ?? []).map((r) => RUNE_BY_ID[r]?.name).join(' + ');
-        const top = bodyText(`${rs}\n${def.grand ? 'Grand Spell' : 'Spell'} · tap the card for details`, 14, C.textDim, {
+        const kindLine = def.runes?.length ? `${rs}\n${def.grand ? 'Grand Spell' : 'Spell'}` : MASTERY_CARDS.includes(id) && !isMasteryHouseCard(id) ? 'Starter card' : 'House card';
+        const top = bodyText(`${kindLine} · tap the card for details`, 14, C.textDim, {
           wordWrap: true,
           wordWrapWidth: w - x,
           lineHeight: 19,
         });
         top.position.set(x, 34);
         box.addChild(top);
-        // evolutions
         let y = CARD_SIZE.h * sc + 12;
+        y = this.masteryBlock(box, w, def, y);
+        // evolutions
         const h = headText('Upgrades', 22);
         h.anchor.set(0, 0);
         h.position.set(0, y);
@@ -528,8 +551,62 @@ export class LibraryScene extends PageScreen {
         }
         return y;
       },
-      [{ label: 'Close' }],
+      this.masteryButtons(def),
     );
+  }
+
+  /** Spell Mastery in the detail popup: level, pips, passive now, and what the next level gives. */
+  private masteryBlock(box: Container, w: number, def: CardDef, y: number): number {
+    if (!canHaveMastery(def)) return y;
+    const lv = masteryLevel(def.id);
+    const h = headText(`Mastery M${lv}`, 22);
+    h.anchor.set(0, 0);
+    h.position.set(0, y);
+    box.addChild(h);
+    const pips = bodyText(masteryPips(lv), 16, C.gold, { letterSpacing: 2 });
+    pips.position.set(h.width + 12, y + 4);
+    box.addChild(pips);
+    y += 30;
+    const add = (label: string, text: string, color: number): void => {
+      const lt = bodyText(label.toUpperCase(), 12, color, { fontWeight: '600', letterSpacing: 1 });
+      lt.position.set(0, y);
+      box.addChild(lt);
+      y += 16;
+      const line = richBody(text, 14, C.text, { wordWrapWidth: w, lineHeight: 18 });
+      line.position.set(0, y);
+      box.addChild(line);
+      y += line.height + 6;
+    };
+    if (lv > 0) add('Now', masteryText(def, lv), C.gold);
+    if (lv < MASTERY.max_level) {
+      const next = lv + 1;
+      const jump = next === MASTERY.band_b || next === MASTERY.band_c ? ' · power jump' : '';
+      add(`Next: M${next} for ${masteryCost(def, lv)} COIN${jump} · you have ${meta().coin}`, masteryText(def, next), 0x9ad0ff);
+    }
+    return y + 8;
+  }
+
+  /** The popup's buttons: Master (next level for COIN) when the card can have Mastery, then Close. */
+  private masteryButtons(def: CardDef): { label: string; tone?: 'gold' | 'dark'; enabled?: boolean; onTap?: () => void }[] {
+    if (!canHaveMastery(def)) return [{ label: 'Close' }];
+    const unlocked = isMasteryHouseCard(def.id) || MASTERY_CARDS.includes(def.id) ? ownedCards().has(def.id) : spellbook().includes(def.id);
+    const st = masteryState(def, unlocked);
+    if (st === 'max') return [{ label: 'Close' }];
+    const cost = masteryCost(def, masteryLevel(def.id));
+    return [
+      {
+        label: st === 'locked' ? 'Master (not owned)' : `Master · ${cost} COIN`,
+        tone: 'gold',
+        enabled: st === 'buy',
+        onTap: () => {
+          if (buyMastery(def, unlocked)) {
+            sfx('coin');
+            this.spellDetail(def.id);
+          }
+        },
+      },
+      { label: 'Close' },
+    ];
   }
 }
 

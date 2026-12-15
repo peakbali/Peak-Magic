@@ -1,6 +1,6 @@
 # Spell Mastery: permanent passive upgrades (design v1)
 
-Status: **design only, nothing built.** v2: all 10 open questions answered by Khen (2026-12-15), see section 11. Khen's idea (2026-12-15), with his answers to the first proposal:
+Status: **BUILT** (Khen said "go" 2026-12-15, same PR #146). v2: all 10 open questions answered by Khen (2026-12-15), see section 11. Khen's idea (2026-12-15), with his answers to the first proposal:
 
 1. The passive fires once at the start of each of your turns, for every copy that is in your **hand**. Draw pile and discard don't roll.
 2. **No cap** on procs per turn. The effect size grows with level, not only the chance.
@@ -235,4 +235,4 @@ No extra bookkeeping is needed in the engine: the proc's own damage just skips t
 | 10 | Ads | **COIN only** |
 | UI | Card views | No text, pips or badge on small cards (hand, Library grid). M level, pips and description only in the zoomed-in card. No Mastery choice in battle. Upgrade only in the Library on the main menu. |
 
-Next step: building waits for Khen's "go".
+Built in PR #146. Quick-fight test: `?enemy=<id>&deck=...&mastery=10` puts every deck card at that level.
