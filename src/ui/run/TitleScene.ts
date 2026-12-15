@@ -47,10 +47,11 @@ const BAR_R = 19;
 const BAR_STEP = 46;
 /** Room the held-title row takes above Play. */
 const TITLE_ROW = 62;
-/** Size of the top familiar and of #2 / #3 under the logo. */
+/** Room the most-picked familiars take under the logo; size of the top one and of #2 / #3. */
+const FAM_ROW = 108;
 const FAM_TOP = 90;
 const FAM_SIDE = 62;
-/** Width of the painted title logo (half its first size, so the castle shows). */
+/** Width of the painted title logo in the logo block's units (Khen: small, so the castle shows). */
 const LOGO_W = 170;
 
 /** Decorative pieces never take taps (a static screen hit-tests every child). */
@@ -129,46 +130,54 @@ export class TitleScene extends RunScreen {
   }
 
   private logo(): void {
-    // Khen's painted gold logo (tools/art/import_title_logo.py), small and high up between
-    // the Cup and Portal buttons, so the castle in bg_title stays in view (Khen 2026-12-15).
-    // The familiar row stands just above the held title / Play.
+    // The logo sits under the castle in bg_title, between the top bar and the
+    // Play row (with the familiar row under it), shrunk if the room is short.
+    // Its block runs from 72 above the centre line to 146 below it (218 tall).
+    // On tall screens the familiars grow (up to 1.4x) and stand just above Play.
+    const fams = this.topFams.length ? FAM_ROW : 0;
     const feet = this.buttonsTop - 14;
+    const areaTop = this.top + BAR + Math.max(8, this.H * (fams ? 0.1 : 0.18) - BAR);
+    const areaBottom = feet - (fams ? Math.min(FAM_ROW * 1.4, Math.max(FAM_ROW, (feet - areaTop - 218) * 0.6)) : 0);
+    const k = Math.min(1, Math.max(fams ? 0.45 : 0.55, (areaBottom - areaTop) / 218));
+    const cy = Math.min(this.top + this.H * (fams ? 0.4 : 0.45), (areaTop + areaBottom) / 2 - 37 * k);
     const box = deco(new Container());
-    box.position.set(this.W / 2, this.top + BAR + 10);
+    box.position.set(this.W / 2, cy);
+    box.scale.set(k);
     const glow = new Graphics();
-    for (let i = 0; i < 20; i++) glow.circle(0, 0, 20 + i * 4).fill({ color: 0xffc860, alpha: 0.018 });
+    for (let i = 0; i < 30; i++) glow.circle(0, 0, 20 + i * 4).fill({ color: 0xffc860, alpha: 0.018 });
+    glow.position.set(0, 20);
     box.addChild(glow);
     gsap.to(glow.scale, { x: 1.12, y: 1.12, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    // Khen's painted gold logo (tools/art/import_title_logo.py), centred where the old
+    // two-line text was (y 24), at half that size; drawn text stays as the fallback
     const words: Container[] = [];
-    let h: number;
     if (has('title_logo')) {
       const art = new Sprite(T('title_logo'));
-      art.anchor.set(0.5, 0);
+      art.anchor.set(0.5);
       art.scale.set(LOGO_W / art.texture.width);
+      art.position.set(0, 24);
       box.addChild(art);
       words.push(art);
-      h = art.height;
     } else {
-      const peak = headText('Peak', 52);
-      peak.position.set(0, 26);
-      const magic = headText('Magic', 52);
-      magic.position.set(0, 68);
+      const peak = headText('Peak', 110);
+      peak.position.set(0, -18);
+      const magic = headText('Magic', 110);
+      magic.position.set(0, 70);
       box.addChild(peak, magic);
       words.push(peak, magic);
-      h = 94;
     }
-    glow.position.set(0, h / 2);
-    const tag = bodyText('A WIZARD-SCHOOL ROGUELIKE', 10, C.goldLight, { letterSpacing: 2, fontWeight: '600' });
-    tag.anchor.set(0.5, 0);
-    tag.position.set(0, h + 4);
+    const small = has('title_logo');
+    const tag = bodyText('A WIZARD-SCHOOL ROGUELIKE', small ? 11 : 17, C.goldLight, { letterSpacing: small ? 2 : 3, fontWeight: '600' });
+    tag.anchor.set(0.5);
+    tag.position.set(0, small ? 84 : 134);
     box.addChild(tag);
     this.content.addChild(box);
-    gsap.from(words, { alpha: 0, y: '-=20', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
+    gsap.from(words, { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
     gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
-    if (this.topFams.length) {
+    if (fams) {
       // on short screens the row shrinks to fit under the tagline
-      const under = box.y + h + 22;
-      const f = Math.min(1.2, Math.max(0.5, (feet - under) / (FAM_TOP + 10)));
+      const under = cy + 146 * k + 8;
+      const f = Math.min(1.4, Math.max(0.5, (feet - under) / (FAM_TOP + 10)));
       this.familiarRow(feet, f);
     }
   }
