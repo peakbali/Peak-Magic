@@ -1,6 +1,10 @@
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { has, T } from './assets';
+import configJson from '../../data/config.json';
+
+/** Pace of every enemy's idle loop (Khen 2026-12-15: slow and smooth). */
+const IDLE_SPEED = Math.max(0.1, (configJson as { enemy_idle_speed?: number }).enemy_idle_speed ?? 1);
 
 type Attack = 'hop' | 'pucker' | 'jiggle' | 'charge' | 'slam' | 'swoop' | 'pounce' | 'cast' | 'dash';
 type Hurt = 'squish' | 'heavy' | 'ghost' | 'beast';
@@ -153,164 +157,166 @@ export class EnemyView extends Container {
       tl.to(b, { y: -hv - up, duration: dur, ease: 'sine.inOut' }).to(sh.scale, { x: 0.85, y: 0.85, duration: dur, ease: 'sine.inOut' }, '<');
       tl.to(b, { y: -hv, duration: dur, ease: 'sine.inOut' }).to(sh.scale, { x: 1, y: 1, duration: dur, ease: 'sine.inOut' }, '<');
     };
+    // Khen 2026-12-15: every idle is slow and smooth. Only sine easing, no
+    // segment shorter than ~0.25s, no elastic snaps, steps or instant jumps.
     switch (this.anim) {
-      case 'hop': // Grumpy Muffin: impatient little hops with squash on landing
-        tl.to(b.scale, { x: 1.08, y: 0.9, duration: 0.18, ease: 'power2.out' })
-          .to(b.scale, { x: 0.94, y: 1.08, duration: 0.16, ease: 'power2.out' })
-          .to(b, { y: -30, duration: 0.26, ease: 'power2.out' }, '<')
-          .to(sh.scale, { x: 0.75, y: 0.75, duration: 0.26 }, '<')
-          .to(b, { y: 0, duration: 0.22, ease: 'power2.in' })
-          .to(sh.scale, { x: 1, y: 1, duration: 0.22 }, '<')
-          .to(b.scale, { x: 1.1, y: 0.88, duration: 0.08 }, '>-0.02')
-          .to(b.scale, { x: 1, y: 1, duration: 0.3, ease: 'elastic.out(1, 0.5)' })
-          .to(b, { rotation: 0.05, duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.2 })
-          .to({}, { duration: 0.5 });
+      case 'hop': // Grumpy Muffin: a slow, springy hop with a soft squash on landing
+        tl.to(b.scale, { x: 1.05, y: 0.94, duration: 0.5, ease: 'sine.inOut' })
+          .to(b.scale, { x: 0.97, y: 1.04, duration: 0.6, ease: 'sine.out' })
+          .to(b, { y: -18, duration: 0.6, ease: 'sine.out' }, '<')
+          .to(sh.scale, { x: 0.82, y: 0.82, duration: 0.6, ease: 'sine.out' }, '<')
+          .to(b, { y: 0, duration: 0.55, ease: 'sine.in' })
+          .to(sh.scale, { x: 1, y: 1, duration: 0.55, ease: 'sine.in' }, '<')
+          .to(b.scale, { x: 1.05, y: 0.95, duration: 0.3, ease: 'sine.out' })
+          .to(b.scale, { x: 1, y: 1, duration: 0.6, ease: 'sine.inOut' })
+          .to(b, { rotation: 0.035, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to({}, { duration: 0.8 });
         break;
-      case 'pucker': // Sour Lemon Tart: sways, then squeezes up in a sour pucker
-        tl.to(b, { rotation: 0.06, duration: 1.1, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.06, duration: 1.1, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.86, y: 1.1, duration: 0.2, ease: 'power3.out' }, '-=0.6')
-          .to(b.scale, { x: 1, y: 1, duration: 0.6, ease: 'elastic.out(1, 0.35)' })
-          .to(b, { rotation: 0, duration: 0.9, ease: 'sine.inOut' });
+      case 'pucker': // Sour Lemon Tart: sways, then slowly squeezes up in a sour pucker
+        tl.to(b, { rotation: 0.05, duration: 1.6, ease: 'sine.inOut' })
+          .to(b, { rotation: -0.05, duration: 1.6, ease: 'sine.inOut' })
+          .to(b.scale, { x: 0.92, y: 1.06, duration: 0.7, ease: 'sine.inOut' }, '-=0.8')
+          .to(b.scale, { x: 1, y: 1, duration: 1.0, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 1.2, ease: 'sine.inOut' }, '<');
         break;
-      case 'waddle': // Runaway Roast: running on the spot, rocking side to side
+      case 'waddle': // Runaway Roast: a slow rocking waddle from foot to foot
         for (const dir of [1, -1]) {
-          tl.to(b, { rotation: 0.07 * dir, x: 6 * dir, duration: 0.17, ease: 'sine.out' })
-            .to(b, { y: -12, duration: 0.09, ease: 'power2.out' }, '<')
-            .to(b, { y: 0, duration: 0.08, ease: 'power2.in' }, '>')
-            .to(b.scale, { x: 1.04, y: 0.96, duration: 0.06, yoyo: true, repeat: 1 }, '>');
+          tl.to(b, { rotation: 0.045 * dir, x: 4 * dir, duration: 0.8, ease: 'sine.inOut' })
+            .to(b, { y: -6, duration: 0.4, ease: 'sine.out' }, '<')
+            .to(b, { y: 0, duration: 0.4, ease: 'sine.in' }, '>')
+            .to(b.scale, { x: 1.025, y: 0.975, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '>-0.1');
         }
         break;
-      case 'clank_stir': // Head Chef Golem: heavy breathing, then a stirring twist
-        tl.to(b.scale, { x: 1.02, y: 1.035, duration: 0.9, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1, duration: 0.9, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.04, duration: 0.35, ease: 'power2.inOut' })
-          .to(b, { rotation: 0.04, duration: 0.35, ease: 'power2.inOut', yoyo: true, repeat: 1 })
-          .to(b, { rotation: 0, duration: 0.3, ease: 'power2.out' })
-          .to(b, { y: 3, duration: 0.06, yoyo: true, repeat: 1 });
+      case 'clank_stir': // Head Chef Golem: heavy breathing, then a slow stirring twist
+        tl.to(b.scale, { x: 1.02, y: 1.03, duration: 1.4, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1, y: 1, duration: 1.4, ease: 'sine.inOut' })
+          .to(b, { rotation: -0.035, duration: 0.9, ease: 'sine.inOut' })
+          .to(b, { rotation: 0.035, duration: 1.2, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 0.9, ease: 'sine.inOut' })
+          .to(b, { y: 2, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
         break;
       case 'tier_wobble': // Cake of Many Tiers: top-heavy lean that almost tips over
-        tl.to(b, { rotation: 0.045, duration: 0.9, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.03, y: 0.97, duration: 0.45, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '<')
-          .to(b, { rotation: -0.06, duration: 1.0, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.075, duration: 0.12, ease: 'power2.out' })
-          .to(b, { rotation: 0, duration: 0.8, ease: 'elastic.out(1, 0.4)' });
+        tl.to(b, { rotation: 0.04, duration: 1.4, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.025, y: 0.975, duration: 0.7, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '<')
+          .to(b, { rotation: -0.05, duration: 1.5, ease: 'sine.inOut' })
+          .to(b, { rotation: -0.06, duration: 0.6, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 1.4, ease: 'sine.inOut' });
         break;
-      case 'nervous_hop': // Bobby: fidgety bounces and anxious glances
-        tl.to(b, { y: -10, duration: 0.12, yoyo: true, repeat: 3, ease: 'power1.out' })
-          .to(b.scale, { x: 0.97, y: 1.03, duration: 0.12, yoyo: true, repeat: 3 }, '<')
-          .to(b, { rotation: -0.05, duration: 0.18, ease: 'power2.out' })
-          .to({}, { duration: 0.4 })
-          .to(b, { rotation: 0.04, duration: 0.18, ease: 'power2.out' })
-          .to({}, { duration: 0.35 })
-          .to(b, { rotation: 0, duration: 0.2 })
-          .to(b, { x: 3, duration: 0.04, yoyo: true, repeat: 5 })
-          .to({}, { duration: 0.6 });
+      case 'nervous_hop': // Bobby: soft fidgety bounces and anxious glances
+        tl.to(b, { y: -7, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut' })
+          .to(b.scale, { x: 0.98, y: 1.02, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
+          .to(b, { rotation: -0.04, duration: 0.6, ease: 'sine.inOut' })
+          .to({}, { duration: 0.6 })
+          .to(b, { rotation: 0.035, duration: 0.7, ease: 'sine.inOut' })
+          .to({}, { duration: 0.5 })
+          .to(b, { rotation: 0, duration: 0.6, ease: 'sine.inOut' })
+          .to(b, { x: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to({}, { duration: 0.8 });
         break;
-      case 'float_weep': // Weeping Book Ghost: slow float with sobbing shudders
-        bob(14, 1.2);
-        tl.to(b.scale, { x: 1.02, y: 0.97, duration: 0.08, yoyo: true, repeat: 5, ease: 'sine.inOut' }, 0.9).to(
+      case 'float_weep': // Weeping Book Ghost: slow float with gentle sobbing shudders
+        bob(14, 1.8);
+        tl.to(b.scale, { x: 1.015, y: 0.98, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1.4).to(
           b,
-          { rotation: -0.03, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' },
+          { rotation: -0.03, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' },
           0,
         );
         break;
-      case 'bob_spill': // Floating Inkpot: bobs and tips forward as if about to spill
-        bob(16, 0.9);
-        tl.to(b, { rotation: -0.16, duration: 0.45, ease: 'power2.out' }, 1.0)
-          .to(b, { rotation: 0, duration: 0.8, ease: 'elastic.out(1, 0.35)' }, '>');
+      case 'bob_spill': // Floating Inkpot: bobs and slowly tips forward as if about to spill
+        bob(14, 1.6);
+        tl.to(b, { rotation: -0.12, duration: 0.9, ease: 'sine.inOut' }, 1.0).to(b, { rotation: 0, duration: 1.2, ease: 'sine.inOut' }, '>');
         break;
-      case 'flicker': // Prankster Poltergeist: floats, blinks out and pops back somewhere else
-        bob(12, 0.8);
-        tl.to(b, { alpha: 0.15, duration: 0.06 }, 2.0)
-          .set(b, { x: 22 })
-          .to(b, { alpha: 1, duration: 0.06 })
-          .to(b, { rotation: 0.08, duration: 0.2, yoyo: true, repeat: 1 })
-          .to(b, { alpha: 0.15, duration: 0.06 }, '+=0.5')
-          .set(b, { x: 0 })
-          .to(b, { alpha: 1, duration: 0.08 });
+      case 'flicker': // Prankster Poltergeist: floats, fades out, drifts aside and fades back
+        bob(12, 1.3);
+        tl.to(b, { alpha: 0.2, duration: 0.5, ease: 'sine.inOut' }, 1.4)
+          .to(b, { x: 18, duration: 0.6, ease: 'sine.inOut' })
+          .to(b, { alpha: 1, duration: 0.5, ease: 'sine.inOut' })
+          .to(b, { rotation: 0.05, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to(b, { alpha: 0.2, duration: 0.5, ease: 'sine.inOut' }, '+=0.4')
+          .to(b, { x: 0, duration: 0.6, ease: 'sine.inOut' })
+          .to(b, { alpha: 1, duration: 0.5, ease: 'sine.inOut' });
         break;
       case 'phase_fade': // Grey Lady: drifts and fades half out of the world
-        bob(10, 1.6);
-        tl.to(b, { alpha: 0.6, duration: 1.2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.2).to(
+        bob(10, 2.0);
+        tl.to(b, { alpha: 0.6, duration: 1.6, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.3).to(
           b,
-          { rotation: 0.02, duration: 1.6, yoyo: true, repeat: 1, ease: 'sine.inOut' },
+          { rotation: 0.02, duration: 2.0, yoyo: true, repeat: 1, ease: 'sine.inOut' },
           0,
         );
         break;
-      case 'clank': // Animated Armor: heavy shifting of weight, foot to foot
-        tl.to(b, { rotation: -0.03, duration: 0.7, ease: 'power2.inOut' })
-          .to(b, { y: 3, duration: 0.07, yoyo: true, repeat: 1 })
-          .to(b, { rotation: 0.03, duration: 0.7, ease: 'power2.inOut' }, '+=0.2')
-          .to(b, { y: 3, duration: 0.07, yoyo: true, repeat: 1 })
-          .to({}, { duration: 0.2 });
+      case 'clank': // Animated Armor: heavy, slow shifting of weight, foot to foot
+        tl.to(b, { rotation: -0.03, duration: 1.2, ease: 'sine.inOut' })
+          .to(b, { y: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to(b, { rotation: 0.03, duration: 1.2, ease: 'sine.inOut' }, '+=0.3')
+          .to(b, { y: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to({}, { duration: 0.4 });
         break;
       case 'gallop': // Holding Head Rick: ghost horse rocking in a slow gallop
-        tl.to(b, { rotation: -0.05, y: -hv - 14, duration: 0.3, ease: 'sine.out' })
-          .to(sh.scale, { x: 0.85, y: 0.85, duration: 0.3 }, '<')
-          .to(b, { rotation: 0.035, y: -hv, duration: 0.3, ease: 'sine.in' })
-          .to(sh.scale, { x: 1, y: 1, duration: 0.3 }, '<');
+        tl.to(b, { rotation: -0.04, y: -hv - 10, duration: 0.85, ease: 'sine.inOut' })
+          .to(sh.scale, { x: 0.88, y: 0.88, duration: 0.85, ease: 'sine.inOut' }, '<')
+          .to(b, { rotation: 0.03, y: -hv, duration: 0.85, ease: 'sine.inOut' })
+          .to(sh.scale, { x: 1, y: 1, duration: 0.85, ease: 'sine.inOut' }, '<');
         break;
-      case 'stomp': // Thornback Boar: lowers its head and scrapes a hoof, snorting
-        tl.to(b, { rotation: -0.05, duration: 0.3, ease: 'power2.out' })
-          .to(b, { x: -6, duration: 0.12, yoyo: true, repeat: 3, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.04, y: 0.97, duration: 0.1, yoyo: true, repeat: 1 })
-          .to(b, { rotation: 0, duration: 0.4, ease: 'power2.inOut' })
-          .to(b.scale, { x: 1.015, y: 1.025, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+      case 'stomp': // Thornback Boar: lowers its head and slowly scrapes a hoof, snorting
+        tl.to(b, { rotation: -0.04, duration: 0.7, ease: 'sine.inOut' })
+          .to(b, { x: -4, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.03, y: 0.98, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 0.8, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.015, y: 1.025, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' });
         break;
-      case 'swarm': // Whisper Moth Swarm: the cloud constantly churns and breathes
-        bob(10, 1.0);
-        tl.to(b.scale, { x: 1.05, y: 0.97, duration: 0.5, ease: 'sine.inOut' }, 0)
-          .to(b.scale, { x: 0.97, y: 1.04, duration: 0.5, ease: 'sine.inOut' }, 0.5)
-          .to(b.scale, { x: 1.03, y: 0.98, duration: 0.5, ease: 'sine.inOut' }, 1.0)
-          .to(b.scale, { x: 1, y: 1, duration: 0.5, ease: 'sine.inOut' }, 1.5)
-          .to(b, { rotation: 0.025, duration: 0.25, yoyo: true, repeat: 7, ease: 'sine.inOut' }, 0);
+      case 'swarm': // Whisper Moth Swarm: the cloud slowly churns and breathes
+        bob(10, 1.5);
+        tl.to(b.scale, { x: 1.04, y: 0.975, duration: 0.75, ease: 'sine.inOut' }, 0)
+          .to(b.scale, { x: 0.975, y: 1.03, duration: 0.75, ease: 'sine.inOut' }, 0.75)
+          .to(b.scale, { x: 1.02, y: 0.985, duration: 0.75, ease: 'sine.inOut' }, 1.5)
+          .to(b.scale, { x: 1, y: 1, duration: 0.75, ease: 'sine.inOut' }, 2.25)
+          .to(b, { rotation: 0.02, duration: 0.75, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0);
         break;
       case 'creak': // Mossy Grumblestump: slow grumpy creak from side to side
-        tl.to(b, { rotation: 0.04, duration: 1.3, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.03, y: 0.97, duration: 0.4, yoyo: true, repeat: 1 }, '-=0.3')
-          .to(b, { rotation: -0.035, duration: 1.3, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.8, ease: 'sine.inOut' });
+        tl.to(b, { rotation: 0.035, duration: 1.8, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.025, y: 0.975, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '-=0.5')
+          .to(b, { rotation: -0.03, duration: 1.8, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 1.1, ease: 'sine.inOut' });
         break;
       case 'prowl': // Moonhowl Wolf: low, slow stalking breaths, edging forward
-        tl.to(b, { x: -8, duration: 1.0, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.02, y: 0.97, duration: 1.0, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 4, duration: 1.0, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1.02, duration: 1.0, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 0, duration: 0.6, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1, duration: 0.6 }, '<');
+        tl.to(b, { x: -6, duration: 1.4, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.02, y: 0.975, duration: 1.4, ease: 'sine.inOut' }, '<')
+          .to(b, { x: 3, duration: 1.4, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1, y: 1.02, duration: 1.4, ease: 'sine.inOut' }, '<')
+          .to(b, { x: 0, duration: 0.9, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1, y: 1, duration: 0.9, ease: 'sine.inOut' }, '<');
         break;
-      case 'skitter': // Thornqueen Spider: quick jittery steps, then perfectly still
-        tl.to(b, { x: -10, duration: 0.07, ease: 'steps(2)' })
-          .to(b, { x: 6, duration: 0.07, ease: 'steps(2)' })
-          .to(b, { x: -4, duration: 0.07, ease: 'steps(2)' })
-          .to(b, { x: 0, duration: 0.07 })
-          .to(b.scale, { x: 1.02, y: 0.98, duration: 0.07, yoyo: true, repeat: 3 }, 0)
-          .to({}, { duration: 1.4 })
-          .to(b, { rotation: -0.03, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+      case 'skitter': // Thornqueen Spider: a few careful steps, then perfectly still
+        tl.to(b, { x: -6, duration: 0.35, ease: 'sine.inOut' })
+          .to(b, { x: 4, duration: 0.4, ease: 'sine.inOut' })
+          .to(b, { x: -2, duration: 0.35, ease: 'sine.inOut' })
+          .to(b, { x: 0, duration: 0.35, ease: 'sine.inOut' })
+          .to(b.scale, { x: 1.015, y: 0.985, duration: 0.36, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0)
+          .to({}, { duration: 1.6 })
+          .to(b, { rotation: -0.025, duration: 0.8, yoyo: true, repeat: 1, ease: 'sine.inOut' });
         break;
       case 'crawl': // Acro: huge slow rise and settle, front legs testing the air
-        tl.to(b.scale, { x: 0.98, y: 1.05, duration: 1.1, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.035, duration: 1.1, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1.02, y: 0.97, duration: 1.0, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 1.0, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 3, duration: 0.05, yoyo: true, repeat: 3 });
+        tl.to(b.scale, { x: 0.98, y: 1.045, duration: 1.5, ease: 'sine.inOut' })
+          .to(b, { rotation: -0.03, duration: 1.5, ease: 'sine.inOut' }, '<')
+          .to(b.scale, { x: 1.02, y: 0.975, duration: 1.4, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 1.4, ease: 'sine.inOut' }, '<')
+          .to(b, { x: 2, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
         break;
       case 'levitate': // Cleverdore: serene levitation, robes drifting
-        bob(12, 1.8);
-        tl.to(b, { rotation: 0.02, duration: 1.8, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0);
+        bob(12, 2.2);
+        tl.to(b, { rotation: 0.02, duration: 2.2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0);
         break;
-      case 'jiggle': // Jelly Wobbler: continuous jelly wobble
+      case 'jiggle': // Jelly Wobbler: slow, continuous jelly wobble
       default:
-        tl.to(b.scale, { x: 1.07, y: 0.94, duration: 0.45, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.95, y: 1.06, duration: 0.45, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.035, duration: 0.3, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1.04, y: 0.97, duration: 0.4, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.035, duration: 0.4, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1, y: 1, duration: 0.4, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.4, ease: 'sine.inOut' }, '<');
+        tl.to(b.scale, { x: 1.05, y: 0.955, duration: 0.8, ease: 'sine.inOut' })
+          .to(b.scale, { x: 0.965, y: 1.045, duration: 0.8, ease: 'sine.inOut' })
+          .to(b, { rotation: 0.03, duration: 0.6, ease: 'sine.inOut' }, '<')
+          .to(b.scale, { x: 1.03, y: 0.975, duration: 0.7, ease: 'sine.inOut' })
+          .to(b, { rotation: -0.03, duration: 0.7, ease: 'sine.inOut' }, '<')
+          .to(b.scale, { x: 1, y: 1, duration: 0.7, ease: 'sine.inOut' })
+          .to(b, { rotation: 0, duration: 0.7, ease: 'sine.inOut' }, '<');
     }
+    // One central dial for every enemy's idle pace (data/config.json, 1 = as written, lower = slower).
+    tl.timeScale(IDLE_SPEED);
     this.idle = tl;
   }
 

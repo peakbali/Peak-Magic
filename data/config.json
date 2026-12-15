@@ -10,6 +10,7 @@
  "low_hand_threshold": 2,
  "draw_per_turn": 1,
  "potion_slots": 3,
+ "enemy_idle_speed": 1,
  "familiar_summon_cost": 2,
  "familiar_cooldown": 3,
  "rest_heal_pct": 50,
