@@ -7,7 +7,7 @@ import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from
 import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, meta } from '../../game/meta';
-import { MASTERY, canHaveMastery, isMasteryHouseCard, masteryCost, masteryPips, masteryText } from '../../game/mastery';
+import { MASTERY, canHaveMastery, isMasteryHouseCard, masteryCost, masteryNextText, masteryPips, masteryText } from '../../game/mastery';
 import type { CardDef } from '../../game/types';
 import { sfx } from '../../audio/audio';
 import { T as artT } from '../assets';
@@ -567,21 +567,21 @@ export class LibraryScene extends PageScreen {
     pips.position.set(h.width + 12, y + 4);
     box.addChild(pips);
     y += 30;
-    const add = (label: string, text: string, color: number): void => {
-      const lt = bodyText(label.toUpperCase(), 12, color, { fontWeight: '600', letterSpacing: 1 });
-      lt.position.set(0, y);
-      box.addChild(lt);
-      y += 16;
-      const line = richBody(text, 14, C.text, { wordWrapWidth: w, lineHeight: 18 });
+    const add = (label: string, text: string, color: number, textColor: number = C.text): void => {
+      if (label) {
+        const lt = bodyText(label.toUpperCase(), 12, color, { fontWeight: '600', letterSpacing: 1 });
+        lt.position.set(0, y);
+        box.addChild(lt);
+        y += 16;
+      }
+      const line = richBody(text, 14, textColor, { wordWrapWidth: w, lineHeight: 18 });
       line.position.set(0, y);
       box.addChild(line);
       y += line.height + 6;
     };
     if (lv > 0) add('Now', masteryText(def, lv), C.gold);
     if (lv < MASTERY.max_level) {
-      const next = lv + 1;
-      const jump = next === MASTERY.band_b || next === MASTERY.band_c ? ' · power jump' : '';
-      add(`Next: M${next} for ${masteryCost(def, lv)} COIN${jump} · you have ${meta().coin}`, masteryText(def, next), 0x9ad0ff);
+      add('', masteryNextText(def, lv + 1), 0x9ad0ff, 0x9ad0ff);
     }
     return y + 8;
   }
