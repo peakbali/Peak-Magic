@@ -1,4 +1,4 @@
-// How to play: the (?) page under the title screen's Settings gear. One
+// How to play: the (?) Help button on the title screen's right column. One
 // scrolling panel of short rules, with the game's own mana, hand and Block
 // icons drawn inline, and Khen's signature at the bottom.
 
@@ -67,11 +67,11 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'In a run a familiar always joins as Base. At each new Year it evolves one stage, up to the stage you unlocked.' },
     { kind: 'label', text: 'Titles' },
     { kind: 'bullet', text: 'Some milestones grant a title at Diamond. Each title has a small passive.' },
-    { kind: 'bullet', text: 'Pick your title on the title screen, above Continue.' },
+    { kind: 'bullet', text: 'Pick your title on the title screen, above the Play button.' },
     { kind: 'label', text: 'The Portal' },
     { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },
     { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2).' },
-    { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens beside New run.' },
+    { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens left of the Play button.' },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];

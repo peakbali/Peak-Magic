@@ -68,26 +68,6 @@ export function trophy(h: number, metal = CUP_METAL[0]): Container {
   return c;
 }
 
-/** The round cup button for the title screen. */
-export function cupButton(size: number, onTap: () => void): Container {
-  const b = new Container();
-  b.addChild(new Graphics().circle(0, 0, size / 2).fill({ color: 0x0e0a08, alpha: 0.88 }).stroke({ width: 2, color: C.gold }));
-  const t = trophy(size * 0.74);
-  t.y = 0;
-  b.addChild(t);
-  b.eventMode = 'static';
-  b.cursor = 'pointer';
-  b.hitArea = { contains: (x: number, y: number) => x * x + y * y < (size / 2 + 6) ** 2 };
-  b.on('pointerdown', () => gsap.to(b.scale, { x: 0.92, y: 0.92, duration: 0.08 }));
-  b.on('pointerup', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
-  b.on('pointerupoutside', () => gsap.to(b.scale, { x: 1, y: 1, duration: 0.2 }));
-  b.on('pointertap', (e) => {
-    e.stopPropagation();
-    onTap();
-  });
-  return b;
-}
-
 const PLACE = ['1ST', '2ND', '3RD', '4TH'];
 /** The column's natural height; on a tall screen it stretches up to COL_MAX. */
 const COL_H = 466;

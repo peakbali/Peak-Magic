@@ -60,7 +60,7 @@ export function portalButton(size: number, onTap: () => void): Container {
   b.addChild(glow);
   gsap.to(glow, { alpha: 0.35, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   b.addChild(doorDisc(size, hp));
-  const bar = portalBar(size + 34, 9, hp);
+  const bar = portalBar(size + 12, 8, hp);
   bar.y = size / 2 + 10;
   b.addChild(bar);
   const t = bodyText(hp > 0 ? n(hp) : 'BROKEN', 13, 0xe2c8ff, { fontWeight: '600', letterSpacing: 1 });
@@ -94,7 +94,7 @@ function portalText(): string {
   const total = cellsTotal();
   if (!corruptedOpen(m)) return `The Hollow Door is broken, and Everpeak is starting to dream.\n\nCorrupted mode opens once every Achievements cell is cleared: ${cells} / ${total}.`;
   const end = p.ending === 'seal' ? ' Last time, you sealed the Door.' : p.ending === 'wake' ? ' Last time, you let him wake.' : '';
-  return `The Hollow Door is broken. Corrupted mode is open: tap Corrupted beside New run.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
+  return `The Hollow Door is broken. Corrupted mode is open: tap Corrupted left of the Play button.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
 }
 
 /** The Portal panel: big Door picture (the 768 px one once loaded), HP bar and text. Tap Close or Back. */

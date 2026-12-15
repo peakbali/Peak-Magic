@@ -1,4 +1,4 @@
-// Titles on the title screen: the held title shows above Continue as a small
+// Titles on the title screen: the held title shows above Play as a small
 // diamond-hued plate. Tapping it opens the list of titles: earned ones can be
 // held (one at a time, or none), the rest show which milestone grants them.
 
