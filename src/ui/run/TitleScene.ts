@@ -14,6 +14,7 @@ import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
 import { T, has } from '../assets';
+import { NAV, artOr, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
 import { corruptedOpen } from '../../game/portal';
 import { openPortal, portalButton } from './Portal';
@@ -33,9 +34,8 @@ export interface TitleNav {
 
 declare const __BUILD__: string;
 
-/** Top bar (gear, COIN) and bottom nav heights. */
+/** Top bar (gear, COIN) height. */
 const BAR = 52;
-const NAV = 78;
 /** Big Play / Continue button and the side tabs beside it. */
 const PLAY_W = 190;
 const PLAY_H = 70;
@@ -78,7 +78,7 @@ export class TitleScene extends RunScreen {
   /** Corrupted mode is open: its button sits left of Play. */
   private corrupted = corruptedOpen();
 
-  constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void, nav: TitleNav) {
+  constructor(ctx: Ctx, hasSave: boolean, onContinue: () => void, onNew: () => void, nav: TitleNav, startHistory = false) {
     super(ctx);
     this.nav = nav;
     this.hasSave = hasSave;
@@ -101,6 +101,8 @@ export class TitleScene extends RunScreen {
     v.alpha = 0.8;
     v.position.set(this.W - 8, this.navTop - 4);
     this.content.addChild(v);
+    // the History tab of another page's nav bar lands here with History open
+    if (startHistory) this.openHistory();
   }
 
   private get navTop(): number {
@@ -315,40 +317,33 @@ export class TitleScene extends RunScreen {
     gsap.from(b, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.45 });
   }
 
-  /** Bottom nav: Store, Library, Home (this screen), Bestiary, History. */
-  private drawNav(): void {
+  /** Bottom nav (shared with the Store, Library and Bestiary pages); Home is lit here. */
+  private drawNav(active: NavKey = 'home'): void {
     for (const ch of this.navRow.removeChildren()) ch.destroy({ children: true });
-    const top = this.navTop;
-    const x0 = -this.ext - 2;
-    const w = this.W + this.ext * 2 + 4;
-    const bg = deco(new Graphics());
-    bg.rect(x0, top, w, this.H - top + 4).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
-    bg.rect(x0, top, w, 3).fill(C.goldDark);
-    bg.rect(x0, top, w, 1).fill(C.gold);
-    bg.rect(x0, top - 10, w, 10).fill({ fill: vGrad([[0, '#00000000'], [1, '#00000099']]) });
-    this.navRow.addChild(bg);
-    // milestone tiers waiting to be claimed show as a red count badge on History and open that tab
-    const claim = unclaimed();
-    const tabs: { label: string; icon: Container; onTap?: () => void; badge?: number }[] = [
-      { label: 'Store', icon: artOr('nav_store', 46, () => hudIcon('hud_coin', 34)), onTap: this.nav.store },
-      { label: 'Library', icon: artOr('nav_library', 46, () => hudIcon('hud_book', 36)), onTap: this.nav.library },
-      { label: 'Home', icon: artOr('nav_home', 48, () => homeIcon(30)) },
-      { label: 'Bestiary', icon: artOr('nav_bestiary', 46, () => clawIcon(30)), onTap: this.nav.bestiary },
-      { label: 'History', icon: artOr('nav_history', 46, () => hudIcon('hud_map', 34)), onTap: () => openRunHistory(this, () => this.drawNav(), claim ? 2 : 0), badge: claim },
-    ];
-    const tw = this.W / tabs.length;
-    tabs.forEach((t, i) => {
-      const tab = navTab(t.label, t.icon, tw - 6, NAV - 10, !t.onTap, t.onTap);
-      tab.label = t.label.toLowerCase();
-      tab.position.set(tw * (i + 0.5), top + NAV / 2 + 1);
-      this.navRow.addChild(tab);
-      if (t.badge) {
-        const dot = countBadge(t.badge);
-        dot.position.set(tw * (i + 0.5) + 20, top + 14);
-        this.navRow.addChild(dot);
-        gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-      }
+    const bar = navBar(this.W, this.ext, active, {
+      store: this.nav.store,
+      library: this.nav.library,
+      home: () => this.closeHistory?.(),
+      bestiary: this.nav.bestiary,
+      history: () => this.openHistory(),
     });
+    bar.y = this.navTop;
+    this.navRow.addChild(bar);
+  }
+
+  /** Closes the History page when it is open. */
+  private closeHistory: (() => void) | null = null;
+
+  /** History over this screen, under the nav bar (lifted above it, History lit). Milestone tiers to claim open that tab. */
+  openHistory(): void {
+    if (this.closeHistory) return;
+    this.closeHistory = openRunHistory(this, () => {
+      this.closeHistory = null;
+      this.content.addChild(this.navRow);
+      this.drawNav('home');
+    }, unclaimed() ? 2 : 0, this.navTop);
+    this.overlay.addChild(this.navRow);
+    this.drawNav('history');
   }
 
   private async install(): Promise<void> {
@@ -460,37 +455,6 @@ function barButton(icon: Container, onTap: () => void, ring = true): Container {
   return c;
 }
 
-/** One tab of the bottom nav: icon over a one-word label; the current screen's tab sits raised and lit. */
-function navTab(label: string, icon: Container, w: number, h: number, active: boolean, onTap?: () => void): Container {
-  const c = new Container();
-  const slot = deco(new Graphics());
-  if (active) {
-    slot.roundRect(-w / 2, -h / 2 - 6, w, h + 6, 12).fill({ fill: vGrad([[0, '#6a4a24'], [1, '#2a1a0c']]) }).stroke({ width: 2, color: C.gold });
-  } else {
-    slot.roundRect(-w / 2, -h / 2, w, h, 10).fill({ fill: vGrad([[0, '#2e2118'], [1, '#160f0b']]) }).stroke({ width: 1.5, color: 0x5a3e22 });
-  }
-  c.addChild(slot);
-  icon.y = active ? -14 : -9;
-  c.addChild(deco(icon));
-  const t = deco(headText(label, 15, active ? {} : { fill: 0xd8c49a }));
-  t.y = h / 2 - 13;
-  if (t.width > w - 6) t.scale.set((w - 6) / t.width);
-  c.addChild(t);
-  c.eventMode = 'static';
-  c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= w / 2 + 3 && Math.abs(y) <= h / 2 + 6 };
-  if (!onTap) return c;
-  c.cursor = 'pointer';
-  c.on('pointerdown', () => gsap.to(c.scale, { x: 0.94, y: 0.94, duration: 0.08 }));
-  c.on('pointerup', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
-  c.on('pointerupoutside', () => gsap.to(c.scale, { x: 1, y: 1, duration: 0.2 }));
-  c.on('pointertap', (e) => {
-    e.stopPropagation();
-    sfx('tap');
-    onTap();
-  });
-  return c;
-}
-
 /** COIN counter in the top bar (right-aligned at x = 0): coin, amount and a green "+" that opens the Store. */
 function coinPill(amount: number, onTap: () => void): Container {
   const c = new Container();
@@ -522,21 +486,6 @@ function coinPill(amount: number, onTap: () => void): Container {
   return c;
 }
 
-/** The painted icon `name` (src/art/ui/<name>.webp, see design/title-menu-art-prompts.md) once it exists, else the drawn placeholder. */
-function artOr(name: string, size: number, placeholder: () => Container): Container {
-  return has(name) ? hudIcon(name, size) : placeholder();
-}
-
-/** A painted HUD icon (src/art/ui/hud_*) at the given size. */
-function hudIcon(name: string, size: number): Container {
-  const s = new Sprite(T(name));
-  s.anchor.set(0.5);
-  s.width = s.height = size;
-  const c = new Container();
-  c.addChild(s);
-  return c;
-}
-
 const ICON_LINE = { width: 3.5, color: C.goldLight, cap: 'round', join: 'round' } as const;
 const ICON_EDGE = { width: 7, color: 0x120a07, cap: 'round', join: 'round' } as const;
 
@@ -560,35 +509,3 @@ function phoneIcon(r: number): Container {
   return deco(g);
 }
 
-/** Drawn placeholder: a glowing four-point star (Home). */
-function homeIcon(size: number): Container {
-  const c = new Container();
-  const glow = new Graphics();
-  for (let i = 0; i < 6; i++) glow.circle(0, 0, size * 0.3 + i * 3).fill({ color: 0xffd070, alpha: 0.07 });
-  const s = new Graphics().star(0, 0, 4, size * 0.55, size * 0.2).fill(0xffe9a8).stroke({ width: 2.5, color: 0x3a2008 });
-  c.addChild(glow, s);
-  return c;
-}
-
-/** Drawn placeholder: three claw slashes (Bestiary). */
-function clawIcon(size: number): Container {
-  const g = new Graphics();
-  const k = size / 30;
-  for (const st of [{ ...ICON_EDGE, width: 8 }, { ...ICON_LINE, width: 4.5 }]) {
-    for (const dx of [-8, 0, 8]) g.moveTo((dx - 5) * k, -12 * k).quadraticCurveTo((dx + 3) * k, -2 * k, (dx + 2) * k, 13 * k).stroke(st);
-  }
-  return g;
-}
-
-/** Small red count on a button's corner (milestone tiers waiting). Not tappable: taps go to the button. */
-function countBadge(n: number): Container {
-  const c = new Container();
-  c.eventMode = 'none';
-  const t = headText(String(n), 15);
-  t.anchor.set(0.5);
-  t.y = 1;
-  const w = Math.max(24, t.width + 12);
-  c.addChild(new Graphics().roundRect(-w / 2, -12, w, 24, 12).fill(0xc0282a).stroke({ width: 2.5, color: 0x120806 }));
-  c.addChild(t);
-  return c;
-}

@@ -22,13 +22,14 @@ import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScr
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_SIGN, FONT_STORY } from './ui/theme';
-import { SCREEN_BG, actBg, loadRunArt, type Ctx } from './ui/run/kit';
+import { SCREEN_BG, actBg, loadRunArt, type Ctx, type RunScreen } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
 import { FamiliarScene } from './ui/run/FamiliarScene';
 import { EventScene } from './ui/run/EventScene';
 import { GatherScene } from './ui/run/GatherScene';
 import { TitleScene } from './ui/run/TitleScene';
+import { NAV, navBar, type NavGo, type NavKey } from './ui/run/navBar';
 import { QuizScene } from './ui/run/QuizScene';
 import { StoreScene, type StoreTab } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
@@ -375,7 +376,25 @@ async function main(): Promise<void> {
     location.reload();
   };
 
-  const title = (): void => {
+  /** The bottom nav bar's tabs (title screen, Store, Library, Bestiary). History opens over the title. */
+  const navGo: NavGo = {
+    store: () => store(),
+    library: () => library(),
+    home: () => title(),
+    bestiary: () => void bestiary(),
+    history: () => title(true),
+  };
+  /** A page with the nav bar under it: it lays out in H - NAV and the bar fills the rest. */
+  const withNav = <S extends RunScreen>(make: (c: Ctx) => S, key: NavKey) => (): S => {
+    const full = ctx();
+    const page = make({ ...full, H: full.H - NAV });
+    const bar = navBar(page.W, page.ext, key, navGo);
+    bar.y = page.H;
+    page.addChildAt(bar, page.getChildIndex(page.overlay));
+    return page;
+  };
+
+  const title = (history = false): void => {
     // a new version was installed: pick it up now, between screens
     if (updateReady()) return reloadNow();
     clockPause(run);
@@ -385,20 +404,23 @@ async function main(): Promise<void> {
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => startRun(false), {
       corrupted: () => startRun(true),
       store: () => store(),
-      library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)),
+      library: () => library(),
       bestiary: () => void bestiary(),
       houseCup: () => houseCupPage(),
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
       help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)),
-    }));
+    }, history === true));
   };
 
-  const store = (back: () => void = title, tab?: StoreTab): void => void showWithBg(SCREEN_BG.store, () => new StoreScene(ctx(), back, tab));
+  // opened from the title or the nav bar, the Store has the nav bar; from the origin or wand pick it doesn't
+  const store = (back: () => void = title, tab?: StoreTab): void =>
+    void showWithBg(SCREEN_BG.store, back === title ? withNav((c) => new StoreScene(c, back, tab), 'store') : () => new StoreScene(ctx(), back, tab));
+  const library = (): void => void showWithBg(SCREEN_BG.library, withNav((c) => new LibraryScene(c, () => title()), 'library'));
 
   const bestiary = async (): Promise<void> => {
     // only the foes you have met show their picture
     await loadEnemyArt(meta().seen.filter((id) => ENEMIES[id]));
-    showWithBg(SCREEN_BG.bestiary, () => new BestiaryScene(ctx(), title));
+    showWithBg(SCREEN_BG.bestiary, withNav((c) => new BestiaryScene(c, () => title()), 'bestiary'));
   };
 
   /**
@@ -775,7 +797,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => showWithBg(SCREEN_BG.library, () => new LibraryScene(ctx(), title)), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => library(), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
