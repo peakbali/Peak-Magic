@@ -51,6 +51,8 @@ const TITLE_ROW = 62;
 const FAM_ROW = 108;
 const FAM_TOP = 90;
 const FAM_SIDE = 62;
+/** Width of the painted title logo in the logo block's units (scaled with it). */
+const LOGO_W = 340;
 
 /** Decorative pieces never take taps (a static screen hit-tests every child). */
 function deco<T extends Container>(x: T): T {
@@ -146,17 +148,30 @@ export class TitleScene extends RunScreen {
     glow.position.set(0, 20);
     box.addChild(glow);
     gsap.to(glow.scale, { x: 1.12, y: 1.12, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    const peak = headText('Peak', 110);
-    peak.position.set(0, -18);
-    const magic = headText('Magic', 110);
-    magic.position.set(0, 70);
-    box.addChild(peak, magic);
+    // Khen's painted gold logo (tools/art/import_title_logo.py), 340 wide, filling the old
+    // two-line text's room (-72 to ~120); drawn text stays as the fallback
+    const words: Container[] = [];
+    if (has('title_logo')) {
+      const art = new Sprite(T('title_logo'));
+      art.anchor.set(0.5);
+      art.scale.set(LOGO_W / art.texture.width);
+      art.position.set(0, -72 + art.height / 2);
+      box.addChild(art);
+      words.push(art);
+    } else {
+      const peak = headText('Peak', 110);
+      peak.position.set(0, -18);
+      const magic = headText('Magic', 110);
+      magic.position.set(0, 70);
+      box.addChild(peak, magic);
+      words.push(peak, magic);
+    }
     const tag = bodyText('A WIZARD-SCHOOL ROGUELIKE', 17, C.goldLight, { letterSpacing: 3, fontWeight: '600' });
     tag.anchor.set(0.5);
     tag.position.set(0, 134);
     box.addChild(tag);
     this.content.addChild(box);
-    gsap.from([peak, magic], { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
+    gsap.from(words, { alpha: 0, y: '-=30', duration: 0.7, stagger: 0.12, ease: 'power3.out' });
     gsap.from(tag, { alpha: 0, duration: 0.6, delay: 0.5 });
     if (fams) {
       // on short screens the row shrinks to fit under the tagline
