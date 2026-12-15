@@ -223,7 +223,7 @@ export class TitleScene extends RunScreen {
   /** Left: the House Cup. Right: the Portal (the Hollow Door) with its HP. */
   private sideButtons(): void {
     const y0 = this.top + BAR + 20 + SIDE_R;
-    const cup = sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), 'Cup', this.nav.houseCup, !has('side_cup'));
+    const cup = sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup'));
     cup.label = 'houseCup';
     cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
@@ -383,7 +383,7 @@ export class TitleScene extends RunScreen {
   }
 }
 
-/** A round framed button (btn_round) with an icon in it and a one-word label under it. */
+/** A round framed button (btn_round) with an icon in it and an optional one-word label under it. */
 function sideButton(icon: Container, label: string, onTap: () => void, ring = true): Container {
   const c = new Container();
   if (ring) {
@@ -393,10 +393,12 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     c.addChild(r);
   }
   c.addChild(icon);
-  const t = deco(bodyText(label.toUpperCase(), 12, C.goldLight, { fontWeight: '700', letterSpacing: 1, stroke: { color: 0x0a0604, width: 3 } }));
-  t.anchor.set(0.5, 0);
-  t.y = SIDE_R + 3;
-  c.addChild(t);
+  if (label) {
+    const t = deco(bodyText(label.toUpperCase(), 12, C.goldLight, { fontWeight: '700', letterSpacing: 1, stroke: { color: 0x0a0604, width: 3 } }));
+    t.anchor.set(0.5, 0);
+    t.y = SIDE_R + 3;
+    c.addChild(t);
+  }
   c.eventMode = 'static';
   c.cursor = 'pointer';
   c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= SIDE_R + 8 && y >= -SIDE_R - 8 && y <= SIDE_R + 20 };

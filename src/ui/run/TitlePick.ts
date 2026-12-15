@@ -19,10 +19,7 @@ const ICE = TIER_HUE[3];
 export function titlePill(t: TitleDef | undefined, w: number, onTap: () => void): Container {
   const c = new Container();
   const h = 44;
-  const tag = bodyText(t ? 'TITLE' : 'NO TITLE HELD', 11, t ? 0xffffff : C.textDim, { fontWeight: '600', letterSpacing: 2 });
-  tag.anchor.set(0.5, 0);
-  tag.position.set(0, -h / 2 + 1);
-  c.addChild(tag);
+  // just the name, no "TITLE" tag above it (Khen 2026-12-15)
   if (t) {
     const style = {
       fontFamily: FONT_SIGN,
