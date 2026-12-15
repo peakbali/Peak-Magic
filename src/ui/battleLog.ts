@@ -16,10 +16,11 @@ const LABEL: Record<string, string> = {
   familiar: 'Familiar',
   thorns: 'Thorns',
   potion: 'Potion',
+  mastery: 'Mastery',
 };
 
 /** Order the sources are listed in: direct damage first, then statuses, then costs. */
-const ORDER = ['spell', 'attack', 'spirit', 'familiar', 'potion', 'thorns', 'poison', 'burn', 'bleed', 'ritual'];
+const ORDER = ['spell', 'attack', 'spirit', 'familiar', 'potion', 'mastery', 'thorns', 'poison', 'burn', 'bleed', 'ritual'];
 
 export function dmgLabel(kind: string): string {
   return LABEL[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);

@@ -12,6 +12,7 @@ import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
 import { TITLE_BY_ID } from './titles';
 import { CORRUPTED } from './portalMath';
+import { masteryChance, masteryId, masteryProc, masteryBand, type MasteryPassive } from './mastery';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
 export interface FightStats {
@@ -67,11 +68,13 @@ export type FxEvent =
   | { t: 'potion'; id: string }
   /** Phoenix: you dropped to 0 HP and came back with this much. */
   | { t: 'revive'; hp: number; by?: 'ad' }
+  /** Spell Mastery: this card in hand fired its passive at the start of your turn (its effects follow). */
+  | { t: 'mastery'; uid: number; level: number }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
 
-export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar';
+export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar' | 'mastery';
 
 /**
  * Where damage came from, for the battle history: 'spell' (your cards),
@@ -226,6 +229,10 @@ export class Combat {
   private ritualThisTurn = false;
   /** Moon Tortoise: cards still in hand when this turn began. */
   private kept = 0;
+  /** Spell Mastery levels by card id (meta.mastery), M1-M10. */
+  private readonly mastery: Record<string, number>;
+  /** Passives fired this fight (tests and the battle history). */
+  masteryProcs = 0;
 
   constructor(
     enemyId: string,
@@ -249,6 +256,8 @@ export class Combat {
       familiar?: string;
       /** Corrupted mode: Nightmare stats x config corrupted.hp / dmg (Cleverdore x corrupted.boss). */
       corrupted?: boolean;
+      /** Spell Mastery levels by card id (meta.mastery). */
+      mastery?: Record<string, number>;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -296,6 +305,7 @@ export class Combat {
     // Stormborn: start each fight with Paralyze (checked when turn 1's mana comes in)
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;
+    this.mastery = opts.mastery ?? {};
   }
 
   /**
@@ -544,6 +554,9 @@ export class Combat {
     // the familiar acts once the turn's cards are drawn
     this.familiarActs();
     if (this.over) return;
+    // Spell Mastery: each card in hand may fire its passive
+    this.masteryTurn();
+    if (this.over) return;
     // a turn-start Foresight looks at the pile after this turn's draw
     // (on turn 1, start() adds the fight-start Foresight and shows them as one pick)
     if (this.laterPeek > 0 && !this.over && this.turn > 1) {
@@ -554,6 +567,65 @@ export class Combat {
       this.canPeek = false;
     }
     this.emit({ t: 'intent' });
+  }
+
+  /**
+   * Spell Mastery (design/spell-mastery-passives.md): every card in your hand
+   * when the turn's draw is done rolls 5% per Mastery level. Cards drawn by a
+   * passive wait for next turn. A proc is not a play: no mana, no play limit,
+   * no "when you play" effects.
+   */
+  /** This fight's Mastery level for a card (0 = none). */
+  masteryOf(def: CardDef): number {
+    return this.mastery[masteryId(def.id)] ?? 0;
+  }
+
+  private masteryTurn(): void {
+    if (!Object.keys(this.mastery).length) return;
+    for (const c of [...this.hand]) {
+      if (this.over) return;
+      if (!this.hand.includes(c)) continue;
+      const level = this.mastery[masteryId(c.def.id)] ?? 0;
+      if (level <= 0) continue;
+      if (this.rand() >= masteryChance(level)) continue;
+      const ps = masteryProc(c.def, level, this.rand);
+      if (!ps.length) continue;
+      this.masteryProcs++;
+      this.emit({ t: 'mastery', uid: c.uid, level });
+      for (const p of ps) this.masteryOp(p, p.amount[masteryBand(level)]);
+    }
+  }
+
+  private masteryOp(p: MasteryPassive, n: number): void {
+    if (this.over || n <= 0) return;
+    const foe = this.enemy;
+    switch (p.op) {
+      case 'hit':
+        // a proc's own damage never counts toward the Portal's biggest hit (hit() skips 'mastery')
+        if (p.pierce) {
+          const kept = foe.block;
+          foe.block = 0;
+          this.hit(foe, n, 'mastery');
+          foe.block = kept;
+        } else this.hit(foe, n, 'mastery');
+        break;
+      case 'strip_armor': {
+        // Void: remove Armor, or Block when it has no Armor
+        if (foe.armor > 0) {
+          foe.armor = Math.max(0, foe.armor - n);
+          this.emit({ t: 'armor', target: 'enemy', amount: -n, total: foe.armor });
+        } else if (foe.block > 0) {
+          foe.block = Math.max(0, foe.block - n);
+          this.emit({ t: 'block', target: 'enemy', amount: -n, total: foe.block });
+        }
+        break;
+      }
+      case 'block':
+        this.gainBlock(this.player, n);
+        break;
+      default:
+        this.runOps([{ op: p.op, status: p.status, amount: n }], this.player, null);
+    }
   }
 
   /**
@@ -1363,7 +1435,7 @@ export class Combat {
     who.hp = Math.max(0, who.hp - left);
     const hurt = left > 0 && who === this.player;
     if (hurt && status !== 'ritual') this.hpTaken += left;
-    if (who === this.enemy && dmg > this.maxHit) this.maxHit = dmg;
+    if (who === this.enemy && source !== 'mastery' && dmg > this.maxHit) this.maxHit = dmg;
     this.emit({ t: 'hit', target: this.side(who), dmg, blocked, armorHit, hpLoss: left, source, status, hp: who.hp, block: who.block, armor: who.armor });
     // Phoenix (Phoenix Tonic, Rebirth): the first fall to 0 HP this fight heals you instead
     if (who.hp <= 0 && who === this.player && this.st(who, 'phoenix') > 0) {

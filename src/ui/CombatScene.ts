@@ -1,7 +1,8 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
-import type { Tier } from '../game/meta';
+import { meta, type Tier } from '../game/meta';
+import { canHaveMastery, masteryPips, masteryText } from '../game/mastery';
 import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
@@ -53,6 +54,8 @@ export interface FightSetup {
   title?: string;
   /** Your familiar (data/familiars.json). */
   familiar?: string;
+  /** Spell Mastery levels by card id (default: the saved ones, meta.mastery). */
+  mastery?: Record<string, number>;
   banner?: string;
   /** Potion belt: what is on it, how many slots, and a call when one is used up (the run drops it). */
   potions?: string[];
@@ -163,7 +166,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, corrupted: setup.corrupted });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, corrupted: setup.corrupted, mastery: setup.mastery ?? meta().mastery });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -867,7 +870,7 @@ export class CombatScene extends Container {
         const p = this.sidePos(e.target);
         flashAt(this.fxFor(e.target), p.x, p.y, C.block, 2.2);
         burst(this.fxFor(e.target), p.x, p.y, C.block, 10, 70, 0.18);
-        floatText(this.fxFor(e.target), p.x, p.y - 20, `+${e.amount}`, 0x9ad0ff, 38);
+        floatText(this.fxFor(e.target), p.x, p.y - 20, e.amount < 0 ? `${e.amount} BLOCK` : `+${e.amount}`, 0x9ad0ff, e.amount < 0 ? 30 : 38);
         if (e.target === 'enemy') {
           this.enemy.pulse();
           this.topBar.setBlock(e.total, c.enemy.armor);
@@ -879,7 +882,7 @@ export class CombatScene extends Container {
         sfx('armor');
         const p = this.sidePos(e.target);
         flashAt(this.fxFor(e.target), p.x, p.y, C.armor, 2.2);
-        floatText(this.fxFor(e.target), p.x, p.y - 20, `+${e.amount} ARMOR`, 0xd8e0ea, 30);
+        floatText(this.fxFor(e.target), p.x, p.y - 20, e.amount < 0 ? `${e.amount} ARMOR` : `+${e.amount} ARMOR`, 0xd8e0ea, 30);
         if (e.target === 'enemy') this.topBar.setBlock(c.enemy.block, e.total);
         else this.setPlayerDefense(c.player.block, e.total);
         await wait(0.3);
@@ -966,6 +969,19 @@ export class CombatScene extends Container {
       case 'foresight':
         await this.foresight(e.uids, cast);
         break;
+      case 'mastery': {
+        // Spell Mastery: the card in hand pulses and "MASTERY" floats up; its effects follow
+        const v = this.cards.find((x) => x.inst.uid === e.uid && !x.destroyed);
+        if (v) {
+          sfx('spirit', 0.6, 1.3);
+          gsap.killTweensOf(v.scale);
+          const s0 = v.scale.x;
+          gsap.to(v.scale, { x: s0 * 1.14, y: s0 * 1.14, duration: 0.14, yoyo: true, repeat: 1, ease: 'sine.out', onComplete: () => v.scale.set(s0) });
+          floatText(this.frontFx, v.x, v.y - 90 * s0, `MASTERY M${e.level}`, C.gold, 20, 30);
+          await wait(0.25);
+        }
+        break;
+      }
       case 'phase':
         // a boss changes: angry art (if it has one), a red banner and its line
         this.enemy.enrage();
@@ -1585,6 +1601,17 @@ export class CombatScene extends Container {
     hint.anchor.set(0.5);
     hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);
+    // Spell Mastery: only the zoomed-in card shows the level and its passive
+    const ml = canHaveMastery(src.inst.def) ? this.combat.masteryOf(src.inst.def) : 0;
+    if (ml > 0) {
+      const mt = richBody(`Mastery M${ml}  ${masteryPips(ml)}\n${masteryText(src.inst.def, ml)}`, 15, C.text, { wordWrapWidth: this.W - 60, align: 'center', lineHeight: 20 });
+      mt.pivot.x = (this.W - 60) / 2;
+      mt.position.set(this.W / 2, hint.y + 18);
+      // a dark plate so the line reads over the hand behind it
+      const plate = new Graphics().roundRect(mt.x - mt.pivot.x - 10, mt.y - 6, mt.pivot.x * 2 + 20, mt.height + 12, 10).fill({ color: 0x120c08, alpha: 0.9 }).stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
+      plate.eventMode = 'none';
+      layer.addChild(plate, mt);
+    }
     this.overlay.addChild(layer);
     const targetY = Math.max(ty + 200, this.H * 0.47);
     gsap.to(view, { x: this.W / 2, y: Math.min(targetY, this.H - 360), rotation: 0, duration: 0.3, ease: 'back.out(1.4)' });

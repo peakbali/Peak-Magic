@@ -38,6 +38,36 @@
  "potion_drop": {"elite": 40, "boss": 60},
  "potion_odds": {"common": 60, "uncommon": 32, "rare": 8},
  "shop_potions": 2,
+ "mastery": {
+  "_notes": "Spell Mastery (Khen 2026-12-15, design/spell-mastery-passives.md). Permanent COIN levels M1-M10 per card or spell, bought only in the title-screen Library. At the start of your turn every card in hand rolls chance_per_level % per level; a hit fires its passive. amount = [M1-5, M6-9 (band_b), M10 (band_c)]. Mixed spells pick one of their runes at random per proc; Grand Spells at M10 fire all three (Resonance). A proc's own direct damage never counts toward the Portal's biggest hit.",
+  "chance_per_level": 5,
+  "max_level": 10,
+  "band_b": 6,
+  "band_c": 10,
+  "cost": [150, 200, 250, 300, 400, 500, 600, 700, 850, 1000],
+  "grand_mult": 1.5,
+  "runes": {
+   "fire": {"op": "apply", "status": "burn", "amount": [1, 2, 3]},
+   "water": {"op": "block", "amount": [1, 2, 3]},
+   "earth": {"op": "armor", "amount": [1, 1, 2]},
+   "air": {"op": "apply", "status": "exposed", "amount": [1, 1, 2]},
+   "light": {"op": "heal", "amount": [1, 2, 3]},
+   "shadow": {"op": "apply", "status": "bleed", "amount": [1, 1, 2]},
+   "life": {"op": "apply", "status": "poison", "amount": [1, 1, 2]},
+   "mind": {"op": "apply", "status": "paralyze", "amount": [1, 1, 2]},
+   "courage": {"op": "gain", "status": "fury", "amount": [1, 1, 2]},
+   "wisdom": {"op": "draw", "amount": [1, 1, 2]},
+   "loyalty": {"op": "gain", "status": "bond", "amount": [1, 2, 3]},
+   "ambition": {"op": "apply", "status": "cursed", "amount": [1, 1, 2]},
+   "time": {"op": "mana", "amount": [1, 1, 2]},
+   "void": {"op": "strip_armor", "amount": [2, 4, 6]}
+  },
+  "cards": {
+   "000": {"op": "hit", "amount": [1, 2, 3]},
+   "001": {"op": "hit", "pierce": true, "amount": [1, 1, 2]},
+   "002": {"op": "block", "amount": [1, 2, 3]}
+  }
+ },
  "portal": {
   "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x time multiplier x difficulty multiplier. time: [minutes under, multiplier], first match wins, else slow. old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint.",
   "hp": 10000,
