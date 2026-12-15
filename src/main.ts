@@ -44,10 +44,11 @@ import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
-import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
+import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
 import { pickChoice, playStory } from './ui/StoryDialog';
 import { markCorruptedIntro, setEnding, strikePortal } from './game/portal';
 import { PortalStrikeScene, portalStrikeArt } from './ui/run/PortalStrike';
+import { STORY_TESTS, StoryTestScene } from './ui/run/StoryTest';
 
 const DESIGN_W = 390;
 const MIN_H = 700;
@@ -845,6 +846,101 @@ async function main(): Promise<void> {
       sessionStorage.setItem(RESUME_KEY, '1');
     }
   }, () => undefined);
+
+  /**
+   * ?story (or ?story=<key>, see STORY_TESTS) opens the story test page: the
+   * Portal hints, the Door breaking and every Corrupted scene, played on a
+   * throwaway run that is never saved (no meta, Portal or ending changes).
+   * &origin=<id>&face=<id>&house=<id>&seed=<n> pick the cast.
+   */
+  const storyTest = (first: string): void => {
+    const seed = Number(params.get('seed')) || Date.now() % 1e9;
+    const o = params.get('origin') ?? '';
+    const origin = ORIGINS[o] ? o : 'muggle';
+    const h = params.get('house') ?? '';
+    const house = HOUSES[h] ? h : Object.keys(HOUSES)[0];
+    const make = (corrupted: boolean): RunState => {
+      const r = newRun(seed, undefined, origin, params.get('face') ?? undefined);
+      r.house = house;
+      if (corrupted) {
+        r.corrupted = true;
+        r.tier = 'nightmare';
+      } else r.story = pickStory(seed, r);
+      return r;
+    };
+    const normal = make(false);
+    const dream = make(true);
+    const dreamStory = ensureStory(dream);
+    const bg = ['portal_door_open', 'bg_corrupted', 'bg_title'];
+    let page: StoryTestScene | null = null;
+    const boxesFor = (key: string): { boxes: StoryBox[]; dream: boolean } => {
+      if (key.startsWith('hint_')) return { boxes: portalBoxes(key.slice(5), normal.story!, normal), dream: false };
+      if (key === 'door_break') return { boxes: portalBoxes('door_break', normal.story!, normal), dream: false };
+      if (key === 'corrupted_intro') return { boxes: corruptedBoxes('intro', dreamStory, dream), dream: true };
+      if (key.startsWith('corrupted_year')) return { boxes: sceneBoxes(dreamStory, key.slice(10) as SceneKey, dream), dream: true };
+      if (key === 'finale_before' || key === 'finale_after') return { boxes: sceneBoxes(dreamStory, key, dream), dream: true };
+      if (key === 'end_seal' || key === 'end_wake' || key === 'end_dawn') return { boxes: corruptedBoxes(key, dreamStory, dream), dream: true };
+      if (key === 'corrupted_monologues') {
+        const foes = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro'];
+        return { boxes: foes.flatMap((id) => (ENEMIES[id] ? afterFight(id, ENEMIES[id].name, dreamStory, dream, seed) : [])), dream: true };
+      }
+      return { boxes: [], dream: false };
+    };
+    const open = (): Promise<boolean> => {
+      setDream(false);
+      return showWithBg(bg, () => (page = new StoryTestScene(ctx(), bg, (k) => void play(k), title)), undefined, bg);
+    };
+    const strike = (): Promise<void> =>
+      new Promise((done) => {
+        const s = { hit: 1200, timeMult: 2, tierMult: 2, dmg: 4800, before: 3200, after: 0, scene: 'door_break' };
+        const doors = portalStrikeArt(s);
+        void showWithBg(['bg_title'], () => new PortalStrikeScene(ctx(), s, done), loadBackgrounds(doors).catch(() => undefined), doors);
+      });
+    const playKey = async (key: string): Promise<void> => {
+      if (key === 'strike') {
+        await strike();
+        await open();
+        return;
+      }
+      if (key === 'choice') {
+        const host = page;
+        if (!host || host.destroyed) return;
+        setDream(true);
+        const ch = endingChoice();
+        const pick = await pickChoice(host, ctx(), 'The Door is open. What will you do?', [ch.seal, ch.wake]);
+        await playBoxes(host, corruptedBoxes(pick === 1 ? 'end_wake' : 'end_seal', dreamStory, dream));
+        await playBoxes(host, corruptedBoxes('end_dawn', dreamStory, dream));
+        setDream(false);
+        return;
+      }
+      const { boxes, dream: dark } = boxesFor(key);
+      const host = page;
+      if (!host || host.destroyed || !boxes.length) return;
+      setDream(dark);
+      await playBoxes(host, boxes);
+      setDream(false);
+    };
+    let busy = false;
+    const play = async (key: string): Promise<void> => {
+      if (busy) return;
+      busy = true;
+      try {
+        if (key === 'all') {
+          for (const e of STORY_TESTS) if (e.key !== 'all' && e.key !== 'choice') await playKey(e.key);
+        } else await playKey(key);
+      } catch (err) {
+        logError('story test failed', err);
+      }
+      busy = false;
+    };
+    void open().then(() => {
+      if (STORY_TESTS.some((e) => e.key === first)) void play(first);
+    });
+  };
+  if (params.has('story')) {
+    storyTest(params.get('story') ?? '');
+    return;
+  }
 
   // ?continue (or a reload the game did itself) jumps straight back into a saved run
   let resume = false;
