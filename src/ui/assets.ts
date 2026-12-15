@@ -243,14 +243,32 @@ const REAL_BY_NAME: Record<string, string> = Object.fromEntries(
 );
 const REAL_PATH: Record<string, string> = Object.fromEntries(Object.keys(REAL).map((path) => [path.split('/').pop()!.replace(/\.\w+$/, ''), path]));
 
-/** Whether a familiar has its painting (a cut-out in src/art/familiars). */
-export function familiarHasArt(id: string): boolean {
-  return !!REAL_BY_NAME[`familiar_${id}`];
+/**
+ * The painting name of a familiar at an evolution stage: familiar_<id>_pro /
+ * _max once that art is imported (Khen 2026-12-15, "FAMILIAR EVOLUTION ART/"),
+ * else the Base painting familiar_<id>.
+ */
+export function familiarArtName(id: string, stage = 0): string {
+  const evo = stage >= 2 ? `familiar_${id}_max` : stage === 1 ? `familiar_${id}_pro` : '';
+  // MAX without its own art falls back to PRO art, then Base
+  if (evo && REAL_BY_NAME[evo]) return evo;
+  if (stage >= 2 && REAL_BY_NAME[`familiar_${id}_pro`]) return `familiar_${id}_pro`;
+  return `familiar_${id}`;
 }
 
-/** A familiar's painting (src/art/familiars/familiar_<id>.webp, a cut-out), or null until one exists. Loaded on first use. */
-export async function loadFamiliarArt(id: string): Promise<Texture | null> {
-  const n = `familiar_${id}`;
+/** Whether a familiar has a painting (a cut-out in src/art/familiars) for this stage or its Base. */
+export function familiarHasArt(id: string, stage = 0): boolean {
+  return !!REAL_BY_NAME[familiarArtName(id, stage)];
+}
+
+/** Whether a familiar's evolution stage has its own painting (not the Base fallback). */
+export function familiarHasStageArt(id: string, stage: number): boolean {
+  return stage > 0 && familiarArtName(id, stage) === `familiar_${id}_${stage >= 2 ? 'max' : 'pro'}`;
+}
+
+/** A familiar's painting at a stage (src/art/familiars/familiar_<id>[_pro|_max].webp, a cut-out), or null until one exists. Loaded on first use. */
+export async function loadFamiliarArt(id: string, stage = 0): Promise<Texture | null> {
+  const n = familiarArtName(id, stage);
   if (tex[n]) return tex[n];
   const url = REAL_BY_NAME[n];
   if (!url) return null;

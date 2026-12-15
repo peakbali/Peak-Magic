@@ -3,6 +3,7 @@ import type { CardDef } from '../game/types';
 import { MASTERY, MASTERY_BLUE, masteryCardText, masteryPips, masteryXpBar, masteryXpNeed } from '../game/mastery';
 import { bodyText } from './theme';
 import { richBody } from './richText';
+import { familiarXpBar } from '../game/familiarEvo';
 import { C } from './theme';
 
 /**
@@ -44,12 +45,23 @@ const XP_FULL = 0x7fd67a;
  * x = 0, top at y = 0. Ignores taps.
  */
 export function masteryXpBarView(xp: number, level: number, width: number): Container {
-  const c = new Container();
-  c.eventMode = 'none';
   const b = masteryXpBar(xp, level);
   let ready = 0;
   while (level + ready < MASTERY.max_level && xp >= masteryXpNeed(level + ready)) ready++;
-  const label = bodyText(ready > 1 ? `XP ${b.have} · ${ready} levels ready` : b.full ? `XP ${b.have} / ${b.need} · ready` : `XP ${b.have} / ${b.need}`, 13, b.full ? XP_FULL : C.text, { fontWeight: '600' });
+  return xpTube(b, ready > 1 ? `XP ${b.have} · ${ready} levels ready` : b.full ? `XP ${b.have} / ${b.need} · ready` : `XP ${b.have} / ${b.need}`, width);
+}
+
+/** A familiar's evolution XP bar toward its next stage (Bestiary), same look as the Mastery bar. */
+export function familiarXpBarView(xp: number, unlocked: number, width: number): Container {
+  const b = familiarXpBar(xp, unlocked);
+  return xpTube(b, b.full ? `XP ${b.have} / ${b.need} · ready` : `XP ${b.have} / ${b.need}`, width);
+}
+
+/** The tube and its label for an XP bar (fill 0-1, full turns it green). */
+function xpTube(b: { fill: number; full: boolean }, text: string, width: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const label = bodyText(text, 13, b.full ? XP_FULL : C.text, { fontWeight: '600' });
   const tubeW = Math.max(60, width - label.width - 12);
   const h = 12;
   const left = -(tubeW + 12 + label.width) / 2;

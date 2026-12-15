@@ -7,9 +7,10 @@ import wandsJson from '../../data/wands.json';
 import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
-import type { CardDef, Op } from './types';
+import type { CardDef, FamiliarStage, Op } from './types';
 import { CORRUPTED, PORTAL, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
+import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -153,6 +154,10 @@ export interface Meta {
   mastery: Record<string, number>;
   /** Mastery XP by card id (one shared bar per card), earned by the cards in the deck when a run is won. */
   masteryXp: Record<string, number>;
+  /** Familiar evolution unlocked in the Bestiary, by familiar id: 1 PRO, 2 MAX (missing = Base only). Final. */
+  familiarEvo: Record<string, number>;
+  /** Familiar XP by id, earned by the familiar you hold when a run is won. */
+  familiarXp: Record<string, number>;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
   beaten: Record<string, number>;
@@ -291,6 +296,8 @@ const fresh = (): Meta => ({
   recipes: [],
   mastery: {},
   masteryXp: {},
+  familiarEvo: {},
+  familiarXp: {},
   seen: [],
   beaten: {},
   familiars: [],
@@ -355,6 +362,8 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     mastery: cleanMastery(m.mastery),
     masteryXp: cleanXp(m.masteryXp),
+    familiarEvo: cleanFamiliarEvo(m.familiarEvo),
+    familiarXp: cleanXp(m.familiarXp),
     seen,
     beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
@@ -415,6 +424,25 @@ function addMasteryXp(old: Record<string, number>, r: RunResult): Record<string,
   const out = { ...old };
   for (const id of new Set(r.cards.map(masteryId))) out[id] = (out[id] ?? 0) + add;
   return out;
+}
+
+/** Saved familiar evolution stages, 1 or 2 only. */
+function cleanFamiliarEvo(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    const x = Math.floor(Number(n));
+    if (x >= 1) out[k] = Math.min(FAMILIAR_MAX_STAGE, x);
+  }
+  return out;
+}
+
+/** The familiar's XP after a won run: the familiar you held gets the run's XP. */
+function addFamiliarXp(old: Record<string, number>, r: RunResult): Record<string, number> {
+  if (!r.won || !r.familiar) return old;
+  const add = familiarXpPerWin(r.tier ?? 'normal', !!r.corrupted);
+  if (add <= 0) return old;
+  return { ...old, [r.familiar]: (old[r.familiar] ?? 0) + add };
 }
 
 /** A saved Portal with every field sane. */
@@ -512,7 +540,8 @@ export function statsFromHistory(m: Meta): Stats {
     m.houseCards.reduce((n, id) => n + (HOUSE_CARD_BY_ID[id]?.price ?? 0), 0) +
     m.recipes.reduce((n, id) => n + (RECIPE_PRICE[id] ?? 0), 0) +
     m.origins.reduce((n, id) => n + (ORIGIN_PRICE[id] ?? 0), 0) +
-    Object.entries(m.mastery ?? {}).reduce((n, [id, l]) => n + masterySpent(id, l), 0);
+    Object.entries(m.mastery ?? {}).reduce((n, [id, l]) => n + masterySpent(id, l), 0) +
+    Object.values(m.familiarEvo ?? {}).reduce((n, l) => n + FAMILIAR_EVO.cost.slice(0, l).reduce((a, b) => a + b, 0), 0);
   s.coinEarned = Math.max(s.coinEarned, m.coin + spent);
   // runes held in any run (the Library) stand in for runes crafted
   s.runeKinds = [...m.found.runes];
@@ -615,6 +644,8 @@ export interface RunResult {
   corrupted?: boolean;
   /** Ids of the deck's cards that can have Mastery (they get Mastery XP on a win). */
   cards?: string[];
+  /** The familiar you held at the end (it gets familiar XP on a win). */
+  familiar?: string;
 }
 
 /**
@@ -644,7 +675,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
     if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
   }
   const portal = r.won && r.corrupted ? { ...m.portal, corruptedWins: m.portal.corruptedWins + 1 } : m.portal;
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal, masteryXp: addMasteryXp(m.masteryXp, r) });
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal, masteryXp: addMasteryXp(m.masteryXp, r), familiarXp: addFamiliarXp(m.familiarXp ?? {}, r) });
   return coin;
 }
 
@@ -834,6 +865,35 @@ export function buyMastery(def: CardDef): boolean {
   if (masteryState(def, m) !== 'buy') return false;
   const l = masteryLevel(def.id, m);
   saveMeta({ ...m, coin: m.coin - masteryCost(def, l), mastery: { ...m.mastery, [masteryId(def.id)]: l + 1 } });
+  return true;
+}
+
+// ------------------------------------------------------------------ familiar evolution
+
+/** The highest evolution stage unlocked for a familiar (0 Base, 1 PRO, 2 MAX). */
+export function familiarUnlocked(id: string, m: Meta = meta()): FamiliarStage {
+  return Math.min(FAMILIAR_MAX_STAGE, m.familiarEvo?.[id] ?? 0) as FamiliarStage;
+}
+
+/** A familiar's XP (won runs while holding it). */
+export function familiarXp(id: string, m: Meta = meta()): number {
+  return m.familiarXp?.[id] ?? 0;
+}
+
+/** max: MAX unlocked. xp: the XP bar is not full yet. poor: bar full, not enough COIN. buy: ready. */
+export function familiarEvoState(id: string, m: Meta = meta()): MasteryState {
+  const l = familiarUnlocked(id, m);
+  if (l >= FAMILIAR_MAX_STAGE) return 'max';
+  if (familiarXp(id, m) < familiarXpNeed(l)) return 'xp';
+  return m.coin >= familiarEvoCost(l) ? 'buy' : 'poor';
+}
+
+/** Buys the next evolution stage with COIN (final: never refunded). */
+export function buyFamiliarEvo(id: string): boolean {
+  const m = meta();
+  if (familiarEvoState(id, m) !== 'buy') return false;
+  const l = familiarUnlocked(id, m);
+  saveMeta({ ...m, coin: m.coin - familiarEvoCost(l), familiarEvo: { ...m.familiarEvo, [id]: l + 1 } });
   return true;
 }
 

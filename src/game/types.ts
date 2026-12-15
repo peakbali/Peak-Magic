@@ -175,7 +175,23 @@ export interface FamiliarDef {
   /** Status/keyword icon shown until it has its own painting. */
   glyph: string;
   color: string;
+  /** Numbers for hook familiars (n = the hook's amount; unlimited = no once-per-turn limit). */
+  vals?: Record<string, number>;
+  /** PRO evolution: bigger numbers (merges over the base). */
+  pro?: FamiliarStageDef;
+  /** MAX evolution: PRO plus a bonus (merges over PRO). */
+  max?: FamiliarStageDef;
+  /** Which stage this def is (familiarAt fills it in): 0 Base, 1 PRO, 2 MAX. */
+  stage?: FamiliarStage;
+  /** The MAX bonus in a few words (on the MAX stage only). */
+  bonus?: string;
 }
+
+/** Familiar evolution stage (Khen 2026-12-15): 0 Base, 1 PRO evolution, 2 MAX evolution. */
+export type FamiliarStage = 0 | 1 | 2;
+
+/** What an evolution stage changes; anything left out stays as the stage before. */
+export type FamiliarStageDef = Partial<Pick<FamiliarDef, 'text' | 'every' | 'effects' | 'fight_start' | 'mods' | 'vals' | 'bonus'>>;
 
 export interface KeywordDef {
   name: string;

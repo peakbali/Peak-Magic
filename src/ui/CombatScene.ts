@@ -21,11 +21,13 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
-import { familiarFigure } from './familiarArt';
+import { familiarFigure, stageTag } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
 import { ads } from '../ads';
+import type { FamiliarStage } from '../game/types';
+import { stageName } from '../game/familiarEvo';
 
 export interface FightSetup {
   enemyId: string;
@@ -55,6 +57,8 @@ export interface FightSetup {
   title?: string;
   /** Your familiar (data/familiars.json). */
   familiar?: string;
+  /** Its evolution stage this run (0 Base, 1 PRO, 2 MAX). */
+  familiarStage?: FamiliarStage;
   /** Spell Mastery levels by card id (default: the saved ones, meta.mastery). */
   mastery?: Record<string, number>;
   banner?: string;
@@ -174,7 +178,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, corrupted: setup.corrupted, mastery: setup.mastery ?? meta().mastery });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, mastery: setup.mastery ?? meta().mastery });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -472,7 +476,14 @@ export class CombatScene extends Container {
     if (fam) {
       const size = CombatScene.FAM_SIZE;
       const b = new Container();
-      b.addChild(familiarFigure(fam.id, size));
+      const stage = fam.stage ?? 0;
+      b.addChild(familiarFigure(fam.id, size, false, stage));
+      // PRO / MAX evolution: a small stage pill at its feet
+      if (stage > 0) {
+        const tag = stageTag(stage, 16);
+        tag.position.set(0, 4);
+        b.addChild(tag);
+      }
       const p = this.familiarPos();
       b.position.set(p.x, p.y);
       b.eventMode = 'static';
@@ -483,7 +494,7 @@ export class CombatScene extends Container {
         sfx('intent');
         const n = this.combat.familiarIn();
         const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
-        this.tip(fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
+        this.tip(stage > 0 ? `${fam.name} · ${stageName(stage)}` : fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
       });
       this.famBadge = b;
       this.hud.addChild(b);

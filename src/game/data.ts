@@ -13,11 +13,27 @@ import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
 import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
-import type { CardDef, EnemyDef, EventDef, FamiliarDef, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
+import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
 
 /** The 36 familiars (data/familiars.json), in list order. */
 export const FAMILIARS: FamiliarDef[] = (familiarsJson as unknown as { familiars: FamiliarDef[] }).familiars;
 export const FAMILIAR_BY_ID: Record<string, FamiliarDef> = Object.fromEntries(FAMILIARS.map((f) => [f.id, f]));
+
+/** Stage names (Khen 2026-12-15). */
+export const FAMILIAR_STAGE_NAMES = ['Base', 'PRO', 'MAX'] as const;
+
+/**
+ * A familiar at an evolution stage: the base def with PRO (stage 1) and then
+ * MAX (stage 2) merged over it. Unknown ids give null.
+ */
+export function familiarAt(id: string, stage: FamiliarStage = 0): FamiliarDef | null {
+  const f = FAMILIAR_BY_ID[id];
+  if (!f) return null;
+  let d: FamiliarDef = { ...f, stage: 0 };
+  if (stage >= 1 && f.pro) d = { ...d, ...f.pro, stage: 1 };
+  if (stage >= 2 && f.max) d = { ...d, ...f.max, stage: 2 };
+  return d;
+}
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
 /** Crafted spells (v6): cards made from 2 runes. Not in CARDS, so they never show up as random rewards. */

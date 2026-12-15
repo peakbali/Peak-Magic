@@ -71,6 +71,12 @@
    "002": {"op": "block", "amount": [1, 2, 3]}
   }
  },
+ "familiar_evolution": {
+  "_notes": "Familiar evolution (Khen 2026-12-15). 36 familiars x 3 stages: Base, PRO (bigger numbers), MAX (PRO plus a bonus); stage data in data/familiars.json pro/max. Unlocked forever in the Bestiary: the familiar's XP bar must reach xp_total[stage] (total XP), then cost[stage] COIN buys it; MAX needs PRO. XP: the familiar you hold when you WIN a run gets xp_per_win by difficulty (corrupted for a Corrupted win). In a run a familiar always starts Base (Den and shop sell Base) and moves up one stage at each Year change, up to the highest stage unlocked.",
+  "cost": [300, 500],
+  "xp_total": [2, 10],
+  "xp_per_win": { "easy": 1, "normal": 2, "hard": 3, "nightmare": 4, "corrupted": 6 }
+ },
  "portal": {
   "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x time multiplier x difficulty multiplier. time: [minutes under, multiplier], first match wins, else slow. old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint.",
   "hp": 10000,

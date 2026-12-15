@@ -320,6 +320,8 @@ async function main(): Promise<void> {
           title: params.get('title') ?? undefined,
           // ?familiar=teacup_dragon tests a familiar
           familiar: params.get('familiar') ?? undefined,
+          // &famstage=1 (PRO) or 2 (MAX) tests an evolved familiar
+          familiarStage: (Math.max(0, Math.min(2, Number(params.get('famstage')) || 0)) as 0 | 1 | 2),
           // ?mastery=10 tests Spell Mastery: every card in the deck at that level
           ...(params.get('mastery') ? { mastery: Object.fromEntries((params.get('deck')?.split(',') ?? Combat.startingDeck(rng(seed))).map((id) => [masteryId(id), Math.min(10, Number(params.get('mastery')) || 0)])) } : {}),
         }, () => fightOnce());
@@ -628,6 +630,7 @@ async function main(): Promise<void> {
             origin: r.origin,
             title: r.title,
             familiar: r.familiar,
+            familiarStage: r.familiarStage ?? 0,
             deathSave: deathSaveOf(r),
             adRevive: !r.adReviveUsed,
             onAdRevive: () => {
