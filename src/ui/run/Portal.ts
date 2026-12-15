@@ -14,23 +14,25 @@ import { C, bodyText, headText } from '../theme';
 import { Btn, kill, panel, type RunScreen } from './kit';
 
 const PURPLE = 0xa070ff;
+/** The title-screen button is gold, like the rest of the menu (Khen 2026-12-15). */
+const GOLD = 0xe8b04a;
 
 /** "9,820" */
 const n = (x: number): string => Math.round(x).toLocaleString('en-US');
 
 /** An HP bar (purple fill on a dark track), `w` wide. */
-export function portalBar(w: number, h: number, hp: number): Container {
+export function portalBar(w: number, h: number, hp: number, tone: number = PURPLE, rim = 0xd6b8ff): Container {
   const c = new Container();
   c.eventMode = 'none';
   const k = Math.max(0, Math.min(1, hp / PORTAL.hp));
   c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color: 0x0a0612, alpha: 0.92 }).stroke({ width: 1.5, color: 0x050302 }));
-  if (k > 0) c.addChild(new Graphics().roundRect(-w / 2 + 2, -h / 2 + 2, Math.max(h - 4, (w - 4) * k), h - 4, (h - 4) / 2).fill({ color: PURPLE }));
-  c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).stroke({ width: 1.2, color: 0xd6b8ff, alpha: 0.6 }));
+  if (k > 0) c.addChild(new Graphics().roundRect(-w / 2 + 2, -h / 2 + 2, Math.max(h - 4, (w - 4) * k), h - 4, (h - 4) / 2).fill({ color: tone }));
+  c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).stroke({ width: 1.2, color: rim, alpha: 0.6 }));
   return c;
 }
 
 /** The Door as it looks now, in a circle (small 256 px copy). */
-function doorDisc(size: number, hp: number): Container {
+function doorDisc(size: number, hp: number, tone: number = PURPLE): Container {
   const c = new Container();
   const name = `portal_door_${doorArt(hp)}_s`;
   c.addChild(new Graphics().circle(0, 0, size / 2 + 2).fill({ color: 0x0b0612 }));
@@ -42,28 +44,28 @@ function doorDisc(size: number, hp: number): Container {
     s.mask = mask;
     c.addChild(s, mask);
   } else {
-    const q = headText('?', size * 0.6, { fill: PURPLE });
+    const q = headText('?', size * 0.6, { fill: tone });
     q.anchor.set(0.5);
     c.addChild(q);
   }
-  c.addChild(new Graphics().circle(0, 0, size / 2 + 1).stroke({ width: 2.5, color: PURPLE }));
+  c.addChild(new Graphics().circle(0, 0, size / 2 + 1).stroke({ width: 2.5, color: tone }));
   return c;
 }
 
-/** Title-screen button: the Door, a glow when it's broken, the HP bar and number under it. */
+/** Title-screen button (gold, to match the menu): the Door, a glow when it's broken, the HP bar and number under it. */
 export function portalButton(size: number, onTap: () => void): Container {
   const hp = meta().portal.hp;
   const b = new Container();
   b.label = 'portal';
   const glow = new Graphics();
-  for (let i = 0; i < 10; i++) glow.circle(0, 0, size / 2 + 2 + i * 2.2).fill({ color: PURPLE, alpha: 0.05 });
+  for (let i = 0; i < 10; i++) glow.circle(0, 0, size / 2 + 2 + i * 2.2).fill({ color: GOLD, alpha: 0.05 });
   b.addChild(glow);
   gsap.to(glow, { alpha: 0.35, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  b.addChild(doorDisc(size, hp));
-  const bar = portalBar(size + 12, 8, hp);
+  b.addChild(doorDisc(size, hp, GOLD));
+  const bar = portalBar(size + 12, 8, hp, GOLD, C.goldLight);
   bar.y = size / 2 + 10;
   b.addChild(bar);
-  const t = bodyText(hp > 0 ? n(hp) : 'BROKEN', 13, 0xe2c8ff, { fontWeight: '600', letterSpacing: 1 });
+  const t = bodyText(hp > 0 ? n(hp) : 'BROKEN', 13, C.goldLight, { fontWeight: '600', letterSpacing: 1 });
   t.anchor.set(0.5, 0);
   t.position.set(0, size / 2 + 16);
   t.eventMode = 'none';
