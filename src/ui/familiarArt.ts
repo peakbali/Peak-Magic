@@ -7,14 +7,15 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { FAMILIAR_BY_ID } from '../game/data';
 import gsap from 'gsap';
 import { T, familiarHasArt, has, loadFamiliarArt } from './assets';
-import { hex } from './theme';
+import { bodyText, hex } from './theme';
+import { STAGE_COLOR, stageName } from '../game/familiarEvo';
 
-/** A familiar picture fitting `size` px, centred on 0,0: its painting when it has one, else a badge. */
-export function familiarBadge(id: string, size: number): Container {
+/** A familiar picture fitting `size` px, centred on 0,0: its painting (at `stage`, Base art until that stage's exists) when it has one, else a badge. */
+export function familiarBadge(id: string, size: number, stage = 0): Container {
   const f = FAMILIAR_BY_ID[id];
   const c = new Container();
-  if (familiarHasArt(id)) {
-    void loadFamiliarArt(id).then((t) => {
+  if (familiarHasArt(id, stage)) {
+    void loadFamiliarArt(id, stage).then((t) => {
       if (!t || c.destroyed) return;
       const s = new Sprite(t);
       s.anchor.set(0.5);
@@ -360,7 +361,7 @@ function showIdle(c: Container, id: string, seed: number): gsap.core.Animation[]
  * placeholder creature. Nothing inside takes taps (the caller adds a hit area).
  * `slow`: the title screen's slower showcase idle (SHOW) instead of the battle one.
  */
-export function familiarFigure(id: string, size: number, slow = false): Container {
+export function familiarFigure(id: string, size: number, slow = false, stage = 0): Container {
   const f = FAMILIAR_BY_ID[id];
   const [shape, anim] = LOOK[id] ?? ['blob', 'bob'];
   const holder = new Container();
@@ -369,13 +370,13 @@ export function familiarFigure(id: string, size: number, slow = false): Containe
   mover.eventMode = 'none';
   holder.addChild(mover);
   // the drawn placeholder only for familiars without a painting (no flash of it while the painting loads)
-  const critter = familiarHasArt(id) ? null : drawCritter(shape, hex(f?.color ?? '#e0b25a'), size);
+  const critter = familiarHasArt(id, stage) ? null : drawCritter(shape, hex(f?.color ?? '#e0b25a'), size);
   if (critter) {
     critter.eventMode = 'none';
     mover.addChild(critter);
   }
   // the painting, when there is one, replaces the drawn creature
-  void loadFamiliarArt(id).then((t) => {
+  void loadFamiliarArt(id, stage).then((t) => {
     if (!t || mover.destroyed) return;
     const s = new Sprite(t);
     s.anchor.set(0.5, 1);
@@ -394,4 +395,20 @@ export function familiarFigure(id: string, size: number, slow = false): Containe
     gsap.killTweensOf(mover.scale);
   });
   return holder;
+}
+
+/**
+ * A small pill naming an evolution stage ("PRO" blue, "MAX" purple), centred
+ * on 0,0, or an empty container for Base. Ignores taps.
+ */
+export function stageTag(stage: number, h = 18): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  if (stage <= 0) return c;
+  const col = STAGE_COLOR[Math.min(2, stage)];
+  const t = bodyText(stageName(stage), Math.round(h * 0.66), 0x120c08, { fontWeight: '800', letterSpacing: 1 });
+  t.anchor.set(0.5);
+  const w = t.width + h * 0.9;
+  c.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).fill(col).stroke({ width: 1.5, color: 0x120c08 }), t);
+  return c;
 }

@@ -7,9 +7,12 @@
 import { Container, Graphics } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
-import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID } from '../../game/data';
-import { familiarBadge, everyText } from '../familiarArt';
-import { familiarKnown, meta, timesPicked } from '../../game/meta';
+import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, familiarAt } from '../../game/data';
+import { familiarBadge, everyText, stageTag } from '../familiarArt';
+import { buyFamiliarEvo, familiarEvoState, familiarKnown, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
+import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
+import { familiarXpBarView } from '../masteryBox';
+import { sfx } from '../../audio/audio';
 import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { SCREEN_BG, type Ctx } from './kit';
@@ -201,9 +204,16 @@ export class BestiaryScene extends PageScreen {
       // never picked: hidden like an unmet enemy ('?' and '???')
       const had = familiarKnown(f.id, m);
       t.addChild(paintedPanel(tw, th, had ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-      const b = had ? familiarBadge(f.id, 70) : headText('?', 54, { fill: 0x5a4a3a });
+      const evo = familiarUnlocked(f.id, m);
+      const b = had ? familiarBadge(f.id, 70, evo) : headText('?', 54, { fill: 0x5a4a3a });
       b.position.set(tw / 2, 48);
       t.addChild(b);
+      // the highest evolution unlocked (PRO / MAX)
+      if (had && evo > 0) {
+        const tag = stageTag(evo, 16);
+        tag.position.set(tw - 26, 16);
+        t.addChild(tag);
+      }
       const name = bodyText(had ? f.name : '???', 14, had ? 0xfff0d0 : 0x8a7a68, { fontWeight: '600' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 92);
@@ -228,15 +238,21 @@ export class BestiaryScene extends PageScreen {
     box.scrollTo(this.scroll.familiars);
   }
 
-  /** A familiar's page: what it does and where to find one. */
+  /** A familiar's page: what it does at each evolution stage, its XP bar and Evolve button, and where to find one. */
   private familiar(id: string, had: boolean): void {
     const f = FAMILIAR_BY_ID[id];
+    const evo = familiarUnlocked(id);
     popup(
       this,
       (box, w) => {
-        const b = had ? familiarBadge(id, 140) : headText('?', 90, { fill: 0x5a4a3a });
+        const b = had ? familiarBadge(id, 140, evo) : headText('?', 90, { fill: 0x5a4a3a });
         b.position.set(w / 2, had ? 72 : 75);
         box.addChild(b);
+        if (had && evo > 0) {
+          const tag = stageTag(evo, 20);
+          tag.position.set(w / 2 + 70, 20);
+          box.addChild(tag);
+        }
         let y = 160;
         const n = headText(had ? f.name : 'Unknown familiar', 30);
         n.position.set(w / 2, y);
@@ -249,15 +265,75 @@ export class BestiaryScene extends PageScreen {
         sub.position.set(w / 2, y);
         box.addChild(sub);
         y += 26;
-        const text = `${had ? `${f.text}\n\n${f.look}.` : 'You have not picked this familiar yet. Its page opens the first time one joins you.'}\n\nFound only during a run: the Familiar Den just before the Year 1 elites, or a shop (100 gold). You keep one familiar at a time; a new one replaces it.`;
-        const t = bodyText(text, 16, C.text, { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 });
-        t.anchor.set(0.5, 0);
-        t.position.set(w / 2, y);
-        box.addChild(t);
-        return y + t.height;
+        if (!had) {
+          const t = bodyText(
+            'You have not picked this familiar yet. Its page opens the first time one joins you.\n\nFound only during a run: the Familiar Den just before the Year 1 elites, or a shop (100 gold). You keep one familiar at a time; a new one replaces it.',
+            16,
+            C.text,
+            { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 },
+          );
+          t.anchor.set(0.5, 0);
+          t.position.set(w / 2, y);
+          box.addChild(t);
+          return y + t.height;
+        }
+        // the three stages: Base, PRO evolution, MAX evolution (locked ones dimmed)
+        for (const st of [0, 1, 2] as const) {
+          const d = familiarAt(id, st)!;
+          const open = st <= evo;
+          const col = open ? STAGE_COLOR[st] : 0x7a6a58;
+          const head = bodyText(`${stageName(st, true).toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
+          head.position.set(0, y);
+          box.addChild(head);
+          y += 16;
+          const line = bodyText(d.text, 14, open ? C.text : 0x9a8a78, { wordWrap: true, wordWrapWidth: w, lineHeight: 18 });
+          line.position.set(0, y);
+          box.addChild(line);
+          y += line.height + 8;
+        }
+        // XP bar toward the next stage
+        if (evo < FAMILIAR_MAX_STAGE) {
+          const bar = familiarXpBarView(familiarXp(id), evo, Math.min(w, 360));
+          bar.position.set(w / 2, y + 2);
+          box.addChild(bar);
+          y += bar.height + 12;
+        }
+        const rule = bodyText(
+          `Win runs with it to fill its XP bar, then evolve it here with COIN (PRO ${familiarEvoCost(0)}, MAX ${familiarEvoCost(1)}). In a run it always joins as Base and evolves one stage at each new Year, up to the stage unlocked here. Found in the Year 1 Familiar Den or a shop.`,
+          13,
+          0xbfae94,
+          { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 17 },
+        );
+        rule.anchor.set(0.5, 0);
+        rule.position.set(w / 2, y);
+        box.addChild(rule);
+        return y + rule.height;
       },
-      [{ label: 'Close' }],
+      this.evolveButtons(id, had),
     );
+  }
+
+  /** Evolve (next stage for COIN once the XP bar is full), then Close. */
+  private evolveButtons(id: string, had: boolean): { label: string; tone?: 'gold' | 'dark'; enabled?: boolean; onTap?: () => void }[] {
+    if (!had) return [{ label: 'Close' }];
+    const st = familiarEvoState(id);
+    if (st === 'max') return [{ label: 'Close' }];
+    const next = familiarUnlocked(id) + 1;
+    return [
+      {
+        label: st === 'xp' ? `${stageName(next)} (needs XP)` : `Evolve ${stageName(next)} · ${familiarEvoCost(next - 1)} COIN`,
+        tone: 'gold',
+        enabled: st === 'buy',
+        onTap: () => {
+          if (buyFamiliarEvo(id)) {
+            sfx('coin');
+            this.build();
+            this.familiar(id, true);
+          }
+        },
+      },
+      { label: 'Close' },
+    ];
   }
 
   private detail(id: string, met: boolean, wins: number): void {

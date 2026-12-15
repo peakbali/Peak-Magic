@@ -19,11 +19,12 @@ import {
   BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
-import type { EventChoice, EventDef, SpellFit } from './types';
+import type { EventChoice, EventDef, FamiliarStage, SpellFit } from './types';
+import { evolveAtYear } from './familiarEvo';
 import type { RunStory } from './story';
 import type { PortalStrike } from './portalMath';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
 import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
@@ -369,6 +370,10 @@ export interface RunState {
   made?: string[];
   /** Your familiar (one at a time; a new one replaces it). */
   familiar?: string;
+  /** Its evolution stage this run (0 Base; up one at each Year change if unlocked in the Bestiary). */
+  familiarStage?: FamiliarStage;
+  /** Set when the familiar just evolved at a Year change (the map shows it once, then clears it). */
+  familiarEvolved?: FamiliarStage;
   /** Biggest single damage dealt to an enemy this run (Portal damage on a win). Older saves have none. */
   maxHit?: number;
   /** The Portal damage this win did (set once, when Cleverdore falls), for the end report. */
@@ -847,7 +852,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])), ...(run.familiar ? { familiar: run.familiar } : {}) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */
@@ -1047,6 +1052,12 @@ export function nextAct(run: RunState): void {
   run.done = floorsClimbed(run);
   run.elites = (run.elites ?? 0) + run.path.filter((id) => run.map[id]?.kind === 'elite').length;
   run.act = act;
+  // your familiar evolves one stage at the Year change, if that stage is unlocked in the Bestiary
+  if (run.familiar) {
+    const was = run.familiarStage ?? 0;
+    run.familiarStage = evolveAtYear(was, familiarUnlocked(run.familiar));
+    if (run.familiarStage > was) run.familiarEvolved = run.familiarStage;
+  }
   run.map = generateMap(run.seed, act);
   run.path = [];
   run.hp = run.maxHp;
@@ -1252,6 +1263,9 @@ function pay(run: RunState, c: FamiliarCost): boolean {
 export function setFamiliar(run: RunState, id: string): void {
   if (!FAMILIAR_BY_ID[id]) return;
   run.familiar = id;
+  // a new familiar always starts Base, wherever it came from (Khen 2026-12-15)
+  run.familiarStage = 0;
+  delete run.familiarEvolved;
   noteFamiliar(id);
 }
 

@@ -1,5 +1,5 @@
 {
- "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png).",
+ "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png). Evolution (Khen 2026-12-15): pro = PRO evolution (bigger numbers), max = MAX evolution (PRO plus a bonus; bonus = the bonus in a few words). Each stage merges over the one before (any of text, every, effects, fight_start, mods, vals). vals are numbers for hook familiars (n = the hook amount; unlimited = Shadow Cat with no once-per-turn limit). Unlocked in the Bestiary with XP + COIN (config familiar_evolution); in a run a familiar starts Base and moves up one stage at each Year change, up to the highest unlocked.",
  "familiars": [
   {
    "id": "teacup_dragon",
@@ -19,7 +19,28 @@
     "ember_clock"
    ],
    "glyph": "burn",
-   "color": "#ff7a1a"
+   "color": "#ff7a1a",
+   "pro": {
+    "text": "Apply 2 Burn each turn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Apply 2 Burn each turn. Fight start: apply 3 Burn.",
+    "bonus": "Fight start: apply 3 Burn.",
+    "fight_start": [
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "mist_toad",
@@ -38,7 +59,33 @@
     "poison"
    ],
    "glyph": "poison",
-   "color": "#7bd64a"
+   "color": "#7bd64a",
+   "pro": {
+    "text": "Every 2nd turn: apply 2 Poison.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "poison",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 2nd turn: apply 2 Poison and 1 Weak.",
+    "bonus": "Also applies 1 Weak.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "poison",
+      "amount": 2
+     },
+     {
+      "op": "apply",
+      "status": "weak",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "ribbon_snake",
@@ -57,7 +104,33 @@
     "bleed"
    ],
    "glyph": "bleed",
-   "color": "#d6203c"
+   "color": "#d6203c",
+   "pro": {
+    "text": "Every 2nd turn: apply 2 Bleed.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "bleed",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 2nd turn: apply 2 Bleed and 1 Exposed.",
+    "bonus": "Also applies 1 Exposed.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "bleed",
+      "amount": 2
+     },
+     {
+      "op": "apply",
+      "status": "exposed",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "hex_newt",
@@ -76,7 +149,28 @@
     "cursed"
    ],
    "glyph": "cursed",
-   "color": "#7b2fbf"
+   "color": "#7b2fbf",
+   "pro": {
+    "text": "Every 3rd turn: apply 2 Cursed (the enemy loses 2 max HP per stack).",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "cursed",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 3rd turn: apply 2 Cursed. Fight start: apply 1 Cursed.",
+    "bonus": "Fight start: apply 1 Cursed.",
+    "fight_start": [
+     {
+      "op": "apply",
+      "status": "cursed",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "star_raven",
@@ -95,7 +189,33 @@
     "weak"
    ],
    "glyph": "weak",
-   "color": "#9aa4b0"
+   "color": "#9aa4b0",
+   "pro": {
+    "text": "Apply 2 Weak each turn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "weak",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Apply 2 Weak and 1 Frail each turn.",
+    "bonus": "Also applies 1 Frail.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "weak",
+      "amount": 2
+     },
+     {
+      "op": "apply",
+      "status": "frail",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "ember_fox_kit",
@@ -114,7 +234,33 @@
     "exposed"
    ],
    "glyph": "exposed",
-   "color": "#ffcf33"
+   "color": "#ffcf33",
+   "pro": {
+    "text": "Apply 2 Exposed each turn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "exposed",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Apply 2 Exposed and 1 Burn each turn.",
+    "bonus": "Also applies 1 Burn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "exposed",
+      "amount": 2
+     },
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "frost_ferret",
@@ -133,7 +279,33 @@
     "frail"
    ],
    "glyph": "frail",
-   "color": "#7fb9ff"
+   "color": "#7fb9ff",
+   "pro": {
+    "text": "Apply 3 Frail each turn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "frail",
+      "amount": 3
+     }
+    ]
+   },
+   "max": {
+    "text": "Apply 3 Frail and 1 Weak each turn.",
+    "bonus": "Also applies 1 Weak.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "frail",
+      "amount": 3
+     },
+     {
+      "op": "apply",
+      "status": "weak",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "thunder_hare",
@@ -152,7 +324,22 @@
     "stun"
    ],
    "glyph": "stun",
-   "color": "#7fe3ff"
+   "color": "#7fe3ff",
+   "pro": {
+    "text": "Every 3rd turn: Stun the enemy (it skips its next move).",
+    "every": 3
+   },
+   "max": {
+    "text": "Every 3rd turn: Stun the enemy. Fight start: apply 2 Paralyze.",
+    "bonus": "Fight start: apply 2 Paralyze.",
+    "fight_start": [
+     {
+      "op": "apply",
+      "status": "paralyze",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "static_eel",
@@ -171,7 +358,32 @@
     "paralyze"
    ],
    "glyph": "paralyze",
-   "color": "#f2e641"
+   "color": "#f2e641",
+   "pro": {
+    "text": "Every 2nd turn: apply 2 Paralyze.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "paralyze",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 2nd turn: apply 2 Paralyze and deal 3 damage.",
+    "bonus": "Also deals 3 damage.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "paralyze",
+      "amount": 2
+     },
+     {
+      "op": "hit",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "pebble_golem",
@@ -189,7 +401,26 @@
     "block"
    ],
    "glyph": "block",
-   "color": "#66c2ff"
+   "color": "#66c2ff",
+   "pro": {
+    "text": "Gain 3 Block each turn.",
+    "effects": [
+     {
+      "op": "block",
+      "amount": 3
+     }
+    ]
+   },
+   "max": {
+    "text": "Gain 3 Block each turn. Fight start: gain 5 Armor.",
+    "bonus": "Fight start: gain 5 Armor.",
+    "fight_start": [
+     {
+      "op": "armor",
+      "amount": 5
+     }
+    ]
+   }
   },
   {
    "id": "prickle_hedgehog",
@@ -207,7 +438,31 @@
     "armor"
    ],
    "glyph": "armor",
-   "color": "#b0b8c4"
+   "color": "#b0b8c4",
+   "pro": {
+    "text": "Gain 2 Armor each turn. Armor stays, so it builds up.",
+    "effects": [
+     {
+      "op": "armor",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Gain 2 Armor and 2 Mirror each turn (Mirror hits back once if you are hit).",
+    "bonus": "Also gains 2 Mirror.",
+    "effects": [
+     {
+      "op": "armor",
+      "amount": 2
+     },
+     {
+      "op": "gain",
+      "status": "thorns",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "lantern_moth",
@@ -225,7 +480,27 @@
     "heal"
    ],
    "glyph": "mend",
-   "color": "#ffe08a"
+   "color": "#ffe08a",
+   "pro": {
+    "text": "Heal 2 each turn.",
+    "effects": [
+     {
+      "op": "heal",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Heal 2 each turn. Fight start: gain 3 Mend.",
+    "bonus": "Fight start: gain 3 Mend.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "glowcap_sprite",
@@ -244,7 +519,32 @@
     "mend"
    ],
    "glyph": "mend",
-   "color": "#4be08a"
+   "color": "#4be08a",
+   "pro": {
+    "text": "Every 2nd turn: gain 3 Mend (heal 3, then 2, then 1).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 3
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 2nd turn: gain 3 Mend and 3 Block.",
+    "bonus": "Also gains 3 Block.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "mend",
+      "amount": 3
+     },
+     {
+      "op": "block",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "shell_turtle",
@@ -264,7 +564,26 @@
     "barricade"
    ],
    "glyph": "retain",
-   "color": "#8ab8d8"
+   "color": "#8ab8d8",
+   "pro": {
+    "text": "Each turn: Keep Block (your Block stays into your next turn).",
+    "every": 1
+   },
+   "max": {
+    "text": "Each turn: Keep Block and gain 2 Block.",
+    "bonus": "Also gains 2 Block each turn.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "retain",
+      "amount": 1
+     },
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "mirror_magpie",
@@ -283,7 +602,32 @@
     "thorns"
    ],
    "glyph": "thorns",
-   "color": "#e0e0ff"
+   "color": "#e0e0ff",
+   "pro": {
+    "text": "Gain 4 Mirror each turn (hit back for 4 once if you are hit).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "thorns",
+      "amount": 4
+     }
+    ]
+   },
+   "max": {
+    "text": "Gain 4 Mirror and 2 Block each turn.",
+    "bonus": "Also gains 2 Block.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "thorns",
+      "amount": 4
+     },
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "mist_kitten",
@@ -302,7 +646,22 @@
     "evade"
    ],
    "glyph": "evade",
-   "color": "#c8c8ff"
+   "color": "#c8c8ff",
+   "pro": {
+    "text": "Every 3rd turn: Phantom Step (the enemy's next attack misses).",
+    "every": 3
+   },
+   "max": {
+    "text": "Every 3rd turn: Phantom Step. Fight start: Phantom Step too.",
+    "bonus": "Fight start: Phantom Step.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "evade",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "phoenix_chick",
@@ -322,7 +681,33 @@
      "status": "phoenix",
      "amount": 3
     }
-   ]
+   ],
+   "pro": {
+    "text": "Once per fight: the first time you would drop to 0 HP, heal to 8 instead.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "phoenix",
+      "amount": 8
+     }
+    ]
+   },
+   "max": {
+    "text": "Once per fight: the first time you would drop to 0 HP, heal to 8 instead. Fight start: apply 2 Burn.",
+    "bonus": "Fight start: apply 2 Burn.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "phoenix",
+      "amount": 8
+     },
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "dust_bunny",
@@ -337,7 +722,23 @@
    ],
    "glyph": "web",
    "color": "#dddddd",
-   "hook": "cleanse"
+   "hook": "cleanse",
+   "pro": {
+    "text": "Each turn: remove 2 stacks of debuffs from you (Stun and Web first).",
+    "vals": {
+     "n": 2
+    }
+   },
+   "max": {
+    "text": "Each turn: remove 2 stacks of debuffs from you and heal 1.",
+    "bonus": "Also heals 1 each turn.",
+    "effects": [
+     {
+      "op": "heal",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "griffin_chick",
@@ -357,7 +758,28 @@
     "battle_plan"
    ],
    "glyph": "fury",
-   "color": "#ff9a1f"
+   "color": "#ff9a1f",
+   "pro": {
+    "text": "Gain 2 Fury each turn (+1.5 damage per stack on your attacks this turn).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "fury",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Gain 2 Fury each turn. Fight start: gain 1 Power.",
+    "bonus": "Fight start: gain 1 Power.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "lion_cub",
@@ -376,7 +798,22 @@
     "power"
    ],
    "glyph": "power",
-   "color": "#ff3b3b"
+   "color": "#ff3b3b",
+   "pro": {
+    "text": "Every 2nd turn: gain 1 Power (lasts the fight).",
+    "every": 2
+   },
+   "max": {
+    "text": "Every 2nd turn: gain 1 Power. Fight start: gain 1 Power.",
+    "bonus": "Fight start: gain 1 Power.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "shield_beetle",
@@ -395,7 +832,22 @@
     "focus"
    ],
    "glyph": "focus",
-   "color": "#3b8bff"
+   "color": "#3b8bff",
+   "pro": {
+    "text": "Every 2nd turn: gain 1 Focus (lasts the fight).",
+    "every": 2
+   },
+   "max": {
+    "text": "Every 2nd turn: gain 1 Focus. Fight start: gain 1 Focus.",
+    "bonus": "Fight start: gain 1 Focus.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "focus",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "rage_imp",
@@ -414,7 +866,27 @@
     "double_damage"
    ],
    "glyph": "double_damage",
-   "color": "#ff2244"
+   "color": "#ff2244",
+   "pro": {
+    "text": "Every 3rd turn: Wrath (your attacks deal double damage this turn).",
+    "every": 3
+   },
+   "max": {
+    "text": "Every 3rd turn: Wrath and gain 2 Fury.",
+    "bonus": "Also gains 2 Fury.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "double_damage",
+      "amount": 1
+     },
+     {
+      "op": "gain",
+      "status": "fury",
+      "amount": 2
+     }
+    ]
+   }
   },
   {
    "id": "hummingbird",
@@ -430,7 +902,23 @@
    ],
    "glyph": "first_cast",
    "color": "#3ad8a0",
-   "hook": "first_card"
+   "hook": "first_card",
+   "pro": {
+    "text": "Your first card each turn: +2 damage if it attacks, else gain 2 Block.",
+    "vals": {
+     "n": 2
+    }
+   },
+   "max": {
+    "text": "Your first card each turn: +2 damage if it attacks, else gain 2 Block. Also gain 1 Block each turn.",
+    "bonus": "Also gains 1 Block each turn.",
+    "effects": [
+     {
+      "op": "block",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "badger_pup",
@@ -450,7 +938,28 @@
     "together"
    ],
    "glyph": "bond",
-   "color": "#ffc21a"
+   "color": "#ffc21a",
+   "pro": {
+    "text": "Gain 2 Bond each turn (the Hearth Spirit stays with you).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "bond",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Gain 2 Bond each turn. Fight start: gain 3 Bond.",
+    "bonus": "Fight start: gain 3 Bond.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "bond",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "grove_fawn",
@@ -468,6 +977,28 @@
    "mods": {
     "spirit_burn_always": 1,
     "spirit_mend_always": 1
+   },
+   "pro": {
+    "text": "While the Hearth Spirit is with you, it always has Hearthfire and Ancient Grove. Every 2nd turn: gain 1 Bond.",
+    "every": 2,
+    "effects": [
+     {
+      "op": "gain",
+      "status": "bond",
+      "amount": 1
+     }
+    ]
+   },
+   "max": {
+    "text": "The Hearth Spirit always has Hearthfire and Ancient Grove. Every 2nd turn: gain 1 Bond. Fight start: gain 2 Bond.",
+    "bonus": "Fight start: gain 2 Bond.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "bond",
+      "amount": 2
+     }
+    ]
    }
   },
   {
@@ -486,7 +1017,27 @@
     "foresight"
    ],
    "glyph": "foresight",
-   "color": "#b89aff"
+   "color": "#b89aff",
+   "pro": {
+    "text": "Foresight 3 each turn.",
+    "effects": [
+     {
+      "op": "foresight",
+      "amount": 3
+     }
+    ]
+   },
+   "max": {
+    "text": "Foresight 3 each turn. Fight start: gain 1 Focus.",
+    "bonus": "Fight start: gain 1 Focus.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "focus",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "dream_sloth",
@@ -505,7 +1056,32 @@
     "draw_next"
    ],
    "glyph": "draw_next",
-   "color": "#9a8aff"
+   "color": "#9a8aff",
+   "pro": {
+    "text": "Every 2nd turn: draw 2 extra cards next turn.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "draw_next",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 2nd turn: draw 2 extra cards next turn and gain 3 Block.",
+    "bonus": "Also gains 3 Block.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "draw_next",
+      "amount": 2
+     },
+     {
+      "op": "block",
+      "amount": 3
+     }
+    ]
+   }
   },
   {
    "id": "mana_wisp",
@@ -529,6 +1105,17 @@
    "color": "#5ab8ff",
    "mods": {
     "overflow_bonus": 1
+   },
+   "pro": {
+    "text": "Every 2nd turn: gain 1 extra mana next turn. Overflow counts 1 more mana.",
+    "every": 2
+   },
+   "max": {
+    "text": "Every 2nd turn: gain 1 extra mana next turn. Overflow counts 2 more mana.",
+    "bonus": "Overflow counts 2 more mana.",
+    "mods": {
+     "overflow_bonus": 2
+    }
    }
   },
   {
@@ -548,7 +1135,22 @@
     "echo"
    ],
    "glyph": "echo",
-   "color": "#c090ff"
+   "color": "#c090ff",
+   "pro": {
+    "text": "Every 3rd turn: your next spell this turn plays twice.",
+    "every": 3
+   },
+   "max": {
+    "text": "Every 3rd turn: your next spell plays twice. Fight start: your first spell plays twice too.",
+    "bonus": "Fight start: first spell plays twice.",
+    "fight_start": [
+     {
+      "op": "gain",
+      "status": "echo_next",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "moon_tortoise",
@@ -562,7 +1164,23 @@
    ],
    "glyph": "channel",
    "color": "#a8c0e8",
-   "hook": "held_block"
+   "hook": "held_block",
+   "pro": {
+    "text": "Each turn: gain 2 Block for each card you kept in hand from last turn (max 3 cards).",
+    "vals": {
+     "n": 2
+    }
+   },
+   "max": {
+    "text": "Each turn: gain 2 Block per card kept in hand (max 3 cards) and 1 Armor.",
+    "bonus": "Also gains 1 Armor each turn.",
+    "effects": [
+     {
+      "op": "armor",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "bounce_frog",
@@ -581,7 +1199,27 @@
     "rebound"
    ],
    "glyph": "rebound",
-   "color": "#7ad850"
+   "color": "#7ad850",
+   "pro": {
+    "text": "Every 2nd turn: the next spell you play this turn comes back to your hand.",
+    "every": 2
+   },
+   "max": {
+    "text": "Every 2nd turn: your next spell comes back to your hand, and draw 1 extra card next turn.",
+    "bonus": "Also draws 1 extra card next turn.",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "rebound_next",
+      "amount": 1
+     },
+     {
+      "op": "gain",
+      "status": "draw_next",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "shadow_cat",
@@ -595,7 +1233,21 @@
    ],
    "glyph": "vanish",
    "color": "#6a5a8a",
-   "hook": "vanish_hit"
+   "hook": "vanish_hit",
+   "pro": {
+    "text": "Once per turn, when one of your cards Vanishes, deal 4 damage.",
+    "vals": {
+     "n": 4
+    }
+   },
+   "max": {
+    "text": "Every time one of your cards Vanishes, deal 4 damage.",
+    "bonus": "No longer once per turn.",
+    "vals": {
+     "n": 4,
+     "unlimited": 1
+    }
+   }
   },
   {
    "id": "firefly_swarm",
@@ -609,7 +1261,24 @@
    ],
    "glyph": "fleeting",
    "color": "#e8f070",
-   "hook": "firefly"
+   "hook": "firefly",
+   "pro": {
+    "text": "Each turn: add 2 Fireflies to your hand (0 mana, deal 1 damage, gone after this turn).",
+    "vals": {
+     "n": 2
+    }
+   },
+   "max": {
+    "text": "Each turn: add 2 Fireflies to your hand and apply 1 Burn.",
+    "bonus": "Also applies 1 Burn each turn.",
+    "effects": [
+     {
+      "op": "apply",
+      "status": "burn",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "crumb_mouse",
@@ -624,7 +1293,23 @@
    ],
    "glyph": "jinx",
    "color": "#c8a070",
-   "hook": "eat_jinx"
+   "hook": "eat_jinx",
+   "pro": {
+    "text": "Each turn: Vanish 1 Jinx from your hand and gain 4 Block.",
+    "vals": {
+     "n": 4
+    }
+   },
+   "max": {
+    "text": "Each turn: Vanish 1 Jinx from your hand and gain 4 Block. Also heal 1 each turn.",
+    "bonus": "Also heals 1 each turn.",
+    "effects": [
+     {
+      "op": "heal",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "blood_bat",
@@ -638,7 +1323,24 @@
    ],
    "glyph": "ritual",
    "color": "#c02040",
-   "hook": "ritual_discount"
+   "hook": "ritual_discount",
+   "pro": {
+    "text": "Your first Ritual spell each turn costs 2 less HP.",
+    "vals": {
+     "n": 2
+    }
+   },
+   "max": {
+    "text": "Your first Ritual spell each turn costs 2 less HP. Heal 1 each turn.",
+    "bonus": "Heals 1 each turn.",
+    "every": 1,
+    "effects": [
+     {
+      "op": "heal",
+      "amount": 1
+     }
+    ]
+   }
   },
   {
    "id": "scrappy_mongoose",
@@ -657,7 +1359,34 @@
     "brave"
    ],
    "glyph": "brave",
-   "color": "#d89050"
+   "color": "#d89050",
+   "pro": {
+    "text": "Each turn you are at or below half HP: gain 5 Block.",
+    "effects": [
+     {
+      "op": "block",
+      "amount": 5,
+      "only": "brave"
+     }
+    ]
+   },
+   "max": {
+    "text": "Each turn you are at or below half HP: gain 5 Block and 1 Fury.",
+    "bonus": "Also gains 1 Fury when low.",
+    "effects": [
+     {
+      "op": "block",
+      "amount": 5,
+      "only": "brave"
+     },
+     {
+      "op": "gain",
+      "status": "fury",
+      "amount": 1,
+      "only": "brave"
+     }
+    ]
+   }
   }
  ]
 }

@@ -4,8 +4,10 @@
 import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { cardDef, FAMILIAR_BY_ID, RELIC_BY_ID } from '../../game/data';
-import { familiarBadge } from '../familiarArt';
+import { cardDef, familiarAt, RELIC_BY_ID } from '../../game/data';
+import { familiarUnlocked } from '../../game/meta';
+import { familiarBadge, stageTag } from '../familiarArt';
+import { stageName } from '../../game/familiarEvo';
 import { potionSlots, type RunState } from '../../game/run';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
@@ -470,11 +472,21 @@ export class RunBar extends Container {
     // relics: their own row under HP and gold
     let x = 22;
     // your familiar sits at the right end of the relic row
-    const fam = run.familiar ? FAMILIAR_BY_ID[run.familiar] : undefined;
+    const fam = run.familiar ? familiarAt(run.familiar, run.familiarStage ?? 0) : null;
     if (fam) {
-      const fb = familiarBadge(fam.id, 30);
+      const stage = fam.stage ?? 0;
+      const fb = familiarBadge(fam.id, 30, stage);
       fb.position.set(W - 22, 46 + RELIC_ROW_H / 2);
-      this.tap(fb, 32, () => this.tipFn(`Familiar: ${fam.name}`, `${fam.text} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.`));
+      // PRO / MAX evolution pill under it
+      if (stage > 0) {
+        const tag = stageTag(stage, 12);
+        tag.position.set(0, 15);
+        fb.addChild(tag);
+      }
+      const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves to ${stageName(stage + 1, true)} at the next Year.` : '';
+      this.tap(fb, 32, () =>
+        this.tipFn(`Familiar: ${fam.name}${stage > 0 ? ` · ${stageName(stage)}` : ''}`, `${fam.text} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
+      );
     }
     const maxRelics = Math.floor((W - 60 - (fam ? 40 : 0)) / 34);
     for (const id of run.relics.slice(0, maxRelics)) {

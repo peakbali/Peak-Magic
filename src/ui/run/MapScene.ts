@@ -6,7 +6,10 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES } from '../../game/data';
+import { ENEMIES, familiarAt } from '../../game/data';
+import { familiarBadge, stageTag } from '../familiarArt';
+import { stageName } from '../../game/familiarEvo';
+import { popup } from './widgets';
 import { COLS, actDef, actOf, choices, currentNode, rowsOf, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText } from '../theme';
@@ -623,17 +626,53 @@ export class MapScene extends RunScreen {
         const pan = (): void => {
           if (!this.destroyed) gsap.to(this.sheet, { y: this.minY, duration: 2.4, delay: 0.5, ease: 'power2.inOut' });
         };
-        // the year's story scene first, then the pan down from the boss
-        if (intro) void intro(this).then(pan, pan);
-        else pan();
+        // the year's story scene first, then the pan down from the boss (and a familiar that just evolved)
+        const after = (): void => {
+          pan();
+          this.showEvolved();
+        };
+        if (intro) void intro(this).then(after, after);
+        else after();
       } else {
         this.sheet.y = this.minY;
-        if (intro) void intro(this);
+        if (intro) void intro(this).then(() => this.showEvolved(), () => this.showEvolved());
+        else this.showEvolved();
       }
       return;
     }
     const y = this.pos.get(at.id)!.y;
     this.sheet.y = this.clampY(this.viewTop + this.viewH * 0.66 - y);
+  }
+
+  /** Once, on the new Year's map: your familiar evolved (PRO or MAX) at the Year change. */
+  private showEvolved(): void {
+    const stage = this.run.familiarEvolved;
+    const f = this.run.familiar ? familiarAt(this.run.familiar, stage ?? 0) : null;
+    if (this.destroyed || !stage || !f) return;
+    delete this.run.familiarEvolved;
+    this.onChange();
+    sfx('coin');
+    popup(
+      this,
+      (box, w) => {
+        const b = familiarBadge(f.id, 140, stage);
+        b.position.set(w / 2, 72);
+        box.addChild(b);
+        const tag = stageTag(stage, 22);
+        tag.position.set(w / 2, 150);
+        box.addChild(tag);
+        const n = headText(`${f.name} evolved!`, 28);
+        n.position.set(w / 2, 186);
+        if (n.width > w) n.scale.set(w / n.width);
+        box.addChild(n);
+        const t = bodyText(`${stageName(stage, true)}: ${f.text}`, 16, C.text, { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 });
+        t.anchor.set(0.5, 0);
+        t.position.set(w / 2, 210);
+        box.addChild(t);
+        return 210 + t.height;
+      },
+      [{ label: 'Onward', tone: 'gold' }],
+    );
   }
 
   // ---------------------------------------------------------------- travel
