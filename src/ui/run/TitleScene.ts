@@ -221,7 +221,7 @@ export class TitleScene extends RunScreen {
   /** Left: the House Cup. Right: the Portal (the Hollow Door) with its HP. */
   private sideButtons(): void {
     const y0 = this.top + BAR + 20 + SIDE_R;
-    const cup = sideButton(deco(artOr('side_cup', SIDE_R * 1.3, () => trophy(SIDE_R * 1.25))), 'Cup', this.nav.houseCup);
+    const cup = sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), 'Cup', this.nav.houseCup, !has('side_cup'));
     cup.label = 'houseCup';
     cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
@@ -236,24 +236,24 @@ export class TitleScene extends RunScreen {
     for (const ch of this.barIcons.removeChildren()) ch.destroy({ children: true });
     const cy = this.top + BAR / 2 - 1;
     let x = 30 + BAR_STEP;
-    const q = deco(artOr('side_help', BAR_R * 1.3, () => {
+    const q = deco(artOr('side_help', has('side_help') ? BAR_R * 2.1 : BAR_R * 1.45, () => {
       const t = headText('?', BAR_R * 1.35);
       t.y = 1;
       const c = new Container();
       c.addChild(t);
       return c;
     }));
-    const help = barButton(q, this.nav.help);
+    const help = barButton(q, this.nav.help, !has('side_help'));
     help.label = 'help';
     help.position.set(x, cy);
     this.barIcons.addChild(help);
     if (isInstalled() || isNativeApp()) return;
     x += BAR_STEP;
-    const install = barButton(deco(artOr('side_install', BAR_R * 1.3, () => installIcon(BAR_R))), () => void this.install());
+    const install = barButton(deco(artOr('side_install', has('side_install') ? BAR_R * 2.1 : BAR_R * 1.45, () => installIcon(BAR_R))), () => void this.install(), !has('side_install'));
     install.label = 'install';
     install.position.set(x, cy);
     x += BAR_STEP;
-    const apk = barButton(deco(artOr('side_apk', BAR_R * 1.3, () => phoneIcon(BAR_R))), () => void this.apk());
+    const apk = barButton(deco(artOr('side_apk', has('side_apk') ? BAR_R * 2.1 : BAR_R * 1.45, () => phoneIcon(BAR_R))), () => void this.apk(), !has('side_apk'));
     apk.label = 'apk';
     apk.position.set(x, cy);
     if (isIOS()) {
@@ -330,11 +330,11 @@ export class TitleScene extends RunScreen {
     // milestone tiers waiting to be claimed show as a red count badge on History and open that tab
     const claim = unclaimed();
     const tabs: { label: string; icon: Container; onTap?: () => void; badge?: number }[] = [
-      { label: 'Store', icon: artOr('nav_store', 40, () => hudIcon('hud_coin', 34)), onTap: this.nav.store },
-      { label: 'Library', icon: artOr('nav_library', 40, () => hudIcon('hud_book', 36)), onTap: this.nav.library },
-      { label: 'Home', icon: artOr('nav_home', 42, () => homeIcon(30)) },
-      { label: 'Bestiary', icon: artOr('nav_bestiary', 40, () => clawIcon(30)), onTap: this.nav.bestiary },
-      { label: 'History', icon: artOr('nav_history', 40, () => hudIcon('hud_map', 34)), onTap: () => openRunHistory(this, () => this.drawNav(), claim ? 2 : 0), badge: claim },
+      { label: 'Store', icon: artOr('nav_store', 46, () => hudIcon('hud_coin', 34)), onTap: this.nav.store },
+      { label: 'Library', icon: artOr('nav_library', 46, () => hudIcon('hud_book', 36)), onTap: this.nav.library },
+      { label: 'Home', icon: artOr('nav_home', 48, () => homeIcon(30)) },
+      { label: 'Bestiary', icon: artOr('nav_bestiary', 46, () => clawIcon(30)), onTap: this.nav.bestiary },
+      { label: 'History', icon: artOr('nav_history', 46, () => hudIcon('hud_map', 34)), onTap: () => openRunHistory(this, () => this.drawNav(), claim ? 2 : 0), badge: claim },
     ];
     const tw = this.W / tabs.length;
     tabs.forEach((t, i) => {
@@ -385,12 +385,15 @@ export class TitleScene extends RunScreen {
 }
 
 /** A round framed button (btn_round) with an icon in it and a one-word label under it. */
-function sideButton(icon: Container, label: string, onTap: () => void): Container {
+function sideButton(icon: Container, label: string, onTap: () => void, ring = true): Container {
   const c = new Container();
-  const ring = deco(new Sprite(T('btn_round')));
-  ring.anchor.set(0.5);
-  ring.width = ring.height = SIDE_R * 2;
-  c.addChild(ring, icon);
+  if (ring) {
+    const r = deco(new Sprite(T('btn_round')));
+    r.anchor.set(0.5);
+    r.width = r.height = SIDE_R * 2;
+    c.addChild(r);
+  }
+  c.addChild(icon);
   const t = deco(bodyText(label.toUpperCase(), 12, C.goldLight, { fontWeight: '700', letterSpacing: 1, stroke: { color: 0x0a0604, width: 3 } }));
   t.anchor.set(0.5, 0);
   t.y = SIDE_R + 3;
@@ -434,12 +437,15 @@ function sideTab(label: string, w: number, h: number, onTap: () => void, fill = 
 }
 
 /** A small round framed icon button for the top bar row (no label). */
-function barButton(icon: Container, onTap: () => void): Container {
+function barButton(icon: Container, onTap: () => void, ring = true): Container {
   const c = new Container();
-  const ring = deco(new Sprite(T('btn_round')));
-  ring.anchor.set(0.5);
-  ring.width = ring.height = BAR_R * 2;
-  c.addChild(ring, icon);
+  if (ring) {
+    const r = deco(new Sprite(T('btn_round')));
+    r.anchor.set(0.5);
+    r.width = r.height = BAR_R * 2;
+    c.addChild(r);
+  }
+  c.addChild(icon);
   c.eventMode = 'static';
   c.cursor = 'pointer';
   c.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (BAR_R + 4) * (BAR_R + 4) };
