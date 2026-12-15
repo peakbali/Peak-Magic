@@ -88,6 +88,11 @@ export class TitleScene extends RunScreen {
     // screen (Khen 2026-12-15); its dark foot spills past the bottom, under the nav bar
     const art = this.paintBg(bgTexture(SCREEN_BG.title), 0.25, 'top');
     art.y = this.top + BAR + this.H * 0.04;
+    // above it: the painting's own night-sky colour, fading into its top edge (no visible seam)
+    const sky = new Graphics();
+    sky.rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, art.y + 1).fill(0x0d1219);
+    sky.rect(-this.ext - 2, art.y, this.W + this.ext * 2 + 4, 60).fill({ fill: vGrad([[0, '#0d1219ff'], [1, '#0d121900']]) });
+    this.bg.addChildAt(sky, this.bg.getChildIndex(art) + 1);
     this.vignette(90, 300);
     this.sparkles();
     this.logo();
