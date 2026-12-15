@@ -4,6 +4,7 @@
 // TITLE=archmage (a milestone title id) plays with that title's passive.
 // FAMILIAR=teacup_dragon plays with that familiar. FAMILIAR=all compares every
 // familiar (and none) on the Year 1 elites and Bobby, 100 fights per house each.
+// FAMSTAGE=1|2 plays the familiar at its PRO or MAX evolution.
 // CORRUPTED=1 plays Corrupted mode (use TIERS=nightmare). HP=30 starts the player with that max HP.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
@@ -18,11 +19,12 @@ const HOUSES = ['griffindale', 'ravencrest', 'huffleball', 'slytherwyn'];
 const extra = (ENV.EXTRA ?? '').split(',').filter(Boolean);
 const title = ENV.TITLE || undefined;
 const familiarEnv = ENV.FAMILIAR || undefined;
+const famStage = (Number(ENV.FAMSTAGE) || 0) as 0 | 1 | 2;
 
 function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare', familiar = familiarEnv === 'all' ? undefined : familiarEnv) {
   const deck = [...CONFIG.starting_deck, CONFIG.house_starters[house], ...extra];
   const hp = Number(ENV.HP) || undefined;
-  const c = new Combat(id, { seed, deck, house, tier, title, familiar, corrupted: !!ENV.CORRUPTED, playerHp: hp, playerMaxHp: hp });
+  const c = new Combat(id, { seed, deck, house, tier, title, familiar, familiarStage: famStage, corrupted: !!ENV.CORRUPTED, playerHp: hp, playerMaxHp: hp });
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
@@ -60,7 +62,7 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
 it.skipIf(!ENV.SIM)('balance sim', () => {
   if (familiarEnv === 'all') {
     const y1 = ['head_chef_golem', 'cake_of_many_tiers', 'bobby'];
-    console.log(`\n== familiars, normal, Year 1 elites and Bobby (win %, starting deck)`);
+    console.log(`\n== familiars (stage ${famStage}), normal, Year 1 elites and Bobby (win %, starting deck)`);
     console.log(`${'familiar'.padEnd(20)} ${y1.map((x) => x.slice(0, 12).padStart(13)).join('')}`);
     for (const f of [undefined, ...FAMILIARS.map((x) => x.id)]) {
       const cells = y1.map((id) => {

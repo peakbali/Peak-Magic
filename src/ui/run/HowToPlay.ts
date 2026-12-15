@@ -62,7 +62,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Familiars last for this run only.' },
     {
       kind: 'bullet',
-      text: `Evolution: each familiar has a PRO evolution (bigger numbers) and a MAX evolution (a bonus on top). Win a run with a familiar to fill its XP bar (Easy ${FAMILIAR_EVO.xp_per_win.easy}, Normal ${FAMILIAR_EVO.xp_per_win.normal}, Hard ${FAMILIAR_EVO.xp_per_win.hard}, Nightmare ${FAMILIAR_EVO.xp_per_win.nightmare}, Corrupted ${FAMILIAR_EVO.xp_per_win.corrupted}), then unlock PRO for ${FAMILIAR_EVO.cost[0]} COIN and MAX for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
+      text: `Evolution: each familiar has a PRO evolution (bigger numbers) and a MAX evolution (the same effect, bigger again). Win a run with a familiar to fill its XP bar (Easy ${FAMILIAR_EVO.xp_per_win.easy}, Normal ${FAMILIAR_EVO.xp_per_win.normal}, Hard ${FAMILIAR_EVO.xp_per_win.hard}, Nightmare ${FAMILIAR_EVO.xp_per_win.nightmare}, Corrupted ${FAMILIAR_EVO.xp_per_win.corrupted}), then unlock PRO for ${FAMILIAR_EVO.cost[0]} COIN and MAX for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
     },
     { kind: 'bullet', text: 'In a run a familiar always joins as Base. At each new Year it evolves one stage, up to the stage you unlocked.' },
     { kind: 'label', text: 'Titles' },

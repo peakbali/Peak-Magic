@@ -1,5 +1,5 @@
 {
- "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png). Evolution (Khen 2026-12-15): pro = PRO evolution (bigger numbers), max = MAX evolution (PRO plus a bonus; bonus = the bonus in a few words). Each stage merges over the one before (any of text, every, effects, fight_start, mods, vals). vals are numbers for hook familiars (n = the hook amount; unlimited = Shadow Cat with no once-per-turn limit). Unlocked in the Bestiary with XP + COIN (config familiar_evolution); in a run a familiar starts Base and moves up one stage at each Year change, up to the highest unlocked.",
+ "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png). Evolution (Khen 2026-12-15): pro = PRO evolution (bigger numbers), max = MAX evolution (Khen 2026-12-15: the same effect one more step, e.g. Burn 1/2/3; no extra bonus effects). Each stage merges over the one before (any of text, every, effects, fight_start, mods, vals). vals are numbers for hook familiars (n = the hook amount). Unlocked in the Bestiary with XP + COIN (config familiar_evolution); in a run a familiar starts Base and moves up one stage at each Year change, up to the highest unlocked.",
  "familiars": [
   {
    "id": "teacup_dragon",
@@ -31,9 +31,8 @@
     ]
    },
    "max": {
-    "text": "Apply 2 Burn each turn. Fight start: apply 3 Burn.",
-    "bonus": "Fight start: apply 3 Burn.",
-    "fight_start": [
+    "text": "Apply 3 Burn each turn.",
+    "effects": [
      {
       "op": "apply",
       "status": "burn",
@@ -71,18 +70,12 @@
     ]
    },
    "max": {
-    "text": "Every 2nd turn: apply 2 Poison and 1 Weak.",
-    "bonus": "Also applies 1 Weak.",
+    "text": "Every 2nd turn: apply 3 Poison.",
     "effects": [
      {
       "op": "apply",
       "status": "poison",
-      "amount": 2
-     },
-     {
-      "op": "apply",
-      "status": "weak",
-      "amount": 1
+      "amount": 3
      }
     ]
    }
@@ -116,18 +109,12 @@
     ]
    },
    "max": {
-    "text": "Every 2nd turn: apply 2 Bleed and 1 Exposed.",
-    "bonus": "Also applies 1 Exposed.",
+    "text": "Every 2nd turn: apply 3 Bleed.",
     "effects": [
      {
       "op": "apply",
       "status": "bleed",
-      "amount": 2
-     },
-     {
-      "op": "apply",
-      "status": "exposed",
-      "amount": 1
+      "amount": 3
      }
     ]
    }
@@ -161,13 +148,12 @@
     ]
    },
    "max": {
-    "text": "Every 3rd turn: apply 2 Cursed. Fight start: apply 1 Cursed.",
-    "bonus": "Fight start: apply 1 Cursed.",
-    "fight_start": [
+    "text": "Every 3rd turn: apply 3 Cursed (the enemy loses 2 max HP per stack).",
+    "effects": [
      {
       "op": "apply",
       "status": "cursed",
-      "amount": 1
+      "amount": 3
      }
     ]
    }
@@ -201,18 +187,12 @@
     ]
    },
    "max": {
-    "text": "Apply 2 Weak and 1 Frail each turn.",
-    "bonus": "Also applies 1 Frail.",
+    "text": "Apply 3 Weak each turn.",
     "effects": [
      {
       "op": "apply",
       "status": "weak",
-      "amount": 2
-     },
-     {
-      "op": "apply",
-      "status": "frail",
-      "amount": 1
+      "amount": 3
      }
     ]
    }
@@ -246,18 +226,12 @@
     ]
    },
    "max": {
-    "text": "Apply 2 Exposed and 1 Burn each turn.",
-    "bonus": "Also applies 1 Burn.",
+    "text": "Apply 3 Exposed each turn.",
     "effects": [
      {
       "op": "apply",
       "status": "exposed",
-      "amount": 2
-     },
-     {
-      "op": "apply",
-      "status": "burn",
-      "amount": 1
+      "amount": 3
      }
     ]
    }
@@ -291,18 +265,12 @@
     ]
    },
    "max": {
-    "text": "Apply 3 Frail and 1 Weak each turn.",
-    "bonus": "Also applies 1 Weak.",
+    "text": "Apply 4 Frail each turn.",
     "effects": [
      {
       "op": "apply",
       "status": "frail",
-      "amount": 3
-     },
-     {
-      "op": "apply",
-      "status": "weak",
-      "amount": 1
+      "amount": 4
      }
     ]
    }
@@ -330,15 +298,8 @@
     "every": 3
    },
    "max": {
-    "text": "Every 3rd turn: Stun the enemy. Fight start: apply 2 Paralyze.",
-    "bonus": "Fight start: apply 2 Paralyze.",
-    "fight_start": [
-     {
-      "op": "apply",
-      "status": "paralyze",
-      "amount": 2
-     }
-    ]
+    "text": "Every 2nd turn: Stun the enemy (it skips its next move).",
+    "every": 2
    }
   },
   {
@@ -370,16 +331,11 @@
     ]
    },
    "max": {
-    "text": "Every 2nd turn: apply 2 Paralyze and deal 3 damage.",
-    "bonus": "Also deals 3 damage.",
+    "text": "Every 2nd turn: apply 3 Paralyze.",
     "effects": [
      {
       "op": "apply",
       "status": "paralyze",
-      "amount": 2
-     },
-     {
-      "op": "hit",
       "amount": 3
      }
     ]
@@ -403,21 +359,20 @@
    "glyph": "block",
    "color": "#66c2ff",
    "pro": {
+    "text": "Gain 2 Block each turn.",
+    "effects": [
+     {
+      "op": "block",
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
     "text": "Gain 3 Block each turn.",
     "effects": [
      {
       "op": "block",
       "amount": 3
-     }
-    ]
-   },
-   "max": {
-    "text": "Gain 3 Block each turn. Fight start: gain 5 Armor.",
-    "bonus": "Fight start: gain 5 Armor.",
-    "fight_start": [
-     {
-      "op": "armor",
-      "amount": 5
      }
     ]
    }
@@ -449,17 +404,11 @@
     ]
    },
    "max": {
-    "text": "Gain 2 Armor and 2 Mirror each turn (Mirror hits back once if you are hit).",
-    "bonus": "Also gains 2 Mirror.",
+    "text": "Gain 3 Armor each turn. Armor stays, so it builds up.",
     "effects": [
      {
       "op": "armor",
-      "amount": 2
-     },
-     {
-      "op": "gain",
-      "status": "thorns",
-      "amount": 2
+      "amount": 3
      }
     ]
    }
@@ -491,12 +440,10 @@
     ]
    },
    "max": {
-    "text": "Heal 2 each turn. Fight start: gain 3 Mend.",
-    "bonus": "Fight start: gain 3 Mend.",
-    "fight_start": [
+    "text": "Heal 3 each turn.",
+    "effects": [
      {
-      "op": "gain",
-      "status": "mend",
+      "op": "heal",
       "amount": 3
      }
     ]
@@ -521,7 +468,7 @@
    "glyph": "mend",
    "color": "#4be08a",
    "pro": {
-    "text": "Every 2nd turn: gain 3 Mend (heal 3, then 2, then 1).",
+    "text": "Every 2nd turn: gain 3 Mend (heal 3, then 1 less each turn).",
     "effects": [
      {
       "op": "gain",
@@ -531,17 +478,12 @@
     ]
    },
    "max": {
-    "text": "Every 2nd turn: gain 3 Mend and 3 Block.",
-    "bonus": "Also gains 3 Block.",
+    "text": "Every 2nd turn: gain 4 Mend (heal 4, then 1 less each turn).",
     "effects": [
      {
       "op": "gain",
       "status": "mend",
-      "amount": 3
-     },
-     {
-      "op": "block",
-      "amount": 3
+      "amount": 4
      }
     ]
    }
@@ -570,8 +512,7 @@
     "every": 1
    },
    "max": {
-    "text": "Each turn: Keep Block and gain 2 Block.",
-    "bonus": "Also gains 2 Block each turn.",
+    "text": "Each turn: Keep Block and gain 1 Block.",
     "effects": [
      {
       "op": "gain",
@@ -580,7 +521,7 @@
      },
      {
       "op": "block",
-      "amount": 2
+      "amount": 1
      }
     ]
    }
@@ -604,27 +545,22 @@
    "glyph": "thorns",
    "color": "#e0e0ff",
    "pro": {
+    "text": "Gain 3 Mirror each turn (hit back for 3 once if you are hit).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "thorns",
+      "amount": 3
+     }
+    ]
+   },
+   "max": {
     "text": "Gain 4 Mirror each turn (hit back for 4 once if you are hit).",
     "effects": [
      {
       "op": "gain",
       "status": "thorns",
       "amount": 4
-     }
-    ]
-   },
-   "max": {
-    "text": "Gain 4 Mirror and 2 Block each turn.",
-    "bonus": "Also gains 2 Block.",
-    "effects": [
-     {
-      "op": "gain",
-      "status": "thorns",
-      "amount": 4
-     },
-     {
-      "op": "block",
-      "amount": 2
      }
     ]
    }
@@ -652,15 +588,8 @@
     "every": 3
    },
    "max": {
-    "text": "Every 3rd turn: Phantom Step. Fight start: Phantom Step too.",
-    "bonus": "Fight start: Phantom Step.",
-    "fight_start": [
-     {
-      "op": "gain",
-      "status": "evade",
-      "amount": 1
-     }
-    ]
+    "text": "Every 2nd turn: Phantom Step (the enemy's next attack misses).",
+    "every": 2
    }
   },
   {
@@ -683,28 +612,22 @@
     }
    ],
    "pro": {
-    "text": "Once per fight: the first time you would drop to 0 HP, heal to 8 instead.",
+    "text": "Once per fight: the first time you would drop to 0 HP, heal to 5 instead.",
     "fight_start": [
      {
       "op": "gain",
       "status": "phoenix",
-      "amount": 8
+      "amount": 5
      }
     ]
    },
    "max": {
-    "text": "Once per fight: the first time you would drop to 0 HP, heal to 8 instead. Fight start: apply 2 Burn.",
-    "bonus": "Fight start: apply 2 Burn.",
+    "text": "Once per fight: the first time you would drop to 0 HP, heal to 7 instead.",
     "fight_start": [
      {
       "op": "gain",
       "status": "phoenix",
-      "amount": 8
-     },
-     {
-      "op": "apply",
-      "status": "burn",
-      "amount": 2
+      "amount": 7
      }
     ]
    }
@@ -730,14 +653,10 @@
     }
    },
    "max": {
-    "text": "Each turn: remove 2 stacks of debuffs from you and heal 1.",
-    "bonus": "Also heals 1 each turn.",
-    "effects": [
-     {
-      "op": "heal",
-      "amount": 1
-     }
-    ]
+    "text": "Each turn: remove 3 stacks of debuffs from you (Stun and Web first).",
+    "vals": {
+     "n": 3
+    }
    }
   },
   {
@@ -770,13 +689,12 @@
     ]
    },
    "max": {
-    "text": "Gain 2 Fury each turn. Fight start: gain 1 Power.",
-    "bonus": "Fight start: gain 1 Power.",
-    "fight_start": [
+    "text": "Gain 3 Fury each turn (+1.5 damage per stack on your attacks this turn).",
+    "effects": [
      {
       "op": "gain",
-      "status": "power",
-      "amount": 1
+      "status": "fury",
+      "amount": 3
      }
     ]
    }
@@ -800,17 +718,22 @@
    "glyph": "power",
    "color": "#ff3b3b",
    "pro": {
-    "text": "Every 2nd turn: gain 1 Power (lasts the fight).",
-    "every": 2
-   },
-   "max": {
-    "text": "Every 2nd turn: gain 1 Power. Fight start: gain 1 Power.",
-    "bonus": "Fight start: gain 1 Power.",
-    "fight_start": [
+    "text": "Every 3rd turn: gain 2 Power (lasts the fight).",
+    "effects": [
      {
       "op": "gain",
       "status": "power",
-      "amount": 1
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 3rd turn: gain 3 Power (lasts the fight).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "power",
+      "amount": 3
      }
     ]
    }
@@ -834,17 +757,22 @@
    "glyph": "focus",
    "color": "#3b8bff",
    "pro": {
-    "text": "Every 2nd turn: gain 1 Focus (lasts the fight).",
-    "every": 2
-   },
-   "max": {
-    "text": "Every 2nd turn: gain 1 Focus. Fight start: gain 1 Focus.",
-    "bonus": "Fight start: gain 1 Focus.",
-    "fight_start": [
+    "text": "Every 3rd turn: gain 2 Focus (lasts the fight).",
+    "effects": [
      {
       "op": "gain",
       "status": "focus",
-      "amount": 1
+      "amount": 2
+     }
+    ]
+   },
+   "max": {
+    "text": "Every 3rd turn: gain 3 Focus (lasts the fight).",
+    "effects": [
+     {
+      "op": "gain",
+      "status": "focus",
+      "amount": 3
      }
     ]
    }
@@ -872,20 +800,8 @@
     "every": 3
    },
    "max": {
-    "text": "Every 3rd turn: Wrath and gain 2 Fury.",
-    "bonus": "Also gains 2 Fury.",
-    "effects": [
-     {
-      "op": "gain",
-      "status": "double_damage",
-      "amount": 1
-     },
-     {
-      "op": "gain",
-      "status": "fury",
-      "amount": 2
-     }
-    ]
+    "text": "Every 2nd turn: Wrath (your attacks deal double damage this turn).",
+    "every": 2
    }
   },
   {
@@ -910,14 +826,10 @@
     }
    },
    "max": {
-    "text": "Your first card each turn: +2 damage if it attacks, else gain 2 Block. Also gain 1 Block each turn.",
-    "bonus": "Also gains 1 Block each turn.",
-    "effects": [
-     {
-      "op": "block",
-      "amount": 1
-     }
-    ]
+    "text": "Your first card each turn: +3 damage if it attacks, else gain 3 Block.",
+    "vals": {
+     "n": 3
+    }
    }
   },
   {
@@ -950,9 +862,8 @@
     ]
    },
    "max": {
-    "text": "Gain 2 Bond each turn. Fight start: gain 3 Bond.",
-    "bonus": "Fight start: gain 3 Bond.",
-    "fight_start": [
+    "text": "Gain 3 Bond each turn (the Hearth Spirit stays with you).",
+    "effects": [
      {
       "op": "gain",
       "status": "bond",
@@ -990,15 +901,8 @@
     ]
    },
    "max": {
-    "text": "The Hearth Spirit always has Hearthfire and Ancient Grove. Every 2nd turn: gain 1 Bond. Fight start: gain 2 Bond.",
-    "bonus": "Fight start: gain 2 Bond.",
-    "fight_start": [
-     {
-      "op": "gain",
-      "status": "bond",
-      "amount": 2
-     }
-    ]
+    "text": "While the Hearth Spirit is with you, it always has Hearthfire and Ancient Grove. Gain 1 Bond each turn.",
+    "every": 1
    }
   },
   {
@@ -1028,13 +932,11 @@
     ]
    },
    "max": {
-    "text": "Foresight 3 each turn. Fight start: gain 1 Focus.",
-    "bonus": "Fight start: gain 1 Focus.",
-    "fight_start": [
+    "text": "Foresight 4 each turn.",
+    "effects": [
      {
-      "op": "gain",
-      "status": "focus",
-      "amount": 1
+      "op": "foresight",
+      "amount": 4
      }
     ]
    }
@@ -1068,16 +970,11 @@
     ]
    },
    "max": {
-    "text": "Every 2nd turn: draw 2 extra cards next turn and gain 3 Block.",
-    "bonus": "Also gains 3 Block.",
+    "text": "Every 2nd turn: draw 3 extra cards next turn.",
     "effects": [
      {
       "op": "gain",
       "status": "draw_next",
-      "amount": 2
-     },
-     {
-      "op": "block",
       "amount": 3
      }
     ]
@@ -1111,11 +1008,8 @@
     "every": 2
    },
    "max": {
-    "text": "Every 2nd turn: gain 1 extra mana next turn. Overflow counts 2 more mana.",
-    "bonus": "Overflow counts 2 more mana.",
-    "mods": {
-     "overflow_bonus": 2
-    }
+    "text": "Each turn: gain 1 extra mana next turn. Overflow counts 1 more mana.",
+    "every": 1
    }
   },
   {
@@ -1141,15 +1035,8 @@
     "every": 3
    },
    "max": {
-    "text": "Every 3rd turn: your next spell plays twice. Fight start: your first spell plays twice too.",
-    "bonus": "Fight start: first spell plays twice.",
-    "fight_start": [
-     {
-      "op": "gain",
-      "status": "echo_next",
-      "amount": 1
-     }
-    ]
+    "text": "Every 2nd turn: your next spell this turn plays twice.",
+    "every": 2
    }
   },
   {
@@ -1172,14 +1059,10 @@
     }
    },
    "max": {
-    "text": "Each turn: gain 2 Block per card kept in hand (max 3 cards) and 1 Armor.",
-    "bonus": "Also gains 1 Armor each turn.",
-    "effects": [
-     {
-      "op": "armor",
-      "amount": 1
-     }
-    ]
+    "text": "Each turn: gain 3 Block for each card you kept in hand from last turn (max 3 cards).",
+    "vals": {
+     "n": 3
+    }
    }
   },
   {
@@ -1205,20 +1088,8 @@
     "every": 2
    },
    "max": {
-    "text": "Every 2nd turn: your next spell comes back to your hand, and draw 1 extra card next turn.",
-    "bonus": "Also draws 1 extra card next turn.",
-    "effects": [
-     {
-      "op": "gain",
-      "status": "rebound_next",
-      "amount": 1
-     },
-     {
-      "op": "gain",
-      "status": "draw_next",
-      "amount": 1
-     }
-    ]
+    "text": "Each turn: the next spell you play this turn comes back to your hand.",
+    "every": 1
    }
   },
   {
@@ -1235,17 +1106,15 @@
    "color": "#6a5a8a",
    "hook": "vanish_hit",
    "pro": {
-    "text": "Once per turn, when one of your cards Vanishes, deal 4 damage.",
+    "text": "Once per turn, when one of your cards Vanishes, deal 3 damage.",
     "vals": {
-     "n": 4
+     "n": 3
     }
    },
    "max": {
-    "text": "Every time one of your cards Vanishes, deal 4 damage.",
-    "bonus": "No longer once per turn.",
+    "text": "Once per turn, when one of your cards Vanishes, deal 4 damage.",
     "vals": {
-     "n": 4,
-     "unlimited": 1
+     "n": 4
     }
    }
   },
@@ -1269,15 +1138,10 @@
     }
    },
    "max": {
-    "text": "Each turn: add 2 Fireflies to your hand and apply 1 Burn.",
-    "bonus": "Also applies 1 Burn each turn.",
-    "effects": [
-     {
-      "op": "apply",
-      "status": "burn",
-      "amount": 1
-     }
-    ]
+    "text": "Each turn: add 3 Fireflies to your hand (0 mana, deal 1 damage, gone after this turn).",
+    "vals": {
+     "n": 3
+    }
    }
   },
   {
@@ -1295,20 +1159,16 @@
    "color": "#c8a070",
    "hook": "eat_jinx",
    "pro": {
+    "text": "Each turn: Vanish 1 Jinx from your hand and gain 3 Block.",
+    "vals": {
+     "n": 3
+    }
+   },
+   "max": {
     "text": "Each turn: Vanish 1 Jinx from your hand and gain 4 Block.",
     "vals": {
      "n": 4
     }
-   },
-   "max": {
-    "text": "Each turn: Vanish 1 Jinx from your hand and gain 4 Block. Also heal 1 each turn.",
-    "bonus": "Also heals 1 each turn.",
-    "effects": [
-     {
-      "op": "heal",
-      "amount": 1
-     }
-    ]
    }
   },
   {
@@ -1331,15 +1191,10 @@
     }
    },
    "max": {
-    "text": "Your first Ritual spell each turn costs 2 less HP. Heal 1 each turn.",
-    "bonus": "Heals 1 each turn.",
-    "every": 1,
-    "effects": [
-     {
-      "op": "heal",
-      "amount": 1
-     }
-    ]
+    "text": "Your first Ritual spell each turn costs 3 less HP.",
+    "vals": {
+     "n": 3
+    }
    }
   },
   {
@@ -1361,28 +1216,21 @@
    "glyph": "brave",
    "color": "#d89050",
    "pro": {
-    "text": "Each turn you are at or below half HP: gain 5 Block.",
+    "text": "Each turn you are at or below half HP: gain 4 Block.",
     "effects": [
      {
       "op": "block",
-      "amount": 5,
+      "amount": 4,
       "only": "brave"
      }
     ]
    },
    "max": {
-    "text": "Each turn you are at or below half HP: gain 5 Block and 1 Fury.",
-    "bonus": "Also gains 1 Fury when low.",
+    "text": "Each turn you are at or below half HP: gain 5 Block.",
     "effects": [
      {
       "op": "block",
       "amount": 5,
-      "only": "brave"
-     },
-     {
-      "op": "gain",
-      "status": "fury",
-      "amount": 1,
       "only": "brave"
      }
     ]
