@@ -27,6 +27,10 @@ interface MasteryConfig {
   band_c: number;
   cost: number[];
   grand_mult: number;
+  /** XP each card in the deck gets for a won run, by difficulty (and "corrupted"). */
+  xp_per_win: Record<string, number>;
+  /** Total XP a card needs before M(L+1) can be bought, indexed by L. */
+  xp_total: number[];
   runes: Record<string, MasteryPassive>;
   cards: Record<string, MasteryPassive>;
 }
@@ -83,6 +87,26 @@ export function masteryCost(def: CardDef, level: number): number {
   if (level >= MASTERY.max_level) return Infinity;
   const base = MASTERY.cost[level] ?? Infinity;
   return def.grand ? Math.round((base * MASTERY.grand_mult) / 25) * 25 : base;
+}
+
+/** Mastery XP a won run gives every card in the deck (Easy 1 ... Nightmare 4, Corrupted 6). */
+export function masteryXpPerWin(tier: string = 'normal', corrupted = false): number {
+  return (corrupted ? MASTERY.xp_per_win.corrupted : MASTERY.xp_per_win[tier]) ?? 0;
+}
+
+/** Total XP a card needs before the level after `level` can be bought (Infinity at the top). */
+export function masteryXpNeed(level: number): number {
+  if (level >= MASTERY.max_level) return Infinity;
+  return MASTERY.xp_total[Math.max(0, level)] ?? Infinity;
+}
+
+/** The XP bar toward the next level: XP so far (total), XP needed (total), fill 0-1 within this level's step, and full. */
+export function masteryXpBar(xp: number, level: number): { have: number; need: number; fill: number; full: boolean } {
+  const need = masteryXpNeed(level);
+  if (!Number.isFinite(need)) return { have: xp, need: xp, fill: 1, full: true };
+  const prev = level > 0 ? masteryXpNeed(level - 1) : 0;
+  const fill = need > prev ? Math.max(0, Math.min(1, (xp - prev) / (need - prev))) : 1;
+  return { have: xp, need, fill, full: xp >= need };
 }
 
 /** COIN to take a card from M0 to M10. */

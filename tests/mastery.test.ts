@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
-import { discover, resetSpellbook } from '../src/game/craft';
+import { resetSpellbook } from '../src/game/craft';
 import { MASTERY, canHaveMastery, masteryChance, masteryCost, masteryId, masteryPassives, masteryProc, masteryText, masteryTotal } from '../src/game/mastery';
-import { buyMastery, endRun, masteryLevel, masteryState, meta, migrateMeta, resetMeta } from '../src/game/meta';
+import { buyMastery, endRun, masteryLevel, masteryState, masteryXp, meta, migrateMeta, resetMeta } from '../src/game/meta';
+import { masteryXpBar, masteryXpNeed, masteryXpPerWin } from '../src/game/mastery';
 
 beforeEach(() => {
   resetSpellbook();
@@ -125,22 +126,53 @@ describe('Spell Mastery in battle', () => {
 });
 
 describe('Buying Mastery', () => {
-  it('needs the spell crafted once and enough COIN, and is permanent', () => {
+  const win = (tier: 'easy' | 'normal' | 'hard' | 'nightmare', cards: string[], corrupted = false) =>
+    endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true, tier, cards, ...(corrupted ? { corrupted: true } : {}) });
+
+  it('needs a full XP bar and enough COIN, and is permanent', () => {
     const inferno = cardDef('sp_inferno');
-    expect(masteryState(inferno, false)).toBe('locked');
-    expect(masteryState(inferno, true)).toBe('poor');
-    endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true });
-    discover('sp_inferno');
-    expect(masteryState(inferno, true)).toBe('buy');
+    expect(masteryState(inferno)).toBe('xp');
+    // a won run with Inferno in the deck fills the M1 bar (Normal: 2 XP, M1 needs 2)
+    win('normal', ['sp_inferno']);
+    expect(masteryXp('sp_inferno')).toBe(2);
+    expect(masteryState(inferno)).toBe('buy');
     const before = meta().coin;
-    expect(buyMastery(inferno, true)).toBe(true);
+    expect(buyMastery(inferno)).toBe(true);
     expect(masteryLevel('sp_inferno')).toBe(1);
     expect(masteryLevel('sp_inferno@2')).toBe(1);
     expect(meta().coin).toBe(before - 150);
+    // M2 needs 4 XP in all
+    expect(masteryState(inferno)).toBe('xp');
+    expect(buyMastery(inferno)).toBe(false);
   });
 
-  it('keeps levels through a save round trip and drops junk', () => {
-    const m = migrateMeta({ mastery: { sp_inferno: 4, junk: 0, big: 99, bad: 'x' } as unknown as Record<string, number> });
+  it('full bar but too little COIN is poor', () => {
+    const m = migrateMeta({ masteryXp: { sp_inferno: 2 }, coin: 10 } as never);
+    expect(masteryState(cardDef('sp_inferno'), m)).toBe('poor');
+  });
+
+  it('XP per win by difficulty, Corrupted 6, one bar shared by copies, losses give none', () => {
+    expect([masteryXpPerWin('easy'), masteryXpPerWin('normal'), masteryXpPerWin('hard'), masteryXpPerWin('nightmare'), masteryXpPerWin('nightmare', true)]).toEqual([1, 2, 3, 4, 6]);
+    win('hard', ['sp_inferno', 'sp_inferno@3a', '002', '002']);
+    expect(masteryXp('sp_inferno')).toBe(3);
+    expect(masteryXp('002')).toBe(3);
+    win('nightmare', ['002'], true);
+    expect(masteryXp('002')).toBe(9);
+    endRun({ floors: 10, fights: 3, elites: 0, recipes: 0, won: false, tier: 'normal', cards: ['002'] });
+    expect(masteryXp('002')).toBe(9);
+  });
+
+  it('bar needs 2 XP for M1 rising to 20 in all for M10 (10 Normal wins)', () => {
+    expect(masteryXpNeed(0)).toBe(2);
+    expect(masteryXpNeed(9)).toBe(20);
+    expect(masteryXpNeed(10)).toBe(Infinity);
+    expect(masteryXpBar(3, 1)).toEqual({ have: 3, need: 4, fill: 0.5, full: false });
+    expect(masteryXpBar(5, 1).full).toBe(true);
+  });
+
+  it('keeps levels and XP through a save round trip and drops junk', () => {
+    const m = migrateMeta({ mastery: { sp_inferno: 4, junk: 0, big: 99, bad: 'x' } as unknown as Record<string, number>, masteryXp: { sp_inferno: 7, z: 0, bad: 'x' } } as never);
     expect(m.mastery).toEqual({ sp_inferno: 4, big: 10 });
+    expect(m.masteryXp).toEqual({ sp_inferno: 7 });
   });
 });

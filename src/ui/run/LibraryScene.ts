@@ -6,7 +6,8 @@ import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, RELIC_BY_ID, SPELLS, cardDef } from 
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
-import { buyMastery, masteryLevel, masteryState, meta } from '../../game/meta';
+import { buyMastery, masteryLevel, masteryState, masteryXp, meta } from '../../game/meta';
+import { masteryXpBarView } from '../masteryBox';
 import { MASTERY, MASTERY_BLUE, canHaveMastery, isMasteryHouseCard, masteryCost, masteryNextText, masteryPips, masteryText } from '../../game/mastery';
 import type { CardDef } from '../../game/types';
 import { sfx } from '../../audio/audio';
@@ -567,6 +568,12 @@ export class LibraryScene extends PageScreen {
     pips.position.set(h.width + 12, y + 4);
     box.addChild(pips);
     y += 30;
+    if (lv < MASTERY.max_level) {
+      const bar = masteryXpBarView(masteryXp(def.id), lv, Math.min(w, 360));
+      bar.position.set(Math.min(w, 360) / 2, y);
+      box.addChild(bar);
+      y += bar.height + 10;
+    }
     const add = (label: string, text: string, color: number, textColor: number = C.text): void => {
       if (label) {
         const lt = bodyText(label.toUpperCase(), 12, color, { fontWeight: '600', letterSpacing: 1 });
@@ -589,17 +596,16 @@ export class LibraryScene extends PageScreen {
   /** The popup's buttons: Master (next level for COIN) when the card can have Mastery, then Close. */
   private masteryButtons(def: CardDef): { label: string; tone?: 'gold' | 'dark'; enabled?: boolean; onTap?: () => void }[] {
     if (!canHaveMastery(def)) return [{ label: 'Close' }];
-    const unlocked = isMasteryHouseCard(def.id) || MASTERY_CARDS.includes(def.id) ? ownedCards().has(def.id) : spellbook().includes(def.id);
-    const st = masteryState(def, unlocked);
+    const st = masteryState(def);
     if (st === 'max') return [{ label: 'Close' }];
     const cost = masteryCost(def, masteryLevel(def.id));
     return [
       {
-        label: st === 'locked' ? 'Master (not owned)' : `Master · ${cost} COIN`,
+        label: st === 'xp' ? 'Master (needs XP)' : `Master · ${cost} COIN`,
         tone: 'gold',
         enabled: st === 'buy',
         onTap: () => {
-          if (buyMastery(def, unlocked)) {
+          if (buyMastery(def)) {
             sfx('coin');
             this.spellDetail(def.id);
           }

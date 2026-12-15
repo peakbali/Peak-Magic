@@ -10,7 +10,7 @@ import { glossPanel } from '../hud';
 import { cardKeys } from '../richText';
 import { canHaveMastery } from '../../game/mastery';
 import { masteryBox } from '../masteryBox';
-import { masteryLevel } from '../../game/meta';
+import { masteryLevel, masteryXp } from '../../game/meta';
 import { battleDeck, canPayEvo, readyEvolutions, type RunState } from '../../game/run';
 import { showEvolutions } from './EvolveOverlay';
 import { C, bodyText, headText } from '../theme';
@@ -89,7 +89,7 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
     });
   }
   if (showMastery) {
-    const mb = masteryBox(def, masteryLevel(def.id), s.W - 60);
+    const mb = masteryBox(def, masteryLevel(def.id), s.W - 60, masteryXp(def.id));
     mb.position.set(s.W / 2, v.y + (CARD_SIZE.h * scale) / 2 + 12);
     layer.addChild(mb);
   }

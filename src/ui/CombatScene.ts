@@ -1,7 +1,7 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
-import { meta, type Tier } from '../game/meta';
+import { masteryXp, meta, type Tier } from '../game/meta';
 import { canHaveMastery } from '../game/mastery';
 import { masteryBox } from './masteryBox';
 import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
@@ -1612,7 +1612,7 @@ export class CombatScene extends Container {
     layer.addChild(hint);
     // Spell Mastery: only the zoomed-in card shows the level and its passive
     if (canHaveMastery(src.inst.def)) {
-      const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
+      const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60, masteryXp(src.inst.def.id));
       mb.position.set(this.W / 2, hint.y + 18);
       layer.addChild(mb);
     }

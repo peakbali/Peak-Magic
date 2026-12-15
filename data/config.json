@@ -46,6 +46,9 @@
   "band_c": 10,
   "cost": [150, 200, 250, 300, 400, 500, 600, 700, 850, 1000],
   "grand_mult": 1.5,
+  "xp_notes": "Mastery XP (Khen 2026-12-15): one shared bar per card. Every card in your deck when you WIN a run gets xp_per_win by difficulty (corrupted for a Corrupted win). xp_total[L] is the total XP a card needs before M(L+1) can be bought; COIN still pays for the level.",
+  "xp_per_win": { "easy": 1, "normal": 2, "hard": 3, "nightmare": 4, "corrupted": 6 },
+  "xp_total": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20],
   "runes": {
    "fire": {"op": "apply", "status": "burn", "amount": [1, 2, 3]},
    "water": {"op": "block", "amount": [1, 2, 3]},

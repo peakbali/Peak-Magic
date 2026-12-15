@@ -9,7 +9,7 @@ import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import type { CardDef, Op } from './types';
 import { CORRUPTED, PORTAL, portalDamage } from './portalMath';
-import { MASTERY, masteryCost, masteryId } from './mastery';
+import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -151,6 +151,8 @@ export interface Meta {
   recipes: string[];
   /** Spell Mastery levels (1-10) bought in the Library, by card or spell id (missing = M0). Final, never refunded. */
   mastery: Record<string, number>;
+  /** Mastery XP by card id (one shared bar per card), earned by the cards in the deck when a run is won. */
+  masteryXp: Record<string, number>;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
   beaten: Record<string, number>;
@@ -288,6 +290,7 @@ const fresh = (): Meta => ({
   houseCards: [],
   recipes: [],
   mastery: {},
+  masteryXp: {},
   seen: [],
   beaten: {},
   familiars: [],
@@ -351,6 +354,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     houseCards: strs(m.houseCards).filter((id) => HOUSE_CARD_BY_ID[id]),
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     mastery: cleanMastery(m.mastery),
+    masteryXp: cleanXp(m.masteryXp),
     seen,
     beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
@@ -389,6 +393,27 @@ function cleanMastery(v: unknown): Record<string, number> {
     const l = Math.min(MASTERY.max_level, Math.floor(Number(n)));
     if (l > 0) out[k] = l;
   }
+  return out;
+}
+
+/** Saved Mastery XP, whole numbers above 0 only. */
+function cleanXp(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    const x = Math.floor(Number(n));
+    if (x > 0) out[k] = x;
+  }
+  return out;
+}
+
+/** The deck's Mastery XP after a won run: every distinct card (by Mastery id) gets the run's XP once. */
+function addMasteryXp(old: Record<string, number>, r: RunResult): Record<string, number> {
+  if (!r.won || !r.cards?.length) return old;
+  const add = masteryXpPerWin(r.tier ?? 'normal', !!r.corrupted);
+  if (add <= 0) return old;
+  const out = { ...old };
+  for (const id of new Set(r.cards.map(masteryId))) out[id] = (out[id] ?? 0) + add;
   return out;
 }
 
@@ -588,6 +613,8 @@ export interface RunResult {
   act?: number;
   /** A Corrupted run: COIN at config corrupted.coin instead of the tier's rate. */
   corrupted?: boolean;
+  /** Ids of the deck's cards that can have Mastery (they get Mastery XP on a win). */
+  cards?: string[];
 }
 
 /**
@@ -617,7 +644,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
     if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
   }
   const portal = r.won && r.corrupted ? { ...m.portal, corruptedWins: m.portal.corruptedWins + 1 } : m.portal;
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal });
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal, masteryXp: addMasteryXp(m.masteryXp, r) });
   return coin;
 }
 
@@ -785,20 +812,26 @@ export function masteryLevel(id: string, m: Meta = meta()): number {
   return m.mastery[masteryId(id)] ?? 0;
 }
 
-export type MasteryState = 'max' | 'locked' | 'buy' | 'poor';
+/** A card's Mastery XP (shared by all its copies, evolved or not). */
+export function masteryXp(id: string, m: Meta = meta()): number {
+  return m.masteryXp[masteryId(id)] ?? 0;
+}
 
-/** Whether the next Mastery level can be bought. `unlocked`: crafted at least once (spells) or owned (house cards). */
-export function masteryState(def: CardDef, unlocked: boolean, m: Meta = meta()): MasteryState {
+/** max: M10. xp: the XP bar is not full yet. poor: bar full, not enough COIN. buy: ready. */
+export type MasteryState = 'max' | 'xp' | 'buy' | 'poor';
+
+/** Whether the next Mastery level can be bought: the card's XP bar must be full, then COIN pays for it. */
+export function masteryState(def: CardDef, m: Meta = meta()): MasteryState {
   const l = masteryLevel(def.id, m);
   if (l >= MASTERY.max_level) return 'max';
-  if (!unlocked) return 'locked';
+  if (masteryXp(def.id, m) < masteryXpNeed(l)) return 'xp';
   return m.coin >= masteryCost(def, l) ? 'buy' : 'poor';
 }
 
 /** Buys the next Mastery level with COIN (final: never refunded). */
-export function buyMastery(def: CardDef, unlocked: boolean): boolean {
+export function buyMastery(def: CardDef): boolean {
   const m = meta();
-  if (masteryState(def, unlocked, m) !== 'buy') return false;
+  if (masteryState(def, m) !== 'buy') return false;
   const l = masteryLevel(def.id, m);
   saveMeta({ ...m, coin: m.coin - masteryCost(def, l), mastery: { ...m.mastery, [masteryId(def.id)]: l + 1 } });
   return true;
