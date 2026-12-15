@@ -69,7 +69,7 @@ export type FxEvent =
   /** Phoenix: you dropped to 0 HP and came back with this much. */
   | { t: 'revive'; hp: number; by?: 'ad' }
   /** Spell Mastery: this card in hand fired its passive at the start of your turn (its effects follow). */
-  | { t: 'mastery'; uid: number; level: number }
+  | { t: 'mastery'; uid: number; level: number; fx: { op: string; status?: string; amount: number }[] }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
   | { t: 'end'; win: boolean };
@@ -591,8 +591,9 @@ export class Combat {
       const ps = masteryProc(c.def, level, this.rand);
       if (!ps.length) continue;
       this.masteryProcs++;
-      this.emit({ t: 'mastery', uid: c.uid, level });
-      for (const p of ps) this.masteryOp(p, p.amount[masteryBand(level)]);
+      const band = masteryBand(level);
+      this.emit({ t: 'mastery', uid: c.uid, level, fx: ps.map((p) => ({ op: p.op, status: p.status, amount: p.amount[band] })) });
+      for (const p of ps) this.masteryOp(p, p.amount[band]);
     }
   }
 
