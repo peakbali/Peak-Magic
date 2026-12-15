@@ -87,7 +87,7 @@ function chip(w: number, h: number, on: boolean, label?: string, pic?: Container
 }
 
 export class LibraryScene extends PageScreen {
-  private tab: Tab = 'mats';
+  private tab: Tab = 'spells'; // Khen 2026-12-15: Library opens on the Spells tab
 
   constructor(ctx: Ctx, onExit: () => void) {
     super(ctx, SCREEN_BG.library, onExit, 0.6);
