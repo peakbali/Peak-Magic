@@ -27,12 +27,12 @@ export function titlePill(t: TitleDef | undefined, w: number, onTap: () => void)
     const style = {
       fontFamily: FONT_SIGN,
       fontSize: 34,
-      fill: 0xeafaff,
+      fill: 0xfff0c8,
       padding: 16,
-      dropShadow: { color: ICE.base, alpha: 1, blur: 6, distance: 0, angle: 0 },
+      dropShadow: { color: 0xe0a030, alpha: 1, blur: 6, distance: 0, angle: 0 },
     };
     // a soft blurred copy behind the name breathes in and out as the glow
-    const halo = new Text({ text: t.name, style: { ...style, fill: 0x3fb8ff, stroke: { color: 0x3fb8ff, width: 4 }, dropShadow: undefined } });
+    const halo = new Text({ text: t.name, style: { ...style, fill: 0xffb040, stroke: { color: 0xffb040, width: 4 }, dropShadow: undefined } });
     halo.anchor.set(0.5);
     halo.position.set(0, 10);
     halo.filters = [new BlurFilter({ strength: 8, quality: 3 })];
