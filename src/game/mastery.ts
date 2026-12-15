@@ -164,6 +164,18 @@ export function masteryText(def: CardDef, level: number): string {
   return `${pct}% each turn it starts in your hand: ${what}.`;
 }
 
+/** The Library's next-level line, e.g. "Next: M1 - 5% chance to apply 1 Burn or heal 1 each turn it starts in your hand." */
+export function masteryNextText(def: CardDef, level: number): string {
+  const ps = masteryPassives(def);
+  if (!ps.length) return '';
+  const pct = Math.round(masteryChance(level) * 100);
+  const words = ps.map((p) => passiveWords(p, level));
+  const resonance = def.grand && level >= MASTERY.band_c;
+  const what = resonance ? `${words.join(', ')} (all at once)` : words.join(' or ');
+  const jump = level === MASTERY.band_b || level === MASTERY.band_c ? ' Power jump!' : '';
+  return `Next: M${level} - ${pct}% chance to ${what} each turn it starts in your hand.${jump}`;
+}
+
 /** The 10-pip bar as text: filled pips for the level, hollow for the rest. */
 export function masteryPips(level: number): string {
   const l = Math.max(0, Math.min(MASTERY.max_level, level));
