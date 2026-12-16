@@ -405,7 +405,7 @@ async function main(): Promise<void> {
       corrupted: () => startRun(true),
       store: () => store(),
       library: () => library(),
-      bestiary: () => void bestiary(),
+      bestiary: (familiar?: string) => void bestiary(familiar),
       houseCup: () => houseCupPage(),
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
       help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)),
@@ -417,10 +417,11 @@ async function main(): Promise<void> {
     void showWithBg(SCREEN_BG.store, back === title ? withNav((c) => new StoreScene(c, back, tab), 'store') : () => new StoreScene(ctx(), back, tab));
   const library = (): void => void showWithBg(SCREEN_BG.library, withNav((c) => new LibraryScene(c, () => title()), 'library'));
 
-  const bestiary = async (): Promise<void> => {
+  /** The Bestiary; with a familiar id (a title screen showcase tap) it opens on that familiar's page. */
+  const bestiary = async (familiar?: string): Promise<void> => {
     // only the foes you have met show their picture
     await loadEnemyArt(meta().seen.filter((id) => ENEMIES[id]));
-    showWithBg(SCREEN_BG.bestiary, withNav((c) => new BestiaryScene(c, () => title()), 'bestiary'));
+    showWithBg(SCREEN_BG.bestiary, withNav((c) => new BestiaryScene(c, () => title(), familiar), 'bestiary'));
   };
 
   /**

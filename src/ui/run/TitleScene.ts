@@ -1,11 +1,11 @@
 // Title screen: a mobile-game lobby layout (top bar, side buttons, big Play, bottom nav).
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad } from './kit';
-import { meta, topFamiliars } from '../../game/meta';
+import { meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
@@ -23,7 +23,8 @@ import { openPortal, portalButton } from './Portal';
 export interface TitleNav {
   store: () => void;
   library: () => void;
-  bestiary: () => void;
+  /** The Bestiary; with a familiar id it opens straight on that familiar's page. */
+  bestiary: (familiar?: string) => void;
   houseCup: () => void;
   settings: () => void;
   /** The (?) How to play page. */
@@ -72,8 +73,8 @@ export class TitleScene extends RunScreen {
   private titleRow = new Container();
   private navRow = new Container();
   private barIcons = new Container();
-  /** The 3 most picked familiars (picked at least once), most first. */
-  private topFams = topFamiliars(3).filter((id) => FAMILIAR_BY_ID[id]);
+  /** The showcased familiars (chosen in the Bestiary, else the 3 most picked), the middle one first. */
+  private topFams = showcase().filter((s) => FAMILIAR_BY_ID[s.id]);
   private onContinue: () => void;
   private onNew: () => void;
   private nav: TitleNav;
@@ -183,12 +184,14 @@ export class TitleScene extends RunScreen {
   }
 
   /**
-   * The most picked familiars, between the tagline and the held title /
-   * Play: #1 in the middle and bigger, #2 and #3 either side, smaller and
-   * see-through. `feet` is their ground line, `scale` shrinks the row on short screens.
+   * The showcased familiars, between the tagline and the held title / Play:
+   * the first in the middle and bigger, the others either side, smaller and
+   * see-through. Each one opens its Bestiary page when tapped.
+   * `feet` is their ground line, `scale` shrinks the row on short screens.
    */
   private familiarRow(feet: number, scale = 1): void {
-    const row = deco(new Container());
+    const row = new Container();
+    row.eventMode = 'passive';
     row.position.set(this.W / 2, feet);
     row.scale.set(scale);
     // #2 left, #3 right, drawn first so #1 sits in front
@@ -198,14 +201,25 @@ export class TitleScene extends RunScreen {
       [0, 0, FAM_TOP, 1],
     ];
     for (const [rank, x, size, alpha] of spots) {
-      const id = this.topFams[rank];
-      if (!id) continue;
-      const shadow = new Graphics().ellipse(0, -2, size * 0.34, size * 0.07).fill({ color: 0x000000, alpha: 0.4 * alpha });
+      const slot = this.topFams[rank];
+      if (!slot) continue;
+      const shadow = deco(new Graphics().ellipse(0, -2, size * 0.34, size * 0.07).fill({ color: 0x000000, alpha: 0.4 * alpha }));
       shadow.x = x;
-      const fig = familiarFigure(id, size, true);
+      const fig = familiarFigure(slot.id, size, true, slot.stage);
       fig.position.set(x, 0);
       fig.alpha = alpha;
-      row.addChild(shadow, fig);
+      // the figure takes no taps itself: a box around it does
+      const hit = new Container();
+      hit.label = `showcase-${slot.id}`;
+      hit.position.set(x, -size * 0.5);
+      hit.hitArea = new Rectangle(-size * 0.5, -size * 0.55, size, size * 1.1);
+      hit.eventMode = 'static';
+      hit.cursor = 'pointer';
+      hit.on('pointertap', () => {
+        sfx('tap');
+        this.nav.bestiary(slot.id);
+      });
+      row.addChild(shadow, fig, hit);
     }
     this.content.addChild(row);
     gsap.from(row, { alpha: 0, duration: 0.8, delay: 0.6 });
