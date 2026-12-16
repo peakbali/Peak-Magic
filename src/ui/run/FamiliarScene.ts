@@ -10,6 +10,7 @@ import { canPay, takeFamiliar, type FamiliarCost, type RunState } from '../../ga
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
 import { familiarBadge, everyText, ownedDot } from '../familiarArt';
+import { familiarStageLine } from '../../game/familiarText';
 import { familiarKnown } from '../../game/meta';
 import { Btn, SCREEN_BG, kill, panel, type Ctx } from './kit';
 import { NodeScreen } from './NodeScenes';
@@ -90,7 +91,7 @@ export class FamiliarScene extends NodeScreen {
         tag.position.set(w - 12, 20);
         row.addChild(tag);
       }
-      const t = richBody(f.text, 15, C.text, { wordWrapWidth: w - 100 });
+      const t = richBody(familiarStageLine(f.text, f.every, f.every), 15, C.text, { wordWrapWidth: w - 100 });
       t.position.set(84, 36);
       row.addChild(t);
       row.position.set(16, 4 + i * (rowH + 8));

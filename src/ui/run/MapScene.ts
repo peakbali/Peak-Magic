@@ -21,6 +21,7 @@ import { ensureStory } from '../../game/story';
 import { mapTint, spriteTint, type MapTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
+import { familiarShort } from '../../game/familiarText';
 
 /** What each kind of node does, in the words of the year you are in. */
 function kindInfo(run: RunState, k: NodeKind): [string, string] {
@@ -665,9 +666,8 @@ export class MapScene extends RunScreen {
         n.position.set(w / 2, 186);
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
-        const t = bodyText(`${stageName(stage, true)}: ${f.text}`, 16, C.text, { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 21 });
-        t.anchor.set(0.5, 0);
-        t.position.set(w / 2, 210);
+        const t = richBody(`${stageName(stage, true)}: ${familiarShort(f.text)}`, 16, C.text, { wordWrapWidth: w, align: 'center', lineHeight: 21 });
+        t.position.set(0, 210);
         box.addChild(t);
         return 210 + t.height;
       },

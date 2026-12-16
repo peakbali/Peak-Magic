@@ -25,6 +25,7 @@ import { ScrollBox } from './widgets';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 import { sfx } from '../../audio/audio';
+import { familiarShort } from '../../game/familiarText';
 
 /** Display name of a material (House Thread in your house's name). */
 function matName(id: string): string {
@@ -614,7 +615,7 @@ export class ShopScene extends NodeScreen {
     const old = fam && run.familiar && run.familiar !== fam.id ? FAMILIAR_BY_ID[run.familiar] : undefined;
     const name = fam ? `${fam.name} (familiar)` : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id);
     const what = fam
-      ? `${fam.text} A familiar acts at the start of your turn, costs no mana and can't be hit. You keep one at a time.${old ? ` Your ${old.name} will leave.` : ''}`
+      ? `${familiarShort(fam.text)} A familiar acts at the start of your turn, costs no mana and can't be hit. You keep one at a time.${old ? ` Your ${old.name} will leave.` : ''}`
       : isPotion
       ? `${POTION_BY_ID[item.id].text} A potion: free to use in battle, one use, this run only.`
       : isRune && isBorrowed(run, item.id)

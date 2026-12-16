@@ -11,7 +11,7 @@ import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, familiarAt } from '../../game/data'
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
 import { familiarBadge, everyText, stageTag } from '../familiarArt';
-import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, SHOWCASE_MAX, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
+import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
@@ -22,6 +22,8 @@ import { ENEMY_ORDER } from '../GalleryScene';
 import { PageScreen, ScrollBox, fitSprite, popup } from './widgets';
 import { paintedPanel } from '../uiArt';
 import { upgradeArrow } from '../upgradeArrow';
+import { richBody } from '../richText';
+import { familiarStageLine } from '../../game/familiarText';
 
 const LORE = bestiaryJson as unknown as Record<string, { lore: string; tip: string }>;
 /** Year names from config.json's acts list. */
@@ -319,7 +321,10 @@ export class BestiaryScene extends PageScreen {
           head.position.set(tx, y);
           box.addChild(head);
           y += 16;
-          const line = bodyText(d.text, 14, open ? C.text : 0x9a8a78, { wordWrap: true, wordWrapWidth: w - tx, lineHeight: 18 });
+          // short line with tappable status/keyword icons (Khen 2026-12-16): "Apply 2 [Cursed]";
+          // the cadence is in the subtitle, so it is only written when a stage acts on another one
+          const line = richBody(familiarStageLine(d.text, d.every, f.every), 15, open ? C.text : 0x9a8a78, { wordWrapWidth: w - tx, lineHeight: 19 });
+          if (!open) for (const ic of line.icons) ic.sprite.alpha = 0.6;
           line.position.set(tx, y);
           box.addChild(line);
           y = Math.max(y + line.height, top + TH) + 8;
@@ -335,17 +340,7 @@ export class BestiaryScene extends PageScreen {
         const sc = this.showcaseRow(id, evo, w);
         sc.position.set(0, y);
         box.addChild(sc);
-        y += sc.height + 10;
-        const rule = bodyText(
-          `Win runs with it to fill its XP bar, then evolve it here with COIN (PRO ${familiarEvoCost(0)}, MAX ${familiarEvoCost(1)}). In a run it joins as Base and evolves one stage each new Year, up to the stage unlocked here. Showcase puts it on the home screen (up to ${SHOWCASE_MAX}).`,
-          13,
-          0xbfae94,
-          { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 17 },
-        );
-        rule.anchor.set(0.5, 0);
-        rule.position.set(w / 2, y);
-        box.addChild(rule);
-        return y + rule.height;
+        return y + sc.height;
       },
       this.evolveButtons(id, had),
       // the list's Showcase stars follow what was chosen on the page
