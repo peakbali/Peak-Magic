@@ -14,13 +14,13 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.st(c.enemy, 'intangible')).toBe(1);
   });
 
-  it('Animated Armor starts with 15 armor over 5 HP, scaled by tier', () => {
+  it('Animated Armor starts with 18 armor over 7 HP, scaled by tier', () => {
     const c = new Combat('animated_armor', { seed: 1, deck: zaps(6) });
     c.start();
-    expect(c.enemy.armor).toBe(15);
-    expect(c.enemy.hp).toBe(5);
-    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'easy' }).enemy.armor).toBe(12);
-    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'nightmare' }).enemy.armor).toBe(30);
+    expect(c.enemy.armor).toBe(18);
+    expect(c.enemy.hp).toBe(7);
+    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'easy' }).enemy.armor).toBe(14);
+    expect(new Combat('animated_armor', { seed: 1, deck: zaps(6), tier: 'nightmare' }).enemy.armor).toBe(36);
   });
 
   it('Grey Lady takes half damage on every other turn', () => {
@@ -68,7 +68,7 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     const c = new Combat('moonhowl_wolf', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 30, playerMaxHp: 30 });
     c.start();
     expect(c.intentParts()).toEqual([
-      { kind: 'attack', value: 3, times: 1 },
+      { kind: 'attack', value: 4, times: 1 },
       { kind: 'debuff', value: 1, status: 'bleed' },
     ]);
     c.endTurn();
@@ -133,11 +133,11 @@ describe('boss phases', () => {
     expect(c.nextAction().name).toBe('Flurry of Mops');
   });
 
-  it('Rick hides 1 HP behind 30 Armor and his Rally stops at +4 Power', () => {
+  it('Rick hides 1 HP behind 36 Armor and his Rally stops at +4 Power', () => {
     const c = new Combat('rick', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 999, playerMaxHp: 999 });
     c.start();
     expect(c.enemy.hp).toBe(1);
-    expect(c.enemy.armor).toBe(30);
+    expect(c.enemy.armor).toBe(36);
     for (let i = 0; i < 30; i++) c.endTurn();
     expect(c.st(c.enemy, 'power')).toBe(4);
     // at the cap the intent shows no more Power
@@ -155,7 +155,7 @@ describe('boss phases', () => {
     c.endTurn();
     expect(c.won).toBe(false);
     expect(c.enemy.hp).toBe(1);
-    expect(c.enemy.armor).toBeLessThan(30);
+    expect(c.enemy.armor).toBeLessThan(36);
   });
 
   it('Sinkhole strips Rick\'s Armor so the next hit wins', () => {
