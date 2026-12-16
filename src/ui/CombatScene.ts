@@ -28,6 +28,7 @@ import { TITLE_BY_ID } from '../game/titles';
 import { ads } from '../ads';
 import type { FamiliarStage } from '../game/types';
 import { stageName } from '../game/familiarEvo';
+import { familiarShort } from '../game/familiarText';
 
 export interface FightSetup {
   enemyId: string;
@@ -494,7 +495,7 @@ export class CombatScene extends Container {
         sfx('intent');
         const n = this.combat.familiarIn();
         const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
-        this.tip(stage > 0 ? `${fam.name} · ${stageName(stage)}` : fam.name, `${fam.text}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
+        this.tip(stage > 0 ? `${fam.name} · ${stageName(stage)}` : fam.name, `${familiarShort(fam.text)}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
       });
       this.famBadge = b;
       this.hud.addChild(b);

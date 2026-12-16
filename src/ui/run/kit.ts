@@ -18,6 +18,7 @@ import { C, FONT_BODY, bodyText, headText, numText } from '../theme';
 import { face, hslice, paintedPanel, piece, strip } from '../uiArt';
 import { onBack } from '../back';
 import { sfx } from '../../audio/audio';
+import { familiarShort } from '../../game/familiarText';
 
 // ------------------------------------------------------------------ art
 
@@ -485,7 +486,7 @@ export class RunBar extends Container {
       }
       const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves to ${stageName(stage + 1, true)} at the next Year.` : '';
       this.tap(fb, 32, () =>
-        this.tipFn(`Familiar: ${fam.name}${stage > 0 ? ` · ${stageName(stage)}` : ''}`, `${fam.text} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
+        this.tipFn(`Familiar: ${fam.name}${stage > 0 ? ` · ${stageName(stage)}` : ''}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
       );
     }
     const maxRelics = Math.floor((W - 60 - (fam ? 40 : 0)) / 34);
