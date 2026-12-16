@@ -4,7 +4,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
-import { SPELL_STEPS } from '../../game/evolve';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, masteryXp, meta } from '../../game/meta';
 import { masteryXpBarView } from '../masteryBox';
@@ -544,39 +543,32 @@ export class LibraryScene extends PageScreen {
         top.position.set(x, 34);
         box.addChild(top);
         let y = CARD_SIZE.h * sc + 12;
-        y = this.masteryBlock(box, w, def, y);
-        // evolutions
+        // evolutions first: one short line per level, Power path then Flow path
         const h = headText('Upgrades', 22);
         h.anchor.set(0, 0);
         h.position.set(0, y);
         box.addChild(h);
         y += 28;
-        // Grand Spells also spend runes from their recipe
-        const price = (st: string): string => {
-          const n = def.grand ? (CONFIG.evolve_grand_runes?.[st] ?? 0) : 0;
-          return `${CONFIG.evolve_cost[st]} gold${n ? ` + ${n} rune${n === 1 ? '' : 's'}` : ''}`;
-        };
         const stages: [string, string][] = [
-          ['2', `After ${SPELL_STEPS[0]} uses, ${price('2')}`],
-          ['3a', `After ${SPELL_STEPS[1]} uses, ${price('3')}, pick a path`],
-          ['3b', ''],
-          ['4a', `After ${SPELL_STEPS[2]} uses, ${price('4')}`],
-          ['4b', ''],
+          ['2', 'Lv II'],
+          ['3a', 'Lv III (P)'],
+          ['4a', 'Lv IV (P)'],
+          ['3b', 'Lv III (F)'],
+          ['4b', 'Lv IV (F)'],
         ];
-        for (const [tag, when] of stages) {
+        for (const [tag, label] of stages) {
           const d = cardDef(`${id}@${tag}`);
           if (!d) continue;
-          if (when) {
-            const wt = bodyText(when.toUpperCase(), 12, C.gold, { fontWeight: '600', letterSpacing: 1 });
-            wt.position.set(0, y);
-            box.addChild(wt);
-            y += 16;
-          }
-          const line = richBody(`${d.name}: ${d.text}`, 14, C.text, { wordWrapWidth: w, lineHeight: 18 });
-          line.position.set(0, y);
+          const lt = bodyText(`${label}:`, 14, C.gold, { fontWeight: '600' });
+          lt.position.set(0, y);
+          box.addChild(lt);
+          const lx = lt.width + 6;
+          const line = richBody(d.text, 14, C.text, { wordWrapWidth: w - lx, lineHeight: 18 });
+          line.position.set(lx, y);
           box.addChild(line);
-          y += line.height + 6;
+          y += Math.max(lt.height, line.height) + 6;
         }
+        y = this.masteryBlock(box, w, def, y + 10);
         return y;
       },
       this.masteryButtons(def),
