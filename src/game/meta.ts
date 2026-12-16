@@ -192,6 +192,8 @@ export interface Meta {
 export interface PortalState {
   /** HP left (config portal.hp at the start, 0 = broken). */
   hp: number;
+  /** The Portal's full HP when this was saved (saves without it used 10,000). Lets a change of config portal.hp keep the damage already dealt. */
+  max?: number;
   /** Cleverdore hints already played: 'first', '75', '50', '25', '10', 'door_break'. */
   hints: string[];
   /** The Door-breaking scene has played. */
@@ -312,7 +314,7 @@ const fresh = (): Meta => ({
   claimed: {},
   portal: freshPortal(),
 });
-export const freshPortal = (): PortalState => ({ hp: PORTAL.hp, hints: [], broken: false, intro: false, corruptedWins: 0 });
+export const freshPortal = (): PortalState => ({ hp: PORTAL.hp, max: PORTAL.hp, hints: [], broken: false, intro: false, corruptedWins: 0 });
 let memoryMeta: Meta = fresh();
 
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -450,11 +452,17 @@ function addFamiliarXp(old: Record<string, number>, r: RunResult): Record<string
 }
 
 /** A saved Portal with every field sane. */
+/** Full Portal HP of saves made before PortalState.max existed. */
+const OLD_PORTAL_HP = 10000;
+
 function cleanPortal(p: Partial<PortalState>): PortalState {
-  const f = freshPortal();
   const hp = Number(p.hp);
+  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000, Khen 2026-12-16).
+  const max = Number(p.max) > 0 ? Number(p.max) : OLD_PORTAL_HP;
+  const dealt = Number.isFinite(hp) ? Math.max(0, max - hp) : 0;
   return {
-    hp: Number.isFinite(hp) ? Math.max(0, Math.min(PORTAL.hp, Math.round(hp))) : f.hp,
+    hp: Math.max(0, Math.min(PORTAL.hp, Math.round(PORTAL.hp - dealt))),
+    max: PORTAL.hp,
     hints: strs(p.hints),
     broken: !!p.broken,
     intro: !!p.intro,

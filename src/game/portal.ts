@@ -1,5 +1,5 @@
 // The Portal: the Hollow Door under Everpeak (story doc
-// design/peak-magic-story-hollow-door-v1.docx). One per device, 10,000 HP.
+// design/peak-magic-story-hollow-door-v1.docx). One per device, 5,000 HP (config portal.hp).
 // Every winning run (Cleverdore beaten) cracks it by its biggest hit x run
 // time x difficulty. At 0 it breaks, and once every Achievements cell is
 // cleared too, Corrupted mode opens. Logic only, no drawing.
