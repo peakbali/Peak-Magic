@@ -15,7 +15,7 @@ import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase,
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
-import { T, familiarHasStageArt, has } from '../assets';
+import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
 import { SCREEN_BG, type Ctx } from './kit';
 import { ENEMY_ORDER } from '../GalleryScene';
@@ -299,7 +299,9 @@ export class BestiaryScene extends PageScreen {
           return y + t.height;
         }
         // the three stages: Base, PRO evolution, MAX evolution (locked ones dimmed)
-        // each with its own painting on the left (locked stages as a dark silhouette; '?' until that art exists)
+        // each with its own painting on the left; locked stages show that painting
+        // as a solid black silhouette (Khen 2026-12-16), using the Base painting
+        // while a PRO/MAX painting is still missing
         const TH = 58;
         const tx = TH + 10;
         for (const st of [0, 1, 2] as const) {
@@ -307,21 +309,12 @@ export class BestiaryScene extends PageScreen {
           const open = st <= evo;
           const col = open ? STAGE_COLOR[st] : 0x7a6a58;
           const top = y;
-          if (st === 0 || familiarHasStageArt(id, st)) {
-            const pic = familiarBadge(id, TH, st);
-            pic.eventMode = 'none';
-            if (!open) {
-              pic.tint = 0x2a2018;
-              pic.alpha = 0.85;
-            }
-            pic.position.set(TH / 2, top + TH / 2);
-            box.addChild(pic);
-          } else {
-            const q = headText('?', 34, { fill: 0x5a4a3a });
-            q.eventMode = 'none';
-            q.position.set(TH / 2, top + TH / 2);
-            box.addChild(q);
-          }
+          const pic = familiarBadge(id, TH, st);
+          pic.eventMode = 'none';
+          // tint multiplies colour, so black keeps only the outline (alpha); Pixi 8 passes it to the async sprite
+          if (!open) pic.tint = 0x000000;
+          pic.position.set(TH / 2, top + TH / 2);
+          box.addChild(pic);
           const head = bodyText(`${stageName(st, true).toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
           head.position.set(tx, y);
           box.addChild(head);
