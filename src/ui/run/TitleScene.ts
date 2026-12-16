@@ -1,6 +1,6 @@
 // Title screen: a mobile-game lobby layout (top bar, side buttons, big Play, bottom nav).
 
-import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText, numText } from '../theme';
@@ -52,6 +52,8 @@ const TITLE_ROW = 62;
 const FAM_ROW = 108;
 const FAM_TOP = 90;
 const FAM_SIDE = 62;
+/** Distance between neighbours in the swipeable familiar row (at the row's own scale). */
+const FAM_SPACING = 92;
 /** Width of the painted title logo in the logo block's units (Khen: small, so the castle shows). */
 const LOGO_W = 170;
 
@@ -185,41 +187,122 @@ export class TitleScene extends RunScreen {
 
   /**
    * The showcased familiars, between the tagline and the held title / Play:
-   * the first in the middle and bigger, the others either side, smaller and
-   * see-through. Each one opens its Bestiary page when tapped.
+   * a looping row that scrolls sideways with a swipe (Khen 2026-12-16). The
+   * one in the middle is big, the ones either side smaller and see-through;
+   * on release the row snaps to the nearest one. A tap (not a swipe) opens
+   * that familiar's Bestiary page. The first showcased familiar starts in the middle.
    * `feet` is their ground line, `scale` shrinks the row on short screens.
    */
   private familiarRow(feet: number, scale = 1): void {
     const row = new Container();
-    row.eventMode = 'passive';
     row.position.set(this.W / 2, feet);
     row.scale.set(scale);
-    // #2 left, #3 right, drawn first so #1 sits in front
-    const spots: [number, number, number, number][] = [
-      [1, -FAM_TOP * 0.5 - FAM_SIDE * 0.62, FAM_SIDE, 0.6],
-      [2, FAM_TOP * 0.5 + FAM_SIDE * 0.62, FAM_SIDE, 0.6],
-      [0, 0, FAM_TOP, 1],
-    ];
-    for (const [rank, x, size, alpha] of spots) {
+    // ring order: #2, #1, #3, so #1 starts in the middle with #2 left and #3 right
+    const ranks = [1, 0, 2].filter((r) => this.topFams[r]);
+    const n = ranks.length;
+    const loop = n >= 3;
+    const small = FAM_SIDE / FAM_TOP;
+    const items = ranks.map((rank) => {
       const slot = this.topFams[rank];
-      if (!slot) continue;
-      const shadow = deco(new Graphics().ellipse(0, -2, size * 0.34, size * 0.07).fill({ color: 0x000000, alpha: 0.4 * alpha }));
-      shadow.x = x;
-      const fig = familiarFigure(slot.id, size, true, slot.stage);
-      fig.position.set(x, 0);
-      fig.alpha = alpha;
+      const it = new Container();
+      it.addChild(deco(new Graphics().ellipse(0, -2, FAM_TOP * 0.34, FAM_TOP * 0.07).fill({ color: 0x000000, alpha: 0.4 })));
+      it.addChild(familiarFigure(slot.id, FAM_TOP, true, slot.stage));
       // the figure takes no taps itself: a box around it does
       const hit = new Container();
       hit.label = `showcase-${slot.id}`;
-      hit.position.set(x, -size * 0.5);
-      hit.hitArea = new Rectangle(-size * 0.5, -size * 0.55, size, size * 1.1);
+      hit.hitArea = new Rectangle(-FAM_TOP * 0.5, -FAM_TOP * 1.05, FAM_TOP, FAM_TOP * 1.1);
       hit.eventMode = 'static';
       hit.cursor = 'pointer';
       hit.on('pointertap', () => {
+        if (moved) return; // the end of a swipe, not a tap
         sfx('tap');
         this.nav.bestiary(slot.id);
       });
-      row.addChild(shadow, fig, hit);
+      it.addChild(hit);
+      row.addChild(it);
+      return { it, hit };
+    });
+    // small dots under the row: which one is in the middle
+    const dots = n > 1 ? deco(new Container()) : null;
+    if (dots) {
+      for (let i = 0; i < n; i++) dots.addChild(new Graphics().circle((i - (n - 1) / 2) * 10, 9, 2.6).fill({ color: C.goldLight }));
+      row.addChild(dots);
+    }
+    // pos = the (fractional) ring index sitting in the middle
+    const view = { pos: ranks.indexOf(0) };
+    const offset = (i: number): number => {
+      let d = i - view.pos;
+      if (loop) d = ((((d + n / 2) % n) + n) % n) - n / 2;
+      return d;
+    };
+    const layout = (): void => {
+      const order: { it: Container; d: number }[] = [];
+      items.forEach(({ it, hit }, i) => {
+        const d = offset(i);
+        const a = Math.min(1, Math.abs(d));
+        it.position.set(d * FAM_SPACING, 0);
+        it.scale.set(1 - (1 - small) * a);
+        // past one step out the figure fades away (in a loop of 3 it wraps to the other side there)
+        it.alpha = Math.abs(d) <= 1 ? 1 - 0.4 * a : Math.max(0, 0.6 * (1.5 - Math.abs(d)) * 2);
+        hit.eventMode = it.alpha > 0.05 ? 'static' : 'none';
+        order.push({ it, d: Math.abs(d) });
+      });
+      // the nearest to the middle in front
+      order.sort((x, y) => y.d - x.d).forEach((o, z) => row.setChildIndex(o.it, z));
+      if (dots) {
+        const mid = ((Math.round(view.pos) % n) + n) % n;
+        dots.children.forEach((c, i) => (c.alpha = i === mid ? 1 : 0.35));
+      }
+    };
+    layout();
+    // swipe: the whole strip across the screen at the row's height drags it
+    let downX: number | null = null;
+    let startPos = 0;
+    let moved = false;
+    if (n > 1) {
+      const halfW = (this.W / 2 + this.ext) / scale;
+      row.hitArea = new Rectangle(-halfW, -FAM_TOP * 1.1, halfW * 2, FAM_TOP * 1.1 + 14);
+      row.eventMode = 'static';
+      row.on('pointerdown', (e: FederatedPointerEvent) => {
+        gsap.killTweensOf(view);
+        downX = e.getLocalPosition(row).x;
+        startPos = view.pos;
+        moved = false;
+      });
+      row.on('globalpointermove', (e: FederatedPointerEvent) => {
+        if (downX === null) return;
+        const dx = e.getLocalPosition(row).x - downX;
+        if (Math.abs(dx) > 8) moved = true;
+        if (!moved) return;
+        let p = startPos - dx / FAM_SPACING;
+        if (!loop) p = Math.max(-0.25, Math.min(n - 0.75, p));
+        view.pos = p;
+        layout();
+      });
+      const up = (): void => {
+        if (downX === null) return;
+        downX = null;
+        if (!moved) return;
+        // snap to the nearest; a short flick still moves one step
+        let target = Math.round(view.pos);
+        if (target === Math.round(startPos) && Math.abs(view.pos - startPos) > 0.15) target += view.pos > startPos ? 1 : -1;
+        if (!loop) target = Math.max(0, Math.min(n - 1, target));
+        gsap.to(view, {
+          pos: target,
+          duration: 0.3,
+          ease: 'power2.out',
+          onUpdate: layout,
+          onComplete: () => {
+            if (loop) view.pos = ((view.pos % n) + n) % n;
+            layout();
+          },
+        });
+      };
+      row.on('pointerup', up);
+      row.on('pointerupoutside', up);
+      row.on('destroyed', () => gsap.killTweensOf(view));
+    } else {
+      row.eventMode = 'passive';
     }
     this.content.addChild(row);
     gsap.from(row, { alpha: 0, duration: 0.8, delay: 0.6 });
