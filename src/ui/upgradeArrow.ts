@@ -1,5 +1,5 @@
-// The small gold "ready to upgrade" chevron (Khen 2026-12-16): sits on the top
-// right corner of a Library card or Bestiary familiar tile when its next
+// The small gold "ready to upgrade" chevron (Khen 2026-12-16): sits on the bottom
+// right of a Library card / top right of a Bestiary familiar tile when its next
 // Mastery level / evolution stage has enough XP and the COIN is there.
 // Art: src/art/ui/icon_upgrade.webp (Khen's chevron, magenta keyed out).
 

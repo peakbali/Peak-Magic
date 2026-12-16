@@ -394,13 +394,13 @@ export class LibraryScene extends PageScreen {
         const q = headText('?', 30, { fill: 0x8a7a68 });
         v.addChild(q);
       }
-      // gold chevron on the top right corner: the next Mastery level can be bought now
+      // gold chevron on the bottom right corner (Khen 2026-12-16): the next Mastery level can be bought now
       // (on a wrapper: the card sprite itself is scaled and pivoted)
       if (found) {
         const o = new Container();
         o.addChild(v);
         const a = upgradeArrow(Math.round(cw * 0.32));
-        a.position.set(cw / 2 - cw * 0.12, -ch / 2 + cw * 0.12);
+        a.position.set(cw / 2 - cw * 0.12, ch / 2 - cw * 0.12);
         a.visible = this.canUpgrade(id);
         o.addChild(a);
         this.arrows.push([id, a]);
