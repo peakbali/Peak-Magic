@@ -59,7 +59,7 @@ function ownedCards(): Set<string> {
 const spellView: { kind: SpellKind; filter: SpellFilter; sort: SpellSort } = { kind: 'spells', filter: emptyFilter(), sort: 'found' };
 
 /** A small rounded toggle button. `set(on)` repaints it. */
-function chip(w: number, h: number, on: boolean, label?: string, pic?: Container, labelSize = 15): Container & { set: (on: boolean) => void } {
+export function chip(w: number, h: number, on: boolean, label?: string, pic?: Container, labelSize = 15): Container & { set: (on: boolean) => void } {
   const c = new Container() as Container & { set: (on: boolean) => void };
   const g = new Graphics();
   c.addChild(g);

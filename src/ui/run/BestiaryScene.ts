@@ -8,8 +8,10 @@ import { Container, Graphics } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
 import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, familiarAt } from '../../game/data';
+import type { FamiliarStage } from '../../game/types';
+import { chip } from './LibraryScene';
 import { familiarBadge, everyText, stageTag } from '../familiarArt';
-import { buyFamiliarEvo, familiarEvoState, familiarKnown, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
+import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, SHOWCASE_MAX, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
@@ -32,9 +34,12 @@ export class BestiaryScene extends PageScreen {
   private view: View = 'home';
   /** Scroll position of each list, kept while you look at a foe or go back to the landing page. */
   private scroll: Record<Exclude<View, 'home'>, number> = { enemies: 0, familiars: 0 };
-  constructor(ctx: Ctx, onExit: () => void) {
+  /** `familiar`: open on the Familiars list with that familiar's page up (a title screen showcase tap). */
+  constructor(ctx: Ctx, onExit: () => void, familiar?: string) {
     super(ctx, SCREEN_BG.bestiary, onExit, 0.6);
+    if (familiar && FAMILIAR_BY_ID[familiar]) this.view = 'familiars';
     this.build();
+    if (familiar && FAMILIAR_BY_ID[familiar]) this.familiar(familiar, familiarKnown(familiar));
   }
 
   /** Phone back: a list goes back to the landing page, the landing page to the title. */
@@ -200,6 +205,7 @@ export class BestiaryScene extends PageScreen {
     const tw = (w - gap * (cols - 1)) / cols;
     const th = 138;
     const cy = 4;
+    const shown = new Set(showcase(m).map((x) => x.id));
     FAMILIARS.forEach((f, i) => {
       const t = new Container();
       // never picked: hidden like an unmet enemy ('?' and '???')
@@ -232,6 +238,13 @@ export class BestiaryScene extends PageScreen {
       tag.anchor.set(0.5, 0);
       tag.position.set(tw / 2, th - 21);
       t.addChild(tag);
+      // a gold star: it stands on the home screen (Showcase)
+      if (had && shown.has(f.id)) {
+        const star = bodyText('★', 18, C.gold, { fontWeight: '700' });
+        star.anchor.set(0.5);
+        star.position.set(16, th - 14);
+        t.addChild(star);
+      }
       t.position.set((i % cols) * (tw + gap), cy + Math.floor(i / cols) * (th + gap));
       t.eventMode = 'static';
       t.cursor = 'pointer';
@@ -325,8 +338,13 @@ export class BestiaryScene extends PageScreen {
           box.addChild(bar);
           y += bar.height + 12;
         }
+        // Showcase: stand it on the title screen, at any stage unlocked
+        const sc = this.showcaseRow(id, evo, w);
+        sc.position.set(0, y);
+        box.addChild(sc);
+        y += sc.height + 10;
         const rule = bodyText(
-          `Win runs with it to fill its XP bar, then evolve it here with COIN (PRO ${familiarEvoCost(0)}, MAX ${familiarEvoCost(1)}). In a run it always joins as Base and evolves one stage at each new Year, up to the stage unlocked here. Found in the Year 1 Familiar Den or a shop.`,
+          `Win runs with it to fill its XP bar, then evolve it here with COIN (PRO ${familiarEvoCost(0)}, MAX ${familiarEvoCost(1)}). In a run it joins as Base and evolves one stage each new Year, up to the stage unlocked here. Showcase puts it on the home screen (up to ${SHOWCASE_MAX}).`,
           13,
           0xbfae94,
           { wordWrap: true, wordWrapWidth: w, align: 'center', lineHeight: 17 },
@@ -337,7 +355,64 @@ export class BestiaryScene extends PageScreen {
         return y + rule.height;
       },
       this.evolveButtons(id, had),
+      // the list's Showcase stars follow what was chosen on the page
+      () => {
+        if (this.view === 'familiars' && !this.destroyed) this.build();
+      },
     );
+  }
+
+  /**
+   * The Showcase row on a familiar's page: an on/off toggle for the title
+   * screen and, beside it, which stage stands there (only stages unlocked).
+   * Redraws itself in place on every tap.
+   */
+  private showcaseRow(id: string, evo: number, w: number): Container {
+    const row = new Container();
+    row.eventMode = 'passive';
+    const H = 38;
+    const draw = (): void => {
+      for (const c of row.removeChildren()) c.destroy({ children: true });
+      const slot = showcase().find((s) => s.id === id);
+      const on = !!slot;
+      const sw = 150;
+      const cw = 62;
+      const gap = 8;
+      const total = sw + (gap + cw) * 3;
+      const k = Math.min(1, w / total);
+      const strip = new Container();
+      strip.eventMode = 'passive';
+      strip.scale.set(k);
+      strip.position.set((w - total * k) / 2, 0);
+      row.addChild(strip);
+      const toggle = chip(sw, H, on, on ? '★ ON HOME SCREEN' : '☆ SHOWCASE', undefined, 14);
+      toggle.label = 'showcase-toggle';
+      toggle.on('pointertap', () => {
+        sfx('tap');
+        setShowcase(id, slot ? null : (evo as FamiliarStage));
+        draw();
+      });
+      strip.addChild(toggle);
+      for (const st of [0, 1, 2] as const) {
+        const open = st <= evo;
+        const c = chip(cw, H, slot?.stage === st, stageName(st), undefined, 14);
+        c.label = `showcase-stage-${st}`;
+        c.x = sw + gap + st * (cw + gap);
+        if (!open) {
+          c.alpha = 0.35;
+          c.eventMode = 'none';
+        } else {
+          c.on('pointertap', () => {
+            sfx('tap');
+            setShowcase(id, st);
+            draw();
+          });
+        }
+        strip.addChild(c);
+      }
+    };
+    draw();
+    return row;
   }
 
   /** Evolve (next stage for COIN once the XP bar is full), then Close. */

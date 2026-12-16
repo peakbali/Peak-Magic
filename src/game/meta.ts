@@ -165,6 +165,8 @@ export interface Meta {
   familiars: string[];
   /** Times each familiar was picked in a run, Den or shop (Bestiary counts, title screen top 3). */
   picked: Record<string, number>;
+  /** Familiars chosen for the title screen showcase (max 3, oldest first; the first stands in the middle), with the stage shown. null = the automatic most-picked top 3. */
+  showcase: ShowcaseSlot[] | null;
   /** Materials, runes and relics ever held (Library). */
   found: Found;
   /** Tiers won with each origin and house, keyed "origin:house" (Achievements and difficulty unlocks). */
@@ -302,6 +304,7 @@ const fresh = (): Meta => ({
   beaten: {},
   familiars: [],
   picked: {},
+  showcase: null,
   found: { mats: [], runes: [], relics: [], potions: [] },
   wins: {},
   origins: [],
@@ -368,6 +371,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
     picked: migratePicked(m.picked, strs(m.familiars)),
+    showcase: cleanShowcase(m.showcase),
     found: { mats: strs(f.mats), runes: strs(f.runes), relics, potions: strs(f.potions) },
   };
   const claimed: Record<string, number> = {};
@@ -966,6 +970,61 @@ export function topFamiliars(n = 3, m: Meta = meta()): string[] {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, n)
     .map(([id]) => id);
+}
+
+// ------------------------------------------------------------------ title screen showcase
+
+/** One familiar on the title screen, and which evolution stage it shows. */
+export interface ShowcaseSlot {
+  id: string;
+  stage: FamiliarStage;
+}
+
+/** Most familiars the title screen shows. */
+export const SHOWCASE_MAX = 3;
+
+function cleanShowcase(v: unknown): ShowcaseSlot[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: ShowcaseSlot[] = [];
+  for (const x of v) {
+    const id = (x as Partial<ShowcaseSlot>)?.id;
+    if (typeof id !== 'string' || out.some((o) => o.id === id)) continue;
+    const st = Math.floor(Number((x as Partial<ShowcaseSlot>).stage) || 0);
+    out.push({ id, stage: Math.max(0, Math.min(FAMILIAR_MAX_STAGE, st)) as FamiliarStage });
+  }
+  return out.slice(-SHOWCASE_MAX);
+}
+
+/**
+ * The familiars on the title screen: the ones chosen with Showcase in the
+ * Bestiary (each at its chosen stage, never above what is unlocked), or until
+ * then the 3 most picked at Base.
+ */
+export function showcase(m: Meta = meta()): ShowcaseSlot[] {
+  if (!m.showcase) return topFamiliars(SHOWCASE_MAX, m).map((id) => ({ id, stage: 0 as FamiliarStage }));
+  return m.showcase.filter((s) => familiarKnown(s.id, m)).map((s) => ({ id: s.id, stage: Math.min(s.stage, familiarUnlocked(s.id, m)) as FamiliarStage }));
+}
+
+/** Whether a familiar stands on the title screen now. */
+export function inShowcase(id: string, m: Meta = meta()): boolean {
+  return showcase(m).some((s) => s.id === id);
+}
+
+/**
+ * Puts a familiar on the title screen at a stage (or moves it to that stage),
+ * or takes it off with `stage` null. The first choice starts from today's
+ * automatic top 3; a 4th familiar replaces the oldest one.
+ */
+export function setShowcase(id: string, stage: FamiliarStage | null): void {
+  const m = meta();
+  let list = showcase(m).filter((s) => s.id !== id || stage !== null);
+  if (stage !== null) {
+    const st = Math.min(stage, familiarUnlocked(id, m)) as FamiliarStage;
+    const at = list.findIndex((s) => s.id === id);
+    if (at >= 0) list = list.map((s, i) => (i === at ? { id, stage: st } : s));
+    else list = [...list, { id, stage: st }].slice(-SHOWCASE_MAX);
+  }
+  saveMeta({ ...m, showcase: list });
 }
 
 /** Marks a familiar as taken in a run and counts one more pick (Bestiary). */
