@@ -21,6 +21,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const art = await caches.open(ART);
+      // app icons are no longer kept here (old copies showed an old logo)
+      for (const req of await art.keys()) {
+        if (/\/icons\/|\/favicon\.png$/.test(new URL(req.url).pathname)) await art.delete(req);
+      }
       for (const k of await caches.keys()) {
         if (k === CACHE || k === ART) continue;
         // an older version's art moves over instead of being downloaded again
@@ -56,6 +60,21 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match('./'))),
+    );
+    return;
+  }
+
+  // The manifest and app icons: network first, like the page. Served from the
+  // long-lived art cache, an install could pick up an old icon.
+  if (/manifest\.webmanifest$|\/icons\//.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          if (res.ok) caches.open(CACHE).then((c) => c.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.open(CACHE).then((c) => c.match(req))),
     );
     return;
   }
