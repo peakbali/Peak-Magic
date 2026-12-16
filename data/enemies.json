@@ -215,33 +215,33 @@
   ]
  },
  "grey_lady_of_the_stacks": {
-  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 22, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
+  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 27, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
   "pattern": [
-   {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 4}]},
-   {"name": "Mournful Wail", "ops": [{"op": "apply", "status": "frail", "amount": 3}, {"op": "attack", "amount": 2}]},
-   {"name": "Chill of the Grave", "telegraph": true, "ops": [{"op": "attack", "amount": 5}]}
+   {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 5}]},
+   {"name": "Mournful Wail", "ops": [{"op": "apply", "status": "frail", "amount": 3}, {"op": "attack", "amount": 3}]},
+   {"name": "Chill of the Grave", "telegraph": true, "ops": [{"op": "attack", "amount": 6}]}
   ]
  },
  "animated_armor": {
-  "name": "Animated Armor", "act": 2, "tier": "elite", "hp": 5, "anim": "clank", "signature": "weak", "gimmick": "Starts with 15 Armor that stays until broken. Makes you Weak", "start_armor": 15, "look": "Clanky suit of armor",
+  "name": "Animated Armor", "act": 2, "tier": "elite", "hp": 7, "anim": "clank", "signature": "weak", "gimmick": "Starts with 18 Armor that stays until broken. Makes you Weak", "start_armor": 18, "look": "Clanky suit of armor",
   "pattern": [
-   {"name": "Gauntlet Swing", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "weak", "amount": 2}]},
-   {"name": "Polish", "ops": [{"op": "armor", "amount": 5}]},
+   {"name": "Gauntlet Swing", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "weak", "amount": 2}]},
+   {"name": "Polish", "ops": [{"op": "armor", "amount": 6}]},
    {"name": "Double Clank", "ops": [{"op": "attack", "amount": 2, "times": 3}, {"op": "apply", "status": "weak", "amount": 1}]}
   ]
  },
  "moonhowl_wolf": {
-  "name": "Moonhowl Wolf", "act": 3, "tier": "elite", "hp": 24, "anim": "prowl", "signature": "bleed", "gimmick": "Makes you Bleed", "look": "Silver wolf",
+  "name": "Moonhowl Wolf", "act": 3, "tier": "elite", "hp": 27, "anim": "prowl", "signature": "bleed", "gimmick": "Makes you Bleed", "look": "Silver wolf",
   "pattern": [
-   {"name": "Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "bleed", "amount": 1}]},
+   {"name": "Bite", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "bleed", "amount": 1}]},
    {"name": "Claw", "ops": [{"op": "attack", "amount": 2, "times": 3}]},
    {"name": "Howl", "ops": [{"op": "apply", "status": "weak", "amount": 2}, {"op": "apply", "status": "bleed", "amount": 2}]}
   ]
  },
  "thornqueen_spider": {
-  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 30, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 6 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
+  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 33, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 6 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
   "pattern": [
-   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "poison", "amount": 2, "cap": 6}]},
+   {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 5}, {"op": "apply", "status": "poison", "amount": 2, "cap": 6}]},
    {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 2}, {"op": "attack", "amount": 3}]},
    {"name": "Toxic Bloom", "ops": [{"op": "apply", "status": "poison", "amount": 2, "cap": 6}]}
   ]
@@ -264,20 +264,20 @@
   ]
  },
  "rick": {
-  "name": "Holding Head Rick", "act": 2, "tier": "boss", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 30 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 30, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
+  "name": "Holding Head Rick", "act": 2, "tier": "boss", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 36 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 36, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
   "pattern": [
-   {"name": "Lance Charge", "telegraph": true, "ops": [{"op": "attack", "amount": 5}]},
-   {"name": "Joust Guard", "ops": [{"op": "block", "amount": 5}, {"op": "apply", "status": "frail", "amount": 2}]},
+   {"name": "Lance Charge", "telegraph": true, "ops": [{"op": "attack", "amount": 6}]},
+   {"name": "Joust Guard", "ops": [{"op": "block", "amount": 6}, {"op": "apply", "status": "frail", "amount": 2}]},
    {"name": "Rally", "ops": [{"op": "gain", "status": "power", "amount": 1, "cap": 4}]},
    {"name": "Headless Fury", "ops": [{"op": "attack", "amount": 2, "times": 3}]}
   ]
  },
  "acro": {
-  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 40, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 9 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.",
+  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 44, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 9 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.",
   "pattern": [
    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
    {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
-   {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 6}]},
+   {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 7}]},
    {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 3, "cap": 9}, {"op": "apply", "status": "paralyze", "amount": 2}]}
   ],
   "phases": [
@@ -285,7 +285,7 @@
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
     {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
-    {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 6}]},
+    {"name": "Leg Sweep", "ops": [{"op": "attack", "amount": 7}]},
     {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
     {"name": "Egg Burst", "ops": [{"op": "apply", "status": "poison", "amount": 3, "cap": 9}, {"op": "apply", "status": "paralyze", "amount": 2}]}
    ]}
