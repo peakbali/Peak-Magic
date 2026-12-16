@@ -19,6 +19,7 @@ import { SCREEN_BG, type Ctx } from './kit';
 import { ENEMY_ORDER } from '../GalleryScene';
 import { PageScreen, ScrollBox, fitSprite, popup } from './widgets';
 import { paintedPanel } from '../uiArt';
+import { upgradeArrow } from '../upgradeArrow';
 
 const LORE = bestiaryJson as unknown as Record<string, { lore: string; tip: string }>;
 /** Year names from config.json's acts list. */
@@ -208,10 +209,17 @@ export class BestiaryScene extends PageScreen {
       const b = had ? familiarBadge(f.id, 70, evo) : headText('?', 54, { fill: 0x5a4a3a });
       b.position.set(tw / 2, 48);
       t.addChild(b);
-      // the highest evolution unlocked (PRO / MAX)
+      // gold chevron on the top right corner: the next stage can be bought now
+      const ready = had && familiarEvoState(f.id, m) === 'buy';
+      if (ready) {
+        const a = upgradeArrow(30);
+        a.position.set(tw - 15, 15);
+        t.addChild(a);
+      }
+      // the highest evolution unlocked (PRO / MAX); moves left of the chevron when it shows
       if (had && evo > 0) {
         const tag = stageTag(evo, 16);
-        tag.position.set(tw - 26, 16);
+        tag.position.set(ready ? 26 : tw - 26, 16);
         t.addChild(tag);
       }
       const name = bodyText(had ? f.name : '???', 14, had ? 0xfff0d0 : 0x8a7a68, { fontWeight: '600' });

@@ -19,6 +19,7 @@ import { icon, matIcon } from './Spellbook';
 import { inspectCard } from './overlays';
 import { PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
 import { paintedPanel } from '../uiArt';
+import { upgradeArrow } from '../upgradeArrow';
 import { POTIONS, POTION_BY_ID } from '../../game/potions';
 import { potionIcon } from '../potionArt';
 import { iconFor } from '../assets';
@@ -95,6 +96,8 @@ export class LibraryScene extends PageScreen {
   }
 
   private headY = 0;
+  /** Upgrade-ready chevrons on spell cards, by card id, so a purchase can refresh them all. */
+  private arrows: [string, Container][] = [];
 
   build(): void {
     this.clear();
@@ -391,6 +394,18 @@ export class LibraryScene extends PageScreen {
         const q = headText('?', 30, { fill: 0x8a7a68 });
         v.addChild(q);
       }
+      // gold chevron on the top right corner: the next Mastery level can be bought now
+      // (on a wrapper: the card sprite itself is scaled and pivoted)
+      if (found) {
+        const o = new Container();
+        o.addChild(v);
+        const a = upgradeArrow(Math.round(cw * 0.32));
+        a.position.set(cw / 2 - cw * 0.12, -ch / 2 + cw * 0.12);
+        a.visible = this.canUpgrade(id);
+        o.addChild(a);
+        this.arrows.push([id, a]);
+        v = o;
+      }
       v.eventMode = 'static';
       v.cursor = 'pointer';
       v.on('pointertap', () => {
@@ -415,6 +430,18 @@ export class LibraryScene extends PageScreen {
       });
     }
     return Math.ceil(ids.length / cols) * (ch + gap);
+  }
+
+  /** Whether a found card's next Mastery level has its XP and the COIN for it. */
+  private canUpgrade(id: string): boolean {
+    const def = cardDef(id);
+    return !!def && canHaveMastery(def) && masteryState(def) === 'buy';
+  }
+
+  /** After a purchase (COIN went down, a level went up): show or hide every chevron again. */
+  private refreshArrows(): void {
+    this.arrows = this.arrows.filter(([, a]) => !a.destroyed);
+    for (const [id, a] of this.arrows) a.visible = this.canUpgrade(id);
   }
 
   private pic(id: string, size: number, tab: Tab = this.tab): Container {
@@ -607,6 +634,7 @@ export class LibraryScene extends PageScreen {
         onTap: () => {
           if (buyMastery(def)) {
             sfx('coin');
+            this.refreshArrows();
             this.spellDetail(def.id);
           }
         },
