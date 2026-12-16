@@ -207,7 +207,7 @@
   ]
  },
  "cake_of_many_tiers": {
-  "name": "Cake of Many Tiers", "act": 1, "tier": "elite", "hp": 16, "anim": "tier_wobble", "signature": "exposed", "gimmick": "Leaves you Exposed. Loses a tier every 6 HP and gains +1 Power each time", "power_per_hp_lost": 6, "look": "Wobbly three-tier cake",
+  "name": "Cake of Many Tiers", "act": 1, "tier": "elite", "hp": 14, "anim": "tier_wobble", "signature": "exposed", "gimmick": "Leaves you Exposed. Loses a tier every 6 HP and gains +1 Power each time", "power_per_hp_lost": 6, "look": "Wobbly three-tier cake",
   "pattern": [
    {"name": "Frosting Fling", "ops": [{"op": "attack", "amount": 2}, {"op": "apply", "status": "exposed", "amount": 1}]},
    {"name": "Sugar Coat", "ops": [{"op": "apply", "status": "exposed", "amount": 2}]},
