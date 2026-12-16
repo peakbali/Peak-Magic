@@ -44,11 +44,16 @@ def save(img: Image.Image, path: Path) -> None:
     img.save(path, optimize=True)
 
 
-save(plain(64), ROOT / 'public/favicon.png')
-save(plain(180), ICONS / 'apple-touch-icon.png')
-save(plain(192), ICONS / 'icon-192.png')
-save(plain(512), ICONS / 'icon-512.png')
-save(padded(512), ICONS / 'icon-maskable-512.png')
+# Web icons carry the art's name: a new file name is the only thing that makes
+# installed web apps and browser icon caches fetch a new icon. If the icon art
+# changes again, give these files a new name (and update index.html and
+# public/manifest.webmanifest to match).
+save(plain(64), ICONS / 'book-favicon.png')
+save(plain(180), ICONS / 'book-apple-touch.png')
+save(plain(192), ICONS / 'book-192.png')
+save(plain(512), ICONS / 'book-512.png')
+save(padded(192), ICONS / 'book-maskable-192.png')
+save(padded(512), ICONS / 'book-maskable-512.png')
 
 for dens, k in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}.items():
     d = RES / f'mipmap-{dens}'
