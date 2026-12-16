@@ -71,7 +71,10 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
   }
   // Spell Mastery: shown only on the zoomed-in card, under it
   const showMastery = !extra && canHaveMastery(def);
-  const bottom = extra ? s.H * 0.8 : s.H - (showMastery ? 130 : 60);
+  const mb = showMastery ? masteryBox(def, masteryLevel(def.id), s.W - 60, masteryXp(def.id)) : null;
+  // room below the card: Mastery box (its real height, XP bar included) + the close hint
+  const hintH = 30;
+  const bottom = extra ? s.H * 0.8 : s.H - hintH - 12 - (mb ? mb.height + 18 : 0);
   const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
   const v = new CardView({ uid: -1, def }, false);
   v.scale.set(scale);
@@ -88,8 +91,7 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
       else showGloss(key);
     });
   }
-  if (showMastery) {
-    const mb = masteryBox(def, masteryLevel(def.id), s.W - 60, masteryXp(def.id));
+  if (mb) {
     mb.position.set(s.W / 2, v.y + (CARD_SIZE.h * scale) / 2 + 12);
     layer.addChild(mb);
   }
@@ -97,7 +99,8 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
   else {
     const hint = bodyText(v.icons.length ? 'Tap an icon to find it above. Tap anywhere to close' : 'Tap anywhere to close', 15, C.textDim);
     hint.anchor.set(0.5);
-    hint.position.set(s.W / 2, s.H - 40);
+    // under the Mastery box (never over its XP bar), else near the bottom
+    hint.position.set(s.W / 2, mb ? Math.min(s.H - 20, mb.y + mb.height + 4 + hintH / 2) : s.H - 40);
     layer.addChild(hint);
     layer.on('pointertap', () => close(layer));
   }
