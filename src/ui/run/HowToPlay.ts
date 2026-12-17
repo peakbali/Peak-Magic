@@ -5,7 +5,7 @@
 import { MASTERY } from '../../game/mastery';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
-import { PORTAL, corruptedMult } from '../../game/portalMath';
+import { PORTAL } from '../../game/portalMath';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVO } from '../../game/familiarEvo';
 import { FAMILIAR_EVENT_PICKS, SHOP_FAMILIARS, familiarPrice } from '../../game/run';
@@ -72,7 +72,6 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },
     { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2).' },
     { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens left of the Play button.' },
-    { kind: 'bullet', text: `Win a Corrupted run to open Corrupted II (x${corruptedMult(2)} harder) and Corrupted III (x${corruptedMult(3)} harder). Pick the level when you tap Corrupted. COIN grows the same.` },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];

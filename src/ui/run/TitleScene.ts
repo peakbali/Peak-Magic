@@ -16,7 +16,7 @@ import { roundButton } from '../hud';
 import { T, has } from '../assets';
 import { NAV, artOr, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
-import { CORRUPTED_LEVELS, corruptedMult, corruptedName, corruptedOpen } from '../../game/portal';
+import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
 
 /** Corrupted level buttons: easier to harder. */
 const LEVEL_TONE: Tone[] = ['green', 'gold', 'red'];
@@ -442,7 +442,7 @@ export class TitleScene extends RunScreen {
       const levels = Array.from({ length: CORRUPTED_LEVELS }, (_, i) => i + 1);
       const pick = await this.modal(
         'Corrupted level',
-        `The dream grows stronger. Corrupted II foes are x${corruptedMult(2)} Corrupted, Corrupted III x${corruptedMult(3)}. COIN grows the same.`,
+        '',
         [...levels.map((l) => ({ label: corruptedName(l), tone: LEVEL_TONE[l - 1] ?? 'red' })), { label: 'Cancel' }],
         levels.length,
       );
