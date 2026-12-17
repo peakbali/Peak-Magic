@@ -60,13 +60,13 @@ describe('enemy Resist / Prone (Khen 2026-12-17)', () => {
     }
   });
 
-  it('Fast Recovery: Cleverdore\'s Burn, Poison and Bleed halve each turn (rounded up), 1 drops to 0', () => {
-    expect([5, 3, 2, 1].map(fastRecover)).toEqual([3, 2, 1, 0]);
+  it('Fast Recovery: Cleverdore\'s Burn, Poison and Bleed lose a third each turn (rounded up)', () => {
+    expect([6, 5, 4, 3, 2, 1].map(fastRecover)).toEqual([4, 3, 2, 2, 1, 0]);
     const c = fight('cleverdore');
-    Object.assign(c.enemy.status, { poison: 5, burn: 4, bleed: 1, weak: 3 });
+    Object.assign(c.enemy.status, { poison: 6, burn: 5, bleed: 1, weak: 3 });
     c.endTurn();
-    expect(c.st(c.enemy, 'poison')).toBe(3);
-    expect(c.st(c.enemy, 'burn')).toBe(2);
+    expect(c.st(c.enemy, 'poison')).toBe(4);
+    expect(c.st(c.enemy, 'burn')).toBe(3);
     expect(c.st(c.enemy, 'bleed')).toBe(0);
     // other statuses wear off as usual
     expect(c.st(c.enemy, 'weak')).toBe(2);

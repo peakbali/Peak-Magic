@@ -6,7 +6,7 @@ import { STATUSES } from './data';
 
 /** Statuses an enemy can Resist (half) or be Prone to (double). */
 export const RESISTABLE = new Set(['burn', 'poison', 'bleed', 'weak', 'exposed', 'paralyze']);
-/** Statuses Fast Recovery halves each turn. */
+/** Statuses Fast Recovery shrinks each turn. */
 export const FAST_RECOVERY = ['burn', 'poison', 'bleed'];
 
 interface TraitDef {
@@ -30,9 +30,9 @@ export function bleedPerStack(def?: TraitDef): number {
   return 2;
 }
 
-/** Fast Recovery: what a Burn, Poison or Bleed stack becomes at the end of the turn (half, rounded up; 1 drops to 0). */
+/** Fast Recovery: what a Burn, Poison or Bleed stack becomes at the end of the turn: it loses a third, rounded up (6 -> 4, 5 -> 3, 1 -> 0). */
 export function fastRecover(n: number): number {
-  return n <= 1 ? 0 : Math.ceil(n / 2);
+  return Math.max(0, n - Math.ceil(n / 3));
 }
 
 export interface EnemyTrait {
@@ -83,7 +83,7 @@ export function enemyTraits(def: TraitDef): EnemyTrait[] {
       icon: 'mend',
       label: 'Fast Recovery',
       title: 'Fast Recovery',
-      text: 'Burn, Poison and Bleed on him halve at the end of each of his turns, rounded up (Poison 5 becomes 3). A stack of 1 drops to 0.',
+      text: 'Burn, Poison and Bleed on him lose a third of their stacks at the end of each of his turns, rounded up (Poison 6 becomes 4, 5 becomes 3). A stack of 1 drops to 0.',
     });
   return out;
 }
