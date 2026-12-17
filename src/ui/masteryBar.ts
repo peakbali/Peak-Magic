@@ -1,0 +1,39 @@
+// The 10-box Spell Mastery bar on cards (Khen 2026-12-17): his bronze bar art with
+// magenta keyed out, one glowing gold box per Mastery level (M3 = 3 lit boxes).
+// Art: src/art/ui/bar_mastery.webp (all 10 boxes dark) and bar_mastery_lit.webp
+// (one lit box, drawn over each filled slot).
+
+import { Container, Sprite } from 'pixi.js';
+import { T, has } from './assets';
+
+/** Slot centres as fractions of the bar art's width / height (measured from the art). */
+const SLOTS = [0.0711, 0.1662, 0.2614, 0.3566, 0.4517, 0.5469, 0.6421, 0.7373, 0.8324, 0.9276];
+const SLOT_CY = 0.4985;
+/** The bar art's height / width. */
+export const MASTERY_BAR_ASPECT = 144 / 1024;
+
+/** The bar, centred on (0, 0), `width` units across, with `level` (0-10) boxes lit. Never takes taps. */
+export function masteryBar(level: number, width: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  c.label = 'mastery-bar';
+  if (!has('bar_mastery')) return c;
+  const bar = new Sprite(T('bar_mastery'));
+  const k = width / bar.texture.width;
+  bar.anchor.set(0.5);
+  bar.scale.set(k);
+  c.addChild(bar);
+  const w = bar.texture.width * k;
+  const h = bar.texture.height * k;
+  const n = Math.max(0, Math.min(10, Math.floor(level)));
+  if (has('bar_mastery_lit')) {
+    for (let i = 0; i < n; i++) {
+      const box = new Sprite(T('bar_mastery_lit'));
+      box.anchor.set(0.5);
+      box.scale.set(k);
+      box.position.set(-w / 2 + SLOTS[i] * w, -h / 2 + SLOT_CY * h);
+      c.addChild(box);
+    }
+  }
+  return c;
+}

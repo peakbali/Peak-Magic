@@ -6,6 +6,7 @@ import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
+import { MASTERY_BAR_ASPECT, masteryBar } from './masteryBar';
 
 /** A card's saved Mastery level (0 when it has none or the save can't be read). */
 function savedMastery(id: string): number {
@@ -317,8 +318,10 @@ export class CardView extends Container {
     const padX = 22;
     const padY = 16;
     const wrapW = box.w - padX * 2;
-    // a Mastery label takes a line at the bottom of the box, under the text
-    const mlH = mastery > 0 ? 24 : 0;
+    // a Mastery bar + label take the bottom of the box, under the text
+    const mbW = 200;
+    const mbH = Math.round(mbW * MASTERY_BAR_ASPECT);
+    const mlH = mastery > 0 ? 24 + mbH + 4 : 0;
     const roomH = box.h - padY * 2 - mlH;
     let body!: ReturnType<typeof richText>;
     for (const size of [40, 37, 34, 31, 28, 26]) {
@@ -361,9 +364,14 @@ export class CardView extends Container {
         resolution: textRes,
       });
       ml.anchor.set(0.5);
-      ml.position.set(box.x + box.w / 2, box.y + box.h - padY / 2 - mlH / 2);
+      const mlY = box.y + box.h - padY / 2 - 12;
+      ml.position.set(box.x + box.w / 2, mlY);
       ml.eventMode = 'none';
       this.addChild(ml);
+      // the 10-box Mastery bar right above it (Khen 2026-12-17)
+      const bar = masteryBar(mastery, mbW);
+      bar.position.set(box.x + box.w / 2, mlY - 12 - 2 - mbH / 2);
+      this.addChild(bar);
     }
 
     if (d.cost >= 0) {
