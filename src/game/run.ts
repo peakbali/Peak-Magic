@@ -380,6 +380,8 @@ export interface RunState {
   portal?: PortalStrike;
   /** A Corrupted run (after the Hollow Door broke): dream-twisted foes, its own story. */
   corrupted?: boolean;
+  /** Corrupted level: 1 Corrupted, 2 Corrupted II, 3 Corrupted III (missing = 1). */
+  corruptedLevel?: number;
 }
 
 export function actOf(run: RunState): number {
@@ -852,7 +854,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])), ...(run.familiar ? { familiar: run.familiar } : {}) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true, corruptedLevel: run.corruptedLevel ?? 1 } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])), ...(run.familiar ? { familiar: run.familiar } : {}) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */

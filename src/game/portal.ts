@@ -1,5 +1,5 @@
 // The Portal: the Hollow Door under Everpeak (story doc
-// design/peak-magic-story-hollow-door-v1.docx). One per device, 5,000 HP (config portal.hp).
+// design/peak-magic-story-hollow-door-v1.docx). One per device, 2,000 HP (config portal.hp).
 // Every winning run (Cleverdore beaten) cracks it by its biggest hit x run
 // time x difficulty. At 0 it breaks, and once every Achievements cell is
 // cleared too, Corrupted mode opens. Logic only, no drawing.
@@ -8,7 +8,7 @@ import { HOUSES, ORIGINS } from './data';
 import { TIER_ORDER, meta, updateMeta, type Meta, type PortalState, type Tier } from './meta';
 import { PORTAL, portalDamage, type PortalStrike } from './portalMath';
 
-export { PORTAL, CORRUPTED, portalDamage, timeMult, tierMult, type PortalStrike } from './portalMath';
+export { PORTAL, CORRUPTED, CORRUPTED_LEVELS, corruptedLevel, corruptedMult, corruptedName, portalDamage, timeMult, tierMult, type PortalStrike } from './portalMath';
 
 /** What a run needs for its Portal blow. */
 export interface PortalRun {

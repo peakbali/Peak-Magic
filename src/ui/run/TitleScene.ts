@@ -4,7 +4,7 @@ import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } fr
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText, numText } from '../theme';
-import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad } from './kit';
+import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad, type Tone } from './kit';
 import { meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { familiarFigure } from '../familiarArt';
@@ -16,7 +16,10 @@ import { roundButton } from '../hud';
 import { T, has } from '../assets';
 import { NAV, artOr, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
-import { corruptedOpen } from '../../game/portal';
+import { CORRUPTED_LEVELS, corruptedMult, corruptedName, corruptedOpen } from '../../game/portal';
+
+/** Corrupted level buttons: easier to harder. */
+const LEVEL_TONE: Tone[] = ['green', 'gold', 'red'];
 import { openPortal, portalButton } from './Portal';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
@@ -29,8 +32,8 @@ export interface TitleNav {
   settings: () => void;
   /** The (?) How to play page. */
   help: () => void;
-  /** Start a Corrupted run (shown once the Hollow Door is broken and every Achievements cell is cleared). */
-  corrupted: () => void;
+  /** Start a Corrupted run at a level (1-3) (shown once the Hollow Door is broken and every Achievements cell is cleared). */
+  corrupted: (level: number) => void;
 }
 
 declare const __BUILD__: string;
@@ -425,7 +428,32 @@ export class TitleScene extends RunScreen {
       this.content.addChild(n);
       gsap.from(n, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.45 });
     }
-    if (this.corrupted) this.corruptedButton(this.W / 2 - side, y, 54, this.hasSave ? startOver(this.nav.corrupted) : this.nav.corrupted);
+    if (this.corrupted) this.corruptedButton(this.W / 2 - side, y, 54, () => void this.pickCorrupted());
+  }
+
+  /**
+   * Corrupted: once a Corrupted run has been won, pick its level first
+   * (Corrupted, Corrupted II x1.2, Corrupted III x1.5; Khen 2026-12-17).
+   * A saved run asks to start over after the pick.
+   */
+  private async pickCorrupted(): Promise<void> {
+    let level = 1;
+    if (meta().portal.corruptedWins > 0) {
+      const levels = Array.from({ length: CORRUPTED_LEVELS }, (_, i) => i + 1);
+      const pick = await this.modal(
+        'Corrupted level',
+        `The dream grows stronger. Corrupted II foes are x${corruptedMult(2)} Corrupted, Corrupted III x${corruptedMult(3)}. COIN grows the same.`,
+        [...levels.map((l) => ({ label: corruptedName(l), tone: LEVEL_TONE[l - 1] ?? 'red' })), { label: 'Cancel' }],
+        levels.length,
+      );
+      if (pick < 0 || pick >= levels.length) return;
+      level = levels[pick];
+    }
+    if (this.hasSave) {
+      const ok = await this.modal('Start over?', 'Your current run will be lost.', [{ label: 'Start a new run', tone: 'red' }, { label: 'Keep my run' }]);
+      if (ok !== 0) return;
+    }
+    this.nav.corrupted(level);
   }
 
   /** Corrupted (left of Play): a dark, dream-purple button that pulses. */

@@ -15,7 +15,7 @@ import {
   type ShopItem, beltFull, potionsOf, takeOfferedPotion,
 } from '../../game/run';
 import { formatPlayTime } from '../../game/clock';
-import { PORTAL } from '../../game/portalMath';
+import { PORTAL, corruptedName } from '../../game/portalMath';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionColor, potionIcon } from '../potionArt';
 import { C, bodyText, headText, hex, numText } from '../theme';
@@ -874,7 +874,7 @@ export class EndScene extends RunScreen {
     const coinLine = (): string => `+${run.coin ?? 0}${run.coinDoubled ? ' (x2)' : ''}  (${meta().coin} total)`;
     let coinValue: Text | null = null;
     const stats: [string, string][] = [
-      ['Difficulty', run.corrupted ? 'Corrupted' : TIERS[tierOf(run)].name],
+      ['Difficulty', run.corrupted ? corruptedName(run.corruptedLevel) : TIERS[tierOf(run)].name],
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Run time', formatPlayTime(run.time ?? 0)],
       ['Floors climbed', String(floorsClimbed(run))],

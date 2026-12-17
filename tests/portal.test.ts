@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ENEMIES, HOUSES, ORIGINS } from '../src/game/data';
 import { Combat } from '../src/game/engine';
 import { TIER_ORDER, endRun, meta, migrateMeta, resetMeta, updateMeta, type RunRecord } from '../src/game/meta';
-import { CORRUPTED, PORTAL, cellsCleared, cellsTotal, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal, timeMult } from '../src/game/portal';
+import { CORRUPTED, CORRUPTED_LEVELS, PORTAL, corruptedMult, corruptedName, cellsCleared, cellsTotal, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal, timeMult } from '../src/game/portal';
 import { HOUSE_IDS, afterFight, corruptedBoxes, ensureStory, portalBoxes, sceneBoxes, type SceneKey } from '../src/game/story';
 
 const MIN = 60000;
@@ -22,7 +22,7 @@ describe('Portal damage', () => {
     expect(timeMult(undefined)).toBe(1);
     expect(portalDamage(20, 'easy', 40 * MIN).dmg).toBe(5);
     expect(portalDamage(40, 'nightmare', 10 * MIN)).toMatchObject({ dmg: 240, timeMult: 3, tierMult: 2 });
-    expect(PORTAL.hp).toBe(5000);
+    expect(PORTAL.hp).toBe(2000);
   });
 
   it('counts wins from before the Portal at the stand-in biggest hit', () => {
@@ -37,12 +37,19 @@ describe('Portal damage', () => {
 
   it('keeps the damage already dealt when the full HP changed from 10,000', () => {
     const save = (hp: number) => migrateMeta({ portal: { hp, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal;
-    // 10,000-HP saves (no max): 9,000 left = 1,000 dealt -> 4,000 of 5,000
-    expect(save(9000)).toMatchObject({ hp: 4000, max: 5000 });
-    // more than 5,000 already dealt -> the Door is at 0
-    expect(save(4000).hp).toBe(0);
+    // 10,000-HP saves (no max): 9,500 left = 500 dealt -> 1,500 of 2,000
+    expect(save(9500)).toMatchObject({ hp: 1500, max: 2000 });
+    // more than 2,000 already dealt -> the Door is at 0
+    expect(save(8000).hp).toBe(0);
     expect(save(1234).hp).toBe(0);
-    expect(save(10000).hp).toBe(5000);
+    expect(save(10000).hp).toBe(2000);
+  });
+
+  it('keeps the damage already dealt when the full HP changed from 5,000', () => {
+    const save = (hp: number) => migrateMeta({ portal: { hp, max: 5000, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal;
+    expect(save(4200)).toMatchObject({ hp: 1200, max: 2000 });
+    expect(save(3000).hp).toBe(0);
+    expect(save(5000).hp).toBe(2000);
   });
 });
 
@@ -52,20 +59,20 @@ describe('Portal strikes and hints', () => {
   it('a win cracks it once and plays the first crack', () => {
     const run = { maxHit: 25, tier: 'normal' as const, time: 24 * MIN };
     const s = strikePortal(run)!;
-    expect(s).toMatchObject({ hit: 25, dmg: 25, before: 5000, after: 4975, scene: 'first' });
+    expect(s).toMatchObject({ hit: 25, dmg: 25, before: 2000, after: 1975, scene: 'first' });
     // the same run never strikes twice
     expect(strikePortal(run)).toBe(s);
-    expect(meta().portal.hp).toBe(4975);
+    expect(meta().portal.hp).toBe(1975);
     // the next small win plays nothing new
     expect(strikePortal({ maxHit: 10, tier: 'normal', time: 24 * MIN })!.scene).toBeUndefined();
   });
 
   it('only the newest milestone crossed plays, and 0 breaks the Door', () => {
-    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 4000, hints: ['first'] } }));
-    // 4000 -> 1000 passes 75, 50 and 25: only 25 plays, the older ones are skipped
-    expect(strikePortal({ maxHit: 3000, tier: 'nightmare', time: 40 * MIN })!.scene).toBe('25');
+    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 1600, hints: ['first'] } }));
+    // 1600 -> 400 passes 75, 50 and 25: only 25 plays, the older ones are skipped
+    expect(strikePortal({ maxHit: 1200, tier: 'nightmare', time: 40 * MIN })!.scene).toBe('25');
     expect(meta().portal.hints).toEqual(expect.arrayContaining(['75', '50', '25']));
-    expect(strikePortal({ maxHit: 550, tier: 'normal', time: 24 * MIN })!.scene).toBe('10');
+    expect(strikePortal({ maxHit: 220, tier: 'normal', time: 24 * MIN })!.scene).toBe('10');
     const last = strikePortal({ maxHit: 5000, tier: 'normal', time: 24 * MIN })!;
     expect(last).toMatchObject({ after: 0, scene: 'door_break' });
     expect(meta().portal.broken).toBe(true);
@@ -75,7 +82,7 @@ describe('Portal strikes and hints', () => {
   });
 
   it('a save already past milestones plays the newest one after the next win', () => {
-    expect(dueScene({ hp: 2000, hints: [], broken: false, intro: false, corruptedWins: 0 }).scene).toBe('50');
+    expect(dueScene({ hp: 800, hints: [], broken: false, intro: false, corruptedWins: 0 }).scene).toBe('50');
   });
 
   it('Corrupted runs leave the Portal alone; Corrupted needs the Door broken and all 128 cells', () => {
@@ -98,6 +105,15 @@ describe('Portal strikes and hints', () => {
     const b = endRun({ ...r, corrupted: true });
     expect(b).toBe(Math.round((a / 2) * CORRUPTED.coin));
     expect(meta().portal.corruptedWins).toBe(1);
+    // Corrupted II / III pay COIN x their level too
+    const c3 = endRun({ ...r, corrupted: true, corruptedLevel: 3 });
+    expect(c3).toBe(Math.round((a / 2) * CORRUPTED.coin * corruptedMult(3)));
+  });
+
+  it('has three Corrupted levels: x1, x1.2, x1.5', () => {
+    expect(CORRUPTED_LEVELS).toBe(3);
+    expect([1, 2, 3].map(corruptedMult)).toEqual([1, 1.2, 1.5]);
+    expect([undefined, 1, 2, 3, 9].map(corruptedName)).toEqual(['Corrupted', 'Corrupted', 'Corrupted II', 'Corrupted III', 'Corrupted III']);
   });
 });
 
@@ -123,6 +139,12 @@ describe('Combat for the Portal and Corrupted', () => {
     const atk = (c: Combat): number => c.intentParts(c.pattern()[0]).find((p) => p.kind === 'attack')?.value ?? 0;
     const base = new Combat('cleverdore', { tier: 'nightmare' });
     expect(atk(clev)).toBe(Math.round(atk(base) * CORRUPTED.boss_dmg));
+    // Corrupted II / III: every boost x the level
+    const clev3 = new Combat('cleverdore', { tier: 'nightmare', corrupted: true, corruptedLevel: 3 });
+    expect(clev3.enemy.maxHp).toBe(Math.round(ENEMIES.cleverdore.hp * 2 * CORRUPTED.boss_hp * 1.5));
+    expect(atk(clev3)).toBe(Math.round(atk(base) * CORRUPTED.boss_dmg * 1.5));
+    const bob2 = new Combat('bobby', { tier: 'nightmare', corrupted: true, corruptedLevel: 2 });
+    expect(bob2.enemy.maxHp).toBe(Math.round(ENEMIES.bobby.hp * 2 * CORRUPTED.hp * 1.2));
   });
 });
 

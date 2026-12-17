@@ -11,7 +11,7 @@ import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, FamiliarDef, FamiliarS
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
 import { TITLE_BY_ID } from './titles';
-import { CORRUPTED } from './portalMath';
+import { CORRUPTED, corruptedMult } from './portalMath';
 import { masteryChance, masteryId, masteryProc, masteryBand, type MasteryPassive } from './mastery';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
@@ -260,6 +260,8 @@ export class Combat {
       familiarStage?: FamiliarStage;
       /** Corrupted mode: Nightmare stats x config corrupted.hp / dmg (Cleverdore x corrupted.boss). */
       corrupted?: boolean;
+      /** Corrupted level (1-3): every Corrupted boost x config corrupted.levels. */
+      corruptedLevel?: number;
       /** Spell Mastery levels by card id (meta.mastery). */
       mastery?: Record<string, number>;
     } = {},
@@ -276,9 +278,10 @@ export class Combat {
     if (opts.corrupted) {
       this.corrupted = true;
       const boss = enemyId === 'cleverdore';
-      this.boostHp = boss ? CORRUPTED.boss_hp : CORRUPTED.hp;
-      this.boostArmor = boss ? CORRUPTED.boss_armor : CORRUPTED.armor;
-      this.boostDmg = boss ? CORRUPTED.boss_dmg : CORRUPTED.dmg;
+      const k = corruptedMult(opts.corruptedLevel);
+      this.boostHp = (boss ? CORRUPTED.boss_hp : CORRUPTED.hp) * k;
+      this.boostArmor = (boss ? CORRUPTED.boss_armor : CORRUPTED.armor) * k;
+      this.boostDmg = (boss ? CORRUPTED.boss_dmg : CORRUPTED.dmg) * k;
     }
     const ehp = tierHp(this.enemyDef.hp, this.tier, this.boostHp);
     this.enemy = { hp: ehp, maxHp: ehp, block: 0, armor: 0, status: {} };
