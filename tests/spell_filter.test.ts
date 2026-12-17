@@ -57,4 +57,10 @@ describe('library spell filter', () => {
     const out = filterSpells(ids, all, emptyFilter(), 'mastery', cardDef, lv).map(lv);
     expect(out).toEqual([...out].sort((a, b) => b - a));
   });
+
+  it('breaks Mastery level ties by XP, highest first', () => {
+    const xp = (id: string): number => id.length;
+    const out = filterSpells(ids, all, emptyFilter(), 'mastery', cardDef, () => 3, xp).map(xp);
+    expect(out).toEqual([...out].sort((a, b) => b - a));
+  });
 });
