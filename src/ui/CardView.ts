@@ -319,7 +319,7 @@ export class CardView extends Container {
     const padY = 16;
     const wrapW = box.w - padX * 2;
     // a Mastery bar + label take the bottom of the box, under the text
-    // stretched: longer and thinner than the art (Khen 2026-12-17)
+    // long and thin (Khen 2026-12-17); the art is pre-shrunk to this shape so it stays sharp
     const mbW = Math.min(290, box.w - 30);
     const mbH = 10;
     const mlH = mastery > 0 ? 24 + mbH + 4 : 0;
