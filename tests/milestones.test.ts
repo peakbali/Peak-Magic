@@ -29,9 +29,12 @@ describe('the milestone list', () => {
     expect(TIER_COIN.reduce((a, b) => a + b, 0) * MILESTONES.length).toBe(3100);
   });
 
-  it('13 titles, each tied to an existing milestone', () => {
-    expect(TITLES.length).toBe(13);
+  it('every milestone grants exactly one title at Diamond (Khen 2026-12-17)', () => {
+    expect(TITLES.length).toBe(MILESTONES.length);
     for (const t of TITLES) expect(MILESTONE_BY_ID[t.milestone]).toBeDefined();
+    for (const d of MILESTONES) expect(TITLES.filter((t) => t.milestone === d.id).length).toBe(1);
+    expect(new Set(TITLES.map((t) => t.id)).size).toBe(TITLES.length);
+    expect(new Set(TITLES.map((t) => t.name)).size).toBe(TITLES.length);
   });
 
   it('collection goals follow the real counts (Grand Spells, Completionist grid)', () => {
@@ -209,6 +212,8 @@ describe('titles', () => {
     const count = (r: RunState): number => Object.values(r.runes).reduce((a, b) => a + b, 0);
     expect(count(smith)).toBe(count(base) + 1);
     expect(smith.title).toBe('runesmith');
+    const mats = (r: RunState): number => Object.values(r.mats).reduce((a, b) => a + b, 0);
+    expect(mats(newRun(3, undefined, undefined, undefined, 'forager'))).toBe(mats(base) + 3);
   });
 
   it('Polymath gives 1 more material at every gathering spot', () => {
@@ -241,6 +246,15 @@ describe('titles', () => {
     a.play(card.uid);
     expect(a.costOf(a.hand[0])).toBe(GRAND_SPELLS[0].cost);
     expect(a.grandsCast.size).toBe(1);
+    // the 2026-12-17 titles
+    expect(start('stalwart').player.armor).toBe(start().player.armor + 2);
+    expect(start('prefect').player.status.mend).toBe(2);
+    expect(start('housemaster').player.status.focus).toBe(1);
+    const sw = start('spellweaver');
+    const plain = start();
+    sw.endTurn();
+    plain.endTurn();
+    if (!sw.over && !plain.over) expect(sw.mana).toBe(plain.mana + 1);
   });
 
   it('hpTaken counts hits that cost HP, not Ritual costs', () => {

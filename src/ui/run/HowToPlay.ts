@@ -66,7 +66,7 @@ function rules(): Block[] {
     },
     { kind: 'bullet', text: 'In a run a familiar always joins as Base. At each new Year it evolves one stage, up to the stage you unlocked.' },
     { kind: 'label', text: 'Titles' },
-    { kind: 'bullet', text: 'Some milestones grant a title at Diamond. Each title has a small passive.' },
+    { kind: 'bullet', text: 'Every milestone grants a title at Diamond. Each title has a small passive.' },
     { kind: 'bullet', text: 'Pick your title on the title screen, above the Play button.' },
     { kind: 'label', text: 'The Portal' },
     { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },

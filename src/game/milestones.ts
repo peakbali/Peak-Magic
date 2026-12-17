@@ -1,6 +1,6 @@
 // Milestones (Khen, 2026-12-07): 31 goals (4 house ones added 2026-12-08), each with Bronze, Silver, Gold and
 // Diamond tiers. Each reached tier is claimed for COIN (10 / 20 / 30 / 40, so
-// 100 per milestone and 3100 in all). Thirteen of them grant a title at Diamond.
+// 100 per milestone and 3100 in all). Every one grants a title at Diamond.
 // Progress is worked out from the saved meta (stats, wins, Store, Library) and
 // the spellbook, so it never drifts from what the player really has.
 
