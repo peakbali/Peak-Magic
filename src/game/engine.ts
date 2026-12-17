@@ -864,7 +864,7 @@ export class Combat {
     const bleed = this.st(who, 'bleed');
     const foe = who === this.enemy;
     if (bleed > 0 && !this.over) this.hit(who, bleed * (foe ? bleedPerStack(this.enemyDef) : 2), 'status', 'bleed');
-    // Fast Recovery (Cleverdore): Burn, Poison and Bleed halve, rounded up (1 drops to 0)
+    // Fast Recovery (Cleverdore): Burn, Poison and Bleed lose a third, rounded up
     const fast = foe && !!this.enemyDef.fast_recovery;
     if (fast) {
       for (const s of FAST_RECOVERY) {

@@ -460,7 +460,7 @@ export class BestiaryScene extends PageScreen {
         // Resist / Prone / Fast Recovery, with the status icons inline
         const traits = met ? enemyTraits(e) : [];
         if (traits.length) {
-          const line = traits.map((t) => (t.kind === 'fast' ? 'Fast Recovery: Burn, Poison and Bleed halve each turn' : `${t.kind === 'resist' ? 'Resist' : 'Prone'} ${STATUSES[t.icon]?.name ?? t.icon} (${t.kind === 'resist' ? 'half' : 'double'})`)).join(' · ');
+          const line = traits.map((t) => (t.kind === 'fast' ? 'Fast Recovery: Burn, Poison and Bleed lose a third each turn' : `${t.kind === 'resist' ? 'Resist' : 'Prone'} ${STATUSES[t.icon]?.name ?? t.icon} (${t.kind === 'resist' ? 'half' : 'double'})`)).join(' · ');
           const r = richBody(line, 15, 0xf0d890, { wordWrapWidth: w, align: 'center', fontWeight: '600' });
           r.pivot.x = w / 2;
           r.position.set(w / 2, y);

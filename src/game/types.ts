@@ -136,7 +136,7 @@ export interface EnemyDef {
   resist?: string;
   /** Prone: this status lands at double the stacks; Bleed instead deals 4 per stack, not 2. */
   prone?: string;
-  /** Fast Recovery (Cleverdore): Burn, Poison and Bleed on it halve (rounded up) at the end of each of its turns; 1 drops to 0. */
+  /** Fast Recovery (Cleverdore): Burn, Poison and Bleed on it lose a third (rounded up) at the end of each of its turns. */
   fast_recovery?: boolean;
   /** Boss phases, entered when HP drops below `below` of max HP. */
   phases?: EnemyPhase[];
