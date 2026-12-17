@@ -283,7 +283,8 @@ export class CombatScene extends Container {
     // just above the enemy's head, but never higher than the slot allows, and
     // always clear of the skull crest: the top bar draws over the fight, so a
     // tall enemy's intent tucked under the crest could not be tapped
-    const clearOfCrest = this.topBar.y + this.topBar.crestBottom + 24 + 8;
+    // (and of the Resist / Prone tags right under it)
+    const clearOfCrest = this.topBar.y + Math.max(this.topBar.crestBottom, this.topBar.traitsBottom) + 24 + 8;
     this.intent.position.set(W / 2, Math.max(clearOfCrest, this.footY - Math.min(size * 0.8 + 84, this.enemy.topOffset + 76)));
 
     this.buildBottom();
