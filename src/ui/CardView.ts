@@ -6,7 +6,7 @@ import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
-import { MASTERY_BAR_ASPECT, masteryBar } from './masteryBar';
+import { masteryBar } from './masteryBar';
 
 /** A card's saved Mastery level (0 when it has none or the save can't be read). */
 function savedMastery(id: string): number {
@@ -319,8 +319,9 @@ export class CardView extends Container {
     const padY = 16;
     const wrapW = box.w - padX * 2;
     // a Mastery bar + label take the bottom of the box, under the text
-    const mbW = 200;
-    const mbH = Math.round(mbW * MASTERY_BAR_ASPECT);
+    // stretched: longer and thinner than the art (Khen 2026-12-17)
+    const mbW = Math.min(290, box.w - 30);
+    const mbH = 20;
     const mlH = mastery > 0 ? 24 + mbH + 4 : 0;
     const roomH = box.h - padY * 2 - mlH;
     let body!: ReturnType<typeof richText>;
@@ -369,7 +370,7 @@ export class CardView extends Container {
       ml.eventMode = 'none';
       this.addChild(ml);
       // the 10-box Mastery bar right above it (Khen 2026-12-17)
-      const bar = masteryBar(mastery, mbW);
+      const bar = masteryBar(mastery, mbW, mbH);
       bar.position.set(box.x + box.w / 2, mlY - 12 - 2 - mbH / 2);
       this.addChild(bar);
     }

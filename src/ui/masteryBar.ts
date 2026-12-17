@@ -12,25 +12,30 @@ const SLOT_CY = 0.4985;
 /** The bar art's height / width. */
 export const MASTERY_BAR_ASPECT = 144 / 1024;
 
-/** The bar, centred on (0, 0), `width` units across, with `level` (0-10) boxes lit. Never takes taps. */
-export function masteryBar(level: number, width: number): Container {
+/**
+ * The bar, centred on (0, 0), `width` x `height` units (the art stretches to fit;
+ * Khen wants it thinner and longer than the art), with `level` (0-10) boxes lit.
+ * Never takes taps.
+ */
+export function masteryBar(level: number, width: number, height = width * MASTERY_BAR_ASPECT): Container {
   const c = new Container();
   c.eventMode = 'none';
   c.label = 'mastery-bar';
   if (!has('bar_mastery')) return c;
   const bar = new Sprite(T('bar_mastery'));
-  const k = width / bar.texture.width;
+  const kx = width / bar.texture.width;
+  const ky = height / bar.texture.height;
   bar.anchor.set(0.5);
-  bar.scale.set(k);
+  bar.scale.set(kx, ky);
   c.addChild(bar);
-  const w = bar.texture.width * k;
-  const h = bar.texture.height * k;
+  const w = width;
+  const h = height;
   const n = Math.max(0, Math.min(10, Math.floor(level)));
   if (has('bar_mastery_lit')) {
     for (let i = 0; i < n; i++) {
       const box = new Sprite(T('bar_mastery_lit'));
       box.anchor.set(0.5);
-      box.scale.set(k);
+      box.scale.set(kx, ky);
       box.position.set(-w / 2 + SLOTS[i] * w, -h / 2 + SLOT_CY * h);
       c.addChild(box);
     }
