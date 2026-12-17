@@ -56,7 +56,7 @@ function ownedCards(): Set<string> {
 }
 
 // kept between visits to the Library (for this session)
-const spellView: { kind: SpellKind; filter: SpellFilter; sort: SpellSort } = { kind: 'spells', filter: emptyFilter(), sort: 'found' };
+const spellView: { kind: SpellKind; filter: SpellFilter; sort: SpellSort } = { kind: 'spells', filter: emptyFilter(), sort: 'mastery' };
 
 /** A small rounded toggle button. `set(on)` repaints it. */
 export function chip(w: number, h: number, on: boolean, label?: string, pic?: Container, labelSize = 15): Container & { set: (on: boolean) => void } {
@@ -201,7 +201,7 @@ export class LibraryScene extends PageScreen {
       this.filterPopup();
     });
     c.addChild(fb);
-    const sb = chip(bw, 34, sort !== 'found', `Sort: ${SORTS.find(([s]) => s === sort)![1]}`, undefined, 16);
+    const sb = chip(bw, 34, sort !== SORTS[0][0], `Sort: ${SORTS.find(([s]) => s === sort)![1]}`, undefined, 16);
     sb.position.set(12 + kw + 6 + bw + 6, y + 3);
     sb.on('pointertap', (e) => {
       e.stopPropagation();

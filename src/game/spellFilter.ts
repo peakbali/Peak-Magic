@@ -3,12 +3,13 @@
 import type { CardDef } from './types';
 
 export type SpellSort = 'found' | 'name' | 'cost' | 'house' | 'mastery';
+// M Level is the default (Khen 2026-12-17), so it comes first in the cycle
 export const SORTS: [SpellSort, string][] = [
+  ['mastery', 'M Level'],
   ['found', 'Found'],
   ['name', 'Name'],
   ['cost', 'Cost'],
   ['house', 'House'],
-  ['mastery', 'M Level'],
 ];
 
 export interface SpellFilter {

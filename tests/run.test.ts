@@ -376,5 +376,6 @@ describe('run start', () => {
         const held = Object.values(run.runes).reduce((a, b) => a + b, 0);
         expect(held, `origin ${o} title ${t}`).toBeLessThanOrEqual(2);
       }
-  });
+    // 9 origins x 28 titles = 252 new runs: over vitest's 5s default on CI since #187 added titles
+  }, 30000);
 });
