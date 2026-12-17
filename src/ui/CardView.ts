@@ -7,14 +7,6 @@ import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
 
-/** 1-10 as a roman numeral (Mastery levels on the card corner). */
-export function roman(n: number): string {
-  const r: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
-  let out = '';
-  for (const [v, s] of r) while (n >= v) { out += s; n -= v; }
-  return out;
-}
-
 /** A card's saved Mastery level (0 when it has none or the save can't be read). */
 function savedMastery(id: string): number {
   try {
@@ -174,14 +166,6 @@ const FRAME: Record<string, FrameLayout> = {
   },
 };
 
-/** Where the Mastery numeral sits, from the text box's bottom-left corner (card units). */
-const MASTERY_AT: Record<string, { dx: number; dy: number }> = {
-  default: { dx: 12, dy: -11 },
-  // the Power and Flow frames have a corner ornament over the box's bottom left
-  power: { dx: 34, dy: -12 },
-  flow: { dx: 30, dy: -12 },
-};
-
 /** Stage IV glow colour per evolution path (stage IV reuses its path's stage III frame). */
 const EVO_GLOW: Record<string, number> = { power: 0xffb347, flow: 0x5fd8ff };
 
@@ -213,8 +197,8 @@ export class CardView extends Container {
    * sized for a full-screen close-up (see cardSprite).
    */
   /**
-   * `mastery`: the Spell Mastery level shown as a roman numeral in the bottom-left
-   * corner (default: the saved level; battles pass the fight's own levels). 0 shows nothing.
+   * `mastery`: the Spell Mastery level shown as "M1".."M10" centred under the card
+   * text (default: the saved level; battles pass the fight's own levels). 0 shows nothing.
    */
   constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id)) {
     super();
@@ -333,7 +317,9 @@ export class CardView extends Container {
     const padX = 22;
     const padY = 16;
     const wrapW = box.w - padX * 2;
-    const roomH = box.h - padY * 2;
+    // a Mastery label takes a line at the bottom of the box, under the text
+    const mlH = mastery > 0 ? 24 : 0;
+    const roomH = box.h - padY * 2 - mlH;
     let body!: ReturnType<typeof richText>;
     for (const size of [40, 37, 34, 31, 28, 26]) {
       body = richText(
@@ -347,7 +333,7 @@ export class CardView extends Container {
     }
     const bh = body.height;
     body.pivot.set(wrapW / 2, bh / 2);
-    body.position.set(box.x + box.w / 2, box.y + box.h / 2);
+    body.position.set(box.x + box.w / 2, box.y + (box.h - mlH) / 2);
     if (bh > roomH) body.scale.set(roomH / bh);
     this.addChild(body);
     this.icons = body.icons;
@@ -366,17 +352,16 @@ export class CardView extends Container {
       this.addChild(type);
     }
 
-    // Spell Mastery level (Khen 2026-12-17): bottom-left of the text box, the type
-    // label's size, bold black with a thin white edge, roman numeral only
+    // Spell Mastery level (Khen 2026-12-17): "M3" centred under the card text, above
+    // the type label, in the type label's font and size (dark ink on the parchment)
     if (mastery > 0) {
       const ml = new Text({
-        text: roman(Math.min(10, mastery)),
-        style: { fontFamily: 'Georgia, "Noto Serif", "Times New Roman", serif', fontSize: 22, fontWeight: 'bold', fill: 0x000000, letterSpacing: 0.5, stroke: { color: 0xffffff, width: 4, join: 'round' } },
+        text: `M${Math.min(10, mastery)}`,
+        style: { fontFamily: FONT_HEAD, fontSize: 22, fill: 0x2a1a0c, letterSpacing: 3 },
         resolution: textRes,
       });
-      ml.anchor.set(0, 0.5);
-      const at = MASTERY_AT[frameKey] ?? MASTERY_AT.default;
-      ml.position.set(box.x + at.dx, box.y + box.h + at.dy);
+      ml.anchor.set(0.5);
+      ml.position.set(box.x + box.w / 2, box.y + box.h - padY / 2 - mlH / 2);
       ml.eventMode = 'none';
       this.addChild(ml);
     }
