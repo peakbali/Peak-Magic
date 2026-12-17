@@ -321,7 +321,7 @@ export class CardView extends Container {
     // a Mastery bar + label take the bottom of the box, under the text
     // stretched: longer and thinner than the art (Khen 2026-12-17)
     const mbW = Math.min(290, box.w - 30);
-    const mbH = 20;
+    const mbH = 10;
     const mlH = mastery > 0 ? 24 + mbH + 4 : 0;
     const roomH = box.h - padY * 2 - mlH;
     let body!: ReturnType<typeof richText>;
