@@ -299,8 +299,8 @@ export class TopBar extends Container {
   }
 
   /**
-   * Resist / Prone / Fast Recovery tags under the bar on the right, one row
-   * below the Block and Armor chips (clear of the skull crest): the status icon in a green (Resist) or
+   * Resist / Prone / Fast Recovery tags centred right below the skull crest
+   * that holds the HP number: the status icon in a green (Resist) or
    * red (Prone) ring with a small RESIST / PRONE label. Tap to read.
    */
   setTraits(traits: EnemyTrait[], tip: TipFn): void {
@@ -308,7 +308,8 @@ export class TopBar extends Container {
     const row = new Container();
     this.traitRow = row;
     const size = 26;
-    const barY = 40;
+    const rowY = this.crestBottom + size / 2 + 6;
+    const gap = 46;
     traits.forEach((t, i) => {
       const color = t.kind === 'resist' ? 0x5ad06a : t.kind === 'prone' ? 0xff5a4a : C.gold;
       const chip = new Container();
@@ -323,7 +324,7 @@ export class TopBar extends Container {
       lab.anchor.set(0.5, 0);
       lab.position.set(0, size / 2 + 2);
       chip.addChild(ring, icon, lab);
-      chip.position.set(this.barX + this.barW - 16 - (traits.length - 1 - i) * 38, barY + 74);
+      chip.position.set(this.badgePos.x + (i - (traits.length - 1) / 2) * gap, rowY);
       chip.eventMode = 'static';
       chip.cursor = 'pointer';
       chip.hitArea = new Rectangle(-size / 2 - 4, -size / 2 - 4, size + 8, size + 18);
@@ -335,7 +336,11 @@ export class TopBar extends Container {
       row.addChild(chip);
     });
     this.addChild(row);
+    this.traitsBottom = traits.length ? rowY + size / 2 + 16 : 0;
   }
+
+  /** Bottom of the Resist / Prone tags under the crest (0 when there are none). */
+  traitsBottom = 0;
 
   setBlock(block: number, armor: number): void {
     for (const [chip, v] of [[this.blockChip, block], [this.armorChip, armor]] as [IconChip, number][]) {
