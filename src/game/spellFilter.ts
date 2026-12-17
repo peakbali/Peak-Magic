@@ -68,7 +68,7 @@ export function matchSpell(def: CardDef, f: SpellFilter): boolean {
  * their usual order at the end. While any filter is on, unknown spells are left
  * out, so a filter never gives away what an undiscovered spell is.
  */
-export function filterSpells(ids: string[], found: Set<string>, f: SpellFilter, sort: SpellSort, def: (id: string) => CardDef | undefined, level: (id: string) => number = () => 0): string[] {
+export function filterSpells(ids: string[], found: Set<string>, f: SpellFilter, sort: SpellSort, def: (id: string) => CardDef | undefined, level: (id: string) => number = () => 0, xp: (id: string) => number = () => 0): string[] {
   const on = filterCount(f) > 0;
   const known = ids.filter((id) => found.has(id) && (!on || (def(id) && matchSpell(def(id)!, f))));
   const name = (id: string): string => def(id)?.name ?? id;
@@ -80,8 +80,8 @@ export function filterSpells(ids: string[], found: Set<string>, f: SpellFilter, 
   if (sort === 'name') known.sort(byName);
   else if (sort === 'cost') known.sort((a, b) => (def(a)?.cost ?? 0) - (def(b)?.cost ?? 0) || byName(a, b));
   else if (sort === 'house') known.sort((a, b) => house(a) - house(b) || byName(a, b));
-  // Mastery level, highest first (M10 down to M0), ties by name
-  else if (sort === 'mastery') known.sort((a, b) => level(b) - level(a) || byName(a, b));
+  // Mastery level, highest first (M10 down to M0), then most XP, then name
+  else if (sort === 'mastery') known.sort((a, b) => level(b) - level(a) || xp(b) - xp(a) || byName(a, b));
   if (on) return known;
   return [...known, ...ids.filter((id) => !found.has(id))];
 }
