@@ -60,7 +60,7 @@ describe('the 8 origins', () => {
   });
 
   it('Emberkin: the first attack each fight applies 2 Burn; rest sites heal 30%', () => {
-    const c = new Combat('runaway_roast', { seed: 1, deck: attacks, origin: 'emberkin' });
+    const c = new Combat('sour_lemon_tart', { seed: 1, deck: attacks, origin: 'emberkin' });
     c.start();
     c.play(c.hand[0].uid);
     expect(c.enemy.status.burn).toBe(2);

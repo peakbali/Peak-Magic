@@ -7,7 +7,8 @@
 import { Container, Graphics } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
-import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, familiarAt } from '../../game/data';
+import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, STATUSES, familiarAt } from '../../game/data';
+import { enemyTraits } from '../../game/traits';
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
 import { familiarBadge, everyText, stageTag } from '../familiarArt';
@@ -456,6 +457,16 @@ export class BestiaryScene extends PageScreen {
         if (sub.width > w) sub.scale.set(w / sub.width);
         box.addChild(sub);
         y += 26;
+        // Resist / Prone / Fast Recovery, with the status icons inline
+        const traits = met ? enemyTraits(e) : [];
+        if (traits.length) {
+          const line = traits.map((t) => (t.kind === 'fast' ? 'Fast Recovery: Burn, Poison and Bleed halve each turn' : `${t.kind === 'resist' ? 'Resist' : 'Prone'} ${STATUSES[t.icon]?.name ?? t.icon} (${t.kind === 'resist' ? 'half' : 'double'})`)).join(' · ');
+          const r = richBody(line, 15, 0xf0d890, { wordWrapWidth: w, align: 'center', fontWeight: '600' });
+          r.pivot.x = w / 2;
+          r.position.set(w / 2, y);
+          box.addChild(r);
+          y += r.height + 10;
+        }
         const text = met
           ? `${lore?.lore ?? ''}${won && lore?.tip ? `\n\nTip: ${lore.tip}` : '\n\nBeat it once to learn a battle tip.'}`
           : 'You have not met this foe yet. Its page opens the first time you fight it.';

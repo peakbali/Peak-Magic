@@ -10,6 +10,7 @@ import { RUNE_BY_ID } from '../game/craft';
 import { CARD_W, CardView } from './CardView';
 import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
+import { enemyTraits } from '../game/traits';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
@@ -276,6 +277,8 @@ export class CombatScene extends Container {
     this.hud.addChild(this.topBar);
     // starting Armor (Animated Armor, Rick) shows from the first turn
     this.topBar.setBlock(this.combat.enemy.block, this.combat.enemy.armor);
+    // Resist / Prone / Fast Recovery tags under the bar
+    this.topBar.setTraits(enemyTraits(def), this.tip);
 
     // just above the enemy's head, but never higher than the slot allows, and
     // always clear of the skull crest: the top bar draws over the fight, so a
@@ -1710,10 +1713,7 @@ export class CombatScene extends Container {
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
     layer.addChild(dim);
     const pw = this.W - 48;
-    const ph = 420;
     const box = new Container();
-    box.position.set(24, Math.max(this.top + 60, this.H * 0.5 - ph / 2 - 40));
-    box.addChild(panel(pw, ph, 10, 0.97));
     const ghost = new Sprite(T(`enemy_${this.setup.enemyId}`));
     ghost.anchor.set(0.5);
     ghost.scale.set(260 / Math.max(ghost.texture.width, ghost.texture.height));
@@ -1731,6 +1731,7 @@ export class CombatScene extends Container {
       ['Health', `${this.combat.enemy.hp} / ${this.combat.enemy.maxHp}`],
       ...(this.combat.enemy.armor > 0 ? [['Armor', `${this.combat.enemy.armor} (stays until broken)`] as [string, string]] : []),
       ['Pattern', [...new Set(this.combat.pattern().map((p) => p.name))].join(' → ')],
+      ...enemyTraits(def).map((t) => [t.kind === 'fast' ? 'Passive' : t.kind === 'resist' ? 'Resist' : 'Prone', t.kind === 'fast' ? 'Fast Recovery' : `${STATUSES[t.icon]?.name ?? t.icon} (${t.kind === 'resist' ? 'half' : 'double'})`] as [string, string]),
     ];
     let y = 240;
     for (const [k, v] of rows) {
@@ -1747,7 +1748,12 @@ export class CombatScene extends Container {
       g.pivot.x = (pw - 48) / 2;
       g.position.set(pw / 2, y + 14);
       box.addChild(g);
+      y += 14 + g.height;
     }
+    // the panel grows to fit (long patterns, Resist / Prone rows)
+    const ph = Math.max(420, y + 56);
+    box.addChildAt(panel(pw, ph, 10, 0.97), 0);
+    box.position.set(24, Math.max(this.top + 60, this.H * 0.5 - ph / 2 - 40));
     const close = bodyText('Tap anywhere to close', 15, C.textDim);
     close.anchor.set(0.5);
     close.position.set(pw / 2, ph - 22);

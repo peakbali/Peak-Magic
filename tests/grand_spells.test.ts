@@ -8,8 +8,8 @@ const ids = GRAND_SPELLS.map((g) => g.id);
 const get = (id: string) => GRAND_SPELLS.find((g) => g.id === id)!;
 
 /** A fight with a tough foe, the spell alone in the deck and plenty of mana. */
-function fight(id: string, opts: { hp?: number; deck?: string[] } = {}): Combat {
-  const c = new Combat('grumpy_muffin', { seed: 7, deck: opts.deck ?? [id, id, id, id, id], playerHp: opts.hp ?? 10, playerMaxHp: 10 });
+function fight(id: string, opts: { hp?: number; deck?: string[]; enemy?: string } = {}): Combat {
+  const c = new Combat(opts.enemy ?? 'grumpy_muffin', { seed: 7, deck: opts.deck ?? [id, id, id, id, id], playerHp: opts.hp ?? 10, playerMaxHp: 10 });
   c.start();
   c.mana = 10;
   c.enemy.hp = c.enemy.maxHp = 200;
@@ -111,7 +111,7 @@ describe('new Grand Spell effects', () => {
     m.play(m.hand[0].uid);
     expect(m.player.block).toBe(5);
     expect(m.st(m.player, 'thorns')).toBe(6);
-    const s = fight('gs_shatterpoint');
+    const s = fight('gs_shatterpoint', { enemy: 'thornback_boar' });
     s.enemy.block = 9;
     s.enemy.armor = 9;
     s.play(s.hand[0].uid);
@@ -122,7 +122,7 @@ describe('new Grand Spell effects', () => {
   });
 
   it('Phoenix Rite sets a revive and Eternal Hour stuns and banks mana and draw', () => {
-    const p = fight('gs_phoenix_rite');
+    const p = fight('gs_phoenix_rite', { enemy: 'thornback_boar' });
     p.play(p.hand[0].uid);
     expect(p.st(p.player, 'phoenix')).toBe(5);
     expect(p.st(p.enemy, 'burn')).toBe(3);

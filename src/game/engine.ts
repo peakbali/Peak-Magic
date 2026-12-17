@@ -12,6 +12,7 @@ import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
 import { TITLE_BY_ID } from './titles';
 import { CORRUPTED, corruptedMult } from './portalMath';
+import { bleedPerStack, fastRecover, FAST_RECOVERY, resistStacks } from './traits';
 import { masteryChance, masteryId, masteryProc, masteryBand, type MasteryPassive } from './mastery';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
@@ -861,8 +862,21 @@ export class Combat {
     const burn = this.st(who, 'burn');
     if (burn > 0) this.hit(who, burn, 'status', 'burn');
     const bleed = this.st(who, 'bleed');
-    if (bleed > 0 && !this.over) this.hit(who, bleed * 2, 'status', 'bleed');
+    const foe = who === this.enemy;
+    if (bleed > 0 && !this.over) this.hit(who, bleed * (foe ? bleedPerStack(this.enemyDef) : 2), 'status', 'bleed');
+    // Fast Recovery (Cleverdore): Burn, Poison and Bleed halve, rounded up (1 drops to 0)
+    const fast = foe && !!this.enemyDef.fast_recovery;
+    if (fast) {
+      for (const s of FAST_RECOVERY) {
+        const n = who.status[s] ?? 0;
+        if (n <= 0) continue;
+        const left = fastRecover(n);
+        if (left > 0) who.status[s] = left;
+        else delete who.status[s];
+      }
+    }
     for (const s of Object.keys(who.status)) {
+      if (fast && FAST_RECOVERY.includes(s)) continue;
       if (DECAYING.has(s)) {
         who.status[s] -= 1;
         if (who.status[s] <= 0) delete who.status[s];
@@ -1417,6 +1431,8 @@ export class Combat {
     if (n <= 0) return;
     // Ember Charm, Toxic Thimble, Snakeskin Pouch: apply 1 more
     if (who === this.enemy && (s === 'burn' || s === 'poison' || s === 'bleed')) n += this.mods[`extra_${s}`] ?? 0;
+    // Resist (half, rounded up) / Prone (double), after relic bonuses
+    if (who === this.enemy) n = resistStacks(this.enemyDef, s, n);
     who.status[s] = (who.status[s] ?? 0) + n;
     if (s === 'stun') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);

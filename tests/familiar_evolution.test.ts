@@ -9,8 +9,8 @@ import type { FamiliarStage } from '../src/game/types';
 beforeEach(() => resetMeta());
 
 /** A long fight with a familiar at a stage: nobody can die. */
-function fight(familiar: string, stage: FamiliarStage, deck: string[] = ['002', '002', '002', '002', '002', '002', '002', '002']): Combat {
-  const c = new Combat('grumpy_muffin', { seed: 11, deck, playerMaxHp: 999, familiar, familiarStage: stage });
+function fight(familiar: string, stage: FamiliarStage, deck: string[] = ['002', '002', '002', '002', '002', '002', '002', '002'], enemy = 'grumpy_muffin'): Combat {
+  const c = new Combat(enemy, { seed: 11, deck, playerMaxHp: 999, familiar, familiarStage: stage });
   c.enemy.hp = c.enemy.maxHp = 999;
   return c;
 }
@@ -50,7 +50,7 @@ describe('familiar evolution data', () => {
 describe('familiar evolution in battle', () => {
   it('Teacup Dragon applies 1 / 2 / 3 Burn a turn', () => {
     for (const [stage, burn] of [[0, 1], [1, 2], [2, 3]] as const) {
-      const c = fight('teacup_dragon', stage);
+      const c = fight('teacup_dragon', stage, undefined, 'sour_lemon_tart');
       c.start();
       expect(c.enemy.status.burn).toBe(burn);
     }

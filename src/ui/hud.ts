@@ -1,6 +1,7 @@
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { STATUSES } from '../game/data';
+import type { EnemyTrait } from '../game/traits';
 import type { IntentPart } from '../game/engine';
 import { T, has, iconFor, painted, paintedIcon } from './assets';
 import { face, hslice, paintedPanel, piece } from './uiArt';
@@ -140,6 +141,7 @@ export class TopBar extends Container {
   private shown = { hp: 0, ghost: 0 };
   private maxHp = 1;
   readonly badgePos: { x: number; y: number };
+  private traitRow?: Container;
 
   constructor(width: number, enemyName: string, tip: TipFn, onInfo: () => void) {
     super();
@@ -294,6 +296,45 @@ export class TopBar extends Container {
     });
     gsap.fromTo(this.hpText.scale, { x: 1.5, y: 1.5 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
     gsap.fromTo(this.badge, { rotation: 0.12 }, { rotation: 0, duration: 0.5, ease: 'elastic.out(1.2, 0.3)' });
+  }
+
+  /**
+   * Resist / Prone / Fast Recovery tags under the bar on the right, one row
+   * below the Block and Armor chips (clear of the skull crest): the status icon in a green (Resist) or
+   * red (Prone) ring with a small RESIST / PRONE label. Tap to read.
+   */
+  setTraits(traits: EnemyTrait[], tip: TipFn): void {
+    this.traitRow?.destroy({ children: true });
+    const row = new Container();
+    this.traitRow = row;
+    const size = 26;
+    const barY = 40;
+    traits.forEach((t, i) => {
+      const color = t.kind === 'resist' ? 0x5ad06a : t.kind === 'prone' ? 0xff5a4a : C.gold;
+      const chip = new Container();
+      const ring = new Graphics().roundRect(-size / 2 - 3, -size / 2 - 3, size + 6, size + 6, 6).fill({ color: 0x0a0605, alpha: 0.85 }).stroke({ width: 2, color });
+      const icon = new Sprite(iconFor(t.icon));
+      icon.anchor.set(0.5);
+      icon.width = icon.height = size;
+      const lab = new Text({
+        text: t.kind === 'resist' ? 'RESIST' : t.kind === 'prone' ? 'PRONE' : 'FAST REC.',
+        style: { fontFamily: FONT_BODY, fontSize: 9, fontWeight: '800', fill: color, letterSpacing: 0.5, stroke: { color: 0x050302, width: 3, join: 'round' } },
+      });
+      lab.anchor.set(0.5, 0);
+      lab.position.set(0, size / 2 + 2);
+      chip.addChild(ring, icon, lab);
+      chip.position.set(this.barX + this.barW - 16 - (traits.length - 1 - i) * 38, barY + 74);
+      chip.eventMode = 'static';
+      chip.cursor = 'pointer';
+      chip.hitArea = new Rectangle(-size / 2 - 4, -size / 2 - 4, size + 8, size + 18);
+      chip.on('pointertap', (e) => {
+        e.stopPropagation();
+        sfx('intent');
+        tip(t.title, t.text, t.kind === 'fast' ? 'PASSIVE' : t.kind === 'resist' ? 'RESIST' : 'PRONE', color);
+      });
+      row.addChild(chip);
+    });
+    this.addChild(row);
   }
 
   setBlock(block: number, armor: number): void {

@@ -1,7 +1,7 @@
 {
  "_notes": "HP, patterns and gimmicks come from workbook v5 sections 9 and 10. Elite and boss attack numbers were not in the doc; they are first guesses tuned for 10 HP and marked 'guessed' here. Each action: name + ops. Ops: attack{amount,times}, block, armor, apply{status,amount} (on the player), gain{status,amount} (on itself), heal, add_card{card,where,count}, steal_mana, house_spell. 'telegraph' shows a warning one turn early. 'anim' picks the unique animation in scripts/ui/enemy_view.gd.",
  "grumpy_muffin": {
-  "name": "Grumpy Muffin", "act": 1, "tier": "normal", "hp": 6, "anim": "hop",
+  "name": "Grumpy Muffin", "act": 1, "tier": "normal", "resist": "exposed", "prone": "burn", "hp": 6, "anim": "hop",
   "gimmick": "+1 damage every 3 turns",
   "look": "Blueberry muffin with tiny fists",
   "pattern": [
@@ -12,7 +12,7 @@
   "passives": [{"trigger": "turn_start", "every": 3, "ops": [{"op": "gain", "status": "power", "amount": 1}]}]
  },
  "sour_lemon_tart": {
-  "name": "Sour Lemon Tart", "act": 1, "tier": "normal", "hp": 6, "anim": "pucker",
+  "name": "Sour Lemon Tart", "act": 1, "tier": "normal", "resist": "poison", "prone": "weak", "hp": 6, "anim": "pucker",
   "gimmick": "Makes you Weak", "look": "Tart with a puckered face",
   "pattern": [
    {"name": "Sour Face", "ops": [{"op": "apply", "status": "weak", "amount": 1}]},
@@ -20,7 +20,7 @@
   ]
  },
  "runaway_roast": {
-  "name": "Runaway Roast", "act": 1, "tier": "normal", "hp": 8, "anim": "waddle",
+  "name": "Runaway Roast", "act": 1, "tier": "normal", "resist": "burn", "prone": "bleed", "hp": 8, "anim": "waddle",
   "gimmick": "Gains Block every other turn", "look": "Roast chicken on little legs",
   "pattern": [
    {"name": "Drumstick Kick", "ops": [{"op": "attack", "amount": 2}]},
@@ -28,7 +28,7 @@
   ]
  },
  "jelly_wobbler": {
-  "name": "Jelly Wobbler", "act": 1, "tier": "normal", "hp": 8, "anim": "jiggle",
+  "name": "Jelly Wobbler", "act": 1, "tier": "normal", "resist": "bleed", "prone": "poison", "hp": 8, "anim": "jiggle",
   "gimmick": "Mend 1 each turn", "look": "Green jiggly jelly",
   "pattern": [
    {"name": "Wobble Bump", "ops": [{"op": "attack", "amount": 1}]},
@@ -37,7 +37,7 @@
   "passives": [{"trigger": "turn_start", "ops": [{"op": "heal", "amount": 1}]}]
  },
  "chili_imp": {
-  "name": "Chili Imp", "act": 1, "tier": "normal", "hp": 7, "anim": "hop",
+  "name": "Chili Imp", "act": 1, "tier": "normal", "resist": "burn", "prone": "paralyze", "hp": 7, "anim": "hop",
   "gimmick": "Makes you Burn", "look": "Red chili pepper imp puffing fire",
   "pattern": [
    {"name": "Hot Breath", "ops": [{"op": "apply", "status": "burn", "amount": 2}]},
@@ -45,7 +45,7 @@
   ]
  },
  "gingerbread_brawler": {
-  "name": "Gingerbread Brawler", "act": 1, "tier": "normal", "hp": 9, "anim": "hop",
+  "name": "Gingerbread Brawler", "act": 1, "tier": "normal", "resist": "weak", "prone": "exposed", "hp": 9, "anim": "hop",
   "gimmick": "Leaves you Exposed", "look": "Gingerbread boxer with a bitten ear",
   "pattern": [
    {"name": "Crumble Taunt", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 2}]},
@@ -54,7 +54,7 @@
   ]
  },
  "sticky_toffee_pudding": {
-  "name": "Sticky Toffee Pudding", "act": 1, "tier": "normal", "hp": 9, "anim": "jiggle",
+  "name": "Sticky Toffee Pudding", "act": 1, "tier": "normal", "resist": "bleed", "prone": "burn", "hp": 9, "anim": "jiggle",
   "gimmick": "Webs your hand. Its big Syrup Slam is shown a turn early", "look": "Gooey toffee pudding blob",
   "pattern": [
    {"name": "Sticky Glob", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "web", "amount": 1}]},
@@ -63,7 +63,7 @@
   ]
  },
  "salt_and_pepper": {
-  "name": "Salt & Pepper", "act": 1, "tier": "normal", "hp": 10, "anim": "waddle",
+  "name": "Salt & Pepper", "act": 1, "tier": "normal", "resist": "poison", "prone": "paralyze", "hp": 10, "anim": "waddle",
   "gimmick": "Two shakers, one HP bar. Below half HP Salt cracks and Pepper gains Power", "look": "Bickering salt and pepper shakers",
   "pattern": [
    {"name": "Salt Shake", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "weak", "amount": 1}]},
@@ -72,7 +72,7 @@
   "phases": [{"below": 0.5, "name": "Pepper alone", "enter_text": "Salt cracks! Pepper sees red.", "pattern": [{"name": "Sneeze Fit", "ops": [{"op": "gain", "status": "power", "amount": 1, "cap": 2}]}, {"name": "Pepper Storm", "ops": [{"op": "attack", "amount": 1, "times": 2}]}]}]
  },
  "weeping_book_ghost": {
-  "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "hp": 12, "anim": "float_weep",
+  "name": "Weeping Book Ghost", "act": 2, "tier": "normal", "resist": "poison", "prone": "burn", "hp": 12, "anim": "float_weep",
   "gimmick": "Takes 1 less damage from each hit", "look": "Ghost librarian",
   "hit_reduction": 1,
   "pattern": [
@@ -81,7 +81,7 @@
   ]
  },
  "floating_inkpot": {
-  "name": "Floating Inkpot", "act": 2, "tier": "normal", "hp": 12, "anim": "bob_spill",
+  "name": "Floating Inkpot", "act": 2, "tier": "normal", "resist": "weak", "prone": "exposed", "hp": 12, "anim": "bob_spill",
   "gimmick": "Adds Ink Blot (Jinx) to your deck", "look": "Glowing ink bottle",
   "pattern": [
    {"name": "Ink Flick", "ops": [{"op": "attack", "amount": 1, "times": 2}]},
@@ -89,7 +89,7 @@
   ]
  },
  "prankster_poltergeist": {
-  "name": "Prankster Poltergeist", "act": 2, "tier": "normal", "hp": 14, "anim": "flicker",
+  "name": "Prankster Poltergeist", "act": 2, "tier": "normal", "resist": "bleed", "prone": "weak", "hp": 14, "anim": "flicker",
   "gimmick": "Steals mana", "look": "Ghost with a whoopee cushion",
   "pattern_mode": "random",
   "pattern": [
@@ -99,7 +99,7 @@
   ]
  },
  "brass_bookend_hound": {
-  "name": "Brass Bookend Hound", "act": 2, "tier": "normal", "hp": 8, "anim": "clank", "start_armor": 4,
+  "name": "Brass Bookend Hound", "act": 2, "tier": "normal", "resist": "poison", "prone": "paralyze", "hp": 8, "anim": "clank", "start_armor": 4,
   "gimmick": "Starts with 4 Armor that stays until broken", "look": "Brass dog-shaped bookend",
   "pattern": [
    {"name": "Bookend Bite", "ops": [{"op": "attack", "amount": 2}]},
@@ -108,7 +108,7 @@
   ]
  },
  "homesick_letter": {
-  "name": "Homesick Letter", "act": 2, "tier": "normal", "hp": 10, "anim": "float_weep",
+  "name": "Homesick Letter", "act": 2, "tier": "normal", "resist": "bleed", "prone": "burn", "hp": 10, "anim": "float_weep",
   "gimmick": "Curses you and slips Homesick (lose 1 mana when drawn) into your deck", "look": "Crying envelope ghost",
   "pattern": [
    {"name": "Mail Call", "ops": [{"op": "attack", "amount": 1}, {"op": "add_card", "card": "039", "where": "deck", "count": 1}]},
@@ -117,7 +117,7 @@
   ]
  },
  "detention_clock": {
-  "name": "Detention Clock", "act": 2, "tier": "normal", "hp": 14, "anim": "creak",
+  "name": "Detention Clock", "act": 2, "tier": "normal", "resist": "paralyze", "prone": "exposed", "hp": 14, "anim": "creak",
   "gimmick": "Rings DONG! (shown a turn early) to Stun you: you skip your next draw", "look": "Strict grandfather clock",
   "pattern": [
    {"name": "Tick", "ops": [{"op": "attack", "amount": 2}]},
@@ -126,7 +126,7 @@
   ]
  },
  "chalk_and_duster": {
-  "name": "Chalk & Duster", "act": 2, "tier": "normal", "hp": 14, "anim": "nervous_hop",
+  "name": "Chalk & Duster", "act": 2, "tier": "normal", "resist": "burn", "prone": "poison", "hp": 14, "anim": "nervous_hop",
   "gimmick": "Leaves you Exposed. Below half HP the Chalk snaps and hits three times", "look": "Screeching chalk and a smug board duster",
   "pattern": [
    {"name": "Screech", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 1}]},
@@ -136,7 +136,7 @@
   "phases": [{"below": 0.5, "name": "Chalk alone", "enter_text": "The Duster drops. The Chalk snaps in two... and both halves are angry.", "pattern": [{"name": "Double Scribble", "ops": [{"op": "attack", "amount": 1, "times": 3}]}, {"name": "Screech", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "exposed", "amount": 1}]}]}]
  },
  "thornback_boar": {
-  "name": "Thornback Boar", "act": 3, "tier": "normal", "hp": 18, "anim": "stomp",
+  "name": "Thornback Boar", "act": 3, "tier": "normal", "resist": "bleed", "prone": "poison", "hp": 18, "anim": "stomp",
   "gimmick": "Big charge shown a turn early", "look": "Boar with thorny back",
   "pattern": [
    {"name": "Gore", "ops": [{"op": "attack", "amount": 2}]},
@@ -145,7 +145,7 @@
   ]
  },
  "whisper_moth_swarm": {
-  "name": "Whisper Moth Swarm", "act": 3, "tier": "normal", "hp": 18, "anim": "swarm",
+  "name": "Whisper Moth Swarm", "act": 3, "tier": "normal", "resist": "poison", "prone": "burn", "hp": 18, "anim": "swarm",
   "gimmick": "Paralyze", "look": "Cloud of pale moths",
   "pattern": [
    {"name": "Dust Cloud", "ops": [{"op": "apply", "status": "paralyze", "amount": 1}]},
@@ -153,7 +153,7 @@
   ]
  },
  "mossy_grumblestump": {
-  "name": "Mossy Grumblestump", "act": 3, "tier": "normal", "hp": 18, "anim": "creak",
+  "name": "Mossy Grumblestump", "act": 3, "tier": "normal", "resist": "bleed", "prone": "burn", "hp": 18, "anim": "creak",
   "gimmick": "Armor stays", "look": "Grumpy mossy stump",
   "pattern": [
    {"name": "Bark Up", "ops": [{"op": "armor", "amount": 4}]},
@@ -162,7 +162,7 @@
  },
 
  "briar_weasel": {
-  "name": "Briar Weasel", "act": 3, "tier": "normal", "hp": 16, "anim": "prowl",
+  "name": "Briar Weasel", "act": 3, "tier": "normal", "resist": "bleed", "prone": "exposed", "hp": 16, "anim": "prowl",
   "gimmick": "Makes you Bleed", "look": "Weasel wrapped in thorny brambles",
   "pattern": [
    {"name": "Thorn Scratch", "ops": [{"op": "attack", "amount": 2}, {"op": "apply", "status": "bleed", "amount": 1}]},
@@ -171,7 +171,7 @@
   ]
  },
  "witchcap_toadstool": {
-  "name": "Witchcap Toadstool", "act": 3, "tier": "normal", "hp": 15, "anim": "tier_wobble",
+  "name": "Witchcap Toadstool", "act": 3, "tier": "normal", "resist": "poison", "prone": "paralyze", "hp": 15, "anim": "tier_wobble",
   "gimmick": "Poisons you, up to 3 Poison, and heals itself with Mend", "look": "Witch-hat toadstool",
   "pattern": [
    {"name": "Spore Puff", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 3}]},
@@ -180,7 +180,7 @@
   ]
  },
  "spiderling_brood": {
-  "name": "Spiderling Brood", "act": 3, "tier": "normal", "hp": 15, "anim": "skitter",
+  "name": "Spiderling Brood", "act": 3, "tier": "normal", "resist": "poison", "prone": "burn", "hp": 15, "anim": "skitter",
   "gimmick": "Webs your hand and slips a Tangled Web into your deck", "look": "Heap of baby spiders",
   "pattern": [
    {"name": "Web Shot", "ops": [{"op": "apply", "status": "web", "amount": 1}, {"op": "add_card", "card": "040", "where": "deck", "count": 1}]},
@@ -189,7 +189,7 @@
   ]
  },
  "fox_and_crow": {
-  "name": "Fox & Crow", "act": 3, "tier": "normal", "hp": 17, "anim": "prowl",
+  "name": "Fox & Crow", "act": 3, "tier": "normal", "resist": "weak", "prone": "bleed", "hp": 17, "anim": "prowl",
   "gimmick": "The crow steals mana. Below half HP the fox Pounces (shown a turn early)", "look": "Sly fox with a crow on its head",
   "pattern": [
    {"name": "Crow Peck", "ops": [{"op": "attack", "amount": 1, "times": 2}]},
@@ -199,7 +199,7 @@
   "phases": [{"below": 0.5, "name": "Fox alone", "enter_text": "The crow flaps off with your shiny button. The fox stops smiling.", "pattern": [{"name": "Snap", "ops": [{"op": "attack", "amount": 2}]}, {"name": "Lick Wounds", "ops": [{"op": "heal", "amount": 2}, {"op": "block", "amount": 2}]}, {"name": "Pounce", "ops": [{"op": "attack", "amount": 3}], "telegraph": true}]}]
  },
  "head_chef_golem": {
-  "name": "Head Chef Golem", "act": 1, "tier": "elite", "hp": 16, "anim": "clank_stir", "signature": "burn", "gimmick": "Sets you on fire, then bakes to heal and guard", "look": "Copper pot golem, chef hat",
+  "name": "Head Chef Golem", "act": 1, "tier": "elite", "resist": "burn", "hp": 16, "anim": "clank_stir", "signature": "burn", "gimmick": "Sets you on fire, then bakes to heal and guard", "look": "Copper pot golem, chef hat",
   "pattern": [
    {"name": "Hot Pan", "ops": [{"op": "attack", "amount": 2}, {"op": "apply", "status": "burn", "amount": 2}]},
    {"name": "Flambé", "ops": [{"op": "apply", "status": "burn", "amount": 3}]},
@@ -215,7 +215,7 @@
   ]
  },
  "grey_lady_of_the_stacks": {
-  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "hp": 27, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
+  "name": "Grey Lady of the Stacks", "act": 2, "tier": "elite", "resist": "bleed", "hp": 27, "anim": "phase_fade", "signature": "frail", "gimmick": "Makes you Frail. Every other turn she takes half damage", "half_damage_alternate": true, "look": "Ghost among bookshelves",
   "pattern": [
    {"name": "Cold Touch", "ops": [{"op": "attack", "amount": 5}]},
    {"name": "Mournful Wail", "ops": [{"op": "apply", "status": "frail", "amount": 3}, {"op": "attack", "amount": 3}]},
@@ -223,7 +223,7 @@
   ]
  },
  "animated_armor": {
-  "name": "Animated Armor", "act": 2, "tier": "elite", "hp": 7, "anim": "clank", "signature": "weak", "gimmick": "Starts with 18 Armor that stays until broken. Makes you Weak", "start_armor": 18, "look": "Clanky suit of armor",
+  "name": "Animated Armor", "act": 2, "tier": "elite", "resist": "bleed", "hp": 7, "anim": "clank", "signature": "weak", "gimmick": "Starts with 18 Armor that stays until broken. Makes you Weak", "start_armor": 18, "look": "Clanky suit of armor",
   "pattern": [
    {"name": "Gauntlet Swing", "ops": [{"op": "attack", "amount": 4}, {"op": "apply", "status": "weak", "amount": 2}]},
    {"name": "Polish", "ops": [{"op": "armor", "amount": 6}]},
@@ -239,7 +239,7 @@
   ]
  },
  "thornqueen_spider": {
-  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "hp": 33, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 6 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
+  "name": "Thornqueen Spider", "act": 3, "tier": "elite", "resist": "poison", "hp": 33, "anim": "skitter", "signature": "poison", "gimmick": "Poisons you, up to 6 Poison. Cleanse it to start over", "look": "Spider with thorn crown",
   "pattern": [
    {"name": "Thorn Fang", "ops": [{"op": "attack", "amount": 5}, {"op": "apply", "status": "poison", "amount": 2, "cap": 6}]},
    {"name": "Web Throw", "ops": [{"op": "apply", "status": "web", "amount": 2}, {"op": "attack", "amount": 3}]},
@@ -247,7 +247,7 @@
   ]
  },
  "bobby": {
-  "name": "Bobby the House Elf", "act": 1, "tier": "boss", "hp": 22, "anim": "nervous_hop", "signature": "web", "gimmick": "Webs and Weakens you and shuffles a Dust Bunny (Jinx) into your deck. Below half HP he hits twice and webs harder", "look": "House elf", "intro": "Bobby was ordered to 'test' the first-years. He looks very sorry about it.",
+  "name": "Bobby the House Elf", "act": 1, "tier": "boss", "resist": "burn", "hp": 22, "anim": "nervous_hop", "signature": "web", "gimmick": "Webs and Weakens you and shuffles a Dust Bunny (Jinx) into your deck. Below half HP he hits twice and webs harder", "look": "House elf", "intro": "Bobby was ordered to 'test' the first-years. He looks very sorry about it.",
   "pattern": [
    {"name": "Mop Swat", "ops": [{"op": "attack", "amount": 2}, {"op": "apply", "status": "weak", "amount": 2}]},
    {"name": "Sweep Under Rug", "ops": [{"op": "attack", "amount": 1}, {"op": "apply", "status": "web", "amount": 1}, {"op": "add_card", "card": "038", "where": "deck", "count": 1}]},
@@ -264,7 +264,7 @@
   ]
  },
  "rick": {
-  "name": "Holding Head Rick", "act": 2, "tier": "boss", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 36 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 36, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
+  "name": "Holding Head Rick", "act": 2, "tier": "boss", "resist": "bleed", "hp": 1, "anim": "gallop", "signature": "power", "gimmick": "1 HP behind 36 Armor that stays until broken. Rallies for up to +4 Power and makes you Frail", "start_armor": 36, "look": "Headless knight on a horse", "intro": "Rick tips his head... which nearly falls off. 'The forbidden wing hides the headmaster's secret! En garde!'",
   "pattern": [
    {"name": "Lance Charge", "telegraph": true, "ops": [{"op": "attack", "amount": 6}]},
    {"name": "Joust Guard", "ops": [{"op": "block", "amount": 6}, {"op": "apply", "status": "frail", "amount": 2}]},
@@ -273,7 +273,7 @@
   ]
  },
  "acro": {
-  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "hp": 44, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 9 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.",
+  "name": "Acro the Great Spider", "act": 3, "tier": "boss", "resist": "poison", "hp": 44, "anim": "crawl", "signature": "poison", "gimmick": "Poisons and Paralyzes you, up to 9 Poison. At half HP the eggs hatch: more bites and +1 Poison each turn", "look": "Big tarantula", "intro": "Acro guards the path to the headmaster's office. Eight eyes blink at you.",
   "pattern": [
    {"name": "Venom Bite", "ops": [{"op": "attack", "amount": 3}, {"op": "apply", "status": "poison", "amount": 3, "cap": 9}]},
    {"name": "Web Spray", "ops": [{"op": "apply", "status": "paralyze", "amount": 2}, {"op": "apply", "status": "web", "amount": 2}]},
@@ -292,7 +292,7 @@
   ]
  },
  "cleverdore": {
-  "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "hp": 60, "anim": "levitate", "signature": "stun", "borrows_spell": true, "gimmick": "Borrows one of your spells each phase and turns your house's magic on you. Stuns, Curses, Bleeds and Burns", "look": "Old wizard, long grey-white beard", "intro": "'Ah, my favourite student. Just one more little exam...'",
+  "name": "Headmaster Cleverdore", "act": 4, "tier": "boss", "fast_recovery": true, "hp": 60, "anim": "levitate", "signature": "stun", "borrows_spell": true, "gimmick": "Borrows one of your spells each phase and turns your house's magic on you. Stuns, Curses, Bleeds and Burns", "look": "Old wizard, long grey-white beard", "intro": "'Ah, my favourite student. Just one more little exam...'",
   "pattern": [
    {"name": "Gentle Lecture", "ops": [{"op": "attack", "amount": 8}]},
    {"name": "Kindly Smile", "ops": [{"op": "armor", "amount": 10}]},

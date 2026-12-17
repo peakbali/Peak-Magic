@@ -132,6 +132,12 @@ export interface EnemyDef {
   power_per_hp_lost?: number;
   /** Borrows one of your spells each phase so it can't be drawn (Cleverdore). */
   borrows_spell?: boolean;
+  /** Resist: this status lands at half the stacks (rounded up); Bleed instead deals 1 per stack, not 2. */
+  resist?: string;
+  /** Prone: this status lands at double the stacks; Bleed instead deals 4 per stack, not 2. */
+  prone?: string;
+  /** Fast Recovery (Cleverdore): Burn, Poison and Bleed on it halve (rounded up) at the end of each of its turns; 1 drops to 0. */
+  fast_recovery?: boolean;
   /** Boss phases, entered when HP drops below `below` of max HP. */
   phases?: EnemyPhase[];
   intro?: string;
