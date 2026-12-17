@@ -5,6 +5,24 @@ import type { CardDef } from '../game/types';
 import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
+import { masteryLevel } from '../game/meta';
+
+/** 1-10 as a roman numeral (Mastery levels on the card corner). */
+export function roman(n: number): string {
+  const r: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, s] of r) while (n >= v) { out += s; n -= v; }
+  return out;
+}
+
+/** A card's saved Mastery level (0 when it has none or the save can't be read). */
+function savedMastery(id: string): number {
+  try {
+    return masteryLevel(id);
+  } catch {
+    return 0;
+  }
+}
 
 const ART = { x: 36, y: 36, w: 368, h: 308 };
 
@@ -156,6 +174,14 @@ const FRAME: Record<string, FrameLayout> = {
   },
 };
 
+/** Where the Mastery numeral sits, from the text box's bottom-left corner (card units). */
+const MASTERY_AT: Record<string, { dx: number; dy: number }> = {
+  default: { dx: 12, dy: -11 },
+  // the Power and Flow frames have a corner ornament over the box's bottom left
+  power: { dx: 34, dy: -12 },
+  flow: { dx: 30, dy: -12 },
+};
+
 /** Stage IV glow colour per evolution path (stage IV reuses its path's stage III frame). */
 const EVO_GLOW: Record<string, number> = { power: 0xffb347, flow: 0x5fd8ff };
 
@@ -186,7 +212,11 @@ export class CardView extends Container {
    * (a grid of 105 in the Library) pass less, so they don't each make text images
    * sized for a full-screen close-up (see cardSprite).
    */
-  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES) {
+  /**
+   * `mastery`: the Spell Mastery level shown as a roman numeral in the bottom-left
+   * corner (default: the saved level; battles pass the fight's own levels). 0 shows nothing.
+   */
+  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id)) {
     super();
     this.inst = inst;
     const d = inst.def;
@@ -334,6 +364,21 @@ export class CardView extends Container {
       type.position.set(CARD_W / 2, L.plate.y);
       if (type.width > L.plate.w) type.scale.set(L.plate.w / type.width);
       this.addChild(type);
+    }
+
+    // Spell Mastery level (Khen 2026-12-17): bottom-left of the text box, the type
+    // label's size, bold black with a thin white edge, roman numeral only
+    if (mastery > 0) {
+      const ml = new Text({
+        text: roman(Math.min(10, mastery)),
+        style: { fontFamily: 'Georgia, "Noto Serif", "Times New Roman", serif', fontSize: 22, fontWeight: 'bold', fill: 0x000000, letterSpacing: 0.5, stroke: { color: 0xffffff, width: 4, join: 'round' } },
+        resolution: textRes,
+      });
+      ml.anchor.set(0, 0.5);
+      const at = MASTERY_AT[frameKey] ?? MASTERY_AT.default;
+      ml.position.set(box.x + at.dx, box.y + box.h + at.dy);
+      ml.eventMode = 'none';
+      this.addChild(ml);
     }
 
     if (d.cost >= 0) {
