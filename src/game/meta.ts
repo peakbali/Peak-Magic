@@ -8,7 +8,7 @@ import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import type { CardDef, FamiliarStage, Op } from './types';
-import { CORRUPTED, PORTAL, portalDamage } from './portalMath';
+import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 
@@ -457,7 +457,7 @@ const OLD_PORTAL_HP = 10000;
 
 function cleanPortal(p: Partial<PortalState>): PortalState {
   const hp = Number(p.hp);
-  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000, Khen 2026-12-16).
+  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000 Khen 2026-12-16, -> 2,000 Khen 2026-12-17).
   const max = Number(p.max) > 0 ? Number(p.max) : OLD_PORTAL_HP;
   const dealt = Number.isFinite(hp) ? Math.max(0, max - hp) : 0;
   return {
@@ -654,6 +654,8 @@ export interface RunResult {
   act?: number;
   /** A Corrupted run: COIN at config corrupted.coin instead of the tier's rate. */
   corrupted?: boolean;
+  /** Corrupted level (1-3): the COIN rate is x config corrupted.levels too. */
+  corruptedLevel?: number;
   /** Ids of the deck's cards that can have Mastery (they get Mastery XP on a win). */
   cards?: string[];
   /** The familiar you held at the end (it gets familiar XP on a win). */
@@ -669,7 +671,7 @@ export const COIN = { floor: 2, fight: 3, elite: 5, recipe: 1, win: 45 };
 
 export function coinFor(r: RunResult): number {
   const base = r.floors * COIN.floor + r.fights * COIN.fight + r.elites * COIN.elite + r.recipes * COIN.recipe + (r.won ? COIN.win : 0);
-  return Math.round(base * (r.corrupted ? CORRUPTED.coin : TIERS[r.tier ?? 'normal'].coin));
+  return Math.round(base * (r.corrupted ? CORRUPTED.coin * corruptedMult(r.corruptedLevel) : TIERS[r.tier ?? 'normal'].coin));
 }
 
 /** Adds a finished run's COIN (and marks its difficulty cleared on a win). Returns the COIN gained. */

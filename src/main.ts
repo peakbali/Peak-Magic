@@ -402,7 +402,7 @@ async function main(): Promise<void> {
     setDream(false);
     playMusic('menu');
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => startRun(false), {
-      corrupted: () => startRun(true),
+      corrupted: (level: number) => startRun(true, level),
       store: () => store(),
       library: () => library(),
       bestiary: (familiar?: string) => void bestiary(familiar),
@@ -431,8 +431,11 @@ async function main(): Promise<void> {
   let chosen: { origin: string; face: string } | null = null;
   /** The run being set up is a Corrupted one (the title's Corrupted button). */
   let corruptedPick = false;
-  const startRun = (corrupted: boolean): void => {
+  /** Its level (1 Corrupted, 2 Corrupted II, 3 Corrupted III). */
+  let corruptedPickLevel = 1;
+  const startRun = (corrupted: boolean, level = 1): void => {
     corruptedPick = corrupted;
+    corruptedPickLevel = level;
     pickOrigin();
   };
   const pickOrigin = (): void => {
@@ -453,6 +456,7 @@ async function main(): Promise<void> {
         // Corrupted: always at Nightmare plus the dream's own boost (no difficulty pick)
         if (corruptedPick) {
           run.corrupted = true;
+          run.corruptedLevel = corruptedPickLevel;
           run.tier = 'nightmare';
         }
         persist();
@@ -638,6 +642,7 @@ async function main(): Promise<void> {
           const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
             enemyId: id,
             corrupted: r.corrupted,
+            corruptedLevel: r.corruptedLevel,
             bgName: bg,
             deck: battleDeck(r),
             hp: r.hp,

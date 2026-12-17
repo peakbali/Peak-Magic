@@ -16,7 +16,27 @@ interface PortalConfig {
 export const PORTAL = (configJson as unknown as { portal: PortalConfig }).portal;
 
 /** Corrupted mode numbers: foes get Nightmare stats x hp / armor / dmg, Cleverdore x boss_*; COIN x coin. */
-export const CORRUPTED = (configJson as unknown as { corrupted: { hp: number; armor: number; dmg: number; boss_hp: number; boss_armor: number; boss_dmg: number; coin: number } }).corrupted;
+export const CORRUPTED = (configJson as unknown as { corrupted: { hp: number; armor: number; dmg: number; boss_hp: number; boss_armor: number; boss_dmg: number; coin: number; levels: number[] } }).corrupted;
+
+/** Corrupted levels (Khen 2026-12-17): 1 Corrupted, 2 Corrupted II, 3 Corrupted III. */
+export const CORRUPTED_LEVELS = CORRUPTED.levels.length;
+
+/** A Corrupted level, clamped to 1..CORRUPTED_LEVELS (missing = 1, old saves). */
+export function corruptedLevel(level: number | undefined): number {
+  const n = Math.floor(Number(level) || 1);
+  return Math.max(1, Math.min(CORRUPTED_LEVELS, n));
+}
+
+/** How much harder a Corrupted level is than Corrupted I (config corrupted.levels: 1, 1.2, 1.5). */
+export function corruptedMult(level: number | undefined): number {
+  return CORRUPTED.levels[corruptedLevel(level) - 1] ?? 1;
+}
+
+/** "Corrupted", "Corrupted II", "Corrupted III". */
+export function corruptedName(level: number | undefined): string {
+  const l = corruptedLevel(level);
+  return l === 1 ? 'Corrupted' : `Corrupted ${'I'.repeat(l)}`;
+}
 
 /** One win's blow to the Portal, with its parts (shown on the end report). */
 export interface PortalStrike {
