@@ -51,4 +51,10 @@ describe('library spell filter', () => {
     const byHouse = filterSpells(ids, all, emptyFilter(), 'house', cardDef).map((id) => order.indexOf(cardDef(id).house));
     expect(byHouse).toEqual([...byHouse].sort((a, b) => a - b));
   });
+
+  it('sorts by Mastery level, highest first', () => {
+    const lv = (id: string): number => (id.length * 7) % 11;
+    const out = filterSpells(ids, all, emptyFilter(), 'mastery', cardDef, lv).map(lv);
+    expect(out).toEqual([...out].sort((a, b) => b - a));
+  });
 });
