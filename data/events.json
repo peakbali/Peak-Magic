@@ -45,7 +45,7 @@
    "art": "res://assets/art/events/homework.svg",
    "text": "A crumpled essay flaps down the corridor like a wounded pigeon. The name on top is smudged.",
    "spells": {"very": "Glow", "useful": ["Charm", "Lore"],
-    "best": {"text": "Reveal the smudged name", "result": "The owner, a sixth-year, thanks you: gain 15 gold and a riddle clue for a Grand Spell", "ops": [{"op": "gold", "amount": 15}, {"op": "clue", "level": "riddle"}]},
+    "best": {"text": "Reveal the smudged name", "result": "The owner, a third-year, thanks you: gain 15 gold and a riddle clue for a Grand Spell", "ops": [{"op": "gold", "amount": 15}, {"op": "clue", "level": "riddle"}]},
     "good": {"text": "Read the essay for its secrets", "result": "Gain a hint clue for a Grand Spell and 10 gold", "ops": [{"op": "clue", "level": "hint"}, {"op": "gold", "amount": 10}]}},
    "choices": [
     {"text": "Return it to the lost and found", "result": "Gain 15 gold (a reward!)", "ops": [{"op": "gold", "amount": 15}]},
