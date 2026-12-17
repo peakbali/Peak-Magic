@@ -1064,7 +1064,7 @@ export class CombatScene extends Container {
     const cy = this.H * 0.47;
     const picked = new Set<number>();
     insts.forEach((inst, i) => {
-      const cv = new CardView(inst, false);
+      const cv = new CardView(inst, false, undefined, this.combat.masteryOf(inst.def));
       cv.scale.set(scale);
       cv.position.set(this.W / 2 + (i - (n - 1) / 2) * gap, cy);
       const mark = new Container();
@@ -1413,7 +1413,7 @@ export class CombatScene extends Container {
   private async animateDraw(uid: number): Promise<void> {
     const inst = this.combat.hand.find((h) => h.uid === uid);
     if (!inst) return;
-    const cv = new CardView(inst, false);
+    const cv = new CardView(inst, false, undefined, this.combat.masteryOf(inst.def));
     cv.position.set(this.deckChip.x, this.deckChip.y);
     cv.scale.set(0.05);
     cv.rotation = -0.6;
@@ -1580,7 +1580,7 @@ export class CombatScene extends Container {
     const layer = new Container();
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
     layer.addChild(dim);
-    const view = new CardView(src.inst, false);
+    const view = new CardView(src.inst, false, undefined, this.combat.masteryOf(src.inst.def));
     view.position.set(src.x, src.y);
     view.scale.set(src.scale.x);
     view.rotation = src.rotation;
