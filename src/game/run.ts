@@ -743,6 +743,8 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
       const rune = BASE_RUNES[Math.floor(tr() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
+    // Forager: a few random materials to start with
+    if (t.start_mats) addMaterials(run, rollMaterials(run, t.start_mats, rng(hash(seed, 41))));
   }
   const r = rng(hash(seed, 23));
   // Ash Wand: a few materials to start with; Ebony Wand: a base rune ready
