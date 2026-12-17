@@ -115,7 +115,7 @@ describe('potions: effects in battle', () => {
   });
 
   it('Poison Vial applies 3 Poison', () => {
-    const c = fight();
+    const c = fight('gingerbread_brawler');
     c.usePotion('poison_vial');
     expect(c.st(c.enemy, 'poison')).toBe(3);
   });

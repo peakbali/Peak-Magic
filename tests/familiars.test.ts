@@ -209,7 +209,8 @@ describe('familiars in battle', () => {
   });
 
   it('Teacup Dragon applies 1 Burn every turn', () => {
-    const c = fight('teacup_dragon');
+    // a foe with no Burn trait (Grumpy Muffin is Prone to Burn)
+    const c = fight('teacup_dragon', undefined, 'sour_lemon_tart');
     c.start();
     expect(c.st(c.enemy, 'burn')).toBe(1);
     nextTurn(c);

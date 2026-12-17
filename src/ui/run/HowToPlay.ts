@@ -38,6 +38,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: '{block} soaks damage first.' },
     { kind: 'bullet', text: 'Tap enemy intent to see its next move.' },
     { kind: 'bullet', text: 'Tap enemy body to see the battle log.' },
+    { kind: 'bullet', text: 'Some enemies Resist a status (half damage: half the stacks, or Bleed 1 per stack) or are Prone to one (twice damage: double the stacks, or Bleed 4 per stack). Tap the tags under their HP bar.' },
     { kind: 'bullet', text: 'Mana, draw and hand size can be upgraded later in the run.' },
     { kind: 'label', text: 'Evolution' },
     { kind: 'bullet', text: `Each play or event cast counts as a use. After ${SPELL_STEPS.join(', ')} uses (starter cards ${STARTER_STEPS.join(', ')}) a card is ready for its next level.` },
