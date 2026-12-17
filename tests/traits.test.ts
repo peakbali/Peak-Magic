@@ -14,14 +14,15 @@ function fight(enemy: string): Combat {
 }
 
 describe('enemy Resist / Prone (Khen 2026-12-17)', () => {
-  it('every normal has one Resist and one Prone; elites and bosses Resist only', () => {
+  it('every normal has one Resist and one Prone; elites Resist only; bosses get Khen\'s Prones', () => {
     for (const [id, e] of Object.entries(ENEMIES)) {
       if (e.tier === 'normal') {
         expect(RESISTABLE.has(e.resist ?? ''), id).toBe(true);
         expect(RESISTABLE.has(e.prone ?? ''), id).toBe(true);
         expect(e.resist, id).not.toBe(e.prone);
-      } else expect(e.prone, id).toBeUndefined();
+      } else if (e.tier === 'elite') expect(e.prone, id).toBeUndefined();
     }
+    expect([ENEMIES.bobby.prone, ENEMIES.rick.prone, ENEMIES.acro.prone, ENEMIES.cleverdore.prone]).toEqual(['exposed', 'weak', 'burn', 'cursed']);
     expect(ENEMIES.bobby.resist).toBe('burn');
     expect(ENEMIES.rick.resist).toBe('bleed');
     expect(ENEMIES.animated_armor.resist).toBe('bleed');
@@ -47,6 +48,15 @@ describe('enemy Resist / Prone (Khen 2026-12-17)', () => {
       c.applyStatus(c.enemy, 'burn', 3);
       expect(c.st(c.enemy, 'burn')).toBe(want);
     }
+  });
+
+  it('Cleverdore is Prone to Cursed: 2 Cursed lands as 4, so -8 max HP', () => {
+    const c = fight('cleverdore');
+    const max = c.enemy.maxHp;
+    // @ts-expect-error private, used to apply a status the way cards do
+    c.applyStatus(c.enemy, 'cursed', 2);
+    expect(c.st(c.enemy, 'cursed')).toBe(4);
+    expect(c.enemy.maxHp).toBe(max - 8);
   });
 
   it('Bleed on a resisting foe deals 1 per stack, on a prone foe 4', () => {
@@ -77,6 +87,6 @@ describe('enemy Resist / Prone (Khen 2026-12-17)', () => {
     expect(t.map((x) => x.label)).toEqual(['Resist Burn', 'Prone Bleed']);
     expect(t[0].text).toMatch(/^Resist = half damage/);
     expect(t[1].text).toMatch(/^Prone = twice damage.*4 per stack/);
-    expect(enemyTraits(ENEMIES.cleverdore)[0].title).toBe('Fast Recovery');
+    expect(enemyTraits(ENEMIES.cleverdore).map((x) => x.title)).toEqual(['Prone Cursed', 'Fast Recovery']);
   });
 });

@@ -1,11 +1,11 @@
 // Enemy status traits (Khen 2026-12-17): a Resist (half) and a Prone (double)
-// status on every normal foe, a Resist only on elites and bosses, and
-// Cleverdore's Fast Recovery. The engine and every screen read them from here.
+// status on every normal foe, a Resist on elites, a Resist and a Prone on the
+// Year bosses, and Cleverdore's Prone Cursed plus Fast Recovery. The engine and every screen read them from here.
 
 import { STATUSES } from './data';
 
 /** Statuses an enemy can Resist (half) or be Prone to (double). */
-export const RESISTABLE = new Set(['burn', 'poison', 'bleed', 'weak', 'exposed', 'paralyze']);
+export const RESISTABLE = new Set(['burn', 'poison', 'bleed', 'weak', 'exposed', 'paralyze', 'cursed']);
 /** Statuses Fast Recovery shrinks each turn. */
 export const FAST_RECOVERY = ['burn', 'poison', 'bleed'];
 
@@ -74,7 +74,9 @@ export function enemyTraits(def: TraitDef): EnemyTrait[] {
       text:
         def.prone === 'bleed'
           ? 'Prone = twice damage. Bleed on it deals 4 per stack instead of 2.'
-          : `Prone = twice damage. ${n} lands on it at double the stacks.`,
+          : def.prone === 'cursed'
+            ? 'Prone = twice damage. Cursed lands on him at double the stacks: 4 max HP per Cursed instead of 2.'
+            : `Prone = twice damage. ${n} lands on it at double the stacks.`,
     });
   }
   if (def.fast_recovery)
