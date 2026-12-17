@@ -211,7 +211,7 @@ export class LibraryScene extends PageScreen {
     });
     c.addChild(sb);
 
-    const ids = filterSpells(all, found, filter, sort, cardDef);
+    const ids = filterSpells(all, found, filter, sort, cardDef, (id) => masteryLevel(id));
     const word = kind === 'cards' ? 'owned' : 'found';
     const label = n ? `Showing ${ids.length} · ${got} / ${all.length} ${word}` : `${got} / ${all.length} ${word}`;
     const line = bodyText(label, 15, C.textDim, { fontWeight: '600', letterSpacing: 1 });
