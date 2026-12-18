@@ -167,3 +167,14 @@ describe('status damage vs Block and Armor', () => {
     expect(hit).toMatchObject({ blocked: 2, hpLoss: 0 });
   });
 });
+
+describe('Serpent Eye relic', () => {
+  it('applies 1 Cursed to the enemy at the start of every turn', () => {
+    const c = new Combat('grumpy_muffin', { seed: 5, deck: ['002', '002', '002', '002', '002'], relics: ['serpent_eye'], playerMaxHp: 999, playerHp: 999 });
+    c.start();
+    const after1 = c.enemy.status.cursed ?? 0;
+    expect(after1).toBeGreaterThanOrEqual(1);
+    c.endTurn();
+    if (!c.over) expect(c.enemy.status.cursed ?? 0).toBeGreaterThan(after1);
+  });
+});

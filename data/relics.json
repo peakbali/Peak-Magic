@@ -782,7 +782,7 @@
   "rarity": "rare",
   "source": "Boss",
   "pool": "boss",
-  "text": "At the start of each fight, apply 1 Cursed to the enemy.",
+  "text": "At the start of each turn, apply 1 Cursed to the enemy.",
   "link": "slytherwyn",
   "runes": [
    "ambition",
@@ -791,7 +791,7 @@
   "effects": [
    {
     "op": "power",
-    "trigger": "fight_start",
+    "trigger": "turn_start",
     "ops": [
      {
       "op": "apply",
