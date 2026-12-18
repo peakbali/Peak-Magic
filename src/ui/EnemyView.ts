@@ -70,7 +70,8 @@ export class EnemyView extends Container {
   readonly artH: number;
   readonly hover: number;
 
-  constructor(id: string, anim: string, size: number, maxW = 370) {
+  /** `art`: a texture to show instead of the enemy's own (a house master's crest in a Rival Duel). */
+  constructor(id: string, anim: string, size: number, maxW = 370, art?: string) {
     super();
     this.id = id;
     this.anim = anim;
@@ -78,7 +79,7 @@ export class EnemyView extends Container {
     this.look = LOOKS[anim] ?? DEFAULT_LOOK;
     this.hover = this.look.hover ?? 0;
 
-    this.sprite = new Sprite(T(`enemy_${id}`));
+    this.sprite = new Sprite(T(art ?? `enemy_${id}`));
     this.sprite.anchor.set(0.5, 1);
     const tex = this.sprite.texture;
     // keep the head clear of the intent badge: art plus hover tops out at 86% of the slot
