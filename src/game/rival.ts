@@ -12,11 +12,17 @@ export interface RivalTier {
   level: number;
   spirit: number;
   coin: number;
+  /** The master's house cards come from these ranks, lowest and highest (1 = weakest, 6 = strongest). */
+  house_ranks: [number, number];
 }
 
 export interface RivalConfig {
   rotation: string[];
   tiers: RivalTier[];
+  /** Shop boosts and their Spirit price: +1 mana each turn, +1 draw each turn, +1 max hand size. */
+  boosts: Record<BoostId, number>;
+  /** Each house's house cards, weakest first: rank = position + 1. */
+  house_rank: Record<string, string[]>;
   start_spirit: number;
   shop_size: number;
   prices: Record<CardKind, number>;
@@ -34,6 +40,19 @@ export interface RivalConfig {
 export const RIVAL = (configJson as unknown as { rival: RivalConfig }).rival;
 
 export type CardKind = 'basic' | 'spell' | 'grand' | 'house';
+
+export type BoostId = 'mana' | 'draw' | 'hand';
+export const BOOSTS: BoostId[] = ['mana', 'draw', 'hand'];
+
+/** A house card's strength rank, 1 (weakest) to 6, or 0 if it isn't a ranked house card. */
+export function houseRank(id: string): number {
+  const base = id.split('@')[0];
+  for (const list of Object.values(RIVAL.house_rank)) {
+    const i = list.indexOf(base);
+    if (i >= 0) return i + 1;
+  }
+  return 0;
+}
 
 /** Basic Attack, Zap and Ward: always on sale, any number of copies. */
 export const BASICS = ['000', '001', '002'];
@@ -53,6 +72,8 @@ export interface RivalState {
   owned: OwnedCard[];
   /** Shop slots already bought (each of the day's cards sells once). */
   bought: number[];
+  /** Shop boosts bought today (each once). */
+  boosts: BoostId[];
   /** Tiers beaten today, in order (0 = none, 4 = all). */
   cleared: number;
   /** Duel wins and losses today. */
@@ -118,7 +139,7 @@ export function levelId(id: string, lv: number): string {
 }
 
 export function freshRival(day: string): RivalState {
-  return { day, spirit: RIVAL.start_spirit, owned: [], bought: [], cleared: 0, wins: 0, losses: 0 };
+  return { day, spirit: RIVAL.start_spirit, owned: [], bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
 }
 
 /** The state for today: yesterday's progress is gone at midnight. */
@@ -133,6 +154,22 @@ export function buyCard(s: RivalState, id: string, slot: number): RivalState | n
   if (slot >= 0 && s.bought.includes(slot)) return null;
   if (slot < 0 && kindOf(id) !== 'basic') return null;
   return { ...s, spirit: s.spirit - price, owned: [...s.owned, { id: id.split('@')[0], lv: 1 }], bought: slot >= 0 ? [...s.bought, slot] : s.bought };
+}
+
+/** Buys a shop boost (once per day). Null when it can't. */
+export function buyBoost(s: RivalState, id: BoostId): RivalState | null {
+  const price = RIVAL.boosts[id];
+  if (price === undefined || s.boosts.includes(id) || s.spirit < price) return null;
+  return { ...s, spirit: s.spirit - price, boosts: [...s.boosts, id] };
+}
+
+/** The battle mods the bought boosts give (engine keys extra_mana, extra_draw, max_hand). */
+export function boostMods(s: RivalState): Record<string, number> {
+  const m: Record<string, number> = {};
+  if (s.boosts.includes('mana')) m.extra_mana = 1;
+  if (s.boosts.includes('draw')) m.extra_draw = 1;
+  if (s.boosts.includes('hand')) m.max_hand = 1;
+  return m;
 }
 
 /** Upgrades the deck's card at `i` one level. Null when it can't. */
@@ -177,5 +214,6 @@ export function cleanRival(v: unknown): RivalState | undefined {
     ? r.owned.filter((c): c is OwnedCard => !!c && typeof c.id === 'string').map((c) => ({ id: c.id, lv: Math.max(1, Math.min(4, n(c.lv) || 1)) }))
     : [];
   const bought = Array.isArray(r.bought) ? r.bought.filter((x): x is number => typeof x === 'number' && x >= 0) : [];
-  return { day: r.day, spirit: n(r.spirit), owned, bought, cleared: Math.min(RIVAL.tiers.length, n(r.cleared)), wins: n(r.wins), losses: n(r.losses) };
+  const boosts = Array.isArray(r.boosts) ? BOOSTS.filter((b) => r.boosts!.includes(b)) : [];
+  return { day: r.day, spirit: n(r.spirit), owned, bought, boosts, cleared: Math.min(RIVAL.tiers.length, n(r.cleared)), wins: n(r.wins), losses: n(r.losses) };
 }

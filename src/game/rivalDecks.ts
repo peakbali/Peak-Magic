@@ -4,7 +4,7 @@
 import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, SPELLS, cardDef } from './data';
 import { houseRune } from './craft';
 import { rng } from './engine';
-import { BASICS, RIVAL, kindOf, levelId, dayHouse, daySeed, type CardKind } from './rival';
+import { BASICS, RIVAL, houseRank, kindOf, levelId, dayHouse, daySeed, type CardKind } from './rival';
 
 /** Every card in the game: the basics, the 4 default house cards, the Store's 20, the 105 spells and the 60 Grand Spells. */
 export function collection(): string[] {
@@ -36,9 +36,10 @@ export function masterName(house: string): string {
 }
 
 /**
- * The master's deck for a day and tier: 2 house cards, 1 Grand Spell and 1
- * spell that use the house rune, and 3 basics (config master_deck), all at the
- * tier's level. The same all day for that tier.
+ * The master's deck for a day and tier: 2 house cards from the tier's rank
+ * range (Easy 1-3 ... Nightmare 4-6), 1 Grand Spell and 1 spell that use the
+ * house rune, and 3 basics (config master_deck), all at the tier's level.
+ * The same all day for that tier.
  */
 export function masterDeck(day: string, tier: number): string[] {
   const house = dayHouse(day);
@@ -46,7 +47,11 @@ export function masterDeck(day: string, tier: number): string[] {
   const r = rng(daySeed(day, `master${tier}`));
   const rune = houseRune(house)?.id ?? '';
   const pools: Record<CardKind, string[]> = {
-    house: houseCardsOf(house),
+    house: houseCardsOf(house).filter((id) => {
+      const [lo, hi] = RIVAL.tiers[tier]?.house_ranks ?? [1, 6];
+      const n = houseRank(id);
+      return n >= lo && n <= hi;
+    }),
     grand: GRAND_SPELLS.filter((s) => s.runes?.includes(rune)).map((s) => s.id),
     spell: SPELLS.filter((s) => s.runes?.includes(rune)).map((s) => s.id),
     basic: BASICS,

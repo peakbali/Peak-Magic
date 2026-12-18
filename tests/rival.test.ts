@@ -1,6 +1,6 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RIVAL, afterDuel, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
+import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
 import { collection, houseCardsOf, masterDeck, masterName, dayShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
@@ -125,6 +125,25 @@ describe('tiers and rewards', () => {
   });
 });
 
+describe('shop boosts', () => {
+  it('+1 mana, +1 draw, +1 hand for 10 Spirit each, once a day, saved and fed to the duel', () => {
+    expect(RIVAL.boosts).toEqual({ mana: 10, draw: 10, hand: 10 });
+    const s = freshRival(DAY);
+    const a = buyBoost(s, 'mana')!;
+    expect(a.spirit).toBe(0);
+    expect(buyBoost(a, 'mana')).toBeNull();
+    expect(buyBoost(a, 'draw')).toBeNull(); // no Spirit left
+    const b = buyBoost(buyBoost({ ...a, spirit: 20 }, 'draw')!, 'hand')!;
+    expect(boostMods(b)).toEqual({ extra_mana: 1, extra_draw: 1, max_hand: 1 });
+    expect(cleanRival(JSON.parse(JSON.stringify(b)))!.boosts).toEqual(['mana', 'draw', 'hand']);
+    expect(cleanRival({ ...b, boosts: ['bogus'] })!.boosts).toEqual([]);
+    const c = new Combat('rival_griffindale', { seed: 1, deck: ['000', '001', '002'], playerHp: RIVAL.hp, playerMaxHp: RIVAL.hp, mastery: {}, mods: boostMods(b), duel: { house: 'griffindale', name: 'M', deck: masterDeck(DAY, 0) } });
+    expect(c.manaPerTurn()).toBe(RIVAL.mana_per_turn + 1);
+    expect(c.drawPerTurn()).toBe(RIVAL.draw_per_turn + 1);
+    expect(c.maxHand()).toBe(RIVAL.max_hand + 1);
+  });
+});
+
 describe('master deck', () => {
   it('7 cards: 2 house cards, a Grand Spell and a spell with the house rune, 3 basics, at the tier level', () => {
     const house = dayHouse(DAY);
@@ -145,6 +164,25 @@ describe('master deck', () => {
       const lv = RIVAL.tiers[t].level;
       for (const id of deck) expect(id).toBe(levelId(id, lv));
       expect(masterDeck(DAY, t)).toEqual(deck);
+    }
+  });
+  it('every house ranks its 6 house cards 1-6, and each tier draws 2 different ones from its range', () => {
+    expect(RIVAL.tiers.map((t) => t.house_ranks)).toEqual([[1, 3], [2, 4], [3, 5], [4, 6]]);
+    for (const house of RIVAL.rotation) {
+      expect([...RIVAL.house_rank[house]].sort()).toEqual([...houseCardsOf(house)].sort());
+      expect(houseCardsOf(house).map(houseRank).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    }
+    expect(houseRank('155@2')).toBe(6);
+    expect(houseRank('000')).toBe(0);
+    for (let d = 14; d < 42; d++) {
+      const day = `2026-12-${String(d).padStart(2, '0')}`.replace(/2026-12-(3[2-9]|4\d)/, (m) => `2027-01-${String(Number(m.slice(-2)) - 31).padStart(2, '0')}`);
+      for (let t = 0; t < 4; t++) {
+        const [lo, hi] = RIVAL.tiers[t].house_ranks;
+        const ranks = masterDeck(day, t).map(houseRank).filter((n) => n > 0);
+        expect(ranks.length).toBe(2);
+        expect(new Set(ranks).size).toBe(2);
+        for (const n of ranks) expect(n >= lo && n <= hi).toBe(true);
+      }
     }
   });
 });

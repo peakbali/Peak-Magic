@@ -7,9 +7,9 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
-import { RIVAL, BASICS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type RivalState } from '../../game/rival';
+import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
 import { masterName, dayShop } from '../../game/rivalDecks';
-import { rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
+import { rivalBoost, rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
@@ -26,6 +26,10 @@ const TABS: [Tab, string][] = [
 const SPIRIT = 0xb48cff;
 
 /** A small violet Spirit flame and the amount, centred on (0, 0). */
+const BOOST_NAME: Record<BoostId, string> = { mana: '+1 Mana', draw: '+1 Draw', hand: '+1 Hand' };
+const BOOST_TEXT: Record<BoostId, string> = { mana: 'Gain 1 more mana every turn.', draw: 'Draw 1 more card every turn.', hand: 'Hold 1 more card in your hand.' };
+const BOOST_ICON: Record<BoostId, string> = { mana: 'hud_mana', draw: 'hud_deck', hand: 'hud_book' };
+
 export function spiritBadge(amount: number | string, size = 22): Container {
   const c = new Container();
   c.eventMode = 'none';
@@ -204,7 +208,7 @@ export class RivalScene extends PageScreen {
 
   // ---------------------------------------------------------------- shop
 
-  /** The day's cards in a scrolling grid: the 3 basics first (always for sale), then the day's random cards. */
+  /** The day's cards in a scrolling grid: the 3 boosts on the very top (Khen), the 3 basics (always for sale), then the day's random cards. */
   private shopTab(p: Container): void {
     const { W, H } = this;
     const s = this.state;
@@ -219,10 +223,17 @@ export class RivalScene extends PageScreen {
     const scale = cw / CARD_SIZE.w;
     const ch = CARD_SIZE.h * scale;
     const rowH = ch + 34;
+    // boosts: +1 mana, +1 draw, +1 hand size for every duel today, once each
+    const bh = 112;
+    BOOSTS.forEach((id, i) => {
+      const x = i * (cw + gap) + cw / 2;
+      box.addLazy(x, 0, bh, () => this.boostTile(id, cw, bh - 12, box));
+    });
+    const top0 = bh;
     const items: { id: string; slot: number }[] = [...BASICS.map((id) => ({ id, slot: -1 })), ...shop.map((id, slot) => ({ id, slot }))];
     items.forEach((it, k) => {
       const x = (k % cols) * (cw + gap) + cw / 2;
-      const y = Math.floor(k / cols) * rowH;
+      const y = top0 + Math.floor(k / cols) * rowH;
       box.addLazy(x, y, rowH, () => {
         const c = new Container();
         const sold = it.slot >= 0 && s.bought.includes(it.slot);
@@ -245,7 +256,54 @@ export class RivalScene extends PageScreen {
         return c;
       });
     });
-    box.setContentHeight(Math.ceil(items.length / cols) * rowH + 20);
+    box.setContentHeight(top0 + Math.ceil(items.length / cols) * rowH + 20);
+  }
+
+  /** One shop boost: icon, name, price (or OWNED). Tap to buy after a confirm. */
+  private boostTile(id: BoostId, w: number, h: number, box: ScrollBox): Container {
+    const s = this.state;
+    const owned = s.boosts.includes(id);
+    const price = RIVAL.boosts[id];
+    const c = new Container();
+    const g = new Graphics()
+      .roundRect(-w / 2, 0, w, h, 10)
+      .fill({ color: owned ? 0x2a3a1a : 0x15100c, alpha: 0.92 })
+      .stroke({ width: owned ? 3 : 2, color: owned ? 0x9ad050 : C.gold, alpha: 0.9 });
+    c.addChild(g);
+    const icon = BOOST_ICON[id];
+    if (has(icon)) {
+      const ic = new Sprite(T(icon));
+      ic.anchor.set(0.5);
+      ic.scale.set(36 / Math.max(ic.texture.width, ic.texture.height));
+      ic.position.set(0, 24);
+      c.addChild(ic);
+    }
+    const n = headText(BOOST_NAME[id], 18);
+    n.position.set(0, 58);
+    if (n.width > w - 10) n.scale.set((w - 10) / n.width);
+    c.addChild(n);
+    const tag = owned ? headText('OWNED', 16, { fill: 0x9ad050 }) : spiritBadge(price, 16);
+    tag.position.set(0, 84);
+    c.addChild(tag);
+    c.label = `rivalBoost_${id}`;
+    if (owned) return c;
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.on('pointertap', async (e) => {
+      e.stopPropagation();
+      if (box.dragged()) return;
+      sfx('tap');
+      if (s.spirit < price) {
+        this.toast(`You need ${price - s.spirit} more Spirit`, 0xffc070);
+        return;
+      }
+      const pick = await this.modal(BOOST_NAME[id], `${BOOST_TEXT[id]} For every duel today.`, [{ label: 'Back', tone: 'dark' }, { label: `Buy · ${price} Spirit`, tone: 'gold' }], 0);
+      if (pick !== 1 || !rivalBoost(id, this.day)) return;
+      sfx('coin');
+      this.toast(`${BOOST_NAME[id]} bought`);
+      this.build();
+    });
+    return c;
   }
 
   private buyDetail(id: string, slot: number): void {

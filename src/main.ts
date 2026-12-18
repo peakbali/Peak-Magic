@@ -14,7 +14,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalState, tallyOf } from './game/meta';
-import { RIVAL, deckOf, dayHouse, rivalDay } from './game/rival';
+import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
 import { RivalScene } from './ui/run/RivalScene';
 import { dayKey } from './game/daily';
@@ -442,7 +442,8 @@ async function main(): Promise<void> {
   const rivalDuel = (tier: number): void => {
     const day = rivalDay();
     const house = dayHouse(day);
-    const deck = deckOf(rivalState(day));
+    const rs = rivalState(day);
+    const deck = deckOf(rs);
     const t = RIVAL.tiers[tier];
     const name = masterName(house);
     let used: string[] = [];
@@ -463,6 +464,7 @@ async function main(): Promise<void> {
         total: 1,
         seed: Date.now(),
         mastery: {},
+        mods: boostMods(rs),
         house,
         banner: `RIVAL DUEL · ${t.name.toUpperCase()}`,
         result: {
