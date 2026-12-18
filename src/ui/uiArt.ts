@@ -23,8 +23,6 @@ const SLICE: Record<string, [number, number, number, number]> = {
   panel_choice: [40, 40, 40, 40],
   rune_tile_selected: [76, 76, 76, 76],
   // main menu frame (tools/art/import_menu_frame.py, Khen 2026-12-18)
-  menu_top_bar: [84, 0, 84, 0],
-  nav_frame: [210, 0, 210, 0],
   nav_tab_on: [56, 56, 56, 56],
   nav_tab_off: [52, 52, 52, 52],
 };

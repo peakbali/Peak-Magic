@@ -3,13 +3,12 @@ background, 2026-12-18) into src/art/ui/menu_*.webp.
 
 Usage: python3 tools/art/import_menu_frame.py "<Main menu UI folder>"
 
-  (1) menu_top_bar   dark rounded plate with a bronze rim: the top header bar (9-slice)
   (2) menu_line      thin gold line with a small flourish: under the top header
   (3) menu_glow      soft gold light strip: behind the selected nav tab
   (4) nav_tab_off    worn bronze square tab box (9-slice)
   (5) nav_tab_on     polished gold square tab box, selected (9-slice)
-  (6) not imported   gold rail with a diamond boss (a spare line; the nav frame has its own top edge)
-  (7) nav_frame      ornate carved frame: the bottom nav bar (9-slice)
+  (6) menu_rail      gold rail with a diamond boss: the top edge of the nav bar
+Khen deleted (1) the header plate and (7) the carved nav frame: "too much".
 
 Solid pieces are trimmed at alpha 128 (glow/JPEG noise would push them off centre).
 The glow is rebuilt from the green channel (magenta has none), so it keeps no pink.
@@ -41,11 +40,10 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'ui')
 
 # file number -> (name, output height in px)
 PIECES = {
-    1: ('menu_top_bar', 160),
     2: ('menu_line', 48),
     4: ('nav_tab_off', 256),
     5: ('nav_tab_on', 256),
-    7: ('nav_frame', 256),
+    6: ('menu_rail', 48),
 }
 
 

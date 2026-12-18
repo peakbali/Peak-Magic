@@ -16,7 +16,7 @@ import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
 import { T, has, iconFor } from '../assets';
-import { centreLine, hslice } from '../uiArt';
+import { centreLine } from '../uiArt';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
 import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
@@ -337,19 +337,16 @@ export class TitleScene extends RunScreen {
     const h = this.top + BAR;
     bar.rect(x0, 0, w, h).fill({ fill: vGrad([[0, '#1d140f'], [1, '#0d0907']]), alpha: 0.94 });
     bar.rect(x0, h, w, 10).fill({ fill: vGrad([[0, '#000000aa'], [1, '#00000000']]) });
-    const plate = hslice('menu_top_bar', this.W - 4, BAR - 8);
     const line = centreLine('menu_line', w, 18, 0.2);
-    if (!plate || !line) {
+    if (!line) {
       bar.rect(x0, h - 3, w, 3).fill(C.goldDark);
       bar.rect(x0, h - 3, w, 1).fill(C.gold);
     }
     this.content.addChild(bar);
-    // Khen's painted header (tools/art/import_menu_frame.py): a bronze-rimmed plate
-    // behind the gear and COIN row, the gold flourish line along its foot
-    if (plate && line) {
-      plate.position.set(2, this.top + 3);
+    // Khen's painted gold flourish line (tools/art/import_menu_frame.py) along the bar's foot
+    if (line) {
       line.position.set(this.W / 2, h - 8);
-      this.content.addChild(deco(plate), deco(line));
+      this.content.addChild(deco(line));
     }
     const cy = this.top + BAR / 2 - 1;
     const gear = roundButton('hud_gear', 40, this.nav.settings);

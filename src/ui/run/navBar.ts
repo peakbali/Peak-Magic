@@ -7,17 +7,15 @@ import gsap from 'gsap';
 import { C, headText } from '../theme';
 import { vGrad } from './kit';
 import { T, has } from '../assets';
-import { hslice, slice } from '../uiArt';
+import { centreLine, slice } from '../uiArt';
 import { sfx } from '../../audio/audio';
 import { unclaimed } from '../../game/milestones';
 
 /** Height of the nav bar. Pages that show it lay out in H - NAV. */
-export const NAV = 88;
+export const NAV = 80;
 
-/** Khen's painted nav frame and tab boxes (tools/art/import_menu_frame.py), else the drawn bar. */
-const painted = (): boolean => has('nav_frame') && has('nav_tab_on') && has('nav_tab_off');
-/** Inner edge of the painted frame's side border (units), where the tabs may start. */
-const FRAME_SIDE = 22;
+/** Khen's painted tab boxes (tools/art/import_menu_frame.py), else the drawn slots. */
+const painted = (): boolean => has('nav_tab_on') && has('nav_tab_off');
 
 export type NavKey = 'store' | 'library' | 'home' | 'bestiary' | 'history';
 export type NavGo = Record<NavKey, () => void>;
@@ -45,16 +43,16 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
   bg.rect(x0, 0, w, NAV + 60).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
   bg.rect(x0, -10, w, 10).fill({ fill: vGrad([[0, '#00000000'], [1, '#00000099']]) });
   const art = painted();
-  if (!art) {
+  // Khen's gold rail with the diamond boss along the top edge, else the drawn gold rule
+  const rail = centreLine('menu_rail', w, 14, 0.14);
+  if (!rail) {
     bg.rect(x0, 0, w, 3).fill(C.goldDark);
     bg.rect(x0, 0, w, 1).fill(C.gold);
   }
   row.addChild(bg);
-  if (art) {
-    // the carved frame spans the play width; its corner scrolls sit on the screen's edges
-    const frame = deco(hslice('nav_frame', W + 4, NAV + 2)!);
-    frame.position.set(-2, -1);
-    row.addChild(frame);
+  if (rail) {
+    rail.position.set(W / 2, -6);
+    row.addChild(deco(rail));
   }
   const claim = unclaimed();
   const tabs: { key: NavKey; label: string; icon: Container; badge?: number }[] = [
@@ -64,20 +62,20 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
     { key: 'bestiary', label: 'Bestiary', icon: artOr('nav_bestiary', 46, () => clawIcon(30)) },
     { key: 'history', label: 'History', icon: artOr('nav_history', 46, () => hudIcon('hud_map', 34)), badge: claim },
   ];
-  const side = art ? FRAME_SIDE : 0;
+  const side = art ? 4 : 0;
   const tw = (W - side * 2) / tabs.length;
   tabs.forEach((t, i) => {
     const on = t.key === active;
     const tab = art
-      ? paintedTab(t.label, t.icon, tw - 4, NAV - 24, on, on ? undefined : go[t.key])
+      ? paintedTab(t.label, t.icon, tw - 6, NAV - 14, on, on ? undefined : go[t.key])
       : navTab(t.label, t.icon, tw - 6, NAV - 12, on, on ? undefined : go[t.key]);
     tab.label = t.key;
     const cx = side + tw * (i + 0.5);
-    tab.position.set(cx, NAV / 2);
+    tab.position.set(cx, NAV / 2 + 2);
     row.addChild(tab);
     if (t.badge) {
       const dot = countBadge(t.badge);
-      dot.position.set(cx + 22, art ? 16 : 14);
+      dot.position.set(cx + 22, 14);
       row.addChild(dot);
       gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
@@ -86,7 +84,7 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
 }
 
 /**
- * One tab on Khen's painted bar: a square bronze box with the icon and its
+ * One tab of Khen's painted nav: a square bronze box with the icon and its
  * one-word label inside. The current page's box is the polished gold one with
  * a breathing light strip behind its label; same size as the others.
  */
