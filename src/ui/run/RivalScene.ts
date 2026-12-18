@@ -1,7 +1,7 @@
 // Duel page (Khen 2026-12-18), opened from the button under the Hollow Door
 // on the title screen. It opens on a start page (today's master, Continue and
-// Start new). Inside a run, three tabs: Duel (the four tiers), Shop (the run's
-// 22 cards plus the 3 basics, bought with Spirit) and Deck (what you bought;
+// Start new). Inside a run, three tabs: Duel (the four tiers), Shop (boosts,
+// Remove card, the 3 basics and the run's cards, bought with Spirit) and Deck (starter + bought;
 // upgrade a card one level at a time with Spirit). Beating Nightmare ends the run.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
@@ -10,7 +10,7 @@ import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
 import { masterName, runShop } from '../../game/rivalDecks';
-import { rivalActive, rivalBoost, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
+import { rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
@@ -67,6 +67,8 @@ export class RivalScene extends PageScreen {
   private day = rivalDay();
   private y0 = 0;
   private tabsY = 0;
+  /** The Shop tab shows the deck to pick a card to remove. */
+  private removing = false;
 
   constructor(ctx: Ctx, onExit: () => void, nav: RivalNav, tab: Tab = 'start') {
     super(ctx, [`bg_lesson_${dayHouse(rivalDay())}`, 'bg_lesson_neutral', 'bg_title'], onExit, 0.55);
@@ -109,6 +111,7 @@ export class RivalScene extends PageScreen {
     const tabs = tabRow(TABS.map(([, l]) => (l === 'Deck' ? `Deck (${this.state.owned.length})` : l)), i, this.W - 24, (k) => {
       sfx('tap');
       this.tab = TABS[k][0];
+      this.removing = false;
       this.build();
     });
     tabs.position.set(12, this.tabsY);
@@ -116,7 +119,7 @@ export class RivalScene extends PageScreen {
     const page = new Container();
     this.body.addChild(page);
     if (this.tab === 'duel') this.duelTab(page);
-    else if (this.tab === 'shop') this.shopTab(page);
+    else if (this.tab === 'shop') (this.removing ? this.removeTab(page) : this.shopTab(page));
     else this.deckTab(page);
   }
 
@@ -155,6 +158,7 @@ export class RivalScene extends PageScreen {
       if (pick !== 1) return;
     }
     rivalStart(this.day);
+    this.removing = false;
     this.tab = 'shop';
     this.build();
   }
@@ -281,7 +285,10 @@ export class RivalScene extends PageScreen {
       const x = i * (cw + gap) + cw / 2;
       box.addLazy(x, 0, bh, () => this.boostTile(id, cw, bh - 12, box));
     });
-    const top0 = bh;
+    // Remove card (Khen 2026-12-18): a flat Spirit price, any number of times
+    const rmH = 56;
+    box.addLazy((W - 24) / 2, bh, rmH, () => this.removeBar(W - 24, rmH - 10, box));
+    const top0 = bh + rmH;
     const items: { id: string; slot: number }[] = [...BASICS.map((id) => ({ id, slot: -1 })), ...shop.map((id, slot) => ({ id, slot }))];
     items.forEach((it, k) => {
       const x = (k % cols) * (cw + gap) + cw / 2;
@@ -356,6 +363,97 @@ export class RivalScene extends PageScreen {
       this.build();
     });
     return c;
+  }
+
+  /** The Remove card bar under the boosts: tap to pick a deck card. */
+  private removeBar(w: number, h: number, box: ScrollBox): Container {
+    const c = new Container();
+    c.addChild(
+      new Graphics()
+        .roundRect(-w / 2, 0, w, h, 10)
+        .fill({ color: 0x15100c, alpha: 0.92 })
+        .stroke({ width: 2, color: C.gold, alpha: 0.9 }),
+    );
+    const n = headText('Remove card', 20);
+    n.anchor.set(0, 0.5);
+    n.position.set(-w / 2 + 16, h / 2);
+    const tag = spiritBadge(RIVAL.remove, 17);
+    tag.position.set(w / 2 - 40, h / 2);
+    c.addChild(n, tag);
+    c.label = 'rivalRemove';
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (box.dragged()) return;
+      sfx('tap');
+      const s = this.state;
+      if (s.spirit < RIVAL.remove) {
+        this.toast(`You need ${RIVAL.remove - s.spirit} more Spirit`, 0xffc070);
+        return;
+      }
+      if (s.owned.length <= 1) {
+        this.toast('Your last card', 0xffc070);
+        return;
+      }
+      this.removing = true;
+      this.build();
+    });
+    return c;
+  }
+
+  /** Pick a deck card to remove (Shop > Remove card). */
+  private removeTab(p: Container): void {
+    const { W, H } = this;
+    const s = this.state;
+    const head = headText('Remove card', 22, { fill: C.goldLight });
+    head.anchor.set(0, 0.5);
+    head.position.set(16, this.y0 + 14);
+    const back = new Btn('Back', 100, 40, () => {
+      sfx('tap');
+      this.removing = false;
+      this.build();
+    }, 'dark');
+    back.label = 'rivalRemoveBack';
+    back.position.set(W - 66, this.y0 + 14);
+    p.addChild(head, back);
+    const top = this.y0 + 44;
+    const box = new ScrollBox(W - 24, H - top - 10);
+    box.position.set(12, top);
+    p.addChild(box);
+    const cols = 3;
+    const gap = 10;
+    const cw = (W - 24 - gap * (cols - 1)) / cols;
+    const scale = cw / CARD_SIZE.w;
+    const ch = CARD_SIZE.h * scale;
+    const rowH = ch + 16;
+    s.owned.forEach((o, k) => {
+      const x = (k % cols) * (cw + gap) + cw / 2;
+      const y = Math.floor(k / cols) * rowH;
+      box.addLazy(x, y, rowH, () => {
+        const c = new Container();
+        const v = cardSprite(levelId(o.id, o.lv), scale);
+        v.position.set(0, ch / 2 + 2);
+        c.addChild(v);
+        c.eventMode = 'static';
+        c.cursor = 'pointer';
+        c.label = `rivalRemove${k}`;
+        c.on('pointertap', async (e) => {
+          e.stopPropagation();
+          if (box.dragged()) return;
+          sfx('tap');
+          const name = cardDef(o.id).name;
+          const pick = await this.modal(`Remove ${name}?`, '', [{ label: 'Back', tone: 'dark' }, { label: `Remove · ${RIVAL.remove} Spirit`, tone: 'gold' }], 0);
+          if (pick !== 1 || !rivalRemove(k, this.day)) return;
+          sfx('coin');
+          this.toast(`${name} removed`);
+          this.removing = false;
+          this.build();
+        });
+        return c;
+      });
+    });
+    box.setContentHeight(Math.ceil(s.owned.length / cols) * rowH + 20);
   }
 
   private buyDetail(id: string, slot: number): void {

@@ -24,6 +24,10 @@ export interface RivalConfig {
   /** Each house's house cards, weakest first: rank = position + 1. */
   house_rank: Record<string, string[]>;
   start_spirit: number;
+  /** Every run starts with these cards at Lv1 (Basic Attack, Zap, 2 Ward). */
+  starter_deck: string[];
+  /** Spirit to remove one card from the deck (flat, any number of times). */
+  remove: number;
   shop_size: number;
   prices: Record<CardKind, number>;
   upgrade: Record<string, number>;
@@ -143,9 +147,9 @@ export function levelId(id: string, lv: number): string {
   return `${base}@${Math.min(4, lv)}a`;
 }
 
-/** A new Duel run: start Spirit, an empty deck, a shop from `seed` (the day's seed if none). */
+/** A new Duel run: start Spirit, the starter deck, a shop from `seed` (the day's seed if none). */
 export function freshRival(day: string, seed: number = daySeed(day, 'shop')): RivalState {
-  return { day, seed, spirit: RIVAL.start_spirit, owned: [], bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
+  return { day, seed, spirit: RIVAL.start_spirit, owned: RIVAL.starter_deck.map((id) => ({ id, lv: 1 })), bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
 }
 
 /** The run to show: the saved one, else a fresh one for `day` (not saved until Start new). */
@@ -186,6 +190,12 @@ export function upgradeCard(s: RivalState, i: number): RivalState | null {
   if (cost === null || s.spirit < cost) return null;
   const owned = s.owned.map((o, k) => (k === i ? { ...o, lv: o.lv + 1 } : o));
   return { ...s, spirit: s.spirit - cost, owned };
+}
+
+/** Removes the deck's card at `i` for RIVAL.remove Spirit (the deck keeps at least 1 card). Null when it can't. */
+export function removeCard(s: RivalState, i: number): RivalState | null {
+  if (!s.owned[i] || s.owned.length <= 1 || s.spirit < RIVAL.remove) return null;
+  return { ...s, spirit: s.spirit - RIVAL.remove, owned: s.owned.filter((_, k) => k !== i) };
 }
 
 /** Deck ids to fight with. */

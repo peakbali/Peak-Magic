@@ -12,7 +12,7 @@ import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
-import { afterDuel, buyBoost, buyCard, cleanRival, freshRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
+import { afterDuel, buyBoost, buyCard, cleanRival, removeCard, freshRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -730,7 +730,7 @@ export function rivalActive(m: Meta = meta()): boolean {
   return !!m.rival;
 }
 
-/** Starts a new Duel run (any run in progress is gone): start Spirit, empty deck, a new shop. */
+/** Starts a new Duel run (any run in progress is gone): start Spirit, the starter deck, a new shop. */
 export function rivalStart(day: string = rivalDay(), seed: number = Math.floor(Math.random() * 1e9)): RivalState {
   const s = freshRival(day, seed);
   saveMeta({ ...meta(), rival: s });
@@ -746,7 +746,6 @@ export function rivalBuy(id: string, slot: number, day: string = rivalDay()): bo
   return true;
 }
 
-/** Upgrades the Rival deck's card at `i` one level with Spirit. False when it can't. */
 /** Buys a Rival shop boost for today. */
 export function rivalBoost(id: BoostId, day: string = rivalDay()): boolean {
   const m = meta();
@@ -756,6 +755,16 @@ export function rivalBoost(id: BoostId, day: string = rivalDay()): boolean {
   return true;
 }
 
+/** Removes the Rival deck's card at `i` for Spirit. False when it can't. */
+export function rivalRemove(i: number, day: string = rivalDay()): boolean {
+  const m = meta();
+  const next = removeCard(rivalState(day, m), i);
+  if (!next) return false;
+  saveMeta({ ...m, rival: next });
+  return true;
+}
+
+/** Upgrades the Rival deck's card at `i` one level with Spirit. False when it can't. */
 export function rivalUpgrade(i: number, day: string = rivalDay()): boolean {
   const m = meta();
   const next = upgradeCard(rivalState(day, m), i);

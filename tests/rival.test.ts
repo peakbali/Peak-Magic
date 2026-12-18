@@ -1,6 +1,6 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
+import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, removeCard, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay , type RivalState, type OwnedCard } from '../src/game/rival';
 import { collection, houseCardsOf, masterDeck, masterName, dayShop, runShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
@@ -59,7 +59,7 @@ describe('shop', () => {
     expect(priceOf('002')).toBe(1);
   });
   it('a shop card sells once; basics any number of times; Spirit must cover it', () => {
-    let s = freshRival(DAY);
+    let s: RivalState = { ...freshRival(DAY), owned: [] };
     s = buyCard(s, 'gs_haste', 3)!;
     expect(s.spirit).toBe(7);
     expect(buyCard(s, 'gs_haste', 3)).toBeNull();
@@ -74,7 +74,7 @@ describe('shop', () => {
   it('upgrades one step at a time: Lv2 2, Lv3 4, Lv4 6 Spirit, using the evolution forms', () => {
     expect([1, 2, 3, 4].map(upgradeCost)).toEqual([2, 4, 6, null]);
     expect([1, 2, 3, 4].map((l) => levelId('sp_inferno', l))).toEqual(['sp_inferno', 'sp_inferno@2', 'sp_inferno@3a', 'sp_inferno@4a']);
-    let s = buyCard({ ...freshRival(DAY), spirit: 14 }, 'sp_inferno', 0)!;
+    let s = buyCard({ ...freshRival(DAY), owned: [] as OwnedCard[], spirit: 14 }, 'sp_inferno', 0)!;
     expect(s.spirit).toBe(12);
     s = upgradeCard(s, 0)!;
     s = upgradeCard(s, 0)!;
@@ -83,6 +83,22 @@ describe('shop', () => {
     expect(s.owned[0].lv).toBe(4);
     expect(upgradeCard({ ...s, spirit: 99 }, 0)).toBeNull();
     expect(deckOf(s)).toEqual(['sp_inferno@4a']);
+  });
+  it('a run starts with Basic Attack, Zap and 2 Ward at Lv1', () => {
+    expect(deckOf(freshRival(DAY))).toEqual(['000', '001', '002', '002']);
+  });
+  it('Remove card: 5 Spirit flat, any card, any number of times, never the last card', () => {
+    let s = { ...freshRival(DAY), spirit: 15 };
+    s = removeCard(s, 1)!;
+    expect(deckOf(s)).toEqual(['000', '002', '002']);
+    expect(s.spirit).toBe(10);
+    s = removeCard(s, 0)!;
+    s = removeCard(s, 0)!;
+    expect(deckOf(s)).toEqual(['002']);
+    expect(s.spirit).toBe(0);
+    expect(removeCard({ ...s, spirit: 99 }, 0)).toBeNull();
+    expect(removeCard({ ...freshRival(DAY), spirit: 4 }, 0)).toBeNull();
+    expect(removeCard({ ...freshRival(DAY), spirit: 9 }, 9)).toBeNull();
   });
   it('every card in the collection has all four levels', () => {
     for (const id of collection()) for (let lv = 1; lv <= 4; lv++) expect(cardDef(levelId(id, lv))).toBeTruthy();
@@ -128,7 +144,7 @@ describe('tiers and rewards', () => {
     // Start new wipes it
     rivalStart(DAY, 7);
     expect(rivalState(DAY).spirit).toBe(10);
-    expect(rivalState(DAY).owned).toEqual([]);
+    expect(deckOf(rivalState(DAY))).toEqual(['000', '001', '002', '002']);
   });
   it('beating Nightmare closes the run, so the next visit starts new', () => {
     rivalStart(DAY, 1);
