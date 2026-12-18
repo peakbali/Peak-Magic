@@ -12,7 +12,7 @@ import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
-import { afterDuel, buyCard, cleanRival, liveRival, upgradeCard, rivalDay, type RivalState } from './rival';
+import { afterDuel, buyBoost, buyCard, cleanRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -735,6 +735,15 @@ export function rivalBuy(id: string, slot: number, day: string = rivalDay()): bo
 }
 
 /** Upgrades the Rival deck's card at `i` one level with Spirit. False when it can't. */
+/** Buys a Rival shop boost for today. */
+export function rivalBoost(id: BoostId, day: string = rivalDay()): boolean {
+  const m = meta();
+  const next = buyBoost(rivalState(day, m), id);
+  if (!next) return false;
+  saveMeta({ ...m, rival: next });
+  return true;
+}
+
 export function rivalUpgrade(i: number, day: string = rivalDay()): boolean {
   const m = meta();
   const next = upgradeCard(rivalState(day, m), i);

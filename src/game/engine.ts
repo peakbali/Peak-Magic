@@ -435,12 +435,12 @@ export class Combat {
   }
   /** Mana gained at the start of each turn after turn 1 (battle stats row). */
   manaPerTurn(): number {
-    if (this.duel) return RIVAL.mana_per_turn;
+    if (this.duel) return RIVAL.mana_per_turn + (this.mods.extra_mana ?? 0);
     return CONFIG.mana_per_turn + (this.mods.extra_mana ?? 0) + this.everyTurn('mana');
   }
   /** Cards drawn at the start of each turn after turn 1, with a normal hand (battle stats row). */
   drawPerTurn(): number {
-    if (this.duel) return RIVAL.draw_per_turn;
+    if (this.duel) return RIVAL.draw_per_turn + (this.mods.extra_draw ?? 0);
     return CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0) + this.everyTurn('draw');
   }
   /** Low-hand refill: with fewer than low_hand_threshold cards, draw up to this many (Ever-full Inkwell: +1). */
@@ -542,7 +542,7 @@ export class Combat {
     }
     // Stormborn: 1 more mana on turn 1
     let gain = this.duel
-      ? this.turn === 1 ? RIVAL.start_mana : RIVAL.mana_per_turn
+      ? (this.turn === 1 ? RIVAL.start_mana : RIVAL.mana_per_turn) + (this.mods.extra_mana ?? 0)
       : (this.turn === 1 ? CONFIG.start_mana + (this.mods.start_mana_bonus ?? 0) : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
     // Paralyze on you: 25% per stack to get 1 less mana this turn, loses 1 stack per check
     if (this.st(this.player, 'paralyze') > 0) {

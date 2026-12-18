@@ -1,6 +1,6 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RIVAL, afterDuel, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
+import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
 import { collection, houseCardsOf, masterDeck, masterName, dayShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
@@ -122,6 +122,25 @@ describe('tiers and rewards', () => {
     expect(meta().portal.hp).toBe(meta().portal.hp);
     // a new day starts over
     expect(rivalState('2026-12-15').spirit).toBe(10);
+  });
+});
+
+describe('shop boosts', () => {
+  it('+1 mana, +1 draw, +1 hand for 10 Spirit each, once a day, saved and fed to the duel', () => {
+    expect(RIVAL.boosts).toEqual({ mana: 10, draw: 10, hand: 10 });
+    const s = freshRival(DAY);
+    const a = buyBoost(s, 'mana')!;
+    expect(a.spirit).toBe(0);
+    expect(buyBoost(a, 'mana')).toBeNull();
+    expect(buyBoost(a, 'draw')).toBeNull(); // no Spirit left
+    const b = buyBoost(buyBoost({ ...a, spirit: 20 }, 'draw')!, 'hand')!;
+    expect(boostMods(b)).toEqual({ extra_mana: 1, extra_draw: 1, max_hand: 1 });
+    expect(cleanRival(JSON.parse(JSON.stringify(b)))!.boosts).toEqual(['mana', 'draw', 'hand']);
+    expect(cleanRival({ ...b, boosts: ['bogus'] })!.boosts).toEqual([]);
+    const c = new Combat('rival_griffindale', { seed: 1, deck: ['000', '001', '002'], playerHp: RIVAL.hp, playerMaxHp: RIVAL.hp, mastery: {}, mods: boostMods(b), duel: { house: 'griffindale', name: 'M', deck: masterDeck(DAY, 0) } });
+    expect(c.manaPerTurn()).toBe(RIVAL.mana_per_turn + 1);
+    expect(c.drawPerTurn()).toBe(RIVAL.draw_per_turn + 1);
+    expect(c.maxHand()).toBe(RIVAL.max_hand + 1);
   });
 });
 
