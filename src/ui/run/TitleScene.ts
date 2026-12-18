@@ -521,7 +521,8 @@ export class TitleScene extends RunScreen {
         box.addChild(w);
       });
       const dots = new Graphics();
-      const r = cell * 0.26;
+      const nums: Container[] = [];
+      const r = cell * 0.3;
       month.days.forEach((d, i) => {
         const k = month.lead + i;
         const x = x0 + (k % 7) * cell;
@@ -530,8 +531,13 @@ export class TitleScene extends RunScreen {
         if (d.won) dots.circle(x, y, r).fill(0xffc94a).stroke({ width: 2, color: 0x8a5a10 });
         else dots.circle(x, y, r).fill(0x0b0806).stroke({ width: 1.5, color: 0x4a3a2a });
         if (d.today) dots.circle(x, y, r + 5).stroke({ width: 2, color: 0xfff0c0, alpha: 0.9 });
+        // the date, small, inside its dot (dark on gold, dim on black)
+        const n = bodyText(String(d.day), Math.round(r * 0.95), d.won ? 0x3a2408 : 0x9a8a78, { fontWeight: '700' });
+        n.anchor.set(0.5);
+        n.position.set(x, y + 0.5);
+        nums.push(n);
       });
-      box.addChild(dots);
+      box.addChild(dots, ...nums);
       const pick = (i: number): void => {
         layer.eventMode = 'none';
         gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
