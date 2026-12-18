@@ -340,7 +340,7 @@ export class Combat {
 
   /** The stand-in enemy entry for a house master (Rival Duel): no moves of its own, it plays cards. */
   static masterDef(name: string, intro?: string): EnemyDef {
-    return { name, act: 1, tier: 'boss', hp: RIVAL.hp, anim: 'levitate', pattern: [{ name: 'Cards', ops: [] }], ...(intro ? { intro } : {}) };
+    return { name, act: 1, tier: 'boss', hp: RIVAL.hp, anim: 'master', pattern: [{ name: 'Cards', ops: [] }], ...(intro ? { intro } : {}) };
   }
 
   /**

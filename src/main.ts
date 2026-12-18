@@ -433,11 +433,11 @@ async function main(): Promise<void> {
       const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) });
       if (done) page.showResult(done.won, done.tier, done.coin, done.spirit);
       return page;
-    });
+    }, loadEnemyArt([`rival_${house}`]));
   };
   /**
    * A Rival Duel against this week's master at tier `tier`: your bought deck,
-   * both sides 20 HP, no relics, familiar, title, wand, Mastery or origin.
+   * both sides config rival.hp, no relics, familiar, title, wand, Mastery or origin.
    */
   const rivalDuel = (tier: number): void => {
     const week = weekKey();
@@ -449,7 +449,7 @@ async function main(): Promise<void> {
     let ended = false;
     playMusic('boss');
     void show(async () => {
-      const bg = await loadFirstBackground([`bg_lesson_${house}`, 'bg_lesson_neutral']);
+      const [bg] = await Promise.all([loadFirstBackground([`bg_lesson_${house}`, 'bg_lesson_neutral']), loadEnemyArt([`rival_${house}`])]);
       used = bg ? [bg] : [];
       const c = ctx();
       const scene = new CombatScene(c.W, c.H, c.top, c.ext, {

@@ -121,7 +121,7 @@
   "prices": {"grand": 3, "spell": 2, "house": 2, "basic": 1},
   "upgrade": {"2": 2, "3": 4, "4": 6},
   "master_deck": {"house": 2, "grand": 1, "spell": 1, "basic": 3},
-  "hp": 20,
+  "hp": 30,
   "start_mana": 2,
   "mana_per_turn": 2,
   "start_hand": 3,

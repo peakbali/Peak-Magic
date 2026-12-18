@@ -164,11 +164,11 @@ describe('duel battle', () => {
   const duel = (tier: number, deck: string[], seed = 1) =>
     new Combat('rival_' + weekHouse(WEEK), { seed, deck, playerHp: RIVAL.hp, playerMaxHp: RIVAL.hp, mastery: {}, duel: { house: weekHouse(WEEK), name: masterName(weekHouse(WEEK)), deck: masterDeck(WEEK, tier) } });
 
-  it('both sides 20 HP; you go first with 2 mana, then +2 a turn; hand of 3', () => {
+  it('both sides 30 HP; you go first with 2 mana, then +2 a turn; hand of 3', () => {
     const c = duel(0, ['000', '000', '001', '002', '002']);
     c.start();
-    expect(c.player.hp).toBe(20);
-    expect(c.enemy.hp).toBe(20);
+    expect(c.player.hp).toBe(30);
+    expect(c.enemy.hp).toBe(30);
     expect(c.mana).toBe(2);
     expect(c.hand.length).toBe(3);
     expect(c.master.hand.length).toBe(0);
@@ -185,7 +185,7 @@ describe('duel battle', () => {
     const c = duel(3, ['002'], 7);
     c.start();
     for (let i = 0; i < 6 && !c.over; i++) c.endTurn();
-    expect(c.player.hp).toBeLessThan(20);
+    expect(c.player.hp).toBeLessThan(30);
     expect(c.log.some((r) => r.enemy.length > 0)).toBe(true);
   });
 
