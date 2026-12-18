@@ -13,10 +13,12 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
+import { abandonDaily, endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
+import { dayKey } from './game/daily';
+import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
-import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newRun, nextAct, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
+import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newDailyRun, newRun, nextAct, pickDraft, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -403,6 +405,8 @@ async function main(): Promise<void> {
     playMusic('menu');
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => startRun(false), {
       corrupted: (level: number) => startRun(true, level),
+      daily: () => startDaily(),
+      savedDaily: run?.daily,
       store: () => store(),
       library: () => library(),
       bestiary: (familiar?: string) => void bestiary(familiar),
@@ -438,6 +442,18 @@ async function main(): Promise<void> {
     corruptedPickLevel = level;
     pickOrigin();
   };
+  /** A saved daily run that is thrown away (a new run, or abandoned) counts as a daily loss. */
+  const dropDaily = (): void => {
+    if (run?.daily && run.coin === undefined) abandonDaily(run.daily);
+  };
+  /** Daily Challenge: today's run, straight to the spell draft (no origin, wand, Sorting or difficulty pick). */
+  const startDaily = (): void => {
+    dropDaily();
+    // ?daily=2026-12-18 plays another date's challenge (dev server only, for tests)
+    run = newDailyRun((import.meta.env.DEV && params.get('daily')) || dayKey());
+    persist();
+    route();
+  };
   const pickOrigin = (): void => {
     playMusic('menu');
     showWithBg(SCREEN_BG.newRun, () =>
@@ -452,6 +468,7 @@ async function main(): Promise<void> {
     if (!c) return pickOrigin();
     showWithBg(SCREEN_BG.newRun, () =>
       new WandPickScene(ctx(), pickOrigin, (wand) => {
+        dropDaily();
         run = newRun(Number(params.get('seed')) || Date.now() % 1e9, wand, c.origin, c.face, heldTitle()?.id);
         // Corrupted: always at Nightmare plus the dream's own boost (no difficulty pick)
         if (corruptedPick) {
@@ -501,6 +518,8 @@ async function main(): Promise<void> {
         return;
       }
       clockTick(r);
+      // a Daily Challenge win never strikes the Portal (a short, drafted run)
+      if (r.daily) return;
       // the blow is saved now; it is shown (and its story hint played) after the end report
       strikePortal(r);
       if (run === r) persist();
@@ -580,7 +599,7 @@ async function main(): Promise<void> {
     if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
     // the menu tune for the Sorting and the end screens, each year's own tune in it
-    playMusic(['quiz', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
+    playMusic(['quiz', 'draft', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
     // each year has its own paintings (Year 1's stay as the fallback)
     const bgOf = (chain: string[]): string[] => actBg(chain, act);
     // Corrupted: Everpeak in the dream stands behind the run's rooms
@@ -589,6 +608,13 @@ async function main(): Promise<void> {
       case 'quiz':
         showWithBg(SCREEN_BG.quiz, () => new QuizScene(ctx(), r, persist, () => {
           toTierPick(r);
+          persist();
+          route();
+        }));
+        break;
+      case 'draft':
+        showWithBg(SCREEN_BG.quiz, () => new DraftScene(ctx(), r, (id) => {
+          pickDraft(r, id);
           persist();
           route();
         }));
@@ -817,8 +843,9 @@ async function main(): Promise<void> {
     if (pick === 1) openSettings(sc.overlay, ctx());
     if (pick === 2) title();
     if (pick === 3) {
-      const sure = await sc.modal('Abandon run?', 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
+      const sure = await sc.modal('Abandon run?', run.daily ? 'This run will be lost, and so will your daily streak.' : 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
       if (sure === 0) {
+        dropDaily();
         run = null;
         save(null);
         title();

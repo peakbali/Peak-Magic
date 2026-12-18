@@ -4,17 +4,19 @@ import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } fr
 import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText, numText } from '../theme';
-import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad, type Tone } from './kit';
-import { meta, showcase } from '../../game/meta';
+import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, panel, vGrad, type Tone } from './kit';
+import { onBack } from '../back';
+import { dailyState, meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
+import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
-import { T, has } from '../assets';
-import { NAV, artOr, navBar, type NavKey } from './navBar';
+import { T, has, iconFor } from '../assets';
+import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
 import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
 
@@ -34,6 +36,10 @@ export interface TitleNav {
   help: () => void;
   /** Start a Corrupted run at a level (1-3) (shown once the Hollow Door is broken and every Achievements cell is cleared). */
   corrupted: (level: number) => void;
+  /** Start today's Daily Challenge (the run save, if any, is already confirmed away). */
+  daily: () => void;
+  /** The date of the saved run when it is a Daily Challenge (Continue plays it). */
+  savedDaily?: string;
 }
 
 declare const __BUILD__: string;
@@ -352,8 +358,13 @@ export class TitleScene extends RunScreen {
     cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
     portal.position.set(this.W - 20 - SIDE_R, y0);
-    this.content.addChild(cup, portal);
+    // Daily Challenge under the Cup: today's date on a calendar page, the streak on a flame
+    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), 'Daily', () => void this.openDaily(), !has('side_daily'));
+    daily.label = 'daily';
+    daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
+    this.content.addChild(cup, portal, daily);
     gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
+    gsap.from(daily, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.38 });
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
   }
 
@@ -454,6 +465,91 @@ export class TitleScene extends RunScreen {
       if (ok !== 0) return;
     }
     this.nav.corrupted(level);
+  }
+
+  /**
+   * Daily Challenge panel (Khen 2026-12-18: no long text): the streak, this
+   * month's calendar (a gold dot for each daily win) and Start, or Continue
+   * when today's daily is the saved run. Locked once today's is won.
+   */
+  private async openDaily(): Promise<void> {
+    const today = dayKey();
+    const st = dailyState();
+    const won = wonOn(st, today);
+    const saved = this.nav.savedDaily === today;
+    const pick = await this.dailyPanel(liveStreak(st, today), monthGrid(st, today), won ? [{ label: 'Won today', tone: 'dark' }] : [{ label: saved ? 'Continue' : 'Start', tone: 'gold' }, { label: 'Close', tone: 'dark' }]);
+    if (won || pick !== 0) return;
+    if (saved) return this.onContinue();
+    if (this.hasSave) {
+      const daily = !!this.nav.savedDaily;
+      const ok = await this.modal('Start over?', daily ? 'Your daily run will be lost, and so will your streak.' : 'Your current run will be lost.', [{ label: 'Start the daily', tone: 'red' }, { label: 'Keep my run' }]);
+      if (ok !== 0) return;
+    }
+    this.nav.daily();
+  }
+
+  /** The Daily panel itself; resolves with the button tapped (back = the last one). */
+  private dailyPanel(streak: number, month: ReturnType<typeof monthGrid>, buttons: { label: string; tone: Tone }[]): Promise<number> {
+    return new Promise((resolve) => {
+      const layer = new Container();
+      layer.label = 'dailyPanel';
+      layer.eventMode = 'static';
+      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x000000, alpha: 0.7 });
+      dim.eventMode = 'static';
+      layer.addChild(dim);
+      const pw = this.W - 40;
+      const cell = Math.min(40, (pw - 40) / 7);
+      const rows = Math.ceil((month.lead + month.days.length) / 7);
+      const gridTop = 152;
+      const ph = gridTop + rows * cell + 22 + buttons.length * 62;
+      const box = new Container();
+      box.position.set(20, (this.H - ph) / 2);
+      box.addChild(panel(pw, ph, 12, 0.97));
+      const t = headText('Daily Challenge', 32);
+      t.position.set(pw / 2, 36);
+      const sk = headText(`Streak: ${streak} day${streak === 1 ? '' : 's'}`, 26, { fill: streak ? 0xffc050 : C.goldLight });
+      sk.position.set(pw / 2, 76);
+      const mn = bodyText(month.name.toUpperCase(), 15, C.textDim, { fontWeight: '700', letterSpacing: 2 });
+      mn.anchor.set(0.5);
+      mn.position.set(pw / 2, 110);
+      box.addChild(t, sk, mn);
+      const x0 = (pw - cell * 7) / 2 + cell / 2;
+      'MTWTFSS'.split('').forEach((d, i) => {
+        const w = bodyText(d, 12, 0x8a7a68, { fontWeight: '700' });
+        w.anchor.set(0.5);
+        w.position.set(x0 + i * cell, gridTop - 18);
+        box.addChild(w);
+      });
+      const dots = new Graphics();
+      const r = cell * 0.26;
+      month.days.forEach((d, i) => {
+        const k = month.lead + i;
+        const x = x0 + (k % 7) * cell;
+        const y = gridTop + Math.floor(k / 7) * cell + cell / 2 - 4;
+        // a win is a gold dot; a loss or a missed day stays an empty black one
+        if (d.won) dots.circle(x, y, r).fill(0xffc94a).stroke({ width: 2, color: 0x8a5a10 });
+        else dots.circle(x, y, r).fill(0x0b0806).stroke({ width: 1.5, color: 0x4a3a2a });
+        if (d.today) dots.circle(x, y, r + 5).stroke({ width: 2, color: 0xfff0c0, alpha: 0.9 });
+      });
+      box.addChild(dots);
+      const pick = (i: number): void => {
+        layer.eventMode = 'none';
+        gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+        resolve(i);
+      };
+      onBack(layer, () => pick(buttons.length - 1));
+      const by = gridTop + rows * cell + 22 + 25;
+      buttons.forEach((b, i) => {
+        const btn = new Btn(b.label, pw - 60, 50, () => pick(i), b.tone);
+        btn.label = `dailyBtn${i}`;
+        btn.position.set(pw / 2, by + i * 62);
+        box.addChild(btn);
+      });
+      layer.addChild(box);
+      this.overlay.addChild(layer);
+      gsap.from(layer, { alpha: 0, duration: 0.18 });
+      gsap.from(box.scale, { x: 0.9, y: 0.9, duration: 0.25, ease: 'back.out(2)' });
+    });
   }
 
   /** Corrupted (left of Play): a dark, dream-purple button that pulses. */
@@ -559,6 +655,50 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Drawn calendar page with today's date (used until the painted icon is in). */
+function drawnCalendar(r: number): Container {
+  const c = new Container();
+  const w = r * 1.1;
+  const h = r * 1.05;
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2 + 2, w, h, 5).fill(0xf4ead2).stroke({ width: 2, color: 0x2a1a0e });
+  g.roundRect(-w / 2, -h / 2 + 2, w, h * 0.3, 5).fill(0xb83a2a).stroke({ width: 2, color: 0x2a1a0e });
+  g.rect(-w * 0.28, -h / 2 - 2, 3, 7).fill(0x2a1a0e).rect(w * 0.28 - 3, -h / 2 - 2, 3, 7).fill(0x2a1a0e);
+  c.addChild(g);
+  const n = headText(String(new Date().getDate()), r * 0.6, { fill: 0x2a1a0e, stroke: { color: 0xf4ead2, width: 0 } });
+  n.y = h * 0.22 + 2;
+  c.addChild(n);
+  return c;
+}
+
+/** Daily button icon: a calendar page with today's date; a tick once won, a flame with the streak. */
+function dailyIcon(r: number, won: boolean, streak: number): Container {
+  const c = new Container();
+  // Khen's painted calendar (tools/art/import_daily_icon.py); the drawn page stays as the fallback
+  if (has('side_daily')) c.addChild(hudIcon('side_daily', r * 2.1));
+  else c.addChild(drawnCalendar(r));
+  if (won) {
+    const tick = new Graphics().circle(r * 0.68, r * 0.62, r * 0.27).fill(0x3a8a3a).stroke({ width: 2, color: 0xffe08a });
+    tick.moveTo(r * 0.56, r * 0.62).lineTo(r * 0.66, r * 0.73).lineTo(r * 0.82, r * 0.52).stroke({ width: 2.4, color: 0xffffff });
+    c.addChild(tick);
+  }
+  if (streak > 0) {
+    // the streak sits on the game's own Burn flame (Khen 2026-12-18)
+    const f = new Container();
+    // the flame cut out of the Burn tile (tools/art/cut_burn_flame.py), no box
+    const fl = new Sprite(has('fx_flame') ? T('fx_flame') : iconFor('burn'));
+    fl.anchor.set(0.5);
+    fl.width = fl.height = 34;
+    const t = headText(String(streak), 15, { fill: 0xffffff, stroke: { color: 0x2a1a0e, width: 3 } });
+    t.position.set(3, 7);
+    f.addChild(fl, t);
+    f.scale.set(1.25);
+    f.position.set(-r * 0.78, -r * 0.62);
+    c.addChild(f);
+  }
   return c;
 }
 

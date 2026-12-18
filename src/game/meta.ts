@@ -11,6 +11,7 @@ import type { CardDef, FamiliarStage, Op } from './types';
 import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
+import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -158,6 +159,8 @@ export interface Meta {
   familiarEvo: Record<string, number>;
   /** Familiar XP by id, earned by the familiar you hold when a run is won. */
   familiarXp: Record<string, number>;
+  /** Daily Challenge wins and streak (missing until the first daily ends). */
+  daily?: DailyState;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
   beaten: Record<string, number>;
@@ -277,6 +280,9 @@ export interface RunRecord {
   deck: number;
   /** Enemy that ended a lost run. */
   killedBy?: string;
+  /** A Daily Challenge run: the date it was for, and the streak a win made. */
+  daily?: string;
+  streak?: number;
   /** Play time of the run in ms (missing on runs before the timer). */
   time?: number;
   /** Year reached (4 = Graduation; missing on runs from before Year 2 existed = 1). */
@@ -324,6 +330,14 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is st
  * keep their COIN, wands and history; fields added later start empty, and the
  * Bestiary learns the foes that ended past runs from the history.
  */
+/** A saved Daily Challenge record with bad or missing fields fixed. */
+function cleanDaily(d: Partial<DailyState>): DailyState {
+  const n = (v: unknown): number => (typeof v === 'number' && v >= 0 ? Math.floor(v) : 0);
+  const s = (v: unknown): string | undefined => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : undefined);
+  const days = Array.isArray(d.days) ? d.days.filter((x): x is string => !!s(x)) : [];
+  return { streak: n(d.streak), best: n(d.best), wins: n(d.wins), last: s(d.last), tries: n(d.tries), triedOn: s(d.triedOn), days };
+}
+
 export function migrateMeta(m: Partial<Meta>): Meta {
   const wands = strs(m.wands).filter((w) => WAND_BY_ID[w]);
   if (!wands.includes(STARTER_WAND)) wands.unshift(STARTER_WAND);
@@ -387,7 +401,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
-  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}) };
+  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}) };
 }
 
 const GRAND_IDS = new Set((grandJson as unknown as { id: string }[]).map((g) => g.id));
@@ -660,6 +674,8 @@ export interface RunResult {
   cards?: string[];
   /** The familiar you held at the end (it gets familiar XP on a win). */
   familiar?: string;
+  /** A Daily Challenge run: the date it was for. */
+  daily?: string;
 }
 
 /**
@@ -669,13 +685,45 @@ export interface RunResult {
  */
 export const COIN = { floor: 2, fight: 3, elite: 5, recipe: 1, win: 45 };
 
-export function coinFor(r: RunResult): number {
+export function coinFor(r: RunResult, dailyStreak = 0): number {
   const base = r.floors * COIN.floor + r.fights * COIN.fight + r.elites * COIN.elite + r.recipes * COIN.recipe + (r.won ? COIN.win : 0);
+  // Daily Challenge: a win pays double plus the streak bonus (losses the plain Normal rate)
+  if (r.daily) return Math.round(base * TIERS.normal.coin * dailyCoinMult(r.won, dailyStreak));
   return Math.round(base * (r.corrupted ? CORRUPTED.coin * corruptedMult(r.corruptedLevel) : TIERS[r.tier ?? 'normal'].coin));
+}
+
+/** The device's Daily Challenge record (wins, streak). */
+export function dailyState(m: Meta = meta()): DailyState {
+  return m.daily ?? NO_DAILY;
+}
+
+/**
+ * A finished Daily Challenge: its COIN and history row, and the streak. It
+ * skips the Achievements grid, "hardest win", the Portal and the lifetime
+ * win/run counters (a short, drafted run is not a regular win). Returns the COIN.
+ */
+function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin' | 'fights' | 'tier'>): number {
+  const m = meta();
+  const day = r.daily!;
+  const daily = afterDaily(dailyState(m), day, r.won);
+  const coin = coinFor(r, daily.streak);
+  const history = rec
+    ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: 'normal' as Tier, act: r.act ?? rec.act, daily: day, ...(r.won ? { streak: daily.streak } : {}) }, ...m.history]
+    : m.history;
+  const houseCoin = rec?.house ? { ...m.stats.houseCoin, [rec.house]: (m.stats.houseCoin[rec.house] ?? 0) + coin } : m.stats.houseCoin;
+  saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, houseCoin }, masteryXp: addMasteryXp(m.masteryXp, r), familiarXp: addFamiliarXp(m.familiarXp ?? {}, r) });
+  return coin;
+}
+
+/** A daily run given up (abandoned or started over): counts as a loss, so the streak is gone. */
+export function abandonDaily(day: string): void {
+  const m = meta();
+  saveMeta({ ...m, daily: afterDaily(dailyState(m), day, false) });
 }
 
 /** Adds a finished run's COIN (and marks its difficulty cleared on a win). Returns the COIN gained. */
 export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin' | 'fights' | 'tier'>): number {
+  if (r.daily) return endDaily(r, rec);
   const m = meta();
   const coin = coinFor(r);
   const history = rec

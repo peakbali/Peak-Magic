@@ -98,6 +98,15 @@
   "coin": 3,
   "levels": [1, 1.2, 1.5]
  },
+ "daily": {
+  "_notes": "Daily Challenge (Khen 2026-12-18). Same for everyone on a calendar date (the date is the seed): Normal, Muggle, starter wand, house picked by the date, no house card, no title passive. Draft before the map: one round per entry of draft (normal = 2-rune spell, grand = Grand Spell), pick 1 of offers. Each year's map has rows steps (boss included) and no gathering or events. A WIN pays coin_mult x the Normal COIN plus streak_pct % per streak day (today's win counted), up to streak_max_pct %; a loss pays plain Normal COIN. Retry after a loss; locked for the day after a win. Streak = daily wins on days in a row; a loss or a missed day resets it. Daily wins skip the Achievements grid, Portal and run-count milestones.",
+  "draft": ["normal", "normal", "normal", "grand", "grand"],
+  "offers": 3,
+  "rows": 8,
+  "coin_mult": 2,
+  "streak_pct": 10,
+  "streak_max_pct": 100
+ },
  "acts": [
   {"act": 1, "name": "Year 1", "location": "Welcoming Hall", "theme": "food", "rows": 9, "boss": "bobby", "bg": "res://assets/art/bg/act1.svg"},
   {"act": 2, "name": "Year 2", "location": "Forbidden Wing", "theme": "ghost", "rows": 9, "boss": "rick", "bg": "res://assets/art/bg/act2.svg"},
