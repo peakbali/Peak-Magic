@@ -242,7 +242,9 @@ export class RewardScene extends NodeScreen {
     super(ctx, run, save, node?.kind === 'boss' ? SCREEN_BG.rewardBoss : SCREEN_BG.reward, 0.55);
     if (s.kind !== 'reward') return;
     gsap.delayedCall(0.45, () => sfx('coin'));
-    const y = this.heading('Spoils', `${enemyName(node?.enemy)} is beaten. Monsters drop materials: craft them into runes and spells.`);
+    // Daily Challenge: foes drop no materials (Khen 2026-12-18), so no materials panel
+    const noMats = !!run.daily;
+    const y = this.heading('Spoils', noMats ? `${enemyName(node?.enemy)} is beaten.` : `${enemyName(node?.enemy)} is beaten. Monsters drop materials: craft them into runes and spells.`);
     const w = this.W - 32;
     // materials panel
     const mp = new Container();
@@ -254,7 +256,7 @@ export class RewardScene extends NodeScreen {
     const strip = matStrip(s.mats, run, w - 20);
     strip.position.set(10, 46);
     mp.addChild(strip);
-    const rows: Container[] = [mp];
+    const rows: Container[] = noMats ? [] : [mp];
     // set below when the rows have to scroll: a drag must not take the relic
     let sb: ScrollBox | null = null;
     const gold = new Row(w, iconSprite('hud_coin', 40), `${s.gold} gold`, 'Added to your purse.', () => {});
@@ -687,16 +689,19 @@ export class ActEndScene extends NodeScreen {
     };
     // spoils: materials and gold in one panel
     const sp = new Container();
-    const sh = 118;
+    // Daily Challenge: no materials, just the gold line
+    const sh = run.daily ? 40 : 118;
     sp.addChild(panel(w, sh, 12, 0.92));
     if (first) gsap.delayedCall(0.45, () => sfx('coin'));
     const st = headText(`Spoils · +${s.gold} gold`, 22);
     st.position.set(w / 2, 18);
     sp.addChild(st);
-    const strip = matStrip(s.mats, run, w - 20, first ? 0.2 : 0);
-    strip.scale.set(0.86);
-    strip.position.set(10 + ((w - 20) * 0.14) / 2, 34);
-    sp.addChild(strip);
+    if (!run.daily) {
+      const strip = matStrip(s.mats, run, w - 20, first ? 0.2 : 0);
+      strip.scale.set(0.86);
+      strip.position.set(10 + ((w - 20) * 0.14) / 2, 34);
+      sp.addChild(strip);
+    } else st.y = sh / 2;
     sp.position.set(16, y);
     body.addChild(sp);
     anim(sp, 0);

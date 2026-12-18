@@ -76,7 +76,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens left of the Play button.' },
     { kind: 'label', text: 'Daily Challenge' },
     { kind: 'bullet', text: 'Tap Daily on the title screen. One challenge a day, the same spells and map for everyone: Normal, the day\'s house, no house card.' },
-    { kind: 'bullet', text: `First draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each round (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells), added to your basic spells. Then climb all 3 Years on short maps with no gathering and no events.` },
+    { kind: 'bullet', text: `First draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each round (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells), added to your basic spells. Then climb all 3 Years on short maps with no gathering and no events. Foes drop gold, relics and potions, but no materials.` },
     { kind: 'bullet', text: `A win pays ${DAILY.coin_mult}x COIN and locks the challenge until tomorrow. Lost? Try again as often as you like.` },
     { kind: 'bullet', text: `Streak: daily wins on days in a row. Each streak day adds +${DAILY.streak_pct}% COIN (up to +${DAILY.streak_max_pct}%). A loss or a missed day resets it.` },
     { kind: 'label', text: 'Store' },

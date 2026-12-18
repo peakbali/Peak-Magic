@@ -121,8 +121,27 @@ describe('streak and COIN', () => {
     for (let i = 0; i < 5; i++) pickDraft(run, (run.screen as { offers: string[] }).offers[0]);
     run.path = [run.map.find((n) => n.row === 0)!.id];
     run.screen = { kind: 'fight', node: run.path[0] };
+    const gold = run.gold;
     fightOver(run, true, run.hp);
     expect(run.screen.kind).toBe('reward');
+    // no material drops in a daily run; gold still comes
+    expect((run.screen as unknown as { mats: string[] }).mats).toEqual([]);
+    expect(Object.keys(run.mats)).toEqual([]);
+    expect(run.gold).toBeGreaterThan(gold);
+  });
+  it('a daily boss gives no materials but keeps gold and relic picks', () => {
+    const run = newDailyRun(DAY);
+    for (let i = 0; i < 5; i++) pickDraft(run, (run.screen as { offers: string[] }).offers[0]);
+    const boss = run.map.find((n) => n.kind === 'boss')!;
+    run.path = [boss.id];
+    run.screen = { kind: 'fight', node: boss.id };
+    fightOver(run, true, run.hp);
+    const s = run.screen as unknown as { kind: string; mats: string[]; relics: string[]; gold: number };
+    expect(s.kind).toBe('actEnd');
+    expect(s.mats).toEqual([]);
+    expect(Object.keys(run.mats)).toEqual([]);
+    expect(s.gold).toBeGreaterThan(0);
+    expect(s.relics.length).toBe(3);
   });
 });
 
