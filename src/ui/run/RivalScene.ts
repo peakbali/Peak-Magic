@@ -128,17 +128,8 @@ export class RivalScene extends PageScreen {
     const y = this.header('Duel');
     const p = new Container();
     this.body.addChild(p);
-    let yy = this.masterCard(p, y + 24);
+    const yy = this.masterCard(p, y + 24);
     const active = rivalActive();
-    const s = this.state;
-    const info = active
-      ? `Your run: ${s.spirit} Spirit, ${s.owned.length} card${s.owned.length === 1 ? '' : 's'}. Next: ${RIVAL.tiers[Math.min(s.cleared, RIVAL.tiers.length - 1)].name}.`
-      : `Start with ${RIVAL.start_spirit} Spirit and an empty deck. Buy cards, then beat Easy, Normal, Hard and Nightmare. Beating Nightmare ends the run.`;
-    const t = bodyText(info, 17, C.text, { align: 'center', wordWrap: true, wordWrapWidth: W - 60, lineHeight: 23 });
-    t.anchor.set(0.5, 0);
-    t.position.set(W / 2, yy + 6);
-    p.addChild(t);
-    yy += t.height + 30;
     const bw = Math.min(280, W - 80);
     const mid = Math.max(yy + 40, Math.min(H * 0.62, H - 170));
     if (active) {
@@ -160,7 +151,7 @@ export class RivalScene extends PageScreen {
   private async startNew(): Promise<void> {
     sfx('tap');
     if (rivalActive()) {
-      const pick = await this.modal('Start new?', 'Your Spirit, deck and tiers in this run are lost.', [{ label: 'Back', tone: 'dark' }, { label: 'Start new', tone: 'gold' }], 0);
+      const pick = await this.modal('Start new?', 'Your current run is lost.', [{ label: 'Back', tone: 'dark' }, { label: 'Start new', tone: 'gold' }], 0);
       if (pick !== 1) return;
     }
     rivalStart(this.day);
@@ -198,11 +189,9 @@ export class RivalScene extends PageScreen {
     who.anchor.set(0, 0.5);
     who.position.set(112, 30);
     if (who.width > cw - 124) who.scale.set((cw - 124) / who.width);
-    const line = bodyText(`Head of ${h?.name ?? house}. Today's master.`, 15, C.text);
-    line.position.set(112, 48);
-    const reset = bodyText(`A new master at midnight. Your run keeps going until you beat Nightmare.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
-    reset.position.set(112, 72);
-    card.addChild(who, line, reset);
+    const line = bodyText(`Head of ${h?.name ?? house}`, 15, C.text);
+    line.position.set(112, 52);
+    card.addChild(who, line);
     card.position.set(12, y);
     p.addChild(card);
     return y + chH + 14;
@@ -227,7 +216,7 @@ export class RivalScene extends PageScreen {
       name.anchor.set(0, 0.5);
       name.position.set(16, 24);
       const reward = [t.spirit ? `${t.spirit} Spirit` : '', `${t.coin} COIN`].filter(Boolean).join(' + ');
-      const sub = bodyText(`Master cards Lv${t.level} · Win: ${reward}`, 15, open ? C.text : C.textDim);
+      const sub = bodyText(reward, 15, open ? C.text : C.textDim);
       sub.position.set(16, 42);
       row.addChild(name, sub);
       if (open) {
@@ -243,12 +232,8 @@ export class RivalScene extends PageScreen {
         }
       } else {
         const lock = padlock(1);
-        lock.position.set(cw - 40, rh / 2 - 12);
+        lock.position.set(cw - 40, rh / 2);
         row.addChild(lock);
-        const why = bodyText(`Beat ${RIVAL.tiers[i - 1].name} first`, 12, C.textDim);
-        why.anchor.set(0.5, 0);
-        why.position.set(cw - 40, rh / 2 + 14);
-        row.addChild(why);
       }
       row.position.set(12, y);
       p.addChild(row);
@@ -256,16 +241,12 @@ export class RivalScene extends PageScreen {
       y += rh + 10;
     });
 
-    const n = s.owned.length;
-    const tip = bodyText(
-      n
-        ? `Your deck: ${n} card${n === 1 ? '' : 's'}. Both sides have ${RIVAL.hp} HP; you go first. ${RIVAL.start_mana} mana, then +${RIVAL.mana_per_turn} each turn.`
-        : `Your deck is empty. Spend your ${s.spirit} Spirit in the Shop first: the cards you buy are your whole deck.`,
-      15, n ? C.textDim : 0xffc070, { align: 'center', wordWrap: true, wordWrapWidth: W - 48, lineHeight: 20 },
-    );
-    tip.anchor.set(0.5, 0);
-    tip.position.set(W / 2, y + 4);
-    p.addChild(tip);
+    if (!s.owned.length) {
+      const tip = bodyText('Buy cards in the Shop first', 15, 0xffc070, { align: 'center' });
+      tip.anchor.set(0.5, 0);
+      tip.position.set(W / 2, y + 4);
+      p.addChild(tip);
+    }
   }
 
   private startDuel(i: number): void {
@@ -368,7 +349,7 @@ export class RivalScene extends PageScreen {
         this.toast(`You need ${price - s.spirit} more Spirit`, 0xffc070);
         return;
       }
-      const pick = await this.modal(BOOST_NAME[id], `${BOOST_TEXT[id]} For every duel this run.`, [{ label: 'Back', tone: 'dark' }, { label: `Buy · ${price} Spirit`, tone: 'gold' }], 0);
+      const pick = await this.modal(BOOST_NAME[id], BOOST_TEXT[id], [{ label: 'Back', tone: 'dark' }, { label: `Buy · ${price} Spirit`, tone: 'gold' }], 0);
       if (pick !== 1 || !rivalBoost(id, this.day)) return;
       sfx('coin');
       this.toast(`${BOOST_NAME[id]} bought`);
@@ -383,7 +364,7 @@ export class RivalScene extends PageScreen {
     const sold = slot >= 0 && s.bought.includes(slot);
     inspectCard(this, id, (layer, bottom) => {
       const rowY = this.H - 40;
-      const msg = sold ? 'Already bought this run.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
+      const msg = sold ? 'Sold' : s.spirit < price ? `Need ${price - s.spirit} more Spirit` : '';
       const t = bodyText(msg, 16, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
       t.anchor.set(0.5, 0);
       t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 60));
@@ -411,7 +392,7 @@ export class RivalScene extends PageScreen {
     const { W, H } = this;
     const s = this.state;
     if (!s.owned.length) {
-      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel this run.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
+      const t = bodyText('No cards yet', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
       t.anchor.set(0.5, 0);
       t.position.set(W / 2, this.y0 + 30);
       p.addChild(t);
@@ -463,7 +444,7 @@ export class RivalScene extends PageScreen {
     inspectCard(this, levelId(o.id, o.lv), (layer, bottom) => {
       const rowY = this.H - 40;
       const next = cost === null ? null : cardDef(levelId(o.id, o.lv + 1));
-      const msg = cost === null ? 'Lv4: fully upgraded.' : `Lv${o.lv + 1}: ${next?.text ?? ''}`;
+      const msg = cost === null ? 'Max level' : `Lv${o.lv + 1}: ${next?.text ?? ''}`;
       const t = bodyText(msg, 16, cost === null ? C.textDim : 0xe6d8ff, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
       t.anchor.set(0.5, 0);
       t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 34 - t.height));
@@ -490,9 +471,9 @@ export class RivalScene extends PageScreen {
     const t = RIVAL.tiers[tier];
     const pay = [spirit ? `+${spirit} Spirit` : '', coin ? `+${coin} COIN` : ''].filter(Boolean).join('   ');
     if (done) {
-      void this.modal('Duel complete!', `You beat the master on every tier.\n${pay}\nStart a new run whenever you like.`, [{ label: 'OK', tone: 'gold' }]);
+      void this.modal('Duel complete!', pay, [{ label: 'OK', tone: 'gold' }]);
       return;
     }
-    void this.modal(won ? 'Victory!' : 'Defeated', won ? `You beat the master on ${t.name}.\n${pay}` : `The master won this one. Change your deck and try again: retries are free.`, [{ label: 'OK', tone: won ? 'gold' : 'dark' }]);
+    void this.modal(won ? 'Victory!' : 'Defeated', won ? `${t.name} cleared\n${pay}` : 'Try again', [{ label: 'OK', tone: won ? 'gold' : 'dark' }]);
   }
 }

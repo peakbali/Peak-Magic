@@ -470,7 +470,7 @@ async function main(): Promise<void> {
         result: {
           winText: `${name} is beaten on ${t.name}!`,
           winButton: 'COLLECT',
-          loseText: `${name} wins this duel. Retry whenever you like.`,
+          loseText: `${name} wins.`,
           loseButton: 'BACK',
         },
       }, (win) => {
