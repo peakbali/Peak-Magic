@@ -12,7 +12,7 @@ import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
-import { afterDuel, buyCard, cleanRival, liveRival, upgradeCard, weekKey, type RivalState } from './rival';
+import { afterDuel, buyCard, cleanRival, liveRival, upgradeCard, rivalDay, type RivalState } from './rival';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -162,7 +162,7 @@ export interface Meta {
   familiarXp: Record<string, number>;
   /** Daily Challenge wins and streak (missing until the first daily ends). */
   daily?: DailyState;
-  /** This week's Rival Duel: Spirit, the bought deck, tiers beaten (missing until the first visit). */
+  /** Today's Rival Duel: Spirit, the bought deck, tiers beaten (missing until the first visit). */
   rival?: RivalState;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
@@ -720,36 +720,36 @@ function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipe
 
 // ------------------------------------------------------------------ Rival Duel
 
-/** This week's Rival Duel state (a fresh one on Monday). */
-export function rivalState(week: string = weekKey(), m: Meta = meta()): RivalState {
-  return liveRival(m.rival, week);
+/** Today's Rival Duel state (a fresh one at midnight). */
+export function rivalState(day: string = rivalDay(), m: Meta = meta()): RivalState {
+  return liveRival(m.rival, day);
 }
 
 /** Buys a card in the Rival shop with Spirit (slot -1 = a basic). False when it can't. */
-export function rivalBuy(id: string, slot: number, week: string = weekKey()): boolean {
+export function rivalBuy(id: string, slot: number, day: string = rivalDay()): boolean {
   const m = meta();
-  const next = buyCard(rivalState(week, m), id, slot);
+  const next = buyCard(rivalState(day, m), id, slot);
   if (!next) return false;
   saveMeta({ ...m, rival: next });
   return true;
 }
 
 /** Upgrades the Rival deck's card at `i` one level with Spirit. False when it can't. */
-export function rivalUpgrade(i: number, week: string = weekKey()): boolean {
+export function rivalUpgrade(i: number, day: string = rivalDay()): boolean {
   const m = meta();
-  const next = upgradeCard(rivalState(week, m), i);
+  const next = upgradeCard(rivalState(day, m), i);
   if (!next) return false;
   saveMeta({ ...m, rival: next });
   return true;
 }
 
 /**
- * A Rival Duel ended: Spirit and tiers for the week, COIN to spend. Nothing
+ * A Rival Duel ended: Spirit and tiers for the day, COIN to spend. Nothing
  * else counts it (no history, Achievements, Portal, House Cup or milestones).
  */
-export function endRival(tier: number, won: boolean, week: string = weekKey()): { coin: number; spirit: number } {
+export function endRival(tier: number, won: boolean, day: string = rivalDay()): { coin: number; spirit: number } {
   const m = meta();
-  const r = afterDuel(rivalState(week, m), tier, won);
+  const r = afterDuel(rivalState(day, m), tier, won);
   saveMeta({ ...m, coin: m.coin + r.coin, rival: r.state });
   return { coin: r.coin, spirit: r.spirit };
 }

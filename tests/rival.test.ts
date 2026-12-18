@@ -1,55 +1,54 @@
-// Rival Duel (Khen 2026-12-18): weekly master, Spirit shop, tiers, rewards and the master's turn in battle.
+// Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RIVAL, afterDuel, buyCard, daysLeft, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, weekHouse, weekKey } from '../src/game/rival';
-import { collection, houseCardsOf, masterDeck, masterName, weekShop } from '../src/game/rivalDecks';
+import { RIVAL, afterDuel, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
+import { collection, houseCardsOf, masterDeck, masterName, dayShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
 import { Combat } from '../src/game/engine';
 import { endRival, meta, resetMeta, rivalBuy, rivalState, rivalUpgrade } from '../src/game/meta';
 
-const WEEK = '2026-12-14';
+const DAY = '2026-12-14';
 
 beforeEach(() => resetMeta());
 
-describe('weeks and rotation', () => {
-  it('the week starts on Monday (local date)', () => {
-    expect(weekKey(new Date(2026, 11, 14, 9))).toBe(WEEK); // Monday
-    expect(weekKey(new Date(2026, 11, 18, 23))).toBe(WEEK); // Friday
-    expect(weekKey(new Date(2026, 11, 20, 23, 59))).toBe(WEEK); // Sunday
-    expect(weekKey(new Date(2026, 11, 21, 0, 1))).toBe('2026-12-21');
-    expect(weekKey(new Date(2027, 0, 1))).toBe('2026-12-28');
-    expect(daysLeft(new Date(2026, 11, 14))).toBe(7);
-    expect(daysLeft(new Date(2026, 11, 20))).toBe(1);
+describe('days and rotation', () => {
+  it('the Rival day is the local date', () => {
+    expect(rivalDay(new Date(2026, 11, 14, 9))).toBe(DAY);
+    expect(rivalDay(new Date(2026, 11, 14, 23, 59))).toBe(DAY);
+    expect(rivalDay(new Date(2026, 11, 15, 0, 1))).toBe('2026-12-15');
+    expect(rivalDay(new Date(2027, 0, 1))).toBe('2027-01-01');
   });
-  it('one master per week, all four houses in turn', () => {
-    const houses = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11'].map(weekHouse);
+  it('a new master every day, all four houses in turn', () => {
+    const houses = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].map(dayHouse);
     expect(new Set(houses.slice(0, 4)).size).toBe(4);
     expect(houses[4]).toBe(houses[0]);
-    // consecutive weeks follow the config order
+    expect(houses[0]).toBe(RIVAL.rotation[0]);
+    // consecutive days follow the config order, across a month end too
     const i = RIVAL.rotation.indexOf(houses[0]);
     expect(houses[1]).toBe(RIVAL.rotation[(i + 1) % 4]);
+    expect(dayHouse('2027-01-01')).toBe(RIVAL.rotation[18 % 4]);
   });
-  it('last week is forgotten on Monday', () => {
-    const s = { ...freshRival(WEEK), spirit: 33, cleared: 2 };
-    expect(liveRival(s, WEEK)).toBe(s);
-    expect(liveRival(s, '2026-12-21')).toEqual(freshRival('2026-12-21'));
-    expect(freshRival(WEEK).spirit).toBe(10);
+  it('yesterday is forgotten at midnight', () => {
+    const s = { ...freshRival(DAY), spirit: 33, cleared: 2 };
+    expect(liveRival(s, DAY)).toBe(s);
+    expect(liveRival(s, '2026-12-15')).toEqual(freshRival('2026-12-15'));
+    expect(freshRival(DAY).spirit).toBe(10);
   });
 });
 
 describe('shop', () => {
-  it('50 cards from the whole collection, the same all week, new next week', () => {
+  it('25 cards in all: the 3 basics plus 22 from the whole collection, the same all day, new the next day', () => {
     const all = new Set(collection());
     expect(all.size).toBe(192);
-    const shop = weekShop(WEEK);
-    expect(shop.length).toBe(50);
-    expect(new Set(shop).size).toBe(50);
+    const shop = dayShop(DAY);
+    expect(shop.length).toBe(22);
+    expect(new Set(shop).size).toBe(22);
     for (const id of shop) {
       expect(all.has(id)).toBe(true);
       expect(kindOf(id)).not.toBe('basic');
     }
-    expect(weekShop(WEEK)).toEqual(shop);
-    expect(weekShop('2026-12-21')).not.toEqual(shop);
+    expect(dayShop(DAY)).toEqual(shop);
+    expect(dayShop('2026-12-15')).not.toEqual(shop);
   });
   it('prices: Grand Spell 3, spell 2, basic 1', () => {
     expect(priceOf('gs_haste')).toBe(3);
@@ -59,7 +58,7 @@ describe('shop', () => {
     expect(priceOf('002')).toBe(1);
   });
   it('a shop card sells once; basics any number of times; Spirit must cover it', () => {
-    let s = freshRival(WEEK);
+    let s = freshRival(DAY);
     s = buyCard(s, 'gs_haste', 3)!;
     expect(s.spirit).toBe(7);
     expect(buyCard(s, 'gs_haste', 3)).toBeNull();
@@ -74,7 +73,7 @@ describe('shop', () => {
   it('upgrades one step at a time: Lv2 2, Lv3 4, Lv4 6 Spirit, using the evolution forms', () => {
     expect([1, 2, 3, 4].map(upgradeCost)).toEqual([2, 4, 6, null]);
     expect([1, 2, 3, 4].map((l) => levelId('sp_inferno', l))).toEqual(['sp_inferno', 'sp_inferno@2', 'sp_inferno@3a', 'sp_inferno@4a']);
-    let s = buyCard({ ...freshRival(WEEK), spirit: 14 }, 'sp_inferno', 0)!;
+    let s = buyCard({ ...freshRival(DAY), spirit: 14 }, 'sp_inferno', 0)!;
     expect(s.spirit).toBe(12);
     s = upgradeCard(s, 0)!;
     s = upgradeCard(s, 0)!;
@@ -91,48 +90,48 @@ describe('shop', () => {
 
 describe('tiers and rewards', () => {
   it('tiers open in order; every win pays, replays too; a loss pays nothing', () => {
-    let s = freshRival(WEEK);
+    let s = freshRival(DAY);
     expect([0, 1, 2, 3].map((i) => tierOpen(s, i))).toEqual([true, false, false, false]);
     expect(afterDuel(s, 1, true).coin).toBe(0);
     let r = afterDuel(s, 0, false);
     expect(r.coin).toBe(0);
     expect(r.state.cleared).toBe(0);
     r = afterDuel(s, 0, true);
-    expect([r.spirit, r.coin]).toEqual([10, 25]);
+    expect([r.spirit, r.coin]).toEqual([6, 25]);
     s = r.state;
-    expect(s.spirit).toBe(20);
+    expect(s.spirit).toBe(16);
     expect(tierOpen(s, 1)).toBe(true);
     r = afterDuel(s, 0, true); // replay pays again
-    expect([r.spirit, r.coin, r.state.cleared]).toEqual([10, 25, 1]);
+    expect([r.spirit, r.coin, r.state.cleared]).toEqual([6, 25, 1]);
     s = afterDuel(s, 1, true).state;
     s = afterDuel(s, 2, true).state;
     r = afterDuel(s, 3, true);
     expect([r.spirit, r.coin, r.state.cleared]).toEqual([0, 100, 4]);
-    expect(RIVAL.tiers.map((t) => [t.spirit, t.coin])).toEqual([[10, 25], [15, 50], [20, 75], [0, 100]]);
+    expect(RIVAL.tiers.map((t) => [t.spirit, t.coin])).toEqual([[6, 25], [9, 50], [12, 75], [0, 100]]);
   });
-  it('meta keeps the week, pays COIN and leaves history alone', () => {
-    expect(rivalBuy('000', -1, WEEK)).toBe(true);
-    expect(rivalUpgrade(0, WEEK)).toBe(true);
-    expect(rivalState(WEEK).spirit).toBe(7);
+  it('meta keeps the day, pays COIN and leaves history alone', () => {
+    expect(rivalBuy('000', -1, DAY)).toBe(true);
+    expect(rivalUpgrade(0, DAY)).toBe(true);
+    expect(rivalState(DAY).spirit).toBe(7);
     const coin = meta().coin;
-    expect(endRival(0, true, WEEK)).toEqual({ coin: 25, spirit: 10 });
+    expect(endRival(0, true, DAY)).toEqual({ coin: 25, spirit: 6 });
     expect(meta().coin).toBe(coin + 25);
-    expect(rivalState(WEEK).spirit).toBe(17);
-    expect(rivalState(WEEK).cleared).toBe(1);
+    expect(rivalState(DAY).spirit).toBe(13);
+    expect(rivalState(DAY).cleared).toBe(1);
     expect(meta().history.length).toBe(0);
     expect(meta().portal.hp).toBe(meta().portal.hp);
-    // a new week starts over
-    expect(rivalState('2026-12-21').spirit).toBe(10);
+    // a new day starts over
+    expect(rivalState('2026-12-15').spirit).toBe(10);
   });
 });
 
 describe('master deck', () => {
   it('7 cards: 2 house cards, a Grand Spell and a spell with the house rune, 3 basics, at the tier level', () => {
-    const house = weekHouse(WEEK);
+    const house = dayHouse(DAY);
     const rune = houseRune(house)!.id;
     expect(masterName(house)).toMatch(/^Professor /);
     for (let t = 0; t < 4; t++) {
-      const deck = masterDeck(WEEK, t);
+      const deck = masterDeck(DAY, t);
       expect(deck.length).toBe(7);
       const base = deck.map((id) => id.split('@')[0]);
       expect(base.filter((id) => houseCardsOf(house).includes(id)).length).toBe(2);
@@ -145,7 +144,7 @@ describe('master deck', () => {
       expect(base.filter((id) => kindOf(id) === 'basic').length).toBe(3);
       const lv = RIVAL.tiers[t].level;
       for (const id of deck) expect(id).toBe(levelId(id, lv));
-      expect(masterDeck(WEEK, t)).toEqual(deck);
+      expect(masterDeck(DAY, t)).toEqual(deck);
     }
   });
 });
@@ -162,7 +161,7 @@ function playerTurn(c: Combat): void {
 
 describe('duel battle', () => {
   const duel = (tier: number, deck: string[], seed = 1) =>
-    new Combat('rival_' + weekHouse(WEEK), { seed, deck, playerHp: RIVAL.hp, playerMaxHp: RIVAL.hp, mastery: {}, duel: { house: weekHouse(WEEK), name: masterName(weekHouse(WEEK)), deck: masterDeck(WEEK, tier) } });
+    new Combat('rival_' + dayHouse(DAY), { seed, deck, playerHp: RIVAL.hp, playerMaxHp: RIVAL.hp, mastery: {}, duel: { house: dayHouse(DAY), name: masterName(dayHouse(DAY)), deck: masterDeck(DAY, tier) } });
 
   it('both sides 30 HP; you go first with 2 mana, then +2 a turn; hand of 3', () => {
     const c = duel(0, ['000', '000', '001', '002', '002']);

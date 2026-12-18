@@ -1,14 +1,14 @@
 // Rival Duel page (Khen 2026-12-18), opened from the button under the Hollow
-// Door on the title screen. Three tabs: Duel (this week's master and the four
-// tiers), Shop (the week's 50 cards plus the basics, bought with Spirit) and
+// Door on the title screen. Three tabs: Duel (today's master and the four
+// tiers), Shop (the day's 22 cards plus the 3 basics, bought with Spirit) and
 // Deck (what you bought; upgrade a card one level at a time with Spirit).
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
-import { RIVAL, BASICS, daysLeft, deckOf, levelId, priceOf, tierOpen, upgradeCost, weekHouse, weekKey, type RivalState } from '../../game/rival';
-import { masterName, weekShop } from '../../game/rivalDecks';
+import { RIVAL, BASICS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type RivalState } from '../../game/rival';
+import { masterName, dayShop } from '../../game/rivalDecks';
 import { rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
@@ -52,26 +52,26 @@ export function spiritBadge(amount: number | string, size = 22): Container {
 }
 
 export interface RivalNav {
-  /** Starts a duel against this week's master at tier `i`. */
+  /** Starts a duel against today's master at tier `i`. */
   duel: (tier: number) => void;
 }
 
 export class RivalScene extends PageScreen {
   private tab: Tab;
   private nav: RivalNav;
-  private week = weekKey();
+  private day = rivalDay();
   private y0 = 0;
   private tabsY = 0;
 
   constructor(ctx: Ctx, onExit: () => void, nav: RivalNav, tab: Tab = 'duel') {
-    super(ctx, [`bg_lesson_${weekHouse(weekKey())}`, 'bg_lesson_neutral', 'bg_title'], onExit, 0.55);
+    super(ctx, [`bg_lesson_${dayHouse(rivalDay())}`, 'bg_lesson_neutral', 'bg_title'], onExit, 0.55);
     this.nav = nav;
     this.tab = tab;
     this.build();
   }
 
   private get state(): RivalState {
-    return rivalState(this.week);
+    return rivalState(this.day);
   }
 
   /** Redraws the page (after a purchase or an upgrade). */
@@ -103,10 +103,10 @@ export class RivalScene extends PageScreen {
   private duelTab(p: Container): void {
     const { W } = this;
     const s = this.state;
-    const house = weekHouse(this.week);
+    const house = dayHouse(this.day);
     const h = HOUSES[house];
     let y = this.y0;
-    // this week's master
+    // today's master
     const card = new Container();
     const cw = W - 24;
     const chH = 118;
@@ -130,10 +130,9 @@ export class RivalScene extends PageScreen {
     who.anchor.set(0, 0.5);
     who.position.set(112, 30);
     if (who.width > cw - 124) who.scale.set((cw - 124) / who.width);
-    const line = bodyText(`Head of ${h?.name ?? house}. This week's master.`, 15, C.text);
+    const line = bodyText(`Head of ${h?.name ?? house}. Today's master.`, 15, C.text);
     line.position.set(112, 48);
-    const left = daysLeft();
-    const reset = bodyText(`New master in ${left} day${left === 1 ? '' : 's'} (Monday). Spirit, deck and shop reset then.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
+    const reset = bodyText(`New master at midnight. Spirit, deck and shop reset then.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
     reset.position.set(112, 72);
     card.addChild(who, line, reset);
     card.position.set(12, y);
@@ -205,20 +204,12 @@ export class RivalScene extends PageScreen {
 
   // ---------------------------------------------------------------- shop
 
-  /** The week's cards in a scrolling grid: the 3 basics first (always for sale), then the 50. */
+  /** The day's cards in a scrolling grid: the 3 basics first (always for sale), then the day's random cards. */
   private shopTab(p: Container): void {
     const { W, H } = this;
     const s = this.state;
-    const shop = weekShop(this.week);
-    const note = bodyText(`Grand Spell ${RIVAL.prices.grand} · spell ${RIVAL.prices.spell} · house card ${RIVAL.prices.house} · basic ${RIVAL.prices.basic} Spirit. Same cards all week; each sells once, basics any number of times.`, 13, C.textDim, {
-      align: 'center',
-      wordWrap: true,
-      wordWrapWidth: W - 40,
-    });
-    note.anchor.set(0.5, 0);
-    note.position.set(W / 2, this.y0 - 6);
-    p.addChild(note);
-    const top = note.y + note.height + 8;
+    const shop = dayShop(this.day);
+    const top = this.y0 - 6;
     const box = new ScrollBox(W - 24, H - top - 10);
     box.position.set(12, top);
     p.addChild(box);
@@ -227,7 +218,7 @@ export class RivalScene extends PageScreen {
     const cw = (W - 24 - gap * (cols - 1)) / cols;
     const scale = cw / CARD_SIZE.w;
     const ch = CARD_SIZE.h * scale;
-    const rowH = ch + 48;
+    const rowH = ch + 34;
     const items: { id: string; slot: number }[] = [...BASICS.map((id) => ({ id, slot: -1 })), ...shop.map((id, slot) => ({ id, slot }))];
     items.forEach((it, k) => {
       const x = (k % cols) * (cw + gap) + cw / 2;
@@ -242,12 +233,6 @@ export class RivalScene extends PageScreen {
         const tag = sold ? headText('SOLD', 18, { fill: 0x8a7a66 }) : spiritBadge(priceOf(it.id), 17);
         tag.position.set(0, ch + 18);
         c.addChild(tag);
-        if (it.slot < 0) {
-          const any = bodyText('basic · any number', 11, C.textDim);
-          any.anchor.set(0.5);
-          any.position.set(0, ch + 36);
-          c.addChild(any);
-        }
         c.eventMode = 'static';
         c.cursor = 'pointer';
         c.label = it.slot < 0 ? `rivalBasic${k}` : `rivalShop${it.slot}`;
@@ -269,7 +254,7 @@ export class RivalScene extends PageScreen {
     const sold = slot >= 0 && s.bought.includes(slot);
     inspectCard(this, id, (layer, bottom) => {
       const rowY = this.H - 40;
-      const msg = sold ? 'Already bought this week.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
+      const msg = sold ? 'Already bought today.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
       const t = bodyText(msg, 16, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
       t.anchor.set(0.5, 0);
       t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 60));
@@ -278,7 +263,7 @@ export class RivalScene extends PageScreen {
       back.position.set(this.W / 2 - 104, rowY);
       layer.addChild(back);
       const buy = new Btn(sold ? 'Sold' : `Buy · ${price} Spirit`, 200, 50, () => {
-        if (!rivalBuy(id, slot, this.week)) return;
+        if (!rivalBuy(id, slot, this.day)) return;
         closeLayer(layer);
         sfx('coin');
         this.toast(`${cardDef(id).name} added to your deck`);
@@ -297,17 +282,13 @@ export class RivalScene extends PageScreen {
     const { W, H } = this;
     const s = this.state;
     if (!s.owned.length) {
-      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel this week.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
+      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel today.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
       t.anchor.set(0.5, 0);
       t.position.set(W / 2, this.y0 + 30);
       p.addChild(t);
       return;
     }
-    const note = bodyText(`Upgrade a card one level at a time: Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']} Spirit.`, 14, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40 });
-    note.anchor.set(0.5, 0);
-    note.position.set(W / 2, this.y0 - 6);
-    p.addChild(note);
-    const top = note.y + note.height + 8;
+    const top = this.y0 - 6;
     const box = new ScrollBox(W - 24, H - top - 10);
     box.position.set(12, top);
     p.addChild(box);
@@ -362,7 +343,7 @@ export class RivalScene extends PageScreen {
       back.position.set(this.W / 2 - 104, rowY);
       layer.addChild(back);
       const up = new Btn(cost === null ? 'Max level' : `Lv${o.lv + 1} · ${cost} Spirit`, 200, 50, () => {
-        if (!rivalUpgrade(i, this.week)) return;
+        if (!rivalUpgrade(i, this.day)) return;
         closeLayer(layer);
         sfx('coin');
         this.toast(`${cardDef(o.id).name} is now Lv${o.lv + 1}`);
