@@ -686,16 +686,17 @@ function dailyIcon(r: number, won: boolean, streak: number): Container {
     c.addChild(tick);
   }
   if (streak > 0) {
-    // the streak sits on the game's own Burn status icon (Khen 2026-12-18)
+    // the streak sits on the game's own Burn flame (Khen 2026-12-18)
     const f = new Container();
-    const fl = new Sprite(iconFor('burn'));
+    // the flame cut out of the Burn tile (tools/art/cut_burn_flame.py), no box
+    const fl = new Sprite(has('fx_flame') ? T('fx_flame') : iconFor('burn'));
     fl.anchor.set(0.5);
-    fl.width = fl.height = 22;
+    fl.width = fl.height = 34;
     const t = headText(String(streak), 15, { fill: 0xffffff, stroke: { color: 0x2a1a0e, width: 3 } });
-    t.position.set(11, 4);
+    t.position.set(3, 7);
     f.addChild(fl, t);
     f.scale.set(1.25);
-    f.position.set(-r * 0.72, -r * 0.68);
+    f.position.set(-r * 0.78, -r * 0.62);
     c.addChild(f);
   }
   return c;
