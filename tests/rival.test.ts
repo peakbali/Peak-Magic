@@ -1,6 +1,6 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RIVAL, afterDuel, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
+import { RIVAL, afterDuel, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
 import { collection, houseCardsOf, masterDeck, masterName, dayShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
@@ -145,6 +145,25 @@ describe('master deck', () => {
       const lv = RIVAL.tiers[t].level;
       for (const id of deck) expect(id).toBe(levelId(id, lv));
       expect(masterDeck(DAY, t)).toEqual(deck);
+    }
+  });
+  it('every house ranks its 6 house cards 1-6, and each tier draws 2 different ones from its range', () => {
+    expect(RIVAL.tiers.map((t) => t.house_ranks)).toEqual([[1, 3], [2, 4], [3, 5], [4, 6]]);
+    for (const house of RIVAL.rotation) {
+      expect([...RIVAL.house_rank[house]].sort()).toEqual([...houseCardsOf(house)].sort());
+      expect(houseCardsOf(house).map(houseRank).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    }
+    expect(houseRank('155@2')).toBe(6);
+    expect(houseRank('000')).toBe(0);
+    for (let d = 14; d < 42; d++) {
+      const day = `2026-12-${String(d).padStart(2, '0')}`.replace(/2026-12-(3[2-9]|4\d)/, (m) => `2027-01-${String(Number(m.slice(-2)) - 31).padStart(2, '0')}`);
+      for (let t = 0; t < 4; t++) {
+        const [lo, hi] = RIVAL.tiers[t].house_ranks;
+        const ranks = masterDeck(day, t).map(houseRank).filter((n) => n > 0);
+        expect(ranks.length).toBe(2);
+        expect(new Set(ranks).size).toBe(2);
+        for (const n of ranks) expect(n >= lo && n <= hi).toBe(true);
+      }
     }
   });
 });

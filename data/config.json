@@ -108,14 +108,20 @@
   "streak_max_pct": 100
  },
  "rival": {
-  "_notes": "Rival Duel (Khen 2026-12-18): a daily TCG-style duel under the Hollow Door against ONE house master (rotation order, a new house each day; the day is the local date, reset at midnight). Tiers are cleared in order; master cards are at the tier's level (Lv1 base, Lv2-4 = the card's evolution forms, branch A). Every win pays the tier's spirit + coin (replays too). Spirit is this mode's own currency: start_spirit at the start of each day, plus winnings. The shop holds shop_size cards in all: the 3 basics (always on sale, any number of copies) plus random cards from the whole collection (locked ones too), the same all day, each bought once. Bought cards start Lv1; upgrade one step at a time for upgrade[level] Spirit. Master deck: master_deck counts (house = the master's house cards, grand/spell = ones using the house rune). Both sides: hp, start_mana on turn 1 then mana_per_turn each turn (unspent mana carries over, like a run), start_hand then draw_per_turn (low-hand refill as in a run), max_hand, max_plays. No relics, familiars, titles, wands, Mastery or origin passives.",
+  "_notes": "Rival Duel (Khen 2026-12-18): a daily TCG-style duel under the Hollow Door against ONE house master (rotation order, a new house each day; the day is the local date, reset at midnight). Tiers are cleared in order; master cards are at the tier's level (Lv1 base, Lv2-4 = the card's evolution forms, branch A). Every win pays the tier's spirit + coin (replays too). Spirit is this mode's own currency: start_spirit at the start of each day, plus winnings. The shop holds shop_size cards in all: the 3 basics (always on sale, any number of copies) plus random cards from the whole collection (locked ones too), the same all day, each bought once. Bought cards start Lv1; upgrade one step at a time for upgrade[level] Spirit. Master deck: master_deck counts (house = the master's house cards, picked from the tier's house_ranks range [lowest, highest] of house_rank, which lists each house's 6 house cards weakest (1) to strongest (6), Khen 2026-12-18; grand/spell = ones using the house rune). Both sides: hp, start_mana on turn 1 then mana_per_turn each turn (unspent mana carries over, like a run), start_hand then draw_per_turn (low-hand refill as in a run), max_hand, max_plays. No relics, familiars, titles, wands, Mastery or origin passives.",
   "rotation": ["griffindale", "ravencrest", "huffleball", "slytherwyn"],
   "tiers": [
-   {"id": "easy", "name": "Easy", "level": 1, "spirit": 6, "coin": 25},
-   {"id": "normal", "name": "Normal", "level": 2, "spirit": 9, "coin": 50},
-   {"id": "hard", "name": "Hard", "level": 3, "spirit": 12, "coin": 75},
-   {"id": "nightmare", "name": "Nightmare", "level": 4, "spirit": 0, "coin": 100}
+   {"id": "easy", "name": "Easy", "level": 1, "spirit": 6, "coin": 25, "house_ranks": [1, 3]},
+   {"id": "normal", "name": "Normal", "level": 2, "spirit": 9, "coin": 50, "house_ranks": [2, 4]},
+   {"id": "hard", "name": "Hard", "level": 3, "spirit": 12, "coin": 75, "house_ranks": [3, 5]},
+   {"id": "nightmare", "name": "Nightmare", "level": 4, "spirit": 0, "coin": 100, "house_ranks": [4, 6]}
   ],
+  "house_rank": {
+   "griffindale": ["101", "151", "152", "153", "154", "155"],
+   "ravencrest": ["201", "251", "252", "253", "254", "255"],
+   "huffleball": ["301", "351", "352", "353", "354", "355"],
+   "slytherwyn": ["401", "451", "452", "453", "454", "455"]
+  },
   "start_spirit": 10,
   "shop_size": 25,
   "prices": {"grand": 3, "spell": 2, "house": 2, "basic": 1},

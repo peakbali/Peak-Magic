@@ -12,11 +12,15 @@ export interface RivalTier {
   level: number;
   spirit: number;
   coin: number;
+  /** The master's house cards come from these ranks, lowest and highest (1 = weakest, 6 = strongest). */
+  house_ranks: [number, number];
 }
 
 export interface RivalConfig {
   rotation: string[];
   tiers: RivalTier[];
+  /** Each house's house cards, weakest first: rank = position + 1. */
+  house_rank: Record<string, string[]>;
   start_spirit: number;
   shop_size: number;
   prices: Record<CardKind, number>;
@@ -34,6 +38,16 @@ export interface RivalConfig {
 export const RIVAL = (configJson as unknown as { rival: RivalConfig }).rival;
 
 export type CardKind = 'basic' | 'spell' | 'grand' | 'house';
+
+/** A house card's strength rank, 1 (weakest) to 6, or 0 if it isn't a ranked house card. */
+export function houseRank(id: string): number {
+  const base = id.split('@')[0];
+  for (const list of Object.values(RIVAL.house_rank)) {
+    const i = list.indexOf(base);
+    if (i >= 0) return i + 1;
+  }
+  return 0;
+}
 
 /** Basic Attack, Zap and Ward: always on sale, any number of copies. */
 export const BASICS = ['000', '001', '002'];

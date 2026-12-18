@@ -7,12 +7,12 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
-import { RIVAL, BASICS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type RivalState } from '../../game/rival';
+import { RIVAL, BASICS, deckOf, houseRank, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type RivalState } from '../../game/rival';
 import { masterName, dayShop } from '../../game/rivalDecks';
 import { rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
-import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
+import { Btn, CARD_SIZE, addRankBadge, cardSprite, panel, type Ctx } from './kit';
 import { crest } from './QuizScene';
 import { inspectCard, close as closeLayer } from './overlays';
 import { PageScreen, ScrollBox, padlock, tabRow } from './widgets';
@@ -227,6 +227,7 @@ export class RivalScene extends PageScreen {
         const c = new Container();
         const sold = it.slot >= 0 && s.bought.includes(it.slot);
         const v = cardSprite(it.id, scale);
+        addRankBadge(v, houseRank(it.id));
         v.position.set(0, ch / 2 + 2);
         if (sold) v.alpha = 0.3;
         c.addChild(v);
@@ -304,6 +305,7 @@ export class RivalScene extends PageScreen {
       box.addLazy(x, y, rowH, () => {
         const c = new Container();
         const v = cardSprite(levelId(o.id, o.lv), scale);
+        addRankBadge(v, houseRank(o.id));
         v.position.set(0, ch / 2 + 2);
         c.addChild(v);
         const cost = upgradeCost(o.lv);
