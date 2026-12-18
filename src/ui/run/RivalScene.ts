@@ -268,7 +268,7 @@ export class RivalScene extends PageScreen {
   private shopTab(p: Container): void {
     const { W, H } = this;
     const s = this.state;
-    const shop = runShop(s.seed);
+    const shop = runShop(s.seed, s.wins);
     const top = this.y0 - 6;
     const box = new ScrollBox(W - 24, H - top - 10);
     box.position.set(12, top);

@@ -24,11 +24,13 @@ export interface RivalConfig {
   /** Each house's house cards, weakest first: rank = position + 1. */
   house_rank: Record<string, string[]>;
   start_spirit: number;
-  /** Every run starts with these cards at Lv1 (Basic Attack, Zap, 2 Ward). */
+  /** Every run starts with these cards at Lv1 (Basic Attack, Zap, Ward). */
   starter_deck: string[];
   /** Spirit to remove one card from the deck (flat, any number of times). */
   remove: number;
   shop_size: number;
+  /** More random shop cards after each duel win. */
+  shop_per_win: number;
   prices: Record<CardKind, number>;
   upgrade: Record<string, number>;
   master_deck: Record<CardKind, number>;

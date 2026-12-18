@@ -18,10 +18,14 @@ function take<T>(pool: T[], n: number, r: () => number): T[] {
   return out;
 }
 
-/** A run's random shop cards: shop_size in all minus the 3 basics (always on sale), from the whole collection. */
-export function runShop(seed: number): string[] {
+/**
+ * A run's random shop cards: shop_size in all minus the 3 basics (always on
+ * sale), from the whole collection, plus shop_per_win more for each win.
+ * More wins only add cards at the end (the earlier slots stay the same).
+ */
+export function runShop(seed: number, wins = 0): string[] {
   const pool = collection().filter((id) => kindOf(id) !== 'basic');
-  return take(pool, Math.max(0, RIVAL.shop_size - BASICS.length), rng(seed));
+  return take(pool, Math.max(0, RIVAL.shop_size - BASICS.length) + Math.max(0, wins) * RIVAL.shop_per_win, rng(seed));
 }
 
 /** The shop a run started on `day` with the day's own seed gets. */
