@@ -86,7 +86,7 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
 /**
  * One tab of Khen's painted nav: a square bronze box with the icon and its
  * one-word label inside. The current page's box is the polished gold one with
- * a breathing light strip behind its label; same size as the others.
+ * a soft breathing halo behind its icon; same size as the others.
  */
 function paintedTab(label: string, icon: Container, w: number, h: number, active: boolean, onTap?: () => void): Container {
   const c = new Container();
@@ -95,17 +95,10 @@ function paintedTab(label: string, icon: Container, w: number, h: number, active
   box.position.set(-w / 2, -h / 2);
   c.addChild(box);
   if (active) {
-    const glow = deco(new Sprite(T('menu_glow')));
-    glow.anchor.set(0.5);
-    glow.width = w * 1.25;
-    glow.height = 20;
-    glow.y = h / 2 - 11;
-    glow.blendMode = 'add';
-    glow.alpha = 0.55;
+    // soft gold halo behind the icon only; no light strip behind the label (Khen)
     const halo = deco(new Graphics());
     for (let i = 0; i < 6; i++) halo.circle(0, -7, 6 + i * 3).fill({ color: 0xffc860, alpha: 0.05 });
-    c.addChild(halo, glow);
-    gsap.to(glow, { alpha: 0.85, duration: 1.3, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    c.addChild(halo);
     gsap.to(halo, { alpha: 0.5, duration: 1.3, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   }
   icon.scale.set(38 / 46);
