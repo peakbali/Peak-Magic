@@ -14,6 +14,7 @@ import { TITLE_BY_ID } from './titles';
 import { CORRUPTED, corruptedMult } from './portalMath';
 import { bleedPerStack, fastRecover, FAST_RECOVERY, resistStacks } from './traits';
 import { masteryChance, masteryId, masteryProc, masteryBand, type MasteryPassive } from './mastery';
+import { RIVAL } from './rival';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
 export interface FightStats {
@@ -58,7 +59,9 @@ export type FxEvent =
   | { t: 'heal'; target: Side; amount: number; hp: number }
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
-  | { t: 'spirit'; bond: number }
+  | { t: 'spirit'; bond: number; who?: Side }
+  /** Rival Duel: the master plays a card from its hand (its effects follow). */
+  | { t: 'masterPlay'; id: string; name: string }
   /** Your familiar acts (start of your turn, or its hook fires). */
   | { t: 'familiar'; id: string }
   /** A boss enters a new phase (new name, sometimes new moves). */
@@ -236,6 +239,16 @@ export class Combat {
   private readonly mastery: Record<string, number>;
   /** Passives fired this fight (tests and the battle history). */
   masteryProcs = 0;
+  /**
+   * Rival Duel (Khen 2026-12-18): the foe is a house master playing its own
+   * cards with the same rules as you (mana, draw, hand size, play limit).
+   * Null in every other fight.
+   */
+  readonly duel: { house: string } | null = null;
+  /** The master's piles, mana and turn-start powers (Rival Duel only). */
+  readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>() };
+  /** Whose card is running right now (card numbers like "Brave" and "Overflow" read that side). */
+  private acting: Side = 'player';
 
   constructor(
     enemyId: string,
@@ -265,13 +278,15 @@ export class Combat {
       corruptedLevel?: number;
       /** Spell Mastery levels by card id (meta.mastery). */
       mastery?: Record<string, number>;
+      /** Rival Duel: the master's house, name and deck (deck ids with their level tags). */
+      duel?: { house: string; name: string; deck: string[]; intro?: string };
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
     this.rand = rng(this.seed);
     this.house = opts.house;
     this.enemyId = enemyId;
-    this.enemyDef = ENEMIES[enemyId];
+    this.enemyDef = opts.duel ? Combat.masterDef(opts.duel.name, opts.duel.intro) : ENEMIES[enemyId];
     if (!this.enemyDef) throw new Error(`Unknown enemy ${enemyId}`);
     const maxHp = opts.playerMaxHp ?? CONFIG.start_hp;
     this.player = { hp: opts.playerHp ?? maxHp, maxHp, block: 0, armor: 0, status: {} };
@@ -315,6 +330,17 @@ export class Combat {
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;
     this.mastery = opts.mastery ?? {};
+    if (opts.duel) {
+      this.duel = { house: opts.duel.house };
+      this.enemy.hp = this.enemy.maxHp = RIVAL.hp;
+      this.master.draw = opts.duel.deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
+      this.shuffle(this.master.draw);
+    }
+  }
+
+  /** The stand-in enemy entry for a house master (Rival Duel): no moves of its own, it plays cards. */
+  static masterDef(name: string, intro?: string): EnemyDef {
+    return { name, act: 1, tier: 'boss', hp: RIVAL.hp, anim: 'levitate', pattern: [{ name: 'Cards', ops: [] }], ...(intro ? { intro } : {}) };
   }
 
   /**
@@ -352,6 +378,7 @@ export class Combat {
     const r = this.log[this.log.length - 1];
     if (!r) return;
     if (e.t === 'enemyAction') r.enemy.push(e.action.name);
+    else if (e.t === 'masterPlay') r.enemy.push(e.name);
     else if (e.t === 'potion') r.potions.push(POTION_BY_ID[e.id]?.name ?? e.id);
     else if (e.t === 'hit') {
       const kind = e.status ?? (e.source === 'card' ? 'spell' : e.source);
@@ -390,7 +417,7 @@ export class Combat {
   }
   maxHand(): number {
     // Web (Thornqueen Spider, Acro): 1 less for a turn
-    return Math.max(1, CONFIG.max_hand + (this.mods.max_hand ?? 0) - this.st(this.player, 'web'));
+    return Math.max(1, (this.duel ? RIVAL.max_hand : CONFIG.max_hand) + (this.mods.max_hand ?? 0) - this.st(this.player, 'web'));
   }
 
   /**
@@ -408,10 +435,12 @@ export class Combat {
   }
   /** Mana gained at the start of each turn after turn 1 (battle stats row). */
   manaPerTurn(): number {
+    if (this.duel) return RIVAL.mana_per_turn;
     return CONFIG.mana_per_turn + (this.mods.extra_mana ?? 0) + this.everyTurn('mana');
   }
   /** Cards drawn at the start of each turn after turn 1, with a normal hand (battle stats row). */
   drawPerTurn(): number {
+    if (this.duel) return RIVAL.draw_per_turn;
     return CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0) + this.everyTurn('draw');
   }
   /** Low-hand refill: with fewer than low_hand_threshold cards, draw up to this many (Ever-full Inkwell: +1). */
@@ -441,6 +470,7 @@ export class Combat {
 
   /** Most cards you may play by hand in one turn (config max_plays_per_turn). */
   playLimit(): number {
+    if (this.duel) return RIVAL.max_plays;
     return CONFIG.max_plays_per_turn ?? Infinity;
   }
 
@@ -511,7 +541,9 @@ export class Combat {
       this.emit({ t: 'statusSync', target: 'enemy', all: { ...this.enemy.status } });
     }
     // Stormborn: 1 more mana on turn 1
-    let gain = (this.turn === 1 ? CONFIG.start_mana + (this.mods.start_mana_bonus ?? 0) : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
+    let gain = this.duel
+      ? this.turn === 1 ? RIVAL.start_mana : RIVAL.mana_per_turn
+      : (this.turn === 1 ? CONFIG.start_mana + (this.mods.start_mana_bonus ?? 0) : CONFIG.mana_per_turn) + (this.mods.extra_mana ?? 0);
     // Paralyze on you: 25% per stack to get 1 less mana this turn, loses 1 stack per check
     if (this.st(this.player, 'paralyze') > 0) {
       if (this.rand() < 0.25 * this.st(this.player, 'paralyze')) gain = Math.max(0, gain - 1);
@@ -547,13 +579,13 @@ export class Combat {
       delete this.player.status.stun;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
     }
-    if (this.turn === 1) this.drawCards(CONFIG.start_hand + (this.mods.extra_start_card ?? 0));
+    if (this.turn === 1) this.drawCards((this.duel ? RIVAL.start_hand : CONFIG.start_hand) + (this.mods.extra_start_card ?? 0));
     else if (stunned) {
       /* stunned: no draw this turn */
     } else if (this.hand.length >= this.maxHand()) {
       /* full hand skips the draw */
     } else if (this.hand.length < CONFIG.low_hand_threshold) this.drawCards(this.drawWhenLow() - this.hand.length);
-    else this.drawCards(CONFIG.draw_per_turn + (this.mods.extra_draw ?? 0));
+    else this.drawCards((this.duel ? RIVAL.draw_per_turn : CONFIG.draw_per_turn) + (this.mods.extra_draw ?? 0));
     // Prophecy: draw extra next turn
     const more = this.st(this.player, 'draw_next');
     if (more) {
@@ -645,23 +677,23 @@ export class Combat {
    * where X is your Bond, rounded up (Hearthfire: it also applies half X Burn;
    * Ancient Grove: it heals half X).
    */
-  private hearthSpirit(): void {
-    const p = this.player;
+  private hearthSpirit(p: Fighter = this.player): void {
+    const foe = p === this.player ? this.enemy : this.player;
     const x = this.st(p, 'bond');
     if (x <= 0) return;
     const half = Math.ceil(x / 2);
-    this.emit({ t: 'spirit', bond: x });
-    this.hit(this.enemy, half, 'spirit');
+    this.emit({ t: 'spirit', bond: x, who: this.side(p) });
+    this.hit(foe, half, 'spirit');
     if (this.over) return;
     this.gainBlock(p, half);
-    // Grove Fawn: Hearthfire and Ancient Grove always on
-    if (this.st(p, 'spirit_burn') > 0 || this.mods.spirit_burn_always) this.applyStatus(this.enemy, 'burn', half);
-    if (this.st(p, 'spirit_mend') > 0 || this.mods.spirit_mend_always) this.heal(p, half);
+    // Grove Fawn: Hearthfire and Ancient Grove always on (your relics and familiar only)
+    const mine = p === this.player;
+    if (this.st(p, 'spirit_burn') > 0 || (mine && this.mods.spirit_burn_always)) this.applyStatus(foe, 'burn', half);
+    if (this.st(p, 'spirit_mend') > 0 || (mine && this.mods.spirit_mend_always)) this.heal(p, half);
   }
 
-  /** Bond goes down by 1 at the start of each of your turns; at 0 the spirit leaves. */
-  private bondFade(): void {
-    const p = this.player;
+  /** Bond goes down by 1 at the start of each of its owner's turns; at 0 the spirit leaves. */
+  private bondFade(p: Fighter = this.player): void {
     const b = this.st(p, 'bond');
     if (b <= 0) return;
     p.status.bond = b - 1;
@@ -670,7 +702,7 @@ export class Combat {
       delete p.status.spirit_burn;
       delete p.status.spirit_mend;
     }
-    this.emit({ t: 'statusSync', target: 'player', all: { ...p.status } });
+    this.emit({ t: 'statusSync', target: this.side(p), all: { ...p.status } });
   }
 
   endTurn(): FxEvent[] {
@@ -712,6 +744,7 @@ export class Combat {
   }
 
   private enemyTurn(): void {
+    if (this.duel) return this.masterTurn();
     this.enemyTurns++;
     this.emit({ t: 'turn', who: 'enemy', n: this.enemyTurns });
     if (this.enemy.block > 0) {
@@ -749,6 +782,238 @@ export class Combat {
     this.endOfTurnStatus(this.enemy);
   }
 
+  // ------------------------------------------------------------ Rival Duel master
+
+  /**
+   * The house master's turn (Rival Duel): the same rules as yours. Block goes,
+   * statuses tick, it gains mana (start_mana on its first turn, then
+   * mana_per_turn; unspent mana carries over), draws, then plays cards from its
+   * hand (masterPick) until it can't or hits the play limit.
+   */
+  private masterTurn(): void {
+    const e = this.enemy;
+    const m = this.master;
+    this.enemyTurns++;
+    m.played = 0;
+    m.handPlays = 0;
+    m.lastPlayed = null;
+    this.emit({ t: 'turn', who: 'enemy', n: this.enemyTurns });
+    if (this.st(e, 'retain') > 0 && this.st(e, 'barricade') <= 0) {
+      delete e.status.retain;
+      this.emit({ t: 'statusSync', target: 'enemy', all: { ...e.status } });
+    } else if (e.block > 0 && this.st(e, 'barricade') <= 0) {
+      e.block = 0;
+      this.emit({ t: 'blockClear', target: 'enemy' });
+    }
+    if (e.status.thorns) {
+      delete e.status.thorns;
+      this.emit({ t: 'statusSync', target: 'enemy', all: { ...e.status } });
+    }
+    this.startOfTurnStatus(e);
+    if (this.over) return;
+    let gain = this.enemyTurns === 1 ? RIVAL.start_mana : RIVAL.mana_per_turn;
+    if (this.st(e, 'paralyze') > 0) {
+      if (this.rand() < 0.25 * this.st(e, 'paralyze')) gain = Math.max(0, gain - 1);
+      e.status.paralyze -= 1;
+      if (e.status.paralyze <= 0) delete e.status.paralyze;
+    }
+    const extra = this.st(e, 'mana_next');
+    delete e.status.mana_next;
+    m.mana += gain + extra;
+    this.bondFade(e);
+    const clock = this.st(e, 'ember_clock');
+    if (clock) {
+      delete e.status.ember_clock;
+      this.applyStatus(this.player, 'burn', clock);
+    }
+    this.acting = 'enemy';
+    for (const p of m.powers) {
+      if (this.over) break;
+      if (p.trigger !== 'turn_start') continue;
+      if (p.every && (this.enemyTurns - 1) % p.every !== 0) continue;
+      this.runOps(p.ops ?? [], e, null);
+    }
+    this.acting = 'player';
+    if (this.over) return;
+    const stunned = this.enemyTurns > 1 && this.st(e, 'stun') > 0;
+    delete e.status.stun;
+    if (this.enemyTurns === 1) this.masterDraw(RIVAL.start_hand);
+    else if (stunned) {
+      /* stunned: no draw this turn */
+    } else if (m.hand.length >= this.masterMaxHand()) {
+      /* full hand skips the draw */
+    } else if (m.hand.length < CONFIG.low_hand_threshold) this.masterDraw(CONFIG.draw_when_low - m.hand.length);
+    else this.masterDraw(RIVAL.draw_per_turn);
+    const more = this.st(e, 'draw_next');
+    if (more) {
+      delete e.status.draw_next;
+      this.masterDraw(more);
+    }
+    this.emit({ t: 'statusSync', target: 'enemy', all: { ...e.status } });
+    this.emit({ t: 'intent' });
+    for (let guard = 0; guard < 40 && !this.over; guard++) {
+      const c = this.masterPick();
+      if (!c) break;
+      this.masterPlay(c);
+    }
+    if (this.over) return;
+    for (const c of [...m.hand]) {
+      if (!c.def.keywords.includes('fleeting')) continue;
+      m.hand.splice(m.hand.indexOf(c), 1);
+      m.vanished.push(c);
+    }
+    this.hearthSpirit(e);
+    if (this.over) return;
+    this.endOfTurnStatus(e);
+    this.emit({ t: 'intent' });
+  }
+
+  private masterMaxHand(): number {
+    return Math.max(1, RIVAL.max_hand - this.st(this.enemy, 'web'));
+  }
+
+  /** The master draws (its piles are hidden: no draw events). */
+  private masterDraw(n: number): void {
+    const m = this.master;
+    for (let i = 0; i < n; i++) {
+      if (m.hand.length >= this.masterMaxHand()) return;
+      if (m.draw.length === 0) {
+        if (m.discard.length === 0) return;
+        m.draw = m.discard;
+        m.discard = [];
+        this.shuffle(m.draw);
+      }
+      m.hand.push(m.draw.pop()!);
+    }
+  }
+
+  /** Mana a master card costs now (Tailwind-style discounts work for it too). */
+  masterCost(c: CardInst): number {
+    return c.def.cost <= 0 ? c.def.cost : Math.max(0, c.def.cost - this.st(this.enemy, 'discount'));
+  }
+
+  private masterCanPlay(c: CardInst): boolean {
+    const hp = c.def.hp_cost ?? 0;
+    const counts = !c.def.keywords.includes('fleeting');
+    return (
+      !this.over && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.masterCost(c) <= this.master.mana &&
+      (!counts || this.master.handPlays < RIVAL.max_plays) &&
+      // a Ritual card is only worth it while the master stays well clear of 0
+      (hp === 0 || this.enemy.hp > hp + 2)
+    );
+  }
+
+  /**
+   * The master's choice (Claude's default AI, Khen may change): the playable
+   * card with the best rough value (masterValue); cards that finish you come
+   * first. Nothing worth playing ends its turn.
+   */
+  private masterPick(): CardInst | null {
+    let best: CardInst | null = null;
+    let bestV = 0;
+    for (const c of this.master.hand) {
+      if (!this.masterCanPlay(c)) continue;
+      const v = this.masterValue(c);
+      if (v > bestV || (v === bestV && best && c.def.cost > best.def.cost)) {
+        best = c;
+        bestV = v;
+      }
+    }
+    return best;
+  }
+
+  /** A rough worth for one master card right now (damage, defence, statuses, cards and mana). */
+  masterValue(c: CardInst): number {
+    const e = this.enemy;
+    const p = this.player;
+    const times = c.def.keywords.includes('echo') ? 2 : 1;
+    let dmg = 0;
+    let v = 0;
+    this.acting = 'enemy';
+    const ctx = { card: c.def, firstCast: this.master.played === 0 };
+    for (const o of c.def.effects) {
+      if (o.only && !this.cond(o.only, ctx, p)) continue;
+      let a = typeof o.amount === 'number' ? o.amount : o.amount === undefined ? 0 : 2;
+      if (o.if && o.alt !== undefined && this.cond(o.if, ctx, p)) a = o.alt;
+      switch (o.op) {
+        case 'damage': {
+          const n = o.times === undefined ? 1 : typeof o.times === 'number' ? o.times : 2;
+          dmg += this.attackValue(e, p, a) * n;
+          break;
+        }
+        case 'hit':
+          dmg += a;
+          break;
+        case 'block':
+          // Block is worth less once it already has plenty
+          v += a * (e.block >= 10 ? 0.4 : 0.9);
+          break;
+        case 'armor':
+          v += a * 1.1;
+          break;
+        case 'heal':
+          v += Math.min(a, e.maxHp - e.hp) * 1.1;
+          break;
+        case 'apply':
+          v += a * (['burn', 'poison', 'bleed'].includes(o.status ?? '') ? 1.3 : o.status === 'stun' ? 4 : 1);
+          break;
+        case 'gain':
+          v += a * (o.status === 'power' ? 2.5 : o.status === 'bond' ? 1.5 : 1);
+          break;
+        case 'draw':
+          v += Math.min(a, this.masterMaxHand() - this.master.hand.length + 1) * 1.5;
+          break;
+        case 'mana':
+          v += a * 1.2;
+          break;
+        case 'power':
+          v += 4;
+          break;
+        case 'foresight':
+          v += 0.3;
+          break;
+        default:
+          v += 1;
+      }
+    }
+    this.acting = 'player';
+    dmg *= times;
+    v *= times;
+    // a hit that finishes you beats everything
+    if (dmg > 0 && dmg >= p.hp + p.block + p.armor) return 1000 + dmg;
+    v += dmg;
+    // Ritual cards cost the master HP
+    v -= (c.def.hp_cost ?? 0) * 0.8;
+    return v;
+  }
+
+  private masterPlay(c: CardInst): void {
+    const m = this.master;
+    const e = this.enemy;
+    const cost = this.masterCost(c);
+    if (!c.def.keywords.includes('fleeting')) m.handPlays++;
+    if (c.def.cost > 0 && this.st(e, 'discount') > 0) delete e.status.discount;
+    m.mana -= cost;
+    m.hand.splice(m.hand.indexOf(c), 1);
+    this.emit({ t: 'masterPlay', id: c.def.id, name: c.def.name });
+    if (c.def.hp_cost) this.hit(e, c.def.hp_cost, 'status', 'ritual');
+    const ctx = { card: c.def, firstCast: m.played === 0 };
+    const times = c.def.keywords.includes('echo') ? 2 : 1;
+    this.acting = 'enemy';
+    for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, e, ctx);
+    this.acting = 'player';
+    if (!c.def.effects.some((o) => o.op === 'replay')) m.lastPlayed = c.def;
+    const attacks = c.def.effects.some((o) => o.op === 'damage');
+    if ((c.def.keywords.includes('fury') || (attacks && this.st(e, 'battle_plan') > 0)) && !this.over) this.applyStatus(e, 'fury', 1);
+    m.played++;
+    if (c.def.keywords.includes('rebound') && !m.rebounded.has(c.uid) && !this.over) {
+      m.rebounded.add(c.uid);
+      m.hand.push(c);
+    } else if (c.def.keywords.includes('vanish')) m.vanished.push(c);
+    else m.discard.push(c);
+    this.emit({ t: 'intent' });
+  }
+
   /** The phases entered so far, oldest first. */
   private phasesIn(): EnemyPhase[] {
     return (this.enemyDef.phases ?? []).slice(0, this.phase);
@@ -783,11 +1048,16 @@ export class Combat {
   }
 
   nextAction(): EnemyAction {
+    if (this.duel) {
+      const n = this.master.hand.length;
+      return { name: `${n} card${n === 1 ? '' : 's'} in hand · ${this.master.mana} mana`, ops: [] };
+    }
     return this.actionAt(0);
   }
 
   /** A telegraphed big move coming the turn after next (shown early), or null. */
   upcoming(): EnemyAction | null {
+    if (this.duel) return null;
     const a = this.actionAt(1);
     return a.telegraph ? a : null;
   }
@@ -1197,10 +1467,12 @@ export class Combat {
   private num(v: number | string | undefined): number {
     if (typeof v === 'number') return v;
     if (v === undefined) return 0;
-    if (v === 'block') return this.player.block;
-    if (v === 'hand') return this.hand.length;
-    if (v === 'hand_max4') return Math.min(4, this.hand.length);
-    if (v === 'hand_x2') return 2 * this.hand.length;
+    const master = this.acting === 'enemy';
+    const hand = master ? this.master.hand.length : this.hand.length;
+    if (v === 'block') return master ? this.enemy.block : this.player.block;
+    if (v === 'hand') return hand;
+    if (v === 'hand_max4') return Math.min(4, hand);
+    if (v === 'hand_x2') return 2 * hand;
     const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
     if (m) return Number(m[1]) + Math.floor(this.rand() * (Number(m[2]) - Number(m[1]) + 1));
     return Number(v) || 0;
@@ -1209,12 +1481,13 @@ export class Combat {
   private cond(c: string | undefined, ctx: { firstCast: boolean } | null, foe?: Fighter): boolean {
     if (!c) return false;
     // Brave: at or below half your max HP (also asked by Scrappy Mongoose, outside a card)
-    if (c === 'brave') return this.player.hp * 2 <= this.player.maxHp;
+    const me = this.acting === 'enemy' ? this.enemy : this.player;
+    if (c === 'brave') return me.hp * 2 <= me.maxHp;
     if (!ctx) return false;
     if (c.startsWith('foe_has:')) return !!foe && this.st(foe, c.slice(8)) > 0;
     if (c === 'first_cast') return ctx.firstCast;
     // Mana Wisp: Overflow counts 1 more mana
-    if (c.startsWith('overflow:')) return this.mana + (this.mods.overflow_bonus ?? 0) >= Number(c.split(':')[1]);
+    if (c.startsWith('overflow:')) return this.acting === 'enemy' ? this.master.mana >= Number(c.split(':')[1]) : this.mana + (this.mods.overflow_bonus ?? 0) >= Number(c.split(':')[1]);
     return false;
   }
 
@@ -1250,12 +1523,14 @@ export class Combat {
           break;
         case 'spirit':
           // Spirit Storm: the Hearth Spirit acts right now, not only at the end of your turn
-          this.hearthSpirit();
+          this.hearthSpirit(self);
           break;
-        case 'replay':
+        case 'replay': {
           // Paradox: play the last card of this turn again, for free
-          if (this.lastPlayed && ctx) this.runOps(this.lastPlayed.effects, self, { card: this.lastPlayed, firstCast: false });
+          const last = self === this.enemy ? this.master.lastPlayed : this.lastPlayed;
+          if (last && ctx) this.runOps(last.effects, self, { card: last, firstCast: false });
           break;
+        }
         case 'cleanse':
           for (const s of o.statuses ?? []) {
             // Molt: every debuff at once
@@ -1274,7 +1549,8 @@ export class Combat {
           this.emit({ t: 'armor', target: this.side(self), amount, total: self.armor });
           break;
         case 'draw':
-          this.drawCards(amount);
+          if (self === this.enemy) this.masterDraw(amount);
+          else this.drawCards(amount);
           break;
         case 'apply':
           this.applyStatus(foe, o.status!, amount);
@@ -1283,6 +1559,10 @@ export class Combat {
           this.applyStatus(self, o.status!, amount);
           break;
         case 'mana':
+          if (self === this.enemy) {
+            this.master.mana = Math.max(0, this.master.mana + amount);
+            break;
+          }
           this.mana = Math.max(0, this.mana + amount);
           this.emit({ t: 'mana', amount, total: this.mana });
           break;
@@ -1290,13 +1570,16 @@ export class Combat {
           this.heal(self, amount);
           break;
         case 'power':
-          this.powers.push(o);
+          if (self === this.enemy) this.master.powers.push(o);
+          else this.powers.push(o);
           break;
         case 'mod':
-          this.mods[o.key!] = (this.mods[o.key!] ?? 0) + (o.value ?? 0);
+          // the master has no rule changes (the player's mods are the player's)
+          if (self === this.player) this.mods[o.key!] = (this.mods[o.key!] ?? 0) + (o.value ?? 0);
           break;
         case 'foresight':
-          this.foresight(amount);
+          // the master looks and keeps its order (its deck has no Jinx to send away)
+          if (self === this.player) this.foresight(amount);
           break;
         case 'hit':
           // a thrown potion: plain damage, not an attack (no Power, Weak or Exposed), through Block then Armor
@@ -1375,10 +1658,10 @@ export class Combat {
 
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack', pierce = false): void {
     // Phantom Step: the enemy's next attack misses
-    if (to === this.player && from === this.enemy && this.st(to, 'evade') > 0) {
+    if (((to === this.player && from === this.enemy) || (this.duel && to === this.enemy && from === this.player)) && this.st(to, 'evade') > 0) {
       delete to.status.evade;
-      this.emit({ t: 'statusSync', target: 'player', all: { ...to.status } });
-      this.emit({ t: 'hit', target: 'player', dmg: 0, blocked: 0, armorHit: 0, hpLoss: 0, source, status: 'evade', hp: to.hp, block: to.block, armor: to.armor });
+      this.emit({ t: 'statusSync', target: this.side(to), all: { ...to.status } });
+      this.emit({ t: 'hit', target: this.side(to), dmg: 0, blocked: 0, armorHit: 0, hpLoss: 0, source, status: 'evade', hp: to.hp, block: to.block, armor: to.armor });
       return;
     }
     // Battle Cry / Second Wind: the next attack this turn hits harder, once
@@ -1409,9 +1692,9 @@ export class Combat {
     } else this.hit(to, this.attackValue(from, to, base, bonus + medal), source);
     if (firstBurn > 0 && !this.over) this.applyStatus(to, 'burn', firstBurn);
     const thorns = this.st(to, 'thorns');
-    if (thorns > 0 && !this.over && to === this.player) {
+    if (thorns > 0 && !this.over && (to === this.player || this.duel)) {
       delete to.status.thorns;
-      this.emit({ t: 'statusSync', target: 'player', all: { ...to.status } });
+      this.emit({ t: 'statusSync', target: this.side(to), all: { ...to.status } });
       this.hit(from, thorns, 'thorns');
     }
   }

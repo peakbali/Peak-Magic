@@ -12,6 +12,7 @@ import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
+import { afterDuel, buyCard, cleanRival, liveRival, upgradeCard, weekKey, type RivalState } from './rival';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -161,6 +162,8 @@ export interface Meta {
   familiarXp: Record<string, number>;
   /** Daily Challenge wins and streak (missing until the first daily ends). */
   daily?: DailyState;
+  /** This week's Rival Duel: Spirit, the bought deck, tiers beaten (missing until the first visit). */
+  rival?: RivalState;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
   beaten: Record<string, number>;
@@ -401,7 +404,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
-  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}) };
+  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}) };
 }
 
 const GRAND_IDS = new Set((grandJson as unknown as { id: string }[]).map((g) => g.id));
@@ -713,6 +716,42 @@ function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipe
   const houseCoin = rec?.house ? { ...m.stats.houseCoin, [rec.house]: (m.stats.houseCoin[rec.house] ?? 0) + coin } : m.stats.houseCoin;
   saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, houseCoin }, masteryXp: addMasteryXp(m.masteryXp, r), familiarXp: addFamiliarXp(m.familiarXp ?? {}, r) });
   return coin;
+}
+
+// ------------------------------------------------------------------ Rival Duel
+
+/** This week's Rival Duel state (a fresh one on Monday). */
+export function rivalState(week: string = weekKey(), m: Meta = meta()): RivalState {
+  return liveRival(m.rival, week);
+}
+
+/** Buys a card in the Rival shop with Spirit (slot -1 = a basic). False when it can't. */
+export function rivalBuy(id: string, slot: number, week: string = weekKey()): boolean {
+  const m = meta();
+  const next = buyCard(rivalState(week, m), id, slot);
+  if (!next) return false;
+  saveMeta({ ...m, rival: next });
+  return true;
+}
+
+/** Upgrades the Rival deck's card at `i` one level with Spirit. False when it can't. */
+export function rivalUpgrade(i: number, week: string = weekKey()): boolean {
+  const m = meta();
+  const next = upgradeCard(rivalState(week, m), i);
+  if (!next) return false;
+  saveMeta({ ...m, rival: next });
+  return true;
+}
+
+/**
+ * A Rival Duel ended: Spirit and tiers for the week, COIN to spend. Nothing
+ * else counts it (no history, Achievements, Portal, House Cup or milestones).
+ */
+export function endRival(tier: number, won: boolean, week: string = weekKey()): { coin: number; spirit: number } {
+  const m = meta();
+  const r = afterDuel(rivalState(week, m), tier, won);
+  saveMeta({ ...m, coin: m.coin + r.coin, rival: r.state });
+  return { coin: r.coin, spirit: r.spirit };
 }
 
 /** A daily run given up (abandoned or started over): counts as a loss, so the streak is gone. */

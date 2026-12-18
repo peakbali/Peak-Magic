@@ -6,6 +6,7 @@ import { MASTERY } from '../../game/mastery';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
 import { PORTAL } from '../../game/portalMath';
+import { RIVAL } from '../../game/rival';
 import { DAILY } from '../../game/daily';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVO } from '../../game/familiarEvo';
@@ -79,6 +80,12 @@ function rules(): Block[] {
     { kind: 'bullet', text: `First draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each round (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells), added to your basic spells. Then climb all 3 Years on short maps with no gathering and no events. Foes drop gold, relics and potions, but no materials.` },
     { kind: 'bullet', text: `A win pays ${DAILY.coin_mult}x COIN and locks the challenge until tomorrow. Lost? Try again as often as you like.` },
     { kind: 'bullet', text: `Streak: daily wins on days in a row. Each streak day adds +${DAILY.streak_pct}% COIN (up to +${DAILY.streak_max_pct}%). A loss or a missed day resets it.` },
+    { kind: 'label', text: 'Rival Duel' },
+    { kind: 'bullet', text: `Tap Duel under the Portal. Each week one house master waits (the houses take turns); it all resets on Monday.` },
+    { kind: 'bullet', text: `Start the week with ${RIVAL.start_spirit} Spirit (this mode's own money). The Shop holds ${RIVAL.shop_size} cards from the whole collection, locked ones too, plus the basics: Grand Spell ${RIVAL.prices.grand}, spell ${RIVAL.prices.spell}, house card ${RIVAL.prices.house}, basic ${RIVAL.prices.basic} Spirit. What you buy is your whole deck.` },
+    { kind: 'bullet', text: `Upgrade a bought card one level at a time: Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']} Spirit.` },
+    { kind: 'bullet', text: `Beat Easy, Normal, Hard, then Nightmare (the master's cards Lv1 to Lv4). Wins pay ${RIVAL.tiers.map((t) => `${t.name} ${t.spirit ? `${t.spirit} Spirit + ` : ''}${t.coin} COIN`).join(', ')}, replays too. Lost? Retry at once.` },
+    { kind: 'bullet', text: `Both sides have ${RIVAL.hp} HP and you go first: ${RIVAL.start_mana} mana, then +${RIVAL.mana_per_turn} each turn. No relics, familiars, titles, wands or Mastery.` },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];

@@ -9,6 +9,8 @@ import { onBack } from '../back';
 import { dailyState, meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
+import { weekHouse, weekKey } from '../../game/rival';
+import { crest } from './QuizScene';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
@@ -41,6 +43,8 @@ export interface TitleNav {
   daily: () => void;
   /** The date of the saved run when it is a Daily Challenge (Continue plays it). */
   savedDaily?: string;
+  /** The weekly Rival Duel page (button under the Hollow Door). */
+  rival?: () => void;
 }
 
 declare const __BUILD__: string;
@@ -372,6 +376,14 @@ export class TitleScene extends RunScreen {
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
+    // Rival Duel under the Hollow Door: this week's master's crest on two crossed wands
+    if (this.nav.rival) {
+      const rival = sideButton(deco(rivalIcon(SIDE_R, weekHouse(weekKey()))), 'Duel', this.nav.rival);
+      rival.label = 'rival';
+      rival.position.set(this.W - 20 - SIDE_R, y0 + SIDE_R * 2 + 30);
+      this.content.addChild(rival);
+      gsap.from(rival, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.38 });
+    }
     gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
     gsap.from(daily, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.38 });
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
@@ -670,6 +682,21 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Rival Duel button face: two crossed wands behind this week's master's crest. */
+function rivalIcon(r: number, house: string): Container {
+  const c = new Container();
+  const g = new Graphics();
+  for (const a of [-0.7, 0.7]) {
+    const dx = Math.sin(a) * r * 0.78;
+    const dy = Math.cos(a) * r * 0.78;
+    g.moveTo(-dx, dy).lineTo(dx, -dy).stroke({ width: 5, color: 0x3a2410, cap: 'round' });
+    g.moveTo(-dx, dy).lineTo(dx, -dy).stroke({ width: 3, color: 0xc8955a, cap: 'round' });
+    g.circle(dx, -dy, 3).fill(0xfff0c0);
+  }
+  c.addChild(g, crest(house, r * 0.82));
   return c;
 }
 

@@ -4,10 +4,11 @@ import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from 
 import { masteryXp, meta, type Tier } from '../game/meta';
 import { canHaveMastery } from '../game/mastery';
 import { masteryBox } from './masteryBox';
-import { ORIGINS, RELIC_BY_ID, STATUSES } from '../game/data';
+import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
-import { CARD_W, CardView } from './CardView';
+import { CARD_H, CARD_W, CardView } from './CardView';
+import { RIVAL } from '../game/rival';
 import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
 import { enemyTraits } from '../game/traits';
@@ -75,6 +76,8 @@ export interface FightSetup {
   adRevive?: boolean;
   /** Called the moment an ad revive is earned (the run marks it used and saves). */
   onAdRevive?: () => void;
+  /** Rival Duel: the foe is a house master playing these cards (crest art, both sides 20 HP). */
+  duel?: { house: string; name: string; deck: string[]; intro?: string };
 }
 
 const HAND_SCALE = 0.27;
@@ -182,7 +185,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -251,7 +254,7 @@ export class CombatScene extends Container {
     // enemy
     const def = this.combat.enemyDef;
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
-    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20);
+    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.setup.duel ? `crest_${this.setup.duel.house}` : undefined);
     this.enemy.position.set(W / 2, this.footY);
     // Corrupted: every foe is dream-twisted (purple), Cleverdore most of all
     if (this.setup.corrupted) this.enemy.tint = this.setup.enemyId === 'cleverdore' ? 0xb88cff : 0xd8c4ff;
@@ -266,6 +269,10 @@ export class CombatScene extends Container {
 
     // intent over the enemy's head
     this.intent = new IntentView(() => {
+      if (this.combat.duel) {
+        this.tip('Rival', `The master plays cards from its own deck with your rules: mana each turn, a hand of up to ${RIVAL.max_hand} and at most ${RIVAL.max_plays} plays. Its hand is hidden.`, 'HOUSE MASTER', 0xff9a7a);
+        return;
+      }
       const a = this.combat.nextAction();
       this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
     });
@@ -799,6 +806,33 @@ export class CombatScene extends Container {
     this.refreshPlayable();
   }
 
+  /**
+   * Rival Duel: the master's card shows big between it and your hand for a
+   * moment, then shrinks into the master as its effects play.
+   */
+  private async showMasterCard(id: string): Promise<void> {
+    const def = cardDef(id);
+    if (!def) return;
+    const cv = new CardView({ uid: -1, def }, false, undefined, 0);
+    cv.eventMode = 'none';
+    const scale = Math.min(0.5, (this.H * 0.34) / CARD_H, (this.W - 120) / CARD_W);
+    cv.scale.set(scale);
+    cv.position.set(this.W / 2, Math.min(this.playY - (CARD_H * scale) / 2 - 10, this.H * 0.5));
+    this.overlay.addChild(cv);
+    sfx('enemyAct', 0.5, 0.8);
+    gsap.to(this.intent, { alpha: 0, duration: 0.2 });
+    await new Promise<void>((r) => {
+      gsap.timeline({ onComplete: r })
+        .from(cv, { alpha: 0, y: cv.y - 60, duration: 0.25, ease: 'power2.out' })
+        .from(cv.scale, { x: scale * 0.6, y: scale * 0.6, duration: 0.3, ease: 'back.out(2)' }, '<')
+        .to({}, { duration: 0.75 });
+    });
+    const at = this.enemy.chest;
+    gsap.to(cv, { x: at.x, y: at.y, alpha: 0, duration: 0.3, ease: 'power2.in', onComplete: () => cv.destroy({ children: true }) });
+    gsap.to(cv.scale, { x: scale * 0.3, y: scale * 0.3, duration: 0.3, ease: 'power2.in' });
+    await wait(0.2);
+  }
+
   /** A boss's line in a red-rimmed box over the fight (intro, phase change). */
   private async sayLine(text: string): Promise<void> {
     const t = bodyText(text, 20, 0xffe2b0, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 60, fontWeight: '600', stroke: { color: 0x000000, width: 4 } });
@@ -877,6 +911,9 @@ export class CombatScene extends Container {
         await wait(0.6);
         break;
       }
+      case 'masterPlay':
+        await this.showMasterCard(e.id);
+        break;
       case 'enemyAction': {
         const hasAttack = e.action.ops.some((o) => o.op === 'attack');
         floatText(this.overlay, this.W / 2, this.topBar.y + 120, e.action.name.toUpperCase(), 0xffd7a0, 30, 20);
@@ -965,8 +1002,8 @@ export class CombatScene extends Container {
         break;
       case 'spirit': {
         sfx('spirit');
-        // Bond: the Hearth Spirit wakes beside your portrait and acts
-        const p = this.sidePos('player');
+        // Bond: the Hearth Spirit wakes beside your portrait (or the master, in a Rival Duel) and acts
+        const p = this.sidePos(e.who ?? 'player');
         const sp = new Sprite(iconFor('bond'));
         sp.anchor.set(0.5);
         sp.width = sp.height = 64;
@@ -1135,7 +1172,7 @@ export class CombatScene extends Container {
       this.topBar.setBlock(e.block, e.armor);
       if (e.hp > 0 && e.hp <= c.enemy.maxHp / 2) this.enemy.enrage();
     } else {
-      if (e.source === 'attack') {
+      if (e.source === 'attack' || (c.duel && e.source === 'card')) {
         await this.enemy.lunge();
         this.screenFlash(0xff1a1a, 0.35);
       }
@@ -1715,7 +1752,7 @@ export class CombatScene extends Container {
     layer.addChild(dim);
     const pw = this.W - 48;
     const box = new Container();
-    const ghost = new Sprite(T(`enemy_${this.setup.enemyId}`));
+    const ghost = new Sprite(T(this.setup.duel ? `crest_${this.setup.duel.house}` : `enemy_${this.setup.enemyId}`));
     ghost.anchor.set(0.5);
     ghost.scale.set(260 / Math.max(ghost.texture.width, ghost.texture.height));
     ghost.position.set(pw / 2, 120);
@@ -1724,14 +1761,16 @@ export class CombatScene extends Container {
     const name = headText(def.name, 40);
     name.position.set(pw / 2, 180);
     box.addChild(name);
-    const tier = new Text({ text: `ACT ${def.act} · ${def.tier.toUpperCase()}`, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0x8ae08a, letterSpacing: 2 } });
+    const tier = new Text({ text: this.setup.duel ? 'HOUSE MASTER · RIVAL DUEL' : `ACT ${def.act} · ${def.tier.toUpperCase()}`, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0x8ae08a, letterSpacing: 2 } });
     tier.anchor.set(0.5);
     tier.position.set(pw / 2, 210);
     box.addChild(tier);
     const rows: [string, string][] = [
       ['Health', `${this.combat.enemy.hp} / ${this.combat.enemy.maxHp}`],
       ...(this.combat.enemy.armor > 0 ? [['Armor', `${this.combat.enemy.armor} (stays until broken)`] as [string, string]] : []),
-      ['Pattern', [...new Set(this.combat.pattern().map((p) => p.name))].join(' → ')],
+      ...(this.setup.duel
+        ? [['Cards', `${this.combat.master.hand.length} in hand, ${this.combat.master.draw.length} in deck, ${this.combat.master.discard.length} used`] as [string, string], ['Mana', String(this.combat.master.mana)] as [string, string]]
+        : [['Pattern', [...new Set(this.combat.pattern().map((p) => p.name))].join(' → ')] as [string, string]]),
       ...enemyTraits(def).map((t) => [t.kind === 'fast' ? 'Passive' : t.kind === 'resist' ? 'Resist' : 'Prone', t.kind === 'fast' ? 'Fast Recovery' : `${STATUSES[t.icon]?.name ?? t.icon} (${t.kind === 'resist' ? 'half' : 'double'})`] as [string, string]),
     ];
     let y = 240;

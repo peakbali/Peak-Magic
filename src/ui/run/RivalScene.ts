@@ -1,0 +1,361 @@
+// Rival Duel page (Khen 2026-12-18), opened from the button under the Hollow
+// Door on the title screen. Three tabs: Duel (this week's master and the four
+// tiers), Shop (the week's 50 cards plus the basics, bought with Spirit) and
+// Deck (what you bought; upgrade a card one level at a time with Spirit).
+
+import { Container, Graphics } from 'pixi.js';
+import gsap from 'gsap';
+import { HOUSES, cardDef } from '../../game/data';
+import { RIVAL, BASICS, daysLeft, deckOf, levelId, priceOf, tierOpen, upgradeCost, weekHouse, weekKey, type RivalState } from '../../game/rival';
+import { masterName, weekShop } from '../../game/rivalDecks';
+import { rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
+import { sfx } from '../../audio/audio';
+import { C, bodyText, headText, numText } from '../theme';
+import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
+import { crest } from './QuizScene';
+import { inspectCard, close as closeLayer } from './overlays';
+import { PageScreen, ScrollBox, padlock, tabRow } from './widgets';
+
+type Tab = 'duel' | 'shop' | 'deck';
+const TABS: [Tab, string][] = [
+  ['duel', 'Duel'],
+  ['shop', 'Shop'],
+  ['deck', 'Deck'],
+];
+const SPIRIT = 0xb48cff;
+
+/** A small violet Spirit flame and the amount, centred on (0, 0). */
+export function spiritBadge(amount: number | string, size = 22): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const r = size * 0.5;
+  const g = new Graphics();
+  for (let i = 3; i >= 0; i--) g.circle(0, 0, r + i * 2.2).fill({ color: SPIRIT, alpha: i === 0 ? 1 : 0.14 });
+  g.circle(-r * 0.25, -r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.55 });
+  const n = numText(`${amount}`, size, 0xe6d8ff);
+  n.anchor.set(0, 0.5);
+  n.position.set(r + 8, 1);
+  c.addChild(g, n);
+  c.pivot.x = (r + 8 + n.width - r) / 2;
+  return c;
+}
+
+export interface RivalNav {
+  /** Starts a duel against this week's master at tier `i`. */
+  duel: (tier: number) => void;
+}
+
+export class RivalScene extends PageScreen {
+  private tab: Tab;
+  private nav: RivalNav;
+  private week = weekKey();
+  private y0 = 0;
+  private tabsY = 0;
+
+  constructor(ctx: Ctx, onExit: () => void, nav: RivalNav, tab: Tab = 'duel') {
+    super(ctx, [`bg_lesson_${weekHouse(weekKey())}`, 'bg_lesson_neutral', 'bg_title'], onExit, 0.55);
+    this.nav = nav;
+    this.tab = tab;
+    this.build();
+  }
+
+  private get state(): RivalState {
+    return rivalState(this.week);
+  }
+
+  /** Redraws the page (after a purchase or an upgrade). */
+  build(): void {
+    this.clear();
+    const y = this.header('Rival Duel');
+    const sp = spiritBadge(`${this.state.spirit} SPIRIT`, 22);
+    sp.position.set(this.W / 2, y + 14);
+    this.body.addChild(sp);
+    this.tabsY = y + 34;
+    this.y0 = y + 86;
+    const i = TABS.findIndex(([t]) => t === this.tab);
+    const tabs = tabRow(TABS.map(([, l]) => (l === 'Deck' ? `Deck (${this.state.owned.length})` : l)), i, this.W - 24, (k) => {
+      sfx('tap');
+      this.tab = TABS[k][0];
+      this.build();
+    });
+    tabs.position.set(12, this.tabsY);
+    this.body.addChild(tabs);
+    const page = new Container();
+    this.body.addChild(page);
+    if (this.tab === 'duel') this.duelTab(page);
+    else if (this.tab === 'shop') this.shopTab(page);
+    else this.deckTab(page);
+  }
+
+  // ---------------------------------------------------------------- duel
+
+  private duelTab(p: Container): void {
+    const { W } = this;
+    const s = this.state;
+    const house = weekHouse(this.week);
+    const h = HOUSES[house];
+    let y = this.y0;
+    // this week's master
+    const card = new Container();
+    const cw = W - 24;
+    const chH = 118;
+    card.addChild(panel(cw, chH, 12, 0.9));
+    const cr = crest(house, 70);
+    cr.position.set(58, chH / 2);
+    card.addChild(cr);
+    const who = headText(masterName(house), 24, { fill: C.goldLight });
+    who.anchor.set(0, 0.5);
+    who.position.set(112, 30);
+    if (who.width > cw - 124) who.scale.set((cw - 124) / who.width);
+    const line = bodyText(`Head of ${h?.name ?? house}. This week's master.`, 15, C.text);
+    line.position.set(112, 48);
+    const left = daysLeft();
+    const reset = bodyText(`New master in ${left} day${left === 1 ? '' : 's'} (Monday). Spirit, deck and shop reset then.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
+    reset.position.set(112, 72);
+    card.addChild(who, line, reset);
+    card.position.set(12, y);
+    p.addChild(card);
+    y += chH + 14;
+
+    // the four tiers, in order
+    RIVAL.tiers.forEach((t, i) => {
+      const open = tierOpen(s, i);
+      const done = i < s.cleared;
+      const row = new Container();
+      row.label = `rivalTier${i}`;
+      const rh = 74;
+      row.addChild(panel(cw, rh, 10, done ? 0.82 : 0.92));
+      if (done) row.addChild(new Graphics().roundRect(1, 1, cw - 2, rh - 2, 10).stroke({ width: 2, color: C.gold, alpha: 0.7 }));
+      const name = headText(t.name, 26, { fill: open ? C.goldLight : 0x8a7a66 });
+      name.anchor.set(0, 0.5);
+      name.position.set(16, 24);
+      const reward = [t.spirit ? `${t.spirit} Spirit` : '', `${t.coin} COIN`].filter(Boolean).join(' + ');
+      const sub = bodyText(`Master cards Lv${t.level} · Win: ${reward}`, 15, open ? C.text : C.textDim);
+      sub.position.set(16, 42);
+      row.addChild(name, sub);
+      if (open) {
+        const b = new Btn(done ? 'Again' : 'Duel', 108, 46, () => this.startDuel(i), done ? 'dark' : 'gold');
+        b.label = `rivalDuel${i}`;
+        b.position.set(cw - 66, rh / 2);
+        row.addChild(b);
+        if (done) {
+          const tick = headText('CLEARED', 14, { fill: C.gold });
+          tick.anchor.set(1, 0.5);
+          tick.position.set(cw - 128, 24);
+          row.addChild(tick);
+        }
+      } else {
+        const lock = padlock(1);
+        lock.position.set(cw - 40, rh / 2 - 12);
+        row.addChild(lock);
+        const why = bodyText(`Beat ${RIVAL.tiers[i - 1].name} first`, 12, C.textDim);
+        why.anchor.set(0.5, 0);
+        why.position.set(cw - 40, rh / 2 + 14);
+        row.addChild(why);
+      }
+      row.position.set(12, y);
+      p.addChild(row);
+      gsap.from(row, { alpha: 0, x: 30, duration: 0.3, delay: 0.05 * i });
+      y += rh + 10;
+    });
+
+    const n = s.owned.length;
+    const tip = bodyText(
+      n
+        ? `Your deck: ${n} card${n === 1 ? '' : 's'}. Both sides have ${RIVAL.hp} HP; you go first. ${RIVAL.start_mana} mana, then +${RIVAL.mana_per_turn} each turn.`
+        : `Your deck is empty. Spend your ${s.spirit} Spirit in the Shop first: the cards you buy are your whole deck.`,
+      15, n ? C.textDim : 0xffc070, { align: 'center', wordWrap: true, wordWrapWidth: W - 48, lineHeight: 20 },
+    );
+    tip.anchor.set(0.5, 0);
+    tip.position.set(W / 2, y + 4);
+    p.addChild(tip);
+  }
+
+  private startDuel(i: number): void {
+    if (!deckOf(this.state).length) {
+      this.toast('Buy cards in the Shop first', 0xffc070);
+      return;
+    }
+    sfx('tap');
+    this.nav.duel(i);
+  }
+
+  // ---------------------------------------------------------------- shop
+
+  /** The week's cards in a scrolling grid: the 3 basics first (always for sale), then the 50. */
+  private shopTab(p: Container): void {
+    const { W, H } = this;
+    const s = this.state;
+    const shop = weekShop(this.week);
+    const note = bodyText(`Grand Spell ${RIVAL.prices.grand} · spell ${RIVAL.prices.spell} · house card ${RIVAL.prices.house} · basic ${RIVAL.prices.basic} Spirit. Same cards all week; each sells once, basics any number of times.`, 13, C.textDim, {
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: W - 40,
+    });
+    note.anchor.set(0.5, 0);
+    note.position.set(W / 2, this.y0 - 6);
+    p.addChild(note);
+    const top = note.y + note.height + 8;
+    const box = new ScrollBox(W - 24, H - top - 10);
+    box.position.set(12, top);
+    p.addChild(box);
+    const cols = 3;
+    const gap = 10;
+    const cw = (W - 24 - gap * (cols - 1)) / cols;
+    const scale = cw / CARD_SIZE.w;
+    const ch = CARD_SIZE.h * scale;
+    const rowH = ch + 48;
+    const items: { id: string; slot: number }[] = [...BASICS.map((id) => ({ id, slot: -1 })), ...shop.map((id, slot) => ({ id, slot }))];
+    items.forEach((it, k) => {
+      const x = (k % cols) * (cw + gap) + cw / 2;
+      const y = Math.floor(k / cols) * rowH;
+      box.addLazy(x, y, rowH, () => {
+        const c = new Container();
+        const sold = it.slot >= 0 && s.bought.includes(it.slot);
+        const v = cardSprite(it.id, scale);
+        v.position.set(0, ch / 2 + 2);
+        if (sold) v.alpha = 0.3;
+        c.addChild(v);
+        const tag = sold ? headText('SOLD', 18, { fill: 0x8a7a66 }) : spiritBadge(priceOf(it.id), 17);
+        tag.position.set(0, ch + 18);
+        c.addChild(tag);
+        if (it.slot < 0) {
+          const any = bodyText('basic · any number', 11, C.textDim);
+          any.anchor.set(0.5);
+          any.position.set(0, ch + 36);
+          c.addChild(any);
+        }
+        c.eventMode = 'static';
+        c.cursor = 'pointer';
+        c.label = it.slot < 0 ? `rivalBasic${k}` : `rivalShop${it.slot}`;
+        c.on('pointertap', (e) => {
+          e.stopPropagation();
+          if (box.dragged()) return;
+          sfx('tap');
+          this.buyDetail(it.id, it.slot);
+        });
+        return c;
+      });
+    });
+    box.setContentHeight(Math.ceil(items.length / cols) * rowH + 20);
+  }
+
+  private buyDetail(id: string, slot: number): void {
+    const s = this.state;
+    const price = priceOf(id);
+    const sold = slot >= 0 && s.bought.includes(slot);
+    inspectCard(this, id, (layer, bottom) => {
+      const rowY = this.H - 40;
+      const msg = sold ? 'Already bought this week.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
+      const t = bodyText(msg, 16, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
+      t.anchor.set(0.5, 0);
+      t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 60));
+      layer.addChild(t);
+      const back = new Btn('Back', 130, 50, () => closeLayer(layer));
+      back.position.set(this.W / 2 - 104, rowY);
+      layer.addChild(back);
+      const buy = new Btn(sold ? 'Sold' : `Buy · ${price} Spirit`, 200, 50, () => {
+        if (!rivalBuy(id, slot, this.week)) return;
+        closeLayer(layer);
+        sfx('coin');
+        this.toast(`${cardDef(id).name} added to your deck`);
+        this.build();
+      }, 'gold');
+      buy.label = 'rivalBuy';
+      buy.setEnabled(!sold && s.spirit >= price);
+      buy.position.set(this.W / 2 + 69, rowY);
+      layer.addChild(buy);
+    });
+  }
+
+  // ---------------------------------------------------------------- deck
+
+  private deckTab(p: Container): void {
+    const { W, H } = this;
+    const s = this.state;
+    if (!s.owned.length) {
+      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel this week.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
+      t.anchor.set(0.5, 0);
+      t.position.set(W / 2, this.y0 + 30);
+      p.addChild(t);
+      return;
+    }
+    const note = bodyText(`Upgrade a card one level at a time: Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']} Spirit.`, 14, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 40 });
+    note.anchor.set(0.5, 0);
+    note.position.set(W / 2, this.y0 - 6);
+    p.addChild(note);
+    const top = note.y + note.height + 8;
+    const box = new ScrollBox(W - 24, H - top - 10);
+    box.position.set(12, top);
+    p.addChild(box);
+    const cols = 3;
+    const gap = 10;
+    const cw = (W - 24 - gap * (cols - 1)) / cols;
+    const scale = cw / CARD_SIZE.w;
+    const ch = CARD_SIZE.h * scale;
+    const rowH = ch + 34;
+    s.owned.forEach((o, k) => {
+      const x = (k % cols) * (cw + gap) + cw / 2;
+      const y = Math.floor(k / cols) * rowH;
+      box.addLazy(x, y, rowH, () => {
+        const c = new Container();
+        const v = cardSprite(levelId(o.id, o.lv), scale);
+        v.position.set(0, ch / 2 + 2);
+        c.addChild(v);
+        const cost = upgradeCost(o.lv);
+        const tag = headText(cost === null ? `LV${o.lv} · MAX` : `LV${o.lv} · UP ${cost}`, 16, { fill: cost !== null && s.spirit >= cost ? 0xe6d8ff : C.textDim });
+        tag.position.set(0, ch + 18);
+        c.addChild(tag);
+        c.eventMode = 'static';
+        c.cursor = 'pointer';
+        c.label = `rivalDeck${k}`;
+        c.on('pointertap', (e) => {
+          e.stopPropagation();
+          if (box.dragged()) return;
+          sfx('tap');
+          this.upgradeDetail(k);
+        });
+        return c;
+      });
+    });
+    box.setContentHeight(Math.ceil(s.owned.length / cols) * rowH + 20);
+  }
+
+  /** The card at its level; Upgrade shows the next level's form first. */
+  private upgradeDetail(i: number): void {
+    const s = this.state;
+    const o = s.owned[i];
+    if (!o) return;
+    const cost = upgradeCost(o.lv);
+    inspectCard(this, levelId(o.id, o.lv), (layer, bottom) => {
+      const rowY = this.H - 40;
+      const next = cost === null ? null : cardDef(levelId(o.id, o.lv + 1));
+      const msg = cost === null ? 'Lv4: fully upgraded.' : `Lv${o.lv + 1}: ${next?.text ?? ''}`;
+      const t = bodyText(msg, 16, cost === null ? C.textDim : 0xe6d8ff, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
+      t.anchor.set(0.5, 0);
+      t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 34 - t.height));
+      layer.addChild(t);
+      const back = new Btn('Back', 130, 50, () => closeLayer(layer));
+      back.position.set(this.W / 2 - 104, rowY);
+      layer.addChild(back);
+      const up = new Btn(cost === null ? 'Max level' : `Lv${o.lv + 1} · ${cost} Spirit`, 200, 50, () => {
+        if (!rivalUpgrade(i, this.week)) return;
+        closeLayer(layer);
+        sfx('coin');
+        this.toast(`${cardDef(o.id).name} is now Lv${o.lv + 1}`);
+        this.build();
+      }, 'gold');
+      up.label = 'rivalUpgrade';
+      up.setEnabled(cost !== null && s.spirit >= cost);
+      up.position.set(this.W / 2 + 69, rowY);
+      layer.addChild(up);
+    });
+  }
+
+  /** After a duel: what it paid (shown over the Duel tab). */
+  showResult(won: boolean, tier: number, coin: number, spirit: number): void {
+    const t = RIVAL.tiers[tier];
+    const pay = [spirit ? `+${spirit} Spirit` : '', coin ? `+${coin} COIN` : ''].filter(Boolean).join('   ');
+    void this.modal(won ? 'Victory!' : 'Defeated', won ? `You beat the master on ${t.name}.\n${pay}` : `The master won this one. Change your deck and try again: retries are free.`, [{ label: 'OK', tone: won ? 'gold' : 'dark' }]);
+  }
+}

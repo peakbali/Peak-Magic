@@ -13,7 +13,10 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, endRun, meta, noteEnemy, noteFound, noteRun, tallyOf } from './game/meta';
+import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalState, tallyOf } from './game/meta';
+import { RIVAL, deckOf, weekHouse, weekKey } from './game/rival';
+import { masterDeck, masterName } from './game/rivalDecks';
+import { RivalScene } from './ui/run/RivalScene';
 import { dayKey } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
@@ -407,6 +410,7 @@ async function main(): Promise<void> {
       corrupted: (level: number) => startRun(true, level),
       daily: () => startDaily(),
       savedDaily: run?.daily,
+      rival: () => rivalPage(),
       store: () => store(),
       library: () => library(),
       bestiary: (familiar?: string) => void bestiary(familiar),
@@ -420,6 +424,63 @@ async function main(): Promise<void> {
   const store = (back: () => void = title, tab?: StoreTab): void =>
     void showWithBg(SCREEN_BG.store, back === title ? withNav((c) => new StoreScene(c, back, tab), 'store') : () => new StoreScene(ctx(), back, tab));
   const library = (): void => void showWithBg(SCREEN_BG.library, withNav((c) => new LibraryScene(c, () => title()), 'library'));
+
+  /** Rival Duel page (under the Hollow Door); after a duel it opens on what the duel paid. */
+  const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number }): void => {
+    playMusic('menu');
+    const house = weekHouse(weekKey());
+    void showWithBg([`bg_lesson_${house}`, 'bg_lesson_neutral', 'bg_title'], () => {
+      const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) });
+      if (done) page.showResult(done.won, done.tier, done.coin, done.spirit);
+      return page;
+    });
+  };
+  /**
+   * A Rival Duel against this week's master at tier `tier`: your bought deck,
+   * both sides 20 HP, no relics, familiar, title, wand, Mastery or origin.
+   */
+  const rivalDuel = (tier: number): void => {
+    const week = weekKey();
+    const house = weekHouse(week);
+    const deck = deckOf(rivalState(week));
+    const t = RIVAL.tiers[tier];
+    const name = masterName(house);
+    let used: string[] = [];
+    let ended = false;
+    playMusic('boss');
+    void show(async () => {
+      const bg = await loadFirstBackground([`bg_lesson_${house}`, 'bg_lesson_neutral']);
+      used = bg ? [bg] : [];
+      const c = ctx();
+      const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
+        enemyId: `rival_${house}`,
+        duel: { house, name, deck: masterDeck(week, tier), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
+        bgName: bg,
+        deck,
+        hp: RIVAL.hp,
+        maxHp: RIVAL.hp,
+        index: 0,
+        total: 1,
+        seed: Date.now(),
+        mastery: {},
+        house,
+        banner: `RIVAL DUEL · ${t.name.toUpperCase()}`,
+        result: {
+          winText: `${name} is beaten on ${t.name}!`,
+          winButton: 'COLLECT',
+          loseText: `${name} wins this duel. Retry whenever you like.`,
+          loseButton: 'BACK',
+        },
+      }, (win) => {
+        if (ended) return;
+        ended = true;
+        const paid = endRival(tier, win, week);
+        rivalPage({ won: win, tier, ...paid });
+      });
+      void scene.start();
+      return scene;
+    }).then((swapped) => swapped && releaseBackgrounds(used));
+  };
 
   /** The Bestiary; with a familiar id (a title screen showcase tap) it opens on that familiar's page. */
   const bestiary = async (familiar?: string): Promise<void> => {
@@ -829,7 +890,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, store: () => store(), library: () => library(), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, rival: () => rivalPage(), store: () => store(), library: () => library(), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
