@@ -14,7 +14,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalState, tallyOf } from './game/meta';
-import { RIVAL, deckOf, weekHouse, weekKey } from './game/rival';
+import { RIVAL, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
 import { RivalScene } from './ui/run/RivalScene';
 import { dayKey } from './game/daily';
@@ -428,7 +428,7 @@ async function main(): Promise<void> {
   /** Rival Duel page (under the Hollow Door); after a duel it opens on what the duel paid. */
   const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number }): void => {
     playMusic('menu');
-    const house = weekHouse(weekKey());
+    const house = dayHouse(rivalDay());
     void showWithBg([`bg_lesson_${house}`, 'bg_lesson_neutral', 'bg_title'], () => {
       const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) });
       if (done) page.showResult(done.won, done.tier, done.coin, done.spirit);
@@ -436,13 +436,13 @@ async function main(): Promise<void> {
     }, loadEnemyArt([`rival_${house}`]));
   };
   /**
-   * A Rival Duel against this week's master at tier `tier`: your bought deck,
+   * A Rival Duel against today's master at tier `tier`: your bought deck,
    * both sides config rival.hp, no relics, familiar, title, wand, Mastery or origin.
    */
   const rivalDuel = (tier: number): void => {
-    const week = weekKey();
-    const house = weekHouse(week);
-    const deck = deckOf(rivalState(week));
+    const day = rivalDay();
+    const house = dayHouse(day);
+    const deck = deckOf(rivalState(day));
     const t = RIVAL.tiers[tier];
     const name = masterName(house);
     let used: string[] = [];
@@ -454,7 +454,7 @@ async function main(): Promise<void> {
       const c = ctx();
       const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
         enemyId: `rival_${house}`,
-        duel: { house, name, deck: masterDeck(week, tier), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
+        duel: { house, name, deck: masterDeck(day, tier), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
         bgName: bg,
         deck,
         hp: RIVAL.hp,
@@ -474,7 +474,7 @@ async function main(): Promise<void> {
       }, (win) => {
         if (ended) return;
         ended = true;
-        const paid = endRival(tier, win, week);
+        const paid = endRival(tier, win, day);
         rivalPage({ won: win, tier, ...paid });
       });
       void scene.start();

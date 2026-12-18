@@ -221,7 +221,7 @@
  },
  "heads": {
   "griffindale": {
-   "name": "Professor Ignatia Brassmane",
+   "name": "Professor Ignatius Brassmane",
    "proud": "THAT'S my student! {playerFirst}, that's the bravest heart Everpeak has seen in a century!"
   },
   "ravencrest": {
@@ -229,7 +229,7 @@
    "proud": "What passes every test, yet was never taught? You. Well done, {playerFirst}."
   },
   "huffleball": {
-   "name": "Professor Marigold Thistlebun",
+   "name": "Professor Barnaby Thistlebun",
    "proud": "I'm so proud I could cry. I AM crying. Here, have all the snacks."
   },
   "slytherwyn": {

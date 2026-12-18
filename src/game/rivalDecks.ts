@@ -1,10 +1,10 @@
-// Rival Duel cards: the collection the shop draws from, the week's shop and
-// the master's deck. Seeded by the week, so every player sees the same ones.
+// Rival Duel cards: the collection the shop draws from, the day's shop and
+// the master's deck. Seeded by the day, so every player sees the same ones.
 
 import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, SPELLS, cardDef } from './data';
 import { houseRune } from './craft';
 import { rng } from './engine';
-import { BASICS, RIVAL, kindOf, levelId, weekHouse, weekSeed, type CardKind } from './rival';
+import { BASICS, RIVAL, kindOf, levelId, dayHouse, daySeed, type CardKind } from './rival';
 
 /** Every card in the game: the basics, the 4 default house cards, the Store's 20, the 105 spells and the 60 Grand Spells. */
 export function collection(): string[] {
@@ -18,10 +18,10 @@ function take<T>(pool: T[], n: number, r: () => number): T[] {
   return out;
 }
 
-/** The week's shop: shop_size random cards from the whole collection (basics are on sale apart from these). */
-export function weekShop(week: string): string[] {
+/** The day's random shop cards: shop_size in all minus the 3 basics (always on sale), from the whole collection. */
+export function dayShop(day: string): string[] {
   const pool = collection().filter((id) => kindOf(id) !== 'basic');
-  return take(pool, RIVAL.shop_size, rng(weekSeed(week, 'shop')));
+  return take(pool, Math.max(0, RIVAL.shop_size - BASICS.length), rng(daySeed(day, 'shop')));
 }
 
 /** A house's cards: its default starter plus the Store's five. */
@@ -30,20 +30,20 @@ export function houseCardsOf(house: string): string[] {
   return [...(starter ? [starter] : []), ...HOUSE_CARDS.filter((c) => c.house === house).map((c) => c.id)];
 }
 
-/** The master's name: the house's head (data/houses.json), e.g. "Professor Ignatia Brassmane". */
+/** The master's name: the house's head (data/houses.json), e.g. "Professor Ignatius Brassmane". */
 export function masterName(house: string): string {
   return HOUSES[house]?.head?.split(':')[0].trim() ?? `${HOUSES[house]?.name ?? 'House'} Master`;
 }
 
 /**
- * The master's deck for a week and tier: 2 house cards, 1 Grand Spell and 1
+ * The master's deck for a day and tier: 2 house cards, 1 Grand Spell and 1
  * spell that use the house rune, and 3 basics (config master_deck), all at the
- * tier's level. The same all week for that tier.
+ * tier's level. The same all day for that tier.
  */
-export function masterDeck(week: string, tier: number): string[] {
-  const house = weekHouse(week);
+export function masterDeck(day: string, tier: number): string[] {
+  const house = dayHouse(day);
   const level = RIVAL.tiers[tier]?.level ?? 1;
-  const r = rng(weekSeed(week, `master${tier}`));
+  const r = rng(daySeed(day, `master${tier}`));
   const rune = houseRune(house)?.id ?? '';
   const pools: Record<CardKind, string[]> = {
     house: houseCardsOf(house),

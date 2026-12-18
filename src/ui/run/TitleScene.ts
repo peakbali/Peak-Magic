@@ -9,7 +9,7 @@ import { onBack } from '../back';
 import { dailyState, meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
-import { weekHouse, weekKey } from '../../game/rival';
+import { dayHouse, rivalDay } from '../../game/rival';
 import { crest } from './QuizScene';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
@@ -43,7 +43,7 @@ export interface TitleNav {
   daily: () => void;
   /** The date of the saved run when it is a Daily Challenge (Continue plays it). */
   savedDaily?: string;
-  /** The weekly Rival Duel page (button under the Hollow Door). */
+  /** The Rival Duel page (button under the Hollow Door). */
   rival?: () => void;
 }
 
@@ -376,9 +376,9 @@ export class TitleScene extends RunScreen {
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
-    // Rival Duel under the Hollow Door: this week's master's crest on two crossed wands
+    // Rival Duel under the Hollow Door: today's master's crest on two crossed wands
     if (this.nav.rival) {
-      const rival = sideButton(deco(rivalIcon(SIDE_R, weekHouse(weekKey()))), 'Duel', this.nav.rival);
+      const rival = sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()))), 'Duel', this.nav.rival);
       rival.label = 'rival';
       rival.position.set(this.W - 20 - SIDE_R, y0 + SIDE_R * 2 + 30);
       this.content.addChild(rival);
@@ -685,7 +685,7 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
   return c;
 }
 
-/** Rival Duel button face: two crossed wands behind this week's master's crest. */
+/** Rival Duel button face: two crossed wands behind today's master's crest. */
 function rivalIcon(r: number, house: string): Container {
   const c = new Container();
   const g = new Graphics();

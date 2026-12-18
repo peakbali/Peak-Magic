@@ -1,5 +1,5 @@
-// Rival Duel (Khen 2026-12-18): a weekly TCG-style duel against one house
-// master. Pure rules here (weeks, Spirit, the shop's prices, tiers, rewards);
+// Rival Duel (Khen 2026-12-18): a daily TCG-style duel against one house
+// master. Pure rules here (days, Spirit, the shop's prices, tiers, rewards);
 // numbers live in data/config.json "rival". No card data and no saves:
 // rivalDecks.ts builds the shop and the master's deck, meta.ts keeps the state.
 
@@ -44,18 +44,18 @@ export interface OwnedCard {
   lv: number;
 }
 
-/** What the device remembers about this week's Rival Duel. */
+/** What the device remembers about today's Rival Duel. */
 export interface RivalState {
-  /** Monday of the week ("2026-12-14"). */
-  week: string;
+  /** The day, local date ("2026-12-18"). */
+  day: string;
   spirit: number;
   /** The deck: only what was bought. */
   owned: OwnedCard[];
-  /** Shop slots already bought (each of the week's cards sells once). */
+  /** Shop slots already bought (each of the day's cards sells once). */
   bought: number[];
-  /** Tiers beaten this week, in order (0 = none, 4 = all). */
+  /** Tiers beaten today, in order (0 = none, 4 = all). */
   cleared: number;
-  /** Duel wins and losses this week. */
+  /** Duel wins and losses today. */
   wins: number;
   losses: number;
 }
@@ -63,35 +63,28 @@ export interface RivalState {
 const p2 = (n: number): string => String(n).padStart(2, '0');
 const key = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 
-/** The Monday that starts the week of `d`, as "YYYY-MM-DD" in the phone's own time zone. */
-export function weekKey(d: Date = new Date()): string {
-  const back = (d.getDay() + 6) % 7;
-  return key(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, 12));
+/** Today's date as "YYYY-MM-DD" in the phone's own time zone: the Rival day. */
+export function rivalDay(d: Date = new Date()): string {
+  return key(d);
 }
 
-/** Weeks since Monday 2026-12-14 (the launch week: the first house in the rotation). */
-export function weekIndex(week: string): number {
-  const [y, m, d] = week.split('-').map(Number);
-  const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 14)) / 86400000);
-  return Math.floor(days / 7);
+/** Days since 2026-12-14 (the launch day: the first house in the rotation). */
+export function dayIndex(day: string): number {
+  const [y, m, d] = day.split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 14)) / 86400000);
 }
 
-/** This week's master: one house in a fixed rotation. */
-export function weekHouse(week: string): string {
+/** Today's master: one house in a fixed rotation, a new one every day. */
+export function dayHouse(day: string): string {
   const r = RIVAL.rotation;
-  const i = weekIndex(week);
+  const i = dayIndex(day);
   return r[((i % r.length) + r.length) % r.length];
 }
 
-/** Days until the week resets (Monday), counting today: 1 on a Sunday. */
-export function daysLeft(d: Date = new Date()): number {
-  return 7 - ((d.getDay() + 6) % 7);
-}
-
-/** A seed for the week (and a salt), the same for every player. */
-export function weekSeed(week: string, salt = ''): number {
+/** A seed for the day (and a salt), the same for every player. */
+export function daySeed(day: string, salt = ''): number {
   let h = 2166136261;
-  for (const ch of `peak-rival-${week}-${salt}`) {
+  for (const ch of `peak-rival-${day}-${salt}`) {
     h ^= ch.charCodeAt(0);
     h = Math.imul(h, 16777619);
   }
@@ -124,13 +117,13 @@ export function levelId(id: string, lv: number): string {
   return `${base}@${Math.min(4, lv)}a`;
 }
 
-export function freshRival(week: string): RivalState {
-  return { week, spirit: RIVAL.start_spirit, owned: [], bought: [], cleared: 0, wins: 0, losses: 0 };
+export function freshRival(day: string): RivalState {
+  return { day, spirit: RIVAL.start_spirit, owned: [], bought: [], cleared: 0, wins: 0, losses: 0 };
 }
 
-/** The state for this week: last week's progress is gone on Monday. */
-export function liveRival(s: RivalState | undefined, week: string): RivalState {
-  return s && s.week === week ? s : freshRival(week);
+/** The state for today: yesterday's progress is gone at midnight. */
+export function liveRival(s: RivalState | undefined, day: string): RivalState {
+  return s && s.day === day ? s : freshRival(day);
 }
 
 /** Buys shop slot `slot` (the card `id`); a basic (slot -1) can be bought any number of times. Null when it can't. */
@@ -157,7 +150,7 @@ export function deckOf(s: RivalState): string[] {
   return s.owned.map((c) => levelId(c.id, c.lv));
 }
 
-/** A tier can be fought once every tier before it is beaten this week. */
+/** A tier can be fought once every tier before it is beaten today. */
 export function tierOpen(s: RivalState, i: number): boolean {
   return i >= 0 && i < RIVAL.tiers.length && i <= s.cleared;
 }
@@ -178,11 +171,11 @@ export function afterDuel(s: RivalState, i: number, won: boolean): { state: Riva
 export function cleanRival(v: unknown): RivalState | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Partial<RivalState>;
-  if (typeof r.week !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(r.week)) return undefined;
+  if (typeof r.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(r.day)) return undefined;
   const n = (x: unknown): number => (typeof x === 'number' && x >= 0 ? Math.floor(x) : 0);
   const owned = Array.isArray(r.owned)
     ? r.owned.filter((c): c is OwnedCard => !!c && typeof c.id === 'string').map((c) => ({ id: c.id, lv: Math.max(1, Math.min(4, n(c.lv) || 1)) }))
     : [];
   const bought = Array.isArray(r.bought) ? r.bought.filter((x): x is number => typeof x === 'number' && x >= 0) : [];
-  return { week: r.week, spirit: n(r.spirit), owned, bought, cleared: Math.min(RIVAL.tiers.length, n(r.cleared)), wins: n(r.wins), losses: n(r.losses) };
+  return { day: r.day, spirit: n(r.spirit), owned, bought, cleared: Math.min(RIVAL.tiers.length, n(r.cleared)), wins: n(r.wins), losses: n(r.losses) };
 }
