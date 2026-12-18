@@ -15,7 +15,7 @@ import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
-import { T, has } from '../assets';
+import { T, has, iconFor } from '../assets';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
 import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
@@ -686,12 +686,13 @@ function dailyIcon(r: number, won: boolean, streak: number): Container {
     c.addChild(tick);
   }
   if (streak > 0) {
+    // the streak sits on the game's own Burn status icon (Khen 2026-12-18)
     const f = new Container();
-    const fl = new Graphics();
-    fl.moveTo(0, -11).bezierCurveTo(7, -3, 9, 3, 0, 9).bezierCurveTo(-9, 3, -7, -3, 0, -11).fill(0xff8a2a).stroke({ width: 1.5, color: 0x2a1a0e });
-    fl.moveTo(0, -3).bezierCurveTo(4, 1, 4, 5, 0, 8).bezierCurveTo(-4, 5, -4, 1, 0, -3).fill(0xffe070);
+    const fl = new Sprite(iconFor('burn'));
+    fl.anchor.set(0.5);
+    fl.width = fl.height = 22;
     const t = headText(String(streak), 15, { fill: 0xffffff, stroke: { color: 0x2a1a0e, width: 3 } });
-    t.position.set(9, 2);
+    t.position.set(11, 4);
     f.addChild(fl, t);
     f.scale.set(1.25);
     f.position.set(-r * 0.72, -r * 0.68);
