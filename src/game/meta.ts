@@ -334,7 +334,8 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is st
 function cleanDaily(d: Partial<DailyState>): DailyState {
   const n = (v: unknown): number => (typeof v === 'number' && v >= 0 ? Math.floor(v) : 0);
   const s = (v: unknown): string | undefined => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : undefined);
-  return { streak: n(d.streak), best: n(d.best), wins: n(d.wins), last: s(d.last), tries: n(d.tries), triedOn: s(d.triedOn) };
+  const days = Array.isArray(d.days) ? d.days.filter((x): x is string => !!s(x)) : [];
+  return { streak: n(d.streak), best: n(d.best), wins: n(d.wins), last: s(d.last), tries: n(d.tries), triedOn: s(d.triedOn), days };
 }
 
 export function migrateMeta(m: Partial<Meta>): Meta {

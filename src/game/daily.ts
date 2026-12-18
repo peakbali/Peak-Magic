@@ -25,7 +25,9 @@ export interface DailyState {
   streak: number;
   best: number;
   wins: number;
-  /** Tries (wins and losses) on `triedOn`, for the panel's "try 2" line. */
+  /** Dates of daily wins (newest last, the last 400 kept), for the panel's calendar. */
+  days?: string[];
+  /** Tries (wins and losses) on `triedOn`. */
   tries?: number;
   triedOn?: string;
 }
@@ -85,5 +87,20 @@ export function afterDaily(s: DailyState, day: string, won: boolean): DailyState
   const tries = (s.triedOn === day ? s.tries ?? 0 : 0) + 1;
   if (!won) return { ...s, streak: 0, tries, triedOn: day };
   const streak = streakAfterWin(s, day);
-  return { ...s, last: day, streak, best: Math.max(s.best, streak), wins: s.wins + (s.last === day ? 0 : 1), tries, triedOn: day };
+  const days = (s.days ?? []).includes(day) ? s.days ?? [] : [...(s.days ?? []), day].slice(-400);
+  return { ...s, last: day, streak, best: Math.max(s.best, streak), wins: s.wins + (s.last === day ? 0 : 1), tries, triedOn: day, days };
+}
+
+/** One month of the calendar: its name, how many blank cells before day 1 (weeks start Monday), and each day's state. */
+export function monthGrid(s: DailyState, today: string): { name: string; lead: number; days: { day: number; won: boolean; today: boolean }[] } {
+  const [y, m, d] = today.split('-').map(Number);
+  const first = new Date(y, m - 1, 1, 12);
+  const count = new Date(y, m, 0, 12).getDate();
+  const won = new Set(s.days ?? []);
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return {
+    name: first.toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+    lead: (first.getDay() + 6) % 7,
+    days: Array.from({ length: count }, (_, i) => ({ day: i + 1, won: won.has(`${y}-${p(m)}-${p(i + 1)}`), today: i + 1 === d })),
+  };
 }

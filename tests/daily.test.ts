@@ -1,6 +1,6 @@
 // Daily Challenge (Khen 2026-12-18): shared seed, draft, short map, streak and COIN.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, liveStreak, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
+import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, liveStreak, monthGrid, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
 import { dailyMapProblems, dailyOffers, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
 import { GRAND_SPELLS, SPELLS } from '../src/game/data';
 import { coinFor, dailyState, endRun, meta, resetMeta } from '../src/game/meta';
@@ -123,5 +123,18 @@ describe('streak and COIN', () => {
     run.screen = { kind: 'fight', node: run.path[0] };
     fightOver(run, true, run.hp);
     expect(run.screen.kind).toBe('reward');
+  });
+});
+
+describe('daily calendar', () => {
+  it('marks this month\'s daily wins gold, Monday-first', () => {
+    let s = afterDaily(NO_DAILY, '2026-12-01', true);
+    s = afterDaily(s, '2026-12-02', false);
+    s = afterDaily(s, '2026-12-18', true);
+    const g = monthGrid(s, '2026-12-18');
+    expect(g.days.length).toBe(31);
+    expect(g.lead).toBe(1); // 1 Dec 2026 is a Tuesday
+    expect(g.days.filter((d) => d.won).map((d) => d.day)).toEqual([1, 18]);
+    expect(g.days.find((d) => d.today)?.day).toBe(18);
   });
 });
