@@ -669,22 +669,3 @@ export class CardGrid extends Container {
 }
 
 export { FONT_BODY };
-
-/**
- * Rival Duel: a house card's strength rank (1 weakest to 6 strongest, Khen
- * 2026-12-18) as a gold numbered disc in the card's top-right corner, in card
- * space so it scales with the card. Nothing for other cards (rank 0).
- */
-export function addRankBadge(card: Container, rank: number): void {
-  if (rank <= 0) return;
-  const b = new Container();
-  b.eventMode = 'none';
-  b.label = 'rankBadge';
-  const g = new Graphics();
-  g.circle(0, 0, 40).fill(0x2a1608).stroke({ width: 8, color: 0xe8c060 });
-  const t = numText(rank, 52, 0xffe9a8);
-  t.anchor.set(0.5);
-  b.addChild(g, t);
-  b.position.set(CARD_W - 46, 46);
-  card.addChild(b);
-}

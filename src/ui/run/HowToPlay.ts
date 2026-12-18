@@ -85,7 +85,6 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Start each day with ${RIVAL.start_spirit} Spirit (this mode's own money). The Shop holds ${RIVAL.shop_size} cards for the day, the 3 basics plus cards from the whole collection, locked ones too: Grand Spell ${RIVAL.prices.grand}, spell ${RIVAL.prices.spell}, house card ${RIVAL.prices.house}, basic ${RIVAL.prices.basic} Spirit. What you buy is your whole deck.` },
     { kind: 'bullet', text: `Upgrade a bought card one level at a time: Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']} Spirit.` },
     { kind: 'bullet', text: `Beat Easy, Normal, Hard, then Nightmare (the master's cards Lv1 to Lv4). Wins pay ${RIVAL.tiers.map((t) => `${t.name} ${t.spirit ? `${t.spirit} Spirit + ` : ''}${t.coin} COIN`).join(', ')}, replays too. Lost? Retry at once.` },
-    { kind: 'bullet', text: `Each house card has a strength number, 1 (weakest) to 6 (strongest). The master's two house cards come from ${RIVAL.tiers.map((t) => `${t.name} ${t.house_ranks[0]}-${t.house_ranks[1]}`).join(', ')}.` },
     { kind: 'bullet', text: `Both sides have ${RIVAL.hp} HP and you go first: ${RIVAL.start_mana} mana, then +${RIVAL.mana_per_turn} each turn. No relics, familiars, titles, wands or Mastery.` },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
