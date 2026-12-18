@@ -43,7 +43,7 @@ export interface TitleNav {
   daily: () => void;
   /** The date of the saved run when it is a Daily Challenge (Continue plays it). */
   savedDaily?: string;
-  /** The Rival Duel page (button under the Hollow Door). */
+  /** The Duel page (button under the Hollow Door). */
   rival?: () => void;
 }
 
@@ -376,7 +376,7 @@ export class TitleScene extends RunScreen {
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
-    // Rival Duel under the Hollow Door: today's master's crest on two crossed wands
+    // Duel under the Hollow Door: today's master's crest on two crossed wands
     if (this.nav.rival) {
       const rival = sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()))), 'Duel', this.nav.rival);
       rival.label = 'rival';
@@ -685,7 +685,7 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
   return c;
 }
 
-/** Rival Duel button face: two crossed wands behind today's master's crest. */
+/** Duel button face: two crossed wands behind today's master's crest. */
 function rivalIcon(r: number, house: string): Container {
   const c = new Container();
   const g = new Graphics();

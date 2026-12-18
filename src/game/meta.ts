@@ -12,7 +12,7 @@ import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
 import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
-import { afterDuel, buyBoost, buyCard, cleanRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
+import { afterDuel, buyBoost, buyCard, cleanRival, freshRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
 
 /** Difficulty tiers, easiest first. Normal is the base game. */
 export type Tier = 'easy' | 'normal' | 'hard' | 'nightmare';
@@ -162,7 +162,7 @@ export interface Meta {
   familiarXp: Record<string, number>;
   /** Daily Challenge wins and streak (missing until the first daily ends). */
   daily?: DailyState;
-  /** Today's Rival Duel: Spirit, the bought deck, tiers beaten (missing until the first visit). */
+  /** The Duel run in progress: Spirit, the bought deck, tiers beaten (missing when none). */
   rival?: RivalState;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
@@ -718,11 +718,23 @@ function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipe
   return coin;
 }
 
-// ------------------------------------------------------------------ Rival Duel
+// ------------------------------------------------------------------ Duel
 
-/** Today's Rival Duel state (a fresh one at midnight). */
+/** The Duel run in progress, else a fresh one for `day` (not saved). */
 export function rivalState(day: string = rivalDay(), m: Meta = meta()): RivalState {
   return liveRival(m.rival, day);
+}
+
+/** A Duel run is saved (the Duel page offers Continue). */
+export function rivalActive(m: Meta = meta()): boolean {
+  return !!m.rival;
+}
+
+/** Starts a new Duel run (any run in progress is gone): start Spirit, empty deck, a new shop. */
+export function rivalStart(day: string = rivalDay(), seed: number = Math.floor(Math.random() * 1e9)): RivalState {
+  const s = freshRival(day, seed);
+  saveMeta({ ...meta(), rival: s });
+  return s;
 }
 
 /** Buys a card in the Rival shop with Spirit (slot -1 = a basic). False when it can't. */
@@ -753,14 +765,16 @@ export function rivalUpgrade(i: number, day: string = rivalDay()): boolean {
 }
 
 /**
- * A Rival Duel ended: Spirit and tiers for the day, COIN to spend. Nothing
- * else counts it (no history, Achievements, Portal, House Cup or milestones).
+ * A Duel ended: Spirit and tiers for the run, COIN to spend. Beating the last
+ * tier (Nightmare) closes the run (`done`), so the next visit starts a new one.
+ * Nothing else counts it (no history, Achievements, Portal, House Cup or milestones).
  */
-export function endRival(tier: number, won: boolean, day: string = rivalDay()): { coin: number; spirit: number } {
+export function endRival(tier: number, won: boolean, day: string = rivalDay()): { coin: number; spirit: number; done: boolean } {
   const m = meta();
   const r = afterDuel(rivalState(day, m), tier, won);
-  saveMeta({ ...m, coin: m.coin + r.coin, rival: r.state });
-  return { coin: r.coin, spirit: r.spirit };
+  const { rival: _old, ...rest } = m;
+  saveMeta(r.done ? { ...rest, coin: m.coin + r.coin } : { ...m, coin: m.coin + r.coin, rival: r.state });
+  return { coin: r.coin, spirit: r.spirit, done: r.done };
 }
 
 /** A daily run given up (abandoned or started over): counts as a loss, so the streak is gone. */

@@ -1,15 +1,16 @@
-// Rival Duel page (Khen 2026-12-18), opened from the button under the Hollow
-// Door on the title screen. Three tabs: Duel (today's master and the four
-// tiers), Shop (the day's 22 cards plus the 3 basics, bought with Spirit) and
-// Deck (what you bought; upgrade a card one level at a time with Spirit).
+// Duel page (Khen 2026-12-18), opened from the button under the Hollow Door
+// on the title screen. It opens on a start page (today's master, Continue and
+// Start new). Inside a run, three tabs: Duel (the four tiers), Shop (the run's
+// 22 cards plus the 3 basics, bought with Spirit) and Deck (what you bought;
+// upgrade a card one level at a time with Spirit). Beating Nightmare ends the run.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
-import { masterName, dayShop } from '../../game/rivalDecks';
-import { rivalBoost, rivalBuy, rivalState, rivalUpgrade } from '../../game/meta';
+import { masterName, runShop } from '../../game/rivalDecks';
+import { rivalActive, rivalBoost, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
@@ -17,7 +18,7 @@ import { crest } from './QuizScene';
 import { inspectCard, close as closeLayer } from './overlays';
 import { PageScreen, ScrollBox, padlock, tabRow } from './widgets';
 
-type Tab = 'duel' | 'shop' | 'deck';
+type Tab = 'start' | 'duel' | 'shop' | 'deck';
 const TABS: [Tab, string][] = [
   ['duel', 'Duel'],
   ['shop', 'Shop'],
@@ -67,7 +68,7 @@ export class RivalScene extends PageScreen {
   private y0 = 0;
   private tabsY = 0;
 
-  constructor(ctx: Ctx, onExit: () => void, nav: RivalNav, tab: Tab = 'duel') {
+  constructor(ctx: Ctx, onExit: () => void, nav: RivalNav, tab: Tab = 'start') {
     super(ctx, [`bg_lesson_${dayHouse(rivalDay())}`, 'bg_lesson_neutral', 'bg_title'], onExit, 0.55);
     this.nav = nav;
     this.tab = tab;
@@ -78,10 +79,27 @@ export class RivalScene extends PageScreen {
     return rivalState(this.day);
   }
 
+  /** Back: from the run's tabs to the start page, from there to the title. */
+  onBackKey(): void {
+    if (this.tab === 'start') this.onExit();
+    else this.goStart();
+  }
+
+  private goStart(): void {
+    sfx('tap');
+    this.tab = 'start';
+    this.build();
+  }
+
   /** Redraws the page (after a purchase or an upgrade). */
   build(): void {
     this.clear();
-    const y = this.header('Rival Duel');
+    if (this.tab === 'start' || !rivalActive()) {
+      this.tab = 'start';
+      this.startPage();
+      return;
+    }
+    const y = this.header('Duel', () => this.goStart());
     const sp = spiritBadge(`${this.state.spirit} SPIRIT`, 22);
     sp.position.set(this.W / 2, y + 14);
     this.body.addChild(sp);
@@ -102,15 +120,61 @@ export class RivalScene extends PageScreen {
     else this.deckTab(page);
   }
 
+  // ---------------------------------------------------------------- start
+
+  /** The first page: today's master, then Continue (a run in progress) and Start new, like the title's Play. */
+  private startPage(): void {
+    const { W, H } = this;
+    const y = this.header('Duel');
+    const p = new Container();
+    this.body.addChild(p);
+    let yy = this.masterCard(p, y + 24);
+    const active = rivalActive();
+    const s = this.state;
+    const info = active
+      ? `Your run: ${s.spirit} Spirit, ${s.owned.length} card${s.owned.length === 1 ? '' : 's'}. Next: ${RIVAL.tiers[Math.min(s.cleared, RIVAL.tiers.length - 1)].name}.`
+      : `Start with ${RIVAL.start_spirit} Spirit and an empty deck. Buy cards, then beat Easy, Normal, Hard and Nightmare. Beating Nightmare ends the run.`;
+    const t = bodyText(info, 17, C.text, { align: 'center', wordWrap: true, wordWrapWidth: W - 60, lineHeight: 23 });
+    t.anchor.set(0.5, 0);
+    t.position.set(W / 2, yy + 6);
+    p.addChild(t);
+    yy += t.height + 30;
+    const bw = Math.min(280, W - 80);
+    const mid = Math.max(yy + 40, Math.min(H * 0.62, H - 170));
+    if (active) {
+      const cont = new Btn('Continue', bw, 70, () => {
+        sfx('tap');
+        this.tab = 'duel';
+        this.build();
+      }, 'gold');
+      cont.label = 'rivalContinue';
+      cont.position.set(W / 2, mid);
+      p.addChild(cont);
+    }
+    const fresh = new Btn('Start new', active ? bw - 40 : bw, active ? 56 : 70, () => void this.startNew(), active ? 'dark' : 'gold');
+    fresh.label = 'rivalNew';
+    fresh.position.set(W / 2, active ? mid + 84 : mid);
+    p.addChild(fresh);
+  }
+
+  private async startNew(): Promise<void> {
+    sfx('tap');
+    if (rivalActive()) {
+      const pick = await this.modal('Start new?', 'Your Spirit, deck and tiers in this run are lost.', [{ label: 'Back', tone: 'dark' }, { label: 'Start new', tone: 'gold' }], 0);
+      if (pick !== 1) return;
+    }
+    rivalStart(this.day);
+    this.tab = 'shop';
+    this.build();
+  }
+
   // ---------------------------------------------------------------- duel
 
-  private duelTab(p: Container): void {
+  /** Today's master (painting or crest, name, house) at `y`; returns the y below it. */
+  private masterCard(p: Container, y: number): number {
     const { W } = this;
-    const s = this.state;
     const house = dayHouse(this.day);
     const h = HOUSES[house];
-    let y = this.y0;
-    // today's master
     const card = new Container();
     const cw = W - 24;
     const chH = 118;
@@ -136,12 +200,19 @@ export class RivalScene extends PageScreen {
     if (who.width > cw - 124) who.scale.set((cw - 124) / who.width);
     const line = bodyText(`Head of ${h?.name ?? house}. Today's master.`, 15, C.text);
     line.position.set(112, 48);
-    const reset = bodyText(`New master at midnight. Spirit, deck and shop reset then.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
+    const reset = bodyText(`A new master at midnight. Your run keeps going until you beat Nightmare.`, 13, C.textDim, { wordWrap: true, wordWrapWidth: cw - 124, fontStyle: 'italic' });
     reset.position.set(112, 72);
     card.addChild(who, line, reset);
     card.position.set(12, y);
     p.addChild(card);
-    y += chH + 14;
+    return y + chH + 14;
+  }
+
+  private duelTab(p: Container): void {
+    const { W } = this;
+    const s = this.state;
+    const cw = W - 24;
+    let y = this.masterCard(p, this.y0);
 
     // the four tiers, in order
     RIVAL.tiers.forEach((t, i) => {
@@ -212,7 +283,7 @@ export class RivalScene extends PageScreen {
   private shopTab(p: Container): void {
     const { W, H } = this;
     const s = this.state;
-    const shop = dayShop(this.day);
+    const shop = runShop(s.seed);
     const top = this.y0 - 6;
     const box = new ScrollBox(W - 24, H - top - 10);
     box.position.set(12, top);
@@ -223,7 +294,7 @@ export class RivalScene extends PageScreen {
     const scale = cw / CARD_SIZE.w;
     const ch = CARD_SIZE.h * scale;
     const rowH = ch + 34;
-    // boosts: +1 mana, +1 draw, +1 hand size for every duel today, once each
+    // boosts: +1 mana, +1 draw, +1 hand size for every duel this run, once each
     const bh = 112;
     BOOSTS.forEach((id, i) => {
       const x = i * (cw + gap) + cw / 2;
@@ -297,7 +368,7 @@ export class RivalScene extends PageScreen {
         this.toast(`You need ${price - s.spirit} more Spirit`, 0xffc070);
         return;
       }
-      const pick = await this.modal(BOOST_NAME[id], `${BOOST_TEXT[id]} For every duel today.`, [{ label: 'Back', tone: 'dark' }, { label: `Buy · ${price} Spirit`, tone: 'gold' }], 0);
+      const pick = await this.modal(BOOST_NAME[id], `${BOOST_TEXT[id]} For every duel this run.`, [{ label: 'Back', tone: 'dark' }, { label: `Buy · ${price} Spirit`, tone: 'gold' }], 0);
       if (pick !== 1 || !rivalBoost(id, this.day)) return;
       sfx('coin');
       this.toast(`${BOOST_NAME[id]} bought`);
@@ -312,7 +383,7 @@ export class RivalScene extends PageScreen {
     const sold = slot >= 0 && s.bought.includes(slot);
     inspectCard(this, id, (layer, bottom) => {
       const rowY = this.H - 40;
-      const msg = sold ? 'Already bought today.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
+      const msg = sold ? 'Already bought this run.' : s.spirit < price ? `You need ${price - s.spirit} more Spirit. Beat the master to earn more.` : 'Bought cards start at Lv1. Upgrade them in your Deck.';
       const t = bodyText(msg, 16, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 48 });
       t.anchor.set(0.5, 0);
       t.position.set(this.W / 2, Math.min(bottom + 10, rowY - 60));
@@ -340,7 +411,7 @@ export class RivalScene extends PageScreen {
     const { W, H } = this;
     const s = this.state;
     if (!s.owned.length) {
-      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel today.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
+      const t = bodyText('Nothing yet. The cards you buy in the Shop are your whole deck for every duel this run.', 17, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 60 });
       t.anchor.set(0.5, 0);
       t.position.set(W / 2, this.y0 + 30);
       p.addChild(t);
@@ -414,10 +485,14 @@ export class RivalScene extends PageScreen {
     });
   }
 
-  /** After a duel: what it paid (shown over the Duel tab). */
-  showResult(won: boolean, tier: number, coin: number, spirit: number): void {
+  /** After a duel: what it paid (shown over the Duel tab, or the start page when the run is over). */
+  showResult(won: boolean, tier: number, coin: number, spirit: number, done = false): void {
     const t = RIVAL.tiers[tier];
     const pay = [spirit ? `+${spirit} Spirit` : '', coin ? `+${coin} COIN` : ''].filter(Boolean).join('   ');
+    if (done) {
+      void this.modal('Duel complete!', `You beat the master on every tier.\n${pay}\nStart a new run whenever you like.`, [{ label: 'OK', tone: 'gold' }]);
+      return;
+    }
     void this.modal(won ? 'Victory!' : 'Defeated', won ? `You beat the master on ${t.name}.\n${pay}` : `The master won this one. Change your deck and try again: retries are free.`, [{ label: 'OK', tone: won ? 'gold' : 'dark' }]);
   }
 }

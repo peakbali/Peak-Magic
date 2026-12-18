@@ -1,4 +1,4 @@
-// Rival Duel (Khen 2026-12-18): a daily TCG-style duel against one house
+// Duel (Khen 2026-12-18): a daily TCG-style duel against one house
 // master. Pure rules here (days, Spirit, the shop's prices, tiers, rewards);
 // numbers live in data/config.json "rival". No card data and no saves:
 // rivalDecks.ts builds the shop and the master's deck, meta.ts keeps the state.
@@ -63,10 +63,15 @@ export interface OwnedCard {
   lv: number;
 }
 
-/** What the device remembers about today's Rival Duel. */
+/**
+ * The Duel run in progress (Khen 2026-12-18): it lasts until Nightmare is
+ * beaten or the player starts a new one; only the master changes at midnight.
+ */
 export interface RivalState {
-  /** The day, local date ("2026-12-18"). */
+  /** The day the run started, local date ("2026-12-18"). */
   day: string;
+  /** The run's shop seed (a new run gets new shop cards). */
+  seed: number;
   spirit: number;
   /** The deck: only what was bought. */
   owned: OwnedCard[];
@@ -76,7 +81,7 @@ export interface RivalState {
   boosts: BoostId[];
   /** Tiers beaten today, in order (0 = none, 4 = all). */
   cleared: number;
-  /** Duel wins and losses today. */
+  /** Duel wins and losses this run. */
   wins: number;
   losses: number;
 }
@@ -138,13 +143,14 @@ export function levelId(id: string, lv: number): string {
   return `${base}@${Math.min(4, lv)}a`;
 }
 
-export function freshRival(day: string): RivalState {
-  return { day, spirit: RIVAL.start_spirit, owned: [], bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
+/** A new Duel run: start Spirit, an empty deck, a shop from `seed` (the day's seed if none). */
+export function freshRival(day: string, seed: number = daySeed(day, 'shop')): RivalState {
+  return { day, seed, spirit: RIVAL.start_spirit, owned: [], bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
 }
 
-/** The state for today: yesterday's progress is gone at midnight. */
+/** The run to show: the saved one, else a fresh one for `day` (not saved until Start new). */
 export function liveRival(s: RivalState | undefined, day: string): RivalState {
-  return s && s.day === day ? s : freshRival(day);
+  return s ?? freshRival(day);
 }
 
 /** Buys shop slot `slot` (the card `id`); a basic (slot -1) can be bought any number of times. Null when it can't. */
@@ -192,19 +198,23 @@ export function tierOpen(s: RivalState, i: number): boolean {
   return i >= 0 && i < RIVAL.tiers.length && i <= s.cleared;
 }
 
-/** The state after a duel at tier `i`, and the COIN it pays (every win pays, replays too; a loss pays nothing). */
-export function afterDuel(s: RivalState, i: number, won: boolean): { state: RivalState; coin: number; spirit: number } {
+/**
+ * The state after a duel at tier `i`, and the COIN it pays (every win pays,
+ * replays too; a loss pays nothing). `done`: the last tier is beaten, the run is over.
+ */
+export function afterDuel(s: RivalState, i: number, won: boolean): { state: RivalState; coin: number; spirit: number; done: boolean } {
   const t = RIVAL.tiers[i];
-  if (!t || !tierOpen(s, i)) return { state: s, coin: 0, spirit: 0 };
-  if (!won) return { state: { ...s, losses: s.losses + 1 }, coin: 0, spirit: 0 };
+  if (!t || !tierOpen(s, i)) return { state: s, coin: 0, spirit: 0, done: false };
+  if (!won) return { state: { ...s, losses: s.losses + 1 }, coin: 0, spirit: 0, done: false };
   return {
     state: { ...s, spirit: s.spirit + t.spirit, cleared: Math.max(s.cleared, i + 1), wins: s.wins + 1 },
     coin: t.coin,
     spirit: t.spirit,
+    done: i === RIVAL.tiers.length - 1,
   };
 }
 
-/** A saved state, checked (bad values dropped). */
+/** A saved run, checked (bad values dropped). A finished run (all tiers beaten, from before runs closed) is dropped too. */
 export function cleanRival(v: unknown): RivalState | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Partial<RivalState>;
@@ -215,5 +225,7 @@ export function cleanRival(v: unknown): RivalState | undefined {
     : [];
   const bought = Array.isArray(r.bought) ? r.bought.filter((x): x is number => typeof x === 'number' && x >= 0) : [];
   const boosts = Array.isArray(r.boosts) ? BOOSTS.filter((b) => r.boosts!.includes(b)) : [];
-  return { day: r.day, spirit: n(r.spirit), owned, bought, boosts, cleared: Math.min(RIVAL.tiers.length, n(r.cleared)), wins: n(r.wins), losses: n(r.losses) };
+  if (n(r.cleared) >= RIVAL.tiers.length) return undefined;
+  const seed = typeof r.seed === 'number' && r.seed >= 0 ? Math.floor(r.seed) : daySeed(r.day, 'shop');
+  return { day: r.day, seed, spirit: n(r.spirit), owned, bought, boosts, cleared: n(r.cleared), wins: n(r.wins), losses: n(r.losses) };
 }

@@ -42,7 +42,7 @@ const LOOKS: Record<string, Look> = {
   skitter: { h: 0.72, w: 1.15, attack: 'pounce', hurt: 'beast' }, // Thornqueen Spider
   crawl: { h: 0.8, w: 1.22, attack: 'pounce', hurt: 'heavy' }, // Acro the Great Spider
   levitate: { h: 1.0, hover: 12, attack: 'cast', hurt: 'heavy' }, // Headmaster Cleverdore
-  master: { h: 1.0, w: 1.0, attack: 'cast', hurt: 'heavy' }, // Rival Duel house masters
+  master: { h: 1.0, w: 1.0, attack: 'cast', hurt: 'heavy' }, // Duel house masters
 };
 const DEFAULT_LOOK: Look = { h: 0.7, attack: 'hop', hurt: 'squish' };
 
@@ -71,7 +71,7 @@ export class EnemyView extends Container {
   readonly artH: number;
   readonly hover: number;
 
-  /** `art`: a texture to show instead of the enemy's own (a house master's crest in a Rival Duel). */
+  /** `art`: a texture to show instead of the enemy's own (a house master's crest in a Duel). */
   constructor(id: string, anim: string, size: number, maxW = 370, art?: string) {
     super();
     this.id = id;
