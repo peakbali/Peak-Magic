@@ -8,7 +8,6 @@ import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../gam
 import { familiarBadge, ownedDot } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, addRunBonusCoin, dailyState, familiarKnown, meta } from '../../game/meta';
-import { DAILY, streakBonusPct } from '../../game/daily';
 import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
@@ -884,7 +883,7 @@ export class EndScene extends RunScreen {
     let coinValue: Text | null = null;
     const stats: [string, string][] = [
       ['Difficulty', run.daily ? 'Daily Challenge (Normal)' : run.corrupted ? corruptedName(run.corruptedLevel) : TIERS[tierOf(run)].name],
-      ...(run.daily ? [['Daily streak', won ? `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}  (${DAILY.coin_mult}x COIN +${streakBonusPct(dailyStreak)}%)` : 'lost: starts over'] as [string, string]] : []),
+      ...(run.daily ? [['Daily streak', won ? `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}` : 'lost: starts over'] as [string, string]] : []),
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Run time', formatPlayTime(run.time ?? 0)],
       ['Floors climbed', String(floorsClimbed(run))],
@@ -910,14 +909,17 @@ export class EndScene extends RunScreen {
     const rowH = 30;
     p.addChild(panel(pw, stats.length * rowH + 32, 10, 0.9));
     stats.forEach(([k, v], i) => {
-      const a = bodyText(k, 18, C.textDim);
+      // the headline rows (difficulty and COIN earned) stand out in gold
+      const hl = k === 'Difficulty' || k === 'COIN earned';
+      const a = bodyText(k, 18, hl ? C.gold : C.textDim);
       a.position.set(22, 16 + i * rowH);
+      const vc = hl ? C.gold : 0xfff0d0;
       // one line per row: a long value (the relic list) shrinks, or becomes a count
       const room = pw - 44 - a.width - 14;
-      let b = bodyText(v, 18, 0xfff0d0, { fontWeight: '600' });
+      let b = bodyText(v, 18, vc, { fontWeight: '600' });
       if (b.width > room && k === 'Relics' && b.width * 0.75 > room) {
         b.destroy();
-        b = bodyText(`${run.relics.length} relics`, 18, 0xfff0d0, { fontWeight: '600' });
+        b = bodyText(`${run.relics.length} relics`, 18, vc, { fontWeight: '600' });
       }
       if (b.width > room) b.scale.set(room / b.width);
       b.anchor.set(1, 0);
