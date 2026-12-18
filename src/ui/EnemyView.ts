@@ -42,6 +42,7 @@ const LOOKS: Record<string, Look> = {
   skitter: { h: 0.72, w: 1.15, attack: 'pounce', hurt: 'beast' }, // Thornqueen Spider
   crawl: { h: 0.8, w: 1.22, attack: 'pounce', hurt: 'heavy' }, // Acro the Great Spider
   levitate: { h: 1.0, hover: 12, attack: 'cast', hurt: 'heavy' }, // Headmaster Cleverdore
+  master: { h: 1.0, w: 1.0, attack: 'cast', hurt: 'heavy' }, // Rival Duel house masters
 };
 const DEFAULT_LOOK: Look = { h: 0.7, attack: 'hop', hurt: 'squish' };
 

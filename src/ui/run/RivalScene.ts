@@ -3,7 +3,8 @@
 // tiers), Shop (the week's 50 cards plus the basics, bought with Spirit) and
 // Deck (what you bought; upgrade a card one level at a time with Spirit).
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, daysLeft, deckOf, levelId, priceOf, tierOpen, upgradeCost, weekHouse, weekKey, type RivalState } from '../../game/rival';
@@ -29,9 +30,19 @@ export function spiritBadge(amount: number | string, size = 22): Container {
   const c = new Container();
   c.eventMode = 'none';
   const r = size * 0.5;
-  const g = new Graphics();
-  for (let i = 3; i >= 0; i--) g.circle(0, 0, r + i * 2.2).fill({ color: SPIRIT, alpha: i === 0 ? 1 : 0.14 });
-  g.circle(-r * 0.25, -r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.55 });
+  // Khen's golden Spirit flame (src/art/ui/icon_spirit), else a drawn violet orb
+  let g: Container;
+  if (has('icon_spirit')) {
+    const s = new Sprite(T('icon_spirit'));
+    s.anchor.set(0.5);
+    s.width = s.height = size * 1.5;
+    g = s;
+  } else {
+    const d = new Graphics();
+    for (let i = 3; i >= 0; i--) d.circle(0, 0, r + i * 2.2).fill({ color: SPIRIT, alpha: i === 0 ? 1 : 0.14 });
+    d.circle(-r * 0.25, -r * 0.3, r * 0.35).fill({ color: 0xffffff, alpha: 0.55 });
+    g = d;
+  }
   const n = numText(`${amount}`, size, 0xe6d8ff);
   n.anchor.set(0, 0.5);
   n.position.set(r + 8, 1);
@@ -100,9 +111,21 @@ export class RivalScene extends PageScreen {
     const cw = W - 24;
     const chH = 118;
     card.addChild(panel(cw, chH, 12, 0.9));
-    const cr = crest(house, 70);
-    cr.position.set(58, chH / 2);
-    card.addChild(cr);
+    // Khen's painting of the master (its head and shoulders), else the house crest
+    const fig = `enemy_rival_${house}`;
+    if (has(fig)) {
+      const sp = new Sprite(T(fig));
+      sp.anchor.set(0.5, 0.06);
+      sp.scale.set(190 / sp.texture.height);
+      sp.position.set(58, 8);
+      const m = new Graphics().roundRect(10, 4, 96, chH - 8, 10).fill(0xffffff);
+      sp.mask = m;
+      card.addChild(new Graphics().roundRect(10, 4, 96, chH - 8, 10).fill({ color: 0x000000, alpha: 0.35 }), sp, m);
+    } else {
+      const cr = crest(house, 70);
+      cr.position.set(58, chH / 2);
+      card.addChild(cr);
+    }
     const who = headText(masterName(house), 24, { fill: C.goldLight });
     who.anchor.set(0, 0.5);
     who.position.set(112, 30);
