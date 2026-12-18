@@ -359,7 +359,7 @@ export class TitleScene extends RunScreen {
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
     portal.position.set(this.W - 20 - SIDE_R, y0);
     // Daily Challenge under the Cup: today's date on a calendar page, the streak on a flame
-    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), 'Daily', () => void this.openDaily(), !has('side_daily'));
+    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), '', () => void this.openDaily(), !has('side_daily'));
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
