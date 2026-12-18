@@ -5,8 +5,10 @@ import gsap from 'gsap';
 import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, onInstallChange, promptInstall } from '../../pwa';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, vGrad, type Tone } from './kit';
-import { meta, showcase } from '../../game/meta';
-import { FAMILIAR_BY_ID } from '../../game/data';
+import { dailyState, meta, showcase } from '../../game/meta';
+import { FAMILIAR_BY_ID, HOUSES } from '../../game/data';
+import { DAILY, dayKey, liveStreak, streakAfterWin, streakBonusPct, wonOn } from '../../game/daily';
+import { dailyHouse } from '../../game/run';
 import { familiarFigure } from '../familiarArt';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
@@ -34,6 +36,10 @@ export interface TitleNav {
   help: () => void;
   /** Start a Corrupted run at a level (1-3) (shown once the Hollow Door is broken and every Achievements cell is cleared). */
   corrupted: (level: number) => void;
+  /** Start today's Daily Challenge (the run save, if any, is already confirmed away). */
+  daily: () => void;
+  /** The date of the saved run when it is a Daily Challenge (Continue plays it). */
+  savedDaily?: string;
 }
 
 declare const __BUILD__: string;
@@ -352,8 +358,13 @@ export class TitleScene extends RunScreen {
     cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
     portal.position.set(this.W - 20 - SIDE_R, y0);
-    this.content.addChild(cup, portal);
+    // Daily Challenge under the Cup: today's date on a calendar page, the streak on a flame
+    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), 'Daily', () => void this.openDaily());
+    daily.label = 'daily';
+    daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
+    this.content.addChild(cup, portal, daily);
     gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
+    gsap.from(daily, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.38 });
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
   }
 
@@ -454,6 +465,40 @@ export class TitleScene extends RunScreen {
       if (ok !== 0) return;
     }
     this.nav.corrupted(level);
+  }
+
+  /**
+   * Daily Challenge panel: today's rules and reward, then Start (or Continue
+   * when today's daily is the saved run). Locked once today's is won.
+   */
+  private async openDaily(): Promise<void> {
+    const today = dayKey();
+    const st = dailyState();
+    const streak = liveStreak(st, today);
+    const days = (n: number): string => `${n} day${n === 1 ? '' : 's'}`;
+    if (wonOn(st, today)) {
+      await this.modal('Daily Challenge', `Today's challenge is won!\nStreak: ${days(streak)}\n\nA new challenge opens at midnight.`, [{ label: 'OK', tone: 'green' }]);
+      return;
+    }
+    const house = HOUSES[dailyHouse(today)]?.name ?? '';
+    const grands = DAILY.draft.filter((k) => k === 'grand').length;
+    const bonus = streakBonusPct(streakAfterWin(st, today));
+    const saved = this.nav.savedDaily === today;
+    const body = [
+      `Same spells and map for everyone today. Normal, ${house}, no house card.`,
+      `Draft ${DAILY.draft.length} spells (${DAILY.draft.length - grands} spells, then ${grands} Grand Spells), then climb all 3 Years: no gathering, no events.`,
+      `A win pays ${DAILY.coin_mult}x COIN${bonus ? ` +${bonus}% streak bonus` : ''}. Lost? Try again, but your streak starts over.`,
+      `Streak: ${days(streak)}`,
+    ].join('\n\n');
+    const pick = await this.modal('Daily Challenge', body, [{ label: saved ? 'Continue' : 'Start', tone: 'gold' }, { label: 'Close' }], 1);
+    if (pick !== 0) return;
+    if (saved) return this.onContinue();
+    if (this.hasSave) {
+      const daily = !!this.nav.savedDaily;
+      const ok = await this.modal('Start over?', daily ? 'Your daily run will be lost, and so will your streak.' : 'Your current run will be lost.', [{ label: 'Start the daily', tone: 'red' }, { label: 'Keep my run' }]);
+      if (ok !== 0) return;
+    }
+    this.nav.daily();
   }
 
   /** Corrupted (left of Play): a dark, dream-purple button that pulses. */
@@ -559,6 +604,39 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Daily button icon: a calendar page with today's date; a tick once won, a flame with the streak. */
+function dailyIcon(r: number, won: boolean, streak: number): Container {
+  const c = new Container();
+  const w = r * 1.1;
+  const h = r * 1.05;
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2 + 2, w, h, 5).fill(0xf4ead2).stroke({ width: 2, color: 0x2a1a0e });
+  g.roundRect(-w / 2, -h / 2 + 2, w, h * 0.3, 5).fill(0xb83a2a).stroke({ width: 2, color: 0x2a1a0e });
+  g.rect(-w * 0.28, -h / 2 - 2, 3, 7).fill(0x2a1a0e).rect(w * 0.28 - 3, -h / 2 - 2, 3, 7).fill(0x2a1a0e);
+  c.addChild(g);
+  const n = headText(String(new Date().getDate()), r * 0.6, { fill: 0x2a1a0e, stroke: { color: 0xf4ead2, width: 0 } });
+  n.y = h * 0.22 + 2;
+  c.addChild(n);
+  if (won) {
+    const tick = new Graphics().circle(r * 0.68, r * 0.62, r * 0.27).fill(0x3a8a3a).stroke({ width: 2, color: 0xffe08a });
+    tick.moveTo(r * 0.56, r * 0.62).lineTo(r * 0.66, r * 0.73).lineTo(r * 0.82, r * 0.52).stroke({ width: 2.4, color: 0xffffff });
+    c.addChild(tick);
+  }
+  if (streak > 0) {
+    const f = new Container();
+    const fl = new Graphics();
+    fl.moveTo(0, -11).bezierCurveTo(7, -3, 9, 3, 0, 9).bezierCurveTo(-9, 3, -7, -3, 0, -11).fill(0xff8a2a).stroke({ width: 1.5, color: 0x2a1a0e });
+    fl.moveTo(0, -3).bezierCurveTo(4, 1, 4, 5, 0, 8).bezierCurveTo(-4, 5, -4, 1, 0, -3).fill(0xffe070);
+    const t = headText(String(streak), 15, { fill: 0xffffff, stroke: { color: 0x2a1a0e, width: 3 } });
+    t.position.set(9, 2);
+    f.addChild(fl, t);
+    f.scale.set(1.25);
+    f.position.set(-r * 0.72, -r * 0.68);
+    c.addChild(f);
+  }
   return c;
 }
 

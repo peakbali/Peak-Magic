@@ -1,0 +1,127 @@
+// Daily Challenge (Khen 2026-12-18): shared seed, draft, short map, streak and COIN.
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, liveStreak, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
+import { dailyMapProblems, dailyOffers, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
+import { GRAND_SPELLS, SPELLS } from '../src/game/data';
+import { coinFor, dailyState, endRun, meta, resetMeta } from '../src/game/meta';
+
+const DAY = '2026-12-18';
+
+beforeEach(() => resetMeta());
+
+describe('daily dates and seed', () => {
+  it('same date, same seed and offers; a new date changes them', () => {
+    expect(dailySeed(DAY)).toBe(dailySeed(DAY));
+    expect(dailySeed(DAY)).not.toBe(dailySeed('2026-12-19'));
+    expect(dailyOffers(DAY)).toEqual(dailyOffers(DAY));
+    expect(dailyOffers(DAY)).not.toEqual(dailyOffers('2026-12-19'));
+  });
+  it('dayBefore crosses months and years', () => {
+    expect(dayBefore('2026-12-18')).toBe('2026-12-17');
+    expect(dayBefore('2027-01-01')).toBe('2026-12-31');
+    expect(dayBefore('2028-03-01')).toBe('2028-02-29');
+  });
+});
+
+describe('draft', () => {
+  it('3 spell rounds then 2 Grand Spell rounds, 3 offers each, never a repeat', () => {
+    const o = dailyOffers(DAY);
+    expect(o.length).toBe(5);
+    const spells = new Set(SPELLS.map((c) => c.id));
+    const grands = new Set(GRAND_SPELLS.map((c) => c.id));
+    o.forEach((round, i) => {
+      expect(round.length).toBe(DAILY.offers);
+      for (const id of round) expect((DAILY.draft[i] === 'grand' ? grands : spells).has(id)).toBe(true);
+    });
+    expect(new Set(o.flat()).size).toBe(15);
+  });
+  it('a daily run starts on the draft with the basics and no house card, then opens the map', () => {
+    const run = newDailyRun(DAY);
+    expect(run.daily).toBe(DAY);
+    expect(run.tier).toBe('normal');
+    expect(run.origin).toBe('muggle');
+    expect(run.house).toBeTruthy();
+    expect(run.deck).toEqual(['000', '001', '002', '002']);
+    expect(run.screen.kind).toBe('draft');
+    for (let i = 0; i < 5; i++) {
+      const s = run.screen as Extract<RunState['screen'], { kind: 'draft' }>;
+      expect(s.round).toBe(i);
+      expect(pickDraft(run, 'not_offered')).toBe(false);
+      expect(pickDraft(run, s.offers[i % 3])).toBe(true);
+    }
+    expect(run.screen.kind).toBe('map');
+    expect(run.deck.length).toBe(9);
+    expect(run.drafted?.length).toBe(5);
+    // the same date gives every player the same map
+    expect(newDailyRun(DAY).map).toEqual(run.map);
+  });
+});
+
+describe('daily map', () => {
+  it('every year: short, no gathering or events, rules hold', () => {
+    for (const d of ['2026-12-18', '2026-12-19', '2027-01-05', '2027-02-11', '2027-06-30']) {
+      for (const act of [1, 2, 3]) {
+        const m = generateMap(dailySeed(d), act, true);
+        expect(dailyMapProblems(m, act)).toEqual([]);
+        expect(m.some((n) => n.kind === 'gather' || n.kind === 'event')).toBe(false);
+        expect(Math.max(...m.map((n) => n.row)) + 1).toBe(DAILY.rows);
+      }
+    }
+  });
+  it('the next year keeps the daily map', () => {
+    const run = newDailyRun(DAY);
+    run.screen = { kind: 'actEnd', node: 0, gold: 0, mats: [], relics: [] };
+    nextAct(run);
+    expect(run.act).toBe(2);
+    expect(dailyMapProblems(run.map, 2)).toEqual([]);
+  });
+});
+
+describe('streak and COIN', () => {
+  it('wins in a row grow the streak; a loss or a missed day resets it', () => {
+    let s = afterDaily(NO_DAILY, '2026-12-16', true);
+    expect(s.streak).toBe(1);
+    s = afterDaily(s, '2026-12-17', true);
+    expect(s.streak).toBe(2);
+    expect(liveStreak(s, '2026-12-18')).toBe(2);
+    expect(liveStreak(s, '2026-12-19')).toBe(0);
+    expect(wonOn(s, '2026-12-17')).toBe(true);
+    const lost = afterDaily(s, '2026-12-18', false);
+    expect(lost.streak).toBe(0);
+    expect(wonOn(lost, '2026-12-18')).toBe(false);
+    expect(afterDaily(lost, '2026-12-18', true).streak).toBe(1);
+    expect(afterDaily(s, '2026-12-20', true).streak).toBe(1);
+    expect(s.best).toBe(2);
+  });
+  it('a win pays double plus the streak bonus, capped; a loss pays plain Normal', () => {
+    expect(dailyCoinMult(false, 5)).toBe(1);
+    expect(dailyCoinMult(true, 1)).toBeCloseTo(DAILY.coin_mult * (1 + DAILY.streak_pct / 100));
+    expect(streakBonusPct(999)).toBe(DAILY.streak_max_pct);
+  });
+  it('endRun on a daily win: COIN x2 with streak, record flagged, no Achievements or win counters', () => {
+    const run = newDailyRun(DAY);
+    run.screen = { kind: 'won' };
+    const r = runResult(run, true);
+    expect(r.daily).toBe(DAY);
+    const before = meta();
+    const coin = endRun(r, { at: 0, house: run.house, origin: run.origin, relics: [], deck: run.deck.length, act: 4 });
+    const plain = coinFor({ ...r, daily: undefined, tier: 'normal' });
+    expect(coin).toBeGreaterThan(0);
+    expect(Math.abs(coin - plain * DAILY.coin_mult * (1 + DAILY.streak_pct / 100))).toBeLessThanOrEqual(1);
+    const m = meta();
+    expect(m.coin).toBe(before.coin + coin);
+    expect(dailyState(m)).toMatchObject({ last: DAY, streak: 1, wins: 1 });
+    expect(m.history[0]).toMatchObject({ daily: DAY, won: true, streak: 1 });
+    expect(m.wins).toEqual(before.wins);
+    expect(m.stats.wins).toBe(before.stats.wins);
+    expect(m.cleared).toEqual(before.cleared);
+  });
+  it('fightOver still works on a daily run (draft deck goes to battle)', () => {
+    const run = newDailyRun(DAY);
+    for (let i = 0; i < 5; i++) pickDraft(run, (run.screen as { offers: string[] }).offers[0]);
+    run.path = [run.map.find((n) => n.row === 0)!.id];
+    run.screen = { kind: 'fight', node: run.path[0] };
+    fightOver(run, true, run.hp);
+    expect(run.screen.kind).toBe('reward');
+  });
+});

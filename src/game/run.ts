@@ -12,8 +12,9 @@
 // (give or take 1). Elites: at most 1 on any single path (Year 1: both on step 10). Each act starts from exactly 2 points and every step holds
 // at most 3 nodes (2-3, except the step before the boss can narrow to 1).
 
-import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, HOUSES, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
+import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, GRAND_SPELLS, HOUSES, SPELLS, ORIGINS, QUIZ, RELIC_BY_ID, cardDef } from './data';
 import { rng } from './engine';
+import { DAILY, dailySeed } from './daily';
 import { canHaveMastery, masteryId } from './mastery';
 import {
   BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
@@ -52,8 +53,18 @@ export const ROWS_Y1 = 14;
 export const ELITE_ROW = 9;
 /** How many of each node kind one year's map holds, [min, max] (Khen 2026-12-12). Battles fill the rest. */
 export type CountedKind = 'rest' | 'shop' | 'elite' | 'familiar' | 'event' | 'gather';
-export function mapCounts(act: number): Record<CountedKind, [number, number]> {
+export function mapCounts(act: number, daily = false): Record<CountedKind, [number, number]> {
   const y1 = act === 1;
+  // Daily Challenge (Khen 2026-12-18): a short map with no gathering spots and no events
+  if (daily)
+    return {
+      rest: [2, 3],
+      shop: [1, 2],
+      elite: y1 ? [2, 2] : [2, 3],
+      familiar: y1 ? [2, 3] : [0, 0],
+      event: [0, 0],
+      gather: [0, 0],
+    };
   return {
     rest: [3, 4],
     shop: [2, 2],
@@ -65,8 +76,8 @@ export function mapCounts(act: number): Record<CountedKind, [number, number]> {
 }
 const COUNTED: CountedKind[] = ['rest', 'shop', 'elite', 'familiar', 'event', 'gather'];
 /** How far a map's node counts are outside mapCounts (0 = all in range). */
-function countCost(nodes: MapNode[], act: number): number {
-  const want = mapCounts(act);
+function countCost(nodes: MapNode[], act: number, daily = false): number {
+  const want = mapCounts(act, daily);
   let c = 0;
   for (const k of COUNTED) {
     const n = nodes.filter((x) => x.kind === k).length;
@@ -75,9 +86,12 @@ function countCost(nodes: MapNode[], act: number): number {
   return c;
 }
 /** Steps on a year's map, boss included (Graduation has its own short map). */
-export function rowsFor(act: number): number {
+export function rowsFor(act: number, daily = false): number {
+  if (daily) return DAILY.rows;
   return act === 1 ? ROWS_Y1 : ROWS;
 }
+/** Daily Challenge Year 1: the step both elites sit on (a battle on every route before them). */
+export const DAILY_ELITE_ROW = 4;
 export const COLS = 5;
 /** Most choices on one step of the map (Khen, 2026-12-01: 2 starts, 2-3 per step). */
 export const MAX_PER_ROW = 3;
@@ -216,6 +230,8 @@ export function dropsFor(act: number, kind: 'combat' | 'elite' | 'boss', r: () =
 
 export type Screen =
   | { kind: 'quiz'; q: number; order: string[] }
+  /** Daily Challenge draft before the map: round (0-based) and its spell offers. */
+  | { kind: 'draft'; round: number; offers: string[] }
   /** Difficulty pick, right after the house card (before the first map step). */
   | { kind: 'tier' }
   | { kind: 'map' }
@@ -382,6 +398,10 @@ export interface RunState {
   corrupted?: boolean;
   /** Corrupted level: 1 Corrupted, 2 Corrupted II, 3 Corrupted III (missing = 1). */
   corruptedLevel?: number;
+  /** A Daily Challenge run: the date it is for ("2026-12-18"). */
+  daily?: string;
+  /** Daily: the spells drafted, in order. */
+  drafted?: string[];
 }
 
 export function actOf(run: RunState): number {
@@ -424,9 +444,14 @@ function hash(...n: number[]): number {
 }
 
 /** Builds a year's map. Retries a different layout until every rule holds. */
-export function generateMap(seed: number, act = 1): MapNode[] {
+export function generateMap(seed: number, act = 1, daily = false): MapNode[] {
   if (act >= FINAL_ACT) return finaleMap(seed);
   for (let attempt = 0; attempt < 3000; attempt++) {
+    if (daily) {
+      const m = tryMap(hash(seed, attempt, 79, act), act, true);
+      if (m && dailyMapProblems(m, act).length === 0) return m;
+      continue;
+    }
     // Year 1 keeps its old seeds so saved and shared runs look the same
     const m = tryMap(act === 1 ? hash(seed, attempt, 77) : hash(seed, attempt, 77, act), act);
     if (m && mapProblems(m).length === 0) return m;
@@ -448,13 +473,15 @@ export function finaleMap(seed: number): MapNode[] {
   ];
 }
 
-export function tryMap(seed: number, act = 1): MapNode[] | null {
+export function tryMap(seed: number, act = 1, daily = false): MapNode[] | null {
   const A = ACTS[act] ?? ACT1;
-  const ROWS = rowsFor(act);
+  const ROWS = rowsFor(act, daily);
   const LAST_ROW = ROWS - 2;
   const BOSS_ROW = ROWS - 1;
   const year1 = act === 1;
-  const eliteRow = act === 1 ? ELITE_ROW : -1;
+  const eliteRow = act === 1 ? (daily ? DAILY_ELITE_ROW : ELITE_ROW) : -1;
+  // the Daily Challenge has no gathering opening: the first step is already a battle
+  const firstFight = daily ? 0 : OPENING_ROWS;
   const r = rng(seed);
   const pick = <T>(a: T[]): T => a[Math.floor(r() * a.length)];
   // grid[row][col] -> node id
@@ -508,8 +535,8 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
   // elites first: Year 1 both on step 10; later years 3-4 in steps 6..10, never
   // two on one path (no elite can reach another)
   const paths = pathsThrough(nodes);
-  const want = mapCounts(act);
-  const eliteSpots = nodes.filter((n) => (eliteRow >= 0 ? n.row === eliteRow : n.row >= FIRST_FIGHT_ROW + 2 && n.row <= LAST_ROW - 2));
+  const want = mapCounts(act, daily);
+  const eliteSpots = nodes.filter((n) => (eliteRow >= 0 ? n.row === eliteRow : n.row >= firstFight + 2 && n.row <= LAST_ROW - 2));
   const eliteTarget = want.elite[0] + Math.floor(r() * (want.elite[1] - want.elite[0] + 1));
   let placed = 0;
   for (const n of eliteSpots.sort(() => r() - 0.5)) {
@@ -522,19 +549,21 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
 
   // other node types: rest sites, merchants and (Year 1) familiar dens can be on any free step
   const den = want.familiar[1] > 0;
-  const MIXED: NodeKind[] = ['fight', 'fight', 'event', 'event', 'gather', 'gather', 'shop', 'rest', ...(den ? ['familiar' as const] : [])];
-  const preBoss = PRE_BOSS.filter((k) => den || k !== 'familiar');
+  const MIXED: NodeKind[] = daily
+    ? ['fight', 'fight', 'fight', 'shop', 'rest', ...(den ? ['familiar' as const] : [])]
+    : ['fight', 'fight', 'event', 'event', 'gather', 'gather', 'shop', 'rest', ...(den ? ['familiar' as const] : [])];
+  const preBoss = (daily ? DAILY_PRE_BOSS : PRE_BOSS).filter((k) => den || k !== 'familiar');
   const kinds = (row: number): NodeKind[] => {
-    if (row === FIRST_FIGHT_ROW || row === eliteRow) return ['fight'];
-    if (row < OPENING_ROWS && year1) return ['gather', 'event'];
+    if (row === firstFight || row === eliteRow) return ['fight'];
+    if (row < OPENING_ROWS && year1 && !daily) return ['gather', 'event'];
     if (row === LAST_ROW) return preBoss;
     return MIXED;
   };
   for (const n of nodes) if (n.kind !== 'boss' && n.kind !== 'elite') n.kind = pick(kinds(n.row));
   // Random kinds rarely meet the rules on every path, so repair them:
   // change one node at a time and keep changes that don't make things worse.
-  const cost = (): number => 2 * countCost(nodes, act) + pathCost(nodes, paths, year1, den);
-  const free = nodes.filter((n) => n.kind !== 'boss' && n.kind !== 'elite' && n.row !== FIRST_FIGHT_ROW && n.row !== eliteRow);
+  const cost = (): number => 2 * countCost(nodes, act, daily) + (daily ? dailyPathCost(nodes, paths, den) : pathCost(nodes, paths, year1, den));
+  const free = nodes.filter((n) => n.kind !== 'boss' && n.kind !== 'elite' && n.row !== firstFight && n.row !== eliteRow);
   let c = cost();
   // give up on a layout that stops improving (a fresh one is quicker than grinding)
   for (let it = 0, best = 0; it < 6000 && c > 0 && it - best < STUCK; it++) {
@@ -564,7 +593,7 @@ export function tryMap(seed: number, act = 1): MapNode[] | null {
     for (const n of ordered) {
       const before = met.get(n.id) ?? new Set<string>();
       if (n.kind === 'fight') {
-        const pool = n.row <= FIRST_FIGHT_ROW + 2 ? A.easy : A.hard;
+        const pool = n.row <= firstFight + 2 ? A.easy : A.hard;
         // early fights can come before step 4 in Years 2-3: borrow a harder foe rather than repeat one
         let fresh = pool.filter((e) => !before.has(e));
         if (!fresh.length) fresh = [...A.easy, ...A.hard].filter((e) => !before.has(e));
@@ -599,6 +628,22 @@ const STUCK = 200;
 const SPECIAL: NodeKind[] = ['rest', 'shop', 'familiar'];
 /** The step right before the boss: never a battle or elite (Khen 2026-12-12). */
 const PRE_BOSS: NodeKind[] = ['event', 'event', 'rest', 'shop', 'familiar'];
+/** Daily Challenge: the step before the boss is a rest site, merchant or familiar den. */
+const DAILY_PRE_BOSS: NodeKind[] = ['rest', 'rest', 'shop', 'familiar'];
+
+/** Daily Challenge per-path rules: a rest site, 3+ battles, at most 1 merchant, a den in Year 1. */
+function dailyPathCost(nodes: MapNode[], paths: number[][], den: boolean): number {
+  let c = 0;
+  for (const path of paths) {
+    const k = path.map((id) => nodes[id].kind);
+    const n = (x: NodeKind): number => k.filter((y) => y === x).length;
+    for (let i = 1; i < k.length; i++) if (SPECIAL.includes(k[i]) && k[i - 1] === k[i]) c++;
+    if (!n('rest')) c++;
+    if (den && !n('familiar')) c++;
+    c += Math.max(0, n('shop') - 1) + Math.max(0, 3 - n('fight') - n('elite')) + Math.max(0, n('rest') - 2);
+  }
+  return c;
+}
 
 /** How badly the per-path rules are broken (0 = all hold). */
 function pathCost(nodes: MapNode[], paths: number[][], year1: boolean, den: boolean): number {
@@ -687,6 +732,39 @@ export function mapProblems(nodes: MapNode[]): string[] {
   return p;
 }
 
+/** Rule check for a Daily Challenge year's map (see dailyPathCost). Empty list = a good map. */
+export function dailyMapProblems(nodes: MapNode[], act: number): string[] {
+  const p: string[] = [];
+  const ROWS = Math.max(...nodes.map((n) => n.row)) + 1;
+  if (ROWS !== DAILY.rows) p.push('wrong number of steps');
+  const want = mapCounts(act, true);
+  for (const k of COUNTED) {
+    const n = nodes.filter((x) => x.kind === k).length;
+    if (n < want[k][0] || n > want[k][1]) p.push(`${n} ${k} (want ${want[k][0]}-${want[k][1]})`);
+  }
+  if (nodes.filter((n) => n.row === 0).length !== 2) p.push('not exactly 2 starting points');
+  for (let row = 1; row < ROWS - 1; row++) {
+    const count = nodes.filter((n) => n.row === row).length;
+    if (count > MAX_PER_ROW) p.push(`step ${row + 1} has more than ${MAX_PER_ROW} nodes`);
+    if (count < 2 && row !== ROWS - 2) p.push(`step ${row + 1} has only one node`);
+  }
+  if (act === 1 && nodes.some((n) => n.kind === 'elite' && n.row !== DAILY_ELITE_ROW)) p.push('elite not on its step');
+  if (nodes.some((n) => n.row === ROWS - 2 && !DAILY_PRE_BOSS.includes(n.kind))) p.push('step before the boss is not a rest site, merchant or den');
+  for (const path of pathsThrough(nodes)) {
+    const k = path.map((id) => nodes[id].kind);
+    const count = (x: NodeKind): number => k.filter((y) => y === x).length;
+    if (k.length !== ROWS || k[ROWS - 1] !== 'boss') p.push('path does not end at the boss');
+    if (k[0] !== 'fight') p.push('first step is not a battle');
+    if (!k.includes('rest')) p.push('path without a rest site');
+    if (act === 1 && !k.includes('familiar')) p.push('path without a familiar den');
+    if (k.some((x, i) => i > 0 && SPECIAL.includes(x) && k[i - 1] === x)) p.push('same special node twice in a row');
+    if (count('elite') > 1) p.push('2 elites on one path');
+    if (count('fight') + count('elite') < 3) p.push('path with fewer than 3 battles');
+    if (count('shop') > 1) p.push('path with 2 shops');
+  }
+  return p;
+}
+
 // ------------------------------------------------------------------ run
 
 export function newRun(seed: number, wand: string = STARTER_WAND, origin?: string, face?: string, title?: string): RunState {
@@ -757,6 +835,62 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
   // Birch Wand: a common potion to start with
   for (let i = 0; i < wandMod(run, 'start_potions'); i++) addPotion(run, rollPotion(rng(hash(seed, 31, i)), 'common'));
   return run;
+}
+
+// ------------------------------------------------------------------ daily challenge
+
+/** The Daily Challenge's house for a date (everyone is sorted into the same one). */
+export function dailyHouse(day: string): string {
+  const houses = Object.keys(HOUSES);
+  return houses[Math.floor(rng(hash(dailySeed(day), 61))() * houses.length)];
+}
+
+/**
+ * The spell offers of every draft round for a date: rounds 1-3 from the
+ * 2-rune spells, 4-5 from the Grand Spells (config daily.draft), never one
+ * spell twice in the whole draft. The same for everyone that day.
+ */
+export function dailyOffers(day: string): string[][] {
+  const r = rng(hash(dailySeed(day), 53));
+  const used = new Set<string>();
+  return DAILY.draft.map((kind) => {
+    const pool = (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((c) => c.id).filter((id) => !used.has(id));
+    const out: string[] = [];
+    while (out.length < DAILY.offers && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    for (const id of out) used.add(id);
+    return out;
+  });
+}
+
+/**
+ * A Daily Challenge run (Khen 2026-12-18): Normal, Muggle, the starter wand,
+ * the day's house (its rune, no house card), no title passive, and a short
+ * map with no gathering or events. It opens on the spell draft.
+ */
+export function newDailyRun(day: string): RunState {
+  const seed = dailySeed(day);
+  const run = newRun(seed, STARTER_WAND, 'muggle');
+  run.daily = day;
+  run.tier = 'normal';
+  run.house = dailyHouse(day);
+  const rune = houseRune(run.house);
+  if (rune) run.runes[rune.id] = (run.runes[rune.id] ?? 0) + 1;
+  run.map = generateMap(seed, 1, true);
+  run.drafted = [];
+  run.screen = { kind: 'draft', round: 0, offers: dailyOffers(day)[0] };
+  return run;
+}
+
+/** Takes one of the draft round's spells into the deck; after the last round the map opens. */
+export function pickDraft(run: RunState, id: string): boolean {
+  const s = run.screen;
+  if (s.kind !== 'draft' || !run.daily || !s.offers.includes(id)) return false;
+  run.deck.push(id);
+  (run.drafted ??= []).push(id);
+  const next = s.round + 1;
+  const all = dailyOffers(run.daily);
+  run.screen = next < all.length ? { kind: 'draft', round: next, offers: all[next] } : { kind: 'map' };
+  return true;
 }
 
 // ------------------------------------------------------------------ potions
@@ -856,7 +990,7 @@ export function runResult(run: RunState, won: boolean): RunResult {
   // an elite you entered and lost to does not count
   const last = won ? -1 : run.path.length - 1;
   const elites = run.path.filter((id, i) => run.map[id]?.kind === 'elite' && i !== last).length;
-  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true, corruptedLevel: run.corruptedLevel ?? 1 } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])), ...(run.familiar ? { familiar: run.familiar } : {}) };
+  return { floors: floorsClimbed(run), fights: run.fights, elites: (run.elites ?? 0) + elites, recipes: run.discovered?.length ?? 0, won, tier: tierOf(run), act: actOf(run), ...(run.corrupted ? { corrupted: true, corruptedLevel: run.corruptedLevel ?? 1 } : {}), cards: run.deck.filter((id) => canHaveMastery(CARD_BY_ID[masteryId(id)])), ...(run.familiar ? { familiar: run.familiar } : {}), ...(run.daily ? { daily: run.daily } : {}) };
 }
 
 /** The run's difficulty (Normal for runs started before tiers existed). */
@@ -1062,7 +1196,7 @@ export function nextAct(run: RunState): void {
     run.familiarStage = evolveAtYear(was, familiarUnlocked(run.familiar));
     if (run.familiarStage > was) run.familiarEvolved = run.familiarStage;
   }
-  run.map = generateMap(run.seed, act);
+  run.map = generateMap(run.seed, act, !!run.daily);
   run.path = [];
   run.hp = run.maxHp;
   run.screen = { kind: 'map' };

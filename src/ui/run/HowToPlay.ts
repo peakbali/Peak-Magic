@@ -6,6 +6,7 @@ import { MASTERY } from '../../game/mastery';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../../game/data';
 import { PORTAL } from '../../game/portalMath';
+import { DAILY } from '../../game/daily';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVO } from '../../game/familiarEvo';
 import { FAMILIAR_EVENT_PICKS, SHOP_FAMILIARS, familiarPrice } from '../../game/run';
@@ -73,6 +74,11 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },
     { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2).' },
     { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens left of the Play button.' },
+    { kind: 'label', text: 'Daily Challenge' },
+    { kind: 'bullet', text: 'Tap Daily on the title screen. One challenge a day, the same spells and map for everyone: Normal, the day\'s house, no house card.' },
+    { kind: 'bullet', text: `First draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each round (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells), added to your basic spells. Then climb all 3 Years on short maps with no gathering and no events.` },
+    { kind: 'bullet', text: `A win pays ${DAILY.coin_mult}x COIN and locks the challenge until tomorrow. Lost? Try again as often as you like.` },
+    { kind: 'bullet', text: `Streak: daily wins on days in a row. Each streak day adds +${DAILY.streak_pct}% COIN (up to +${DAILY.streak_max_pct}%). A loss or a missed day resets it.` },
     { kind: 'label', text: 'Store' },
     { kind: 'text', text: 'Spend COIN in the Store: wands, origins, house cards, Grand Spell recipes.' },
   ];
