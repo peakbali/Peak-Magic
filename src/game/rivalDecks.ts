@@ -1,4 +1,4 @@
-// Rival Duel cards: the collection the shop draws from, the day's shop and
+// Duel cards: the collection the shop draws from, the day's shop and
 // the master's deck. Seeded by the day, so every player sees the same ones.
 
 import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, SPELLS, cardDef } from './data';
@@ -18,10 +18,15 @@ function take<T>(pool: T[], n: number, r: () => number): T[] {
   return out;
 }
 
-/** The day's random shop cards: shop_size in all minus the 3 basics (always on sale), from the whole collection. */
-export function dayShop(day: string): string[] {
+/** A run's random shop cards: shop_size in all minus the 3 basics (always on sale), from the whole collection. */
+export function runShop(seed: number): string[] {
   const pool = collection().filter((id) => kindOf(id) !== 'basic');
-  return take(pool, Math.max(0, RIVAL.shop_size - BASICS.length), rng(daySeed(day, 'shop')));
+  return take(pool, Math.max(0, RIVAL.shop_size - BASICS.length), rng(seed));
+}
+
+/** The shop a run started on `day` with the day's own seed gets. */
+export function dayShop(day: string): string[] {
+  return runShop(daySeed(day, 'shop'));
 }
 
 /** A house's cards: its default starter plus the Store's five. */

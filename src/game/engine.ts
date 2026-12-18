@@ -60,7 +60,7 @@ export type FxEvent =
   | { t: 'enemyAction'; action: EnemyAction }
   | { t: 'intent' }
   | { t: 'spirit'; bond: number; who?: Side }
-  /** Rival Duel: the master plays a card from its hand (its effects follow). */
+  /** Duel: the master plays a card from its hand (its effects follow). */
   | { t: 'masterPlay'; id: string; name: string }
   /** Your familiar acts (start of your turn, or its hook fires). */
   | { t: 'familiar'; id: string }
@@ -240,12 +240,12 @@ export class Combat {
   /** Passives fired this fight (tests and the battle history). */
   masteryProcs = 0;
   /**
-   * Rival Duel (Khen 2026-12-18): the foe is a house master playing its own
+   * Duel (Khen 2026-12-18): the foe is a house master playing its own
    * cards with the same rules as you (mana, draw, hand size, play limit).
    * Null in every other fight.
    */
   readonly duel: { house: string } | null = null;
-  /** The master's piles, mana and turn-start powers (Rival Duel only). */
+  /** The master's piles, mana and turn-start powers (Duel only). */
   readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>() };
   /** Whose card is running right now (card numbers like "Brave" and "Overflow" read that side). */
   private acting: Side = 'player';
@@ -278,7 +278,7 @@ export class Combat {
       corruptedLevel?: number;
       /** Spell Mastery levels by card id (meta.mastery). */
       mastery?: Record<string, number>;
-      /** Rival Duel: the master's house, name and deck (deck ids with their level tags). */
+      /** Duel: the master's house, name and deck (deck ids with their level tags). */
       duel?: { house: string; name: string; deck: string[]; intro?: string };
     } = {},
   ) {
@@ -338,7 +338,7 @@ export class Combat {
     }
   }
 
-  /** The stand-in enemy entry for a house master (Rival Duel): no moves of its own, it plays cards. */
+  /** The stand-in enemy entry for a house master (Duel): no moves of its own, it plays cards. */
   static masterDef(name: string, intro?: string): EnemyDef {
     return { name, act: 1, tier: 'boss', hp: RIVAL.hp, anim: 'master', pattern: [{ name: 'Cards', ops: [] }], ...(intro ? { intro } : {}) };
   }
@@ -782,10 +782,10 @@ export class Combat {
     this.endOfTurnStatus(this.enemy);
   }
 
-  // ------------------------------------------------------------ Rival Duel master
+  // ------------------------------------------------------------ Duel master
 
   /**
-   * The house master's turn (Rival Duel): the same rules as yours. Block goes,
+   * The house master's turn (Duel): the same rules as yours. Block goes,
    * statuses tick, it gains mana (start_mana on its first turn, then
    * mana_per_turn; unspent mana carries over), draws, then plays cards from its
    * hand (masterPick) until it can't or hits the play limit.

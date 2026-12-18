@@ -76,7 +76,7 @@ export interface FightSetup {
   adRevive?: boolean;
   /** Called the moment an ad revive is earned (the run marks it used and saves). */
   onAdRevive?: () => void;
-  /** Rival Duel: the foe is a house master playing these cards (its own art, else its crest; both sides config rival.hp). */
+  /** Duel: the foe is a house master playing these cards (its own art, else its crest; both sides config rival.hp). */
   duel?: { house: string; name: string; deck: string[]; intro?: string };
 }
 
@@ -270,7 +270,7 @@ export class CombatScene extends Container {
     // intent over the enemy's head
     this.intent = new IntentView(() => {
       if (this.combat.duel) {
-        this.tip('Rival', `The master plays cards from its own deck with your rules: mana each turn, a hand of up to ${RIVAL.max_hand} and at most ${RIVAL.max_plays} plays. Its hand is hidden.`, 'HOUSE MASTER', 0xff9a7a);
+        this.tip('Duel', `The master plays cards from its own deck with your rules: mana each turn, a hand of up to ${RIVAL.max_hand} and at most ${RIVAL.max_plays} plays. Its hand is hidden.`, 'HOUSE MASTER', 0xff9a7a);
         return;
       }
       const a = this.combat.nextAction();
@@ -807,7 +807,7 @@ export class CombatScene extends Container {
   }
 
   /**
-   * Rival Duel: the master's card shows big between it and your hand for a
+   * Duel: the master's card shows big between it and your hand for a
    * moment, then shrinks into the master as its effects play.
    */
   private async showMasterCard(id: string): Promise<void> {
@@ -1002,7 +1002,7 @@ export class CombatScene extends Container {
         break;
       case 'spirit': {
         sfx('spirit');
-        // Bond: the Hearth Spirit wakes beside your portrait (or the master, in a Rival Duel) and acts
+        // Bond: the Hearth Spirit wakes beside your portrait (or the master, in a Duel) and acts
         const p = this.sidePos(e.who ?? 'player');
         const sp = new Sprite(iconFor('bond'));
         sp.anchor.set(0.5);
@@ -1761,7 +1761,7 @@ export class CombatScene extends Container {
     const name = headText(def.name, 40);
     name.position.set(pw / 2, 180);
     box.addChild(name);
-    const tier = new Text({ text: this.setup.duel ? 'HOUSE MASTER · RIVAL DUEL' : `ACT ${def.act} · ${def.tier.toUpperCase()}`, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0x8ae08a, letterSpacing: 2 } });
+    const tier = new Text({ text: this.setup.duel ? 'HOUSE MASTER · DUEL' : `ACT ${def.act} · ${def.tier.toUpperCase()}`, style: { fontFamily: FONT_HEAD, fontSize: 16, fill: 0x8ae08a, letterSpacing: 2 } });
     tier.anchor.set(0.5);
     tier.position.set(pw / 2, 210);
     box.addChild(tier);

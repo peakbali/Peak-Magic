@@ -1,11 +1,11 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay } from '../src/game/rival';
-import { collection, houseCardsOf, masterDeck, masterName, dayShop } from '../src/game/rivalDecks';
+import { collection, houseCardsOf, masterDeck, masterName, dayShop, runShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
 import { Combat } from '../src/game/engine';
-import { endRival, meta, resetMeta, rivalBuy, rivalState, rivalUpgrade } from '../src/game/meta';
+import { endRival, meta, resetMeta, rivalActive, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../src/game/meta';
 
 const DAY = '2026-12-14';
 
@@ -28,10 +28,11 @@ describe('days and rotation', () => {
     expect(houses[1]).toBe(RIVAL.rotation[(i + 1) % 4]);
     expect(dayHouse('2027-01-01')).toBe(RIVAL.rotation[18 % 4]);
   });
-  it('yesterday is forgotten at midnight', () => {
+  it('a run carries over midnight; no run shows a fresh one', () => {
     const s = { ...freshRival(DAY), spirit: 33, cleared: 2 };
     expect(liveRival(s, DAY)).toBe(s);
-    expect(liveRival(s, '2026-12-15')).toEqual(freshRival('2026-12-15'));
+    expect(liveRival(s, '2026-12-15')).toBe(s);
+    expect(liveRival(undefined, '2026-12-15')).toEqual(freshRival('2026-12-15'));
     expect(freshRival(DAY).spirit).toBe(10);
   });
 });
@@ -106,22 +107,46 @@ describe('tiers and rewards', () => {
     s = afterDuel(s, 1, true).state;
     s = afterDuel(s, 2, true).state;
     r = afterDuel(s, 3, true);
-    expect([r.spirit, r.coin, r.state.cleared]).toEqual([0, 100, 4]);
+    expect([r.spirit, r.coin, r.state.cleared, r.done]).toEqual([0, 100, 4, true]);
     expect(RIVAL.tiers.map((t) => [t.spirit, t.coin])).toEqual([[6, 25], [9, 50], [12, 75], [0, 100]]);
   });
-  it('meta keeps the day, pays COIN and leaves history alone', () => {
+  it('meta keeps the run, pays COIN and leaves history alone', () => {
+    expect(rivalActive()).toBe(false);
+    rivalStart(DAY, 42);
+    expect(rivalActive()).toBe(true);
     expect(rivalBuy('000', -1, DAY)).toBe(true);
     expect(rivalUpgrade(0, DAY)).toBe(true);
     expect(rivalState(DAY).spirit).toBe(7);
     const coin = meta().coin;
-    expect(endRival(0, true, DAY)).toEqual({ coin: 25, spirit: 6 });
+    expect(endRival(0, true, DAY)).toEqual({ coin: 25, spirit: 6, done: false });
     expect(meta().coin).toBe(coin + 25);
     expect(rivalState(DAY).spirit).toBe(13);
     expect(rivalState(DAY).cleared).toBe(1);
     expect(meta().history.length).toBe(0);
-    expect(meta().portal.hp).toBe(meta().portal.hp);
-    // a new day starts over
-    expect(rivalState('2026-12-15').spirit).toBe(10);
+    // the run carries over midnight (only the master changes)
+    expect(rivalState('2026-12-15').spirit).toBe(13);
+    // Start new wipes it
+    rivalStart(DAY, 7);
+    expect(rivalState(DAY).spirit).toBe(10);
+    expect(rivalState(DAY).owned).toEqual([]);
+  });
+  it('beating Nightmare closes the run, so the next visit starts new', () => {
+    rivalStart(DAY, 1);
+    endRival(0, true, DAY);
+    endRival(1, true, DAY);
+    endRival(2, true, DAY);
+    const coin = meta().coin;
+    expect(endRival(3, true, DAY)).toEqual({ coin: 100, spirit: 0, done: true });
+    expect(meta().coin).toBe(coin + 100);
+    expect(rivalActive()).toBe(false);
+    expect(rivalState(DAY).cleared).toBe(0);
+    // an old save with every tier beaten is dropped
+    expect(cleanRival({ ...freshRival(DAY), cleared: 4 })).toBeUndefined();
+  });
+  it('each run has its own shop; old saves keep the day\'s shop', () => {
+    expect(runShop(1)).not.toEqual(runShop(2));
+    const { seed: _s, ...old } = freshRival(DAY, 5);
+    expect(runShop(cleanRival(old)!.seed)).toEqual(dayShop(DAY));
   });
 });
 

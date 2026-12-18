@@ -425,18 +425,18 @@ async function main(): Promise<void> {
     void showWithBg(SCREEN_BG.store, back === title ? withNav((c) => new StoreScene(c, back, tab), 'store') : () => new StoreScene(ctx(), back, tab));
   const library = (): void => void showWithBg(SCREEN_BG.library, withNav((c) => new LibraryScene(c, () => title()), 'library'));
 
-  /** Rival Duel page (under the Hollow Door); after a duel it opens on what the duel paid. */
-  const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number }): void => {
+  /** Duel page (under the Hollow Door): its start page; after a duel, the Duel tab (or the start page once the run is over) with what it paid. */
+  const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number; done: boolean }): void => {
     playMusic('menu');
     const house = dayHouse(rivalDay());
     void showWithBg([`bg_lesson_${house}`, 'bg_lesson_neutral', 'bg_title'], () => {
-      const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) });
-      if (done) page.showResult(done.won, done.tier, done.coin, done.spirit);
+      const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) }, done && !done.done ? 'duel' : 'start');
+      if (done) page.showResult(done.won, done.tier, done.coin, done.spirit, done.done);
       return page;
     }, loadEnemyArt([`rival_${house}`]));
   };
   /**
-   * A Rival Duel against today's master at tier `tier`: your bought deck,
+   * A Duel against today's master at tier `tier`: your bought deck,
    * both sides config rival.hp, no relics, familiar, title, wand, Mastery or origin.
    */
   const rivalDuel = (tier: number): void => {
@@ -466,7 +466,7 @@ async function main(): Promise<void> {
         mastery: {},
         mods: boostMods(rs),
         house,
-        banner: `RIVAL DUEL · ${t.name.toUpperCase()}`,
+        banner: `DUEL · ${t.name.toUpperCase()}`,
         result: {
           winText: `${name} is beaten on ${t.name}!`,
           winButton: 'COLLECT',
