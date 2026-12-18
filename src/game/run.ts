@@ -1120,7 +1120,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   if (n.kind === 'elite') for (let i = 0; i < DROPS.eliteRare; i++) rolled.push(rollRare(run, r));
   // Apprentice's Chisel (Runewright): an extra material from elites
   if (n.kind === 'elite' && mod(run, 'elite_mats')) rolled.push(...rollMaterials(run, mod(run, 'elite_mats'), r));
-  const { mats } = giveMaterials(run, rolled);
+  // Daily Challenge: no material drops (Khen 2026-12-18); the rolls still happen so the day's other drops stay the same
+  const { mats } = run.daily ? { mats: [] as string[] } : giveMaterials(run, rolled);
   const relic = n.kind === 'elite' ? relicReward(run, r) : undefined;
   // elites sometimes drop a potion (own roll, so the other drops stay as they were)
   const pr = rng(hash(run.seed, s.node, 41, act));
@@ -1144,7 +1145,7 @@ function bossSpoils(run: RunState, node: number, r: () => number): void {
   // rare floor: reaching the Year 2 boss with no rare material gives 1 extra
   const rares = act === 2 && !Object.keys(run.mats).some((m) => isRare(m)) ? 3 : 2;
   for (let i = 0; i < rares; i++) rolled.push(rollRare(run, r));
-  const { mats } = giveMaterials(run, rolled);
+  const { mats } = run.daily ? { mats: [] as string[] } : giveMaterials(run, rolled);
   const relics: string[] = [];
   for (let i = 0; i < 3; i++) {
     const left = SUPPORTED_RELICS.filter((id) => !run.relics.includes(id) && !relics.includes(id) && RELIC_BY_ID[id]);
