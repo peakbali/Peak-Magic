@@ -7,11 +7,17 @@ import gsap from 'gsap';
 import { C, headText } from '../theme';
 import { vGrad } from './kit';
 import { T, has } from '../assets';
+import { hslice, slice } from '../uiArt';
 import { sfx } from '../../audio/audio';
 import { unclaimed } from '../../game/milestones';
 
 /** Height of the nav bar. Pages that show it lay out in H - NAV. */
-export const NAV = 78;
+export const NAV = 88;
+
+/** Khen's painted nav frame and tab boxes (tools/art/import_menu_frame.py), else the drawn bar. */
+const painted = (): boolean => has('nav_frame') && has('nav_tab_on') && has('nav_tab_off');
+/** Inner edge of the painted frame's side border (units), where the tabs may start. */
+const FRAME_SIDE = 22;
 
 export type NavKey = 'store' | 'library' | 'home' | 'bestiary' | 'history';
 export type NavGo = Record<NavKey, () => void>;
@@ -37,10 +43,19 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
   const w = W + ext * 2 + 4;
   const bg = deco(new Graphics());
   bg.rect(x0, 0, w, NAV + 60).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
-  bg.rect(x0, 0, w, 3).fill(C.goldDark);
-  bg.rect(x0, 0, w, 1).fill(C.gold);
   bg.rect(x0, -10, w, 10).fill({ fill: vGrad([[0, '#00000000'], [1, '#00000099']]) });
+  const art = painted();
+  if (!art) {
+    bg.rect(x0, 0, w, 3).fill(C.goldDark);
+    bg.rect(x0, 0, w, 1).fill(C.gold);
+  }
   row.addChild(bg);
+  if (art) {
+    // the carved frame spans the play width; its corner scrolls sit on the screen's edges
+    const frame = deco(hslice('nav_frame', W + 4, NAV + 2)!);
+    frame.position.set(-2, -1);
+    row.addChild(frame);
+  }
   const claim = unclaimed();
   const tabs: { key: NavKey; label: string; icon: Container; badge?: number }[] = [
     { key: 'store', label: 'Store', icon: artOr('nav_store', 46, () => hudIcon('hud_coin', 34)) },
@@ -49,21 +64,60 @@ export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Conta
     { key: 'bestiary', label: 'Bestiary', icon: artOr('nav_bestiary', 46, () => clawIcon(30)) },
     { key: 'history', label: 'History', icon: artOr('nav_history', 46, () => hudIcon('hud_map', 34)), badge: claim },
   ];
-  const tw = W / tabs.length;
+  const side = art ? FRAME_SIDE : 0;
+  const tw = (W - side * 2) / tabs.length;
   tabs.forEach((t, i) => {
     const on = t.key === active;
-    const tab = navTab(t.label, t.icon, tw - 6, NAV - 12, on, on ? undefined : go[t.key]);
+    const tab = art
+      ? paintedTab(t.label, t.icon, tw - 4, NAV - 24, on, on ? undefined : go[t.key])
+      : navTab(t.label, t.icon, tw - 6, NAV - 12, on, on ? undefined : go[t.key]);
     tab.label = t.key;
-    tab.position.set(tw * (i + 0.5), NAV / 2 + 1);
+    const cx = side + tw * (i + 0.5);
+    tab.position.set(cx, NAV / 2);
     row.addChild(tab);
     if (t.badge) {
       const dot = countBadge(t.badge);
-      dot.position.set(tw * (i + 0.5) + 20, 14);
+      dot.position.set(cx + 22, art ? 16 : 14);
       row.addChild(dot);
       gsap.to(dot.scale, { x: 1.15, y: 1.15, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
   });
   return row;
+}
+
+/**
+ * One tab on Khen's painted bar: a square bronze box with the icon and its
+ * one-word label inside. The current page's box is the polished gold one with
+ * a breathing light strip behind its label; same size as the others.
+ */
+function paintedTab(label: string, icon: Container, w: number, h: number, active: boolean, onTap?: () => void): Container {
+  const c = new Container();
+  const name = active ? 'nav_tab_on' : 'nav_tab_off';
+  const box = deco(slice(name, w, h, 13 / 56)!);
+  box.position.set(-w / 2, -h / 2);
+  c.addChild(box);
+  if (active) {
+    const glow = deco(new Sprite(T('menu_glow')));
+    glow.anchor.set(0.5);
+    glow.width = w * 1.25;
+    glow.height = 20;
+    glow.y = h / 2 - 11;
+    glow.blendMode = 'add';
+    glow.alpha = 0.55;
+    const halo = deco(new Graphics());
+    for (let i = 0; i < 6; i++) halo.circle(0, -7, 6 + i * 3).fill({ color: 0xffc860, alpha: 0.05 });
+    c.addChild(halo, glow);
+    gsap.to(glow, { alpha: 0.85, duration: 1.3, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.to(halo, { alpha: 0.5, duration: 1.3, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+  icon.scale.set(38 / 46);
+  icon.y = -7;
+  c.addChild(deco(icon));
+  const t = deco(headText(label, 12, active ? {} : { fill: 0xcdb88e }));
+  t.y = h / 2 - 11;
+  if (t.width > w - 10) t.scale.set((w - 10) / t.width);
+  c.addChild(t);
+  return tappable(c, w, h, onTap);
 }
 
 /** One tab of the bottom nav: icon over a one-word label. The current page's tab glows; it keeps the same size, so it never covers the line above. */
@@ -89,6 +143,11 @@ function navTab(label: string, icon: Container, w: number, h: number, active: bo
   t.y = h / 2 - 12;
   if (t.width > w - 6) t.scale.set((w - 6) / t.width);
   c.addChild(t);
+  return tappable(c, w, h, onTap);
+}
+
+/** The tab takes taps over its box (plus a little slack) and gives a small press bounce. */
+function tappable(c: Container, w: number, h: number, onTap?: () => void): Container {
   c.eventMode = 'static';
   c.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= w / 2 + 3 && Math.abs(y) <= h / 2 + 6 };
   if (!onTap) return c;
