@@ -84,21 +84,28 @@ describe('shop', () => {
     expect(upgradeCard({ ...s, spirit: 99 }, 0)).toBeNull();
     expect(deckOf(s)).toEqual(['sp_inferno@4a']);
   });
-  it('a run starts with Basic Attack, Zap and 2 Ward at Lv1', () => {
-    expect(deckOf(freshRival(DAY))).toEqual(['000', '001', '002', '002']);
+  it('a run starts with Basic Attack, Zap and Ward at Lv1', () => {
+    expect(deckOf(freshRival(DAY))).toEqual(['000', '001', '002']);
   });
   it('Remove card: 5 Spirit flat, any card, any number of times, never the last card', () => {
     let s = { ...freshRival(DAY), spirit: 15 };
     s = removeCard(s, 1)!;
-    expect(deckOf(s)).toEqual(['000', '002', '002']);
+    expect(deckOf(s)).toEqual(['000', '002']);
     expect(s.spirit).toBe(10);
     s = removeCard(s, 0)!;
-    s = removeCard(s, 0)!;
     expect(deckOf(s)).toEqual(['002']);
-    expect(s.spirit).toBe(0);
+    expect(s.spirit).toBe(5);
     expect(removeCard({ ...s, spirit: 99 }, 0)).toBeNull();
     expect(removeCard({ ...freshRival(DAY), spirit: 4 }, 0)).toBeNull();
     expect(removeCard({ ...freshRival(DAY), spirit: 9 }, 9)).toBeNull();
+  });
+  it('the shop gets 5 more cards after each win, keeping the earlier ones', () => {
+    const a = runShop(42, 0);
+    const b = runShop(42, 2);
+    expect(a.length).toBe(22);
+    expect(b.length).toBe(32);
+    expect(b.slice(0, 22)).toEqual(a);
+    expect(new Set(b).size).toBe(32);
   });
   it('every card in the collection has all four levels', () => {
     for (const id of collection()) for (let lv = 1; lv <= 4; lv++) expect(cardDef(levelId(id, lv))).toBeTruthy();
@@ -144,7 +151,7 @@ describe('tiers and rewards', () => {
     // Start new wipes it
     rivalStart(DAY, 7);
     expect(rivalState(DAY).spirit).toBe(10);
-    expect(deckOf(rivalState(DAY))).toEqual(['000', '001', '002', '002']);
+    expect(deckOf(rivalState(DAY))).toEqual(['000', '001', '002']);
   });
   it('beating Nightmare closes the run, so the next visit starts new', () => {
     rivalStart(DAY, 1);
