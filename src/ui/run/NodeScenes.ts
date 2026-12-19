@@ -8,6 +8,7 @@ import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../gam
 import { familiarBadge, ownedDot } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, addRunBonusCoin, dailyState, familiarKnown, meta } from '../../game/meta';
+import { liveStreak } from '../../game/daily';
 import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
@@ -869,8 +870,8 @@ export class EndScene extends RunScreen {
     const tier = tierOf(run);
     const next = TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
     if (won && next && !run.corrupted && !run.daily) story += `\n${TIERS[next].name} difficulty is now open.`;
-    // Daily Challenge: won for today, or try again (the streak is gone)
-    const dailyStreak = run.daily ? dailyState().streak : 0;
+    // Daily Challenge: won for today, or try again (a loss keeps the streak)
+    const dailyStreak = run.daily ? liveStreak(dailyState(), run.daily) : 0;
     if (run.daily) story += won ? `\nToday's Daily Challenge is won!` : `\nToday's Daily Challenge stays open: try again.`;
     const strike = won ? run.portal : undefined;
     if (strike && strike.after <= 0 && strike.before > 0) story += '\nThe Hollow Door is broken.';
@@ -883,7 +884,7 @@ export class EndScene extends RunScreen {
     let coinValue: Text | null = null;
     const stats: [string, string][] = [
       ['Difficulty', run.daily ? 'Daily Challenge (Normal)' : run.corrupted ? corruptedName(run.corruptedLevel) : TIERS[tierOf(run)].name],
-      ...(run.daily ? [['Daily streak', won ? `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}` : 'lost: starts over'] as [string, string]] : []),
+      ...(run.daily ? [['Daily streak', `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}`] as [string, string]] : []),
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Run time', formatPlayTime(run.time ?? 0)],
       ['Floors climbed', String(floorsClimbed(run))],

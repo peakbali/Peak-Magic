@@ -503,7 +503,7 @@ export class TitleScene extends RunScreen {
     if (saved) return this.onContinue();
     if (this.hasSave) {
       const daily = !!this.nav.savedDaily;
-      const ok = await this.modal('Start over?', daily ? 'Your daily run will be lost, and so will your streak.' : 'Your current run will be lost.', [{ label: 'Start the daily', tone: 'red' }, { label: 'Keep my run' }]);
+      const ok = await this.modal('Start over?', daily ? 'Your daily run will be lost.' : 'Your current run will be lost.', [{ label: 'Start the daily', tone: 'red' }, { label: 'Keep my run' }]);
       if (ok !== 0) return;
     }
     this.nav.daily();
