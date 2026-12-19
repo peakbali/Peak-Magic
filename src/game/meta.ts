@@ -786,7 +786,7 @@ export function endRival(tier: number, won: boolean, day: string = rivalDay()): 
   return { coin: r.coin, spirit: r.spirit, done: r.done };
 }
 
-/** A daily run given up (abandoned or started over): counts as a loss, so the streak is gone. */
+/** A daily run given up (abandoned or started over): counts as a loss (the streak stays). */
 export function abandonDaily(day: string): void {
   const m = meta();
   saveMeta({ ...m, daily: afterDaily(dailyState(m), day, false) });

@@ -931,7 +931,7 @@ async function main(): Promise<void> {
     if (pick === 1) openSettings(sc.overlay, ctx());
     if (pick === 2) title();
     if (pick === 3) {
-      const sure = await sc.modal('Abandon run?', run.daily ? 'This run will be lost, and so will your daily streak.' : 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
+      const sure = await sc.modal('Abandon run?', 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
       if (sure === 0) abandonRun();
     }
   };

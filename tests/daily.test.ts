@@ -78,7 +78,7 @@ describe('daily map', () => {
 });
 
 describe('streak and COIN', () => {
-  it('wins in a row grow the streak; a loss or a missed day resets it', () => {
+  it('wins in a row grow the streak; a loss keeps it, only a day with no win resets it', () => {
     let s = afterDaily(NO_DAILY, '2026-12-16', true);
     expect(s.streak).toBe(1);
     s = afterDaily(s, '2026-12-17', true);
@@ -87,9 +87,11 @@ describe('streak and COIN', () => {
     expect(liveStreak(s, '2026-12-19')).toBe(0);
     expect(wonOn(s, '2026-12-17')).toBe(true);
     const lost = afterDaily(s, '2026-12-18', false);
-    expect(lost.streak).toBe(0);
+    expect(lost.streak).toBe(2);
+    expect(liveStreak(afterDaily(lost, '2026-12-18', false), '2026-12-18')).toBe(2);
     expect(wonOn(lost, '2026-12-18')).toBe(false);
-    expect(afterDaily(lost, '2026-12-18', true).streak).toBe(1);
+    expect(afterDaily(lost, '2026-12-18', true).streak).toBe(3);
+    expect(liveStreak(lost, '2026-12-19')).toBe(0);
     expect(afterDaily(s, '2026-12-20', true).streak).toBe(1);
     expect(s.best).toBe(2);
   });

@@ -21,7 +21,7 @@ export const DAILY = (configJson as unknown as { daily: DailyConfig }).daily;
 export interface DailyState {
   /** Date of the last daily win ("2026-12-18"). */
   last?: string;
-  /** Daily wins on days in a row, ending on `last` (0 after a loss). */
+  /** Daily wins on days in a row, ending on `last` (a loss keeps it; only a day with no win ends it). */
   streak: number;
   best: number;
   wins: number;
@@ -85,7 +85,8 @@ export function dailyCoinMult(won: boolean, streak: number): number {
 /** The state after a daily run on `day` ends. */
 export function afterDaily(s: DailyState, day: string, won: boolean): DailyState {
   const tries = (s.triedOn === day ? s.tries ?? 0 : 0) + 1;
-  if (!won) return { ...s, streak: 0, tries, triedOn: day };
+  // a loss keeps the streak (retry until won); only a whole day with no win breaks it (Khen 2026-12-19)
+  if (!won) return { ...s, tries, triedOn: day };
   const streak = streakAfterWin(s, day);
   const days = (s.days ?? []).includes(day) ? s.days ?? [] : [...(s.days ?? []), day].slice(-400);
   return { ...s, last: day, streak, best: Math.max(s.best, streak), wins: s.wins + (s.last === day ? 0 : 1), tries, triedOn: day, days };
