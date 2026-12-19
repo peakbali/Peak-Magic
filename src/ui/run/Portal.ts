@@ -9,7 +9,7 @@ import { meta } from '../../game/meta';
 import { PORTAL, cellsCleared, cellsTotal, corruptedOpen, doorArt } from '../../game/portal';
 import { T, has, loadBackgrounds } from '../assets';
 import { onBack } from '../back';
-import { sfx } from '../../audio/audio';
+import { DOOR_TRACK, playMusic, sfx, wantedTrack } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, kill, panel, type RunScreen } from './kit';
 
@@ -122,6 +122,9 @@ function portalText(): string {
 /** The Portal panel: big Door picture (the 768 px one once loaded), HP bar and text. Tap Close or Back. */
 export function openPortal(s: RunScreen): void {
   const hp = meta().portal.hp;
+  // the Hollow Door's own tune while the panel is open
+  const before = wantedTrack();
+  playMusic(DOOR_TRACK);
   const layer = new Container();
   layer.label = 'portalPanel';
   layer.eventMode = 'static';
@@ -169,6 +172,8 @@ export function openPortal(s: RunScreen): void {
   body.position.set(pw / 2, y);
   box.addChild(body);
   const closeIt = (): void => {
+    if (layer.eventMode === 'none') return;
+    playMusic(before ?? 'menu');
     layer.eventMode = 'none';
     gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
   };

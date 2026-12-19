@@ -9,7 +9,30 @@
 
 import { SOUNDS } from './synth';
 
-export type Track = 'menu' | 'year1' | 'year2' | 'year3' | 'boss';
+/** A file in public/music (without .mp3). */
+export type Track = string;
+
+// Khen's tracks (2026-12-19). A run picks one from each pool by its seed, so a
+// saved run keeps its tunes; the old tracks are part of the pools.
+export const YEAR_TRACKS: Record<number, Track[]> = {
+  1: ['year1', 'year1_a', 'year1_b', 'year1_c'],
+  2: ['year2', 'year2_a', 'year2_b', 'year2_c'],
+  3: ['year3', 'year3_a', 'year3_b', 'year3_c'],
+};
+/** Cleverdore (the Graduation year). */
+export const BOSS_TRACKS: Track[] = ['boss', 'boss_b'];
+/** Corrupted runs: one fixed track per year, Cleverdore's own last. */
+export const CORRUPTED_TRACKS: Record<number, Track> = { 1: 'corrupted_year1', 2: 'corrupted_year2', 3: 'corrupted_year3', 4: 'corrupted_boss' };
+/** The Draft mode's run. */
+export const DRAFT_TRACK: Track = 'draft';
+/** The Hollow Door: Portal panel, the Door scenes after Cleverdore, the Door breaking and the Oneiroi. */
+export const DOOR_TRACK: Track = 'door';
+/** Duels: one of these at random each duel. */
+export const DUEL_TRACKS: Track[] = ['duel_a', 'duel_b'];
+
+export const ALL_TRACKS: Track[] = [
+  'menu', ...Object.values(YEAR_TRACKS).flat(), ...BOSS_TRACKS, ...Object.values(CORRUPTED_TRACKS), DRAFT_TRACK, DOOR_TRACK, ...DUEL_TRACKS,
+];
 
 export interface AudioSettings {
   music: number;
@@ -130,9 +153,35 @@ export function playMusic(name: Track): void {
   startWanted();
 }
 
-/** The music for a year of the run (the final Graduation year is the headmaster's). */
-export function yearTrack(act: number): Track {
-  return act >= 4 ? 'boss' : act === 3 ? 'year3' : act === 2 ? 'year2' : 'year1';
+/** What is playing (or will play after the first tap). */
+export function wantedTrack(): Track | null {
+  return wanted;
+}
+
+/** A stable 0..n-1 pick from a run's seed and a salt. */
+function pickBy(seed: number, salt: number, n: number): number {
+  let h = (Math.floor(seed) ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) % n;
+}
+
+/**
+ * The music for a year of the run (the final Graduation year is the
+ * headmaster's). Normal runs pick from each year's pool by the run's seed;
+ * Corrupted runs have their own fixed tracks; Draft runs play the Draft tune.
+ */
+export function yearTrack(act: number, seed = Math.floor(Math.random() * 1e9), mode: { corrupted?: boolean; draft?: boolean } = {}): Track {
+  if (mode.draft) return DRAFT_TRACK;
+  const year = Math.max(1, Math.min(4, act));
+  if (mode.corrupted) return CORRUPTED_TRACKS[year];
+  const pool = year >= 4 ? BOSS_TRACKS : YEAR_TRACKS[year];
+  return pool[pickBy(seed, year, pool.length)];
+}
+
+/** A duel's music: one of the duel tracks at random. */
+export function duelTrack(): Track {
+  return DUEL_TRACKS[Math.floor(Math.random() * DUEL_TRACKS.length)];
 }
 
 function startWanted(): void {
