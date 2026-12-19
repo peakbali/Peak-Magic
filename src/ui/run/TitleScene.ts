@@ -20,7 +20,7 @@ import { roundButton } from '../hud';
 import { T, has } from '../assets';
 import { centreLine } from '../uiArt';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
-import { sfx } from '../../audio/audio';
+import { DRAFT_TRACK, playMusic, sfx } from '../../audio/audio';
 import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
 
 /** Corrupted level buttons: easier to harder. */
@@ -499,13 +499,16 @@ export class TitleScene extends RunScreen {
     const st = dailyState();
     const won = wonOn(st, today);
     const saved = this.nav.savedDaily === today;
+    // the Draft tune while its panel is open (back to the menu tune if not started)
+    playMusic(DRAFT_TRACK);
+    const back = (): void => playMusic('menu');
     const pick = await this.dailyPanel(liveStreak(st, today), monthGrid(st, today), won ? [{ label: 'Won today', tone: 'dark' }] : [{ label: saved ? 'Continue' : 'Start', tone: 'gold' }, { label: 'Close', tone: 'dark' }]);
-    if (won || pick !== 0) return;
+    if (won || pick !== 0) return back();
     if (saved) return this.onContinue();
     if (this.hasSave) {
       const daily = !!this.nav.savedDaily;
       const ok = await this.modal('Start over?', daily ? 'Your draft run will be lost.' : 'Your current run will be lost.', [{ label: 'Start the draft', tone: 'red' }, { label: 'Keep my run' }]);
-      if (ok !== 0) return;
+      if (ok !== 0) return back();
     }
     this.nav.daily();
   }

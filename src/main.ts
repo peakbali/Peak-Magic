@@ -48,7 +48,7 @@ import { CelebrationScene } from './ui/run/Celebration';
 import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
-import { DOOR_TRACK, duelTrack, initAudio, playMusic, yearTrack } from './audio/audio';
+import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
 import { pickChoice, playStory } from './ui/StoryDialog';
@@ -427,7 +427,9 @@ async function main(): Promise<void> {
 
   /** Duel page (under the Hollow Door): its start page; after a duel, the Duel tab (or the start page once the run is over) with what it paid. */
   const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number; done: boolean }): void => {
-    playMusic('menu');
+    // the Duel page has the duel music too (kept from the duel just fought)
+    const now = wantedTrack();
+    playMusic(now && DUEL_TRACKS.includes(now) ? now : duelTrack());
     const house = dayHouse(rivalDay());
     void showWithBg([`bg_lesson_${house}`, 'bg_lesson_neutral', 'bg_title'], () => {
       const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) }, done && !done.done ? 'duel' : 'start');
