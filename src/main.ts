@@ -48,7 +48,7 @@ import { CelebrationScene } from './ui/run/Celebration';
 import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
-import { initAudio, playMusic, yearTrack } from './audio/audio';
+import { DOOR_TRACK, duelTrack, initAudio, playMusic, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
 import { pickChoice, playStory } from './ui/StoryDialog';
@@ -448,7 +448,7 @@ async function main(): Promise<void> {
     const name = masterName(house);
     let used: string[] = [];
     let ended = false;
-    playMusic('boss');
+    playMusic(duelTrack());
     void show(async () => {
       const [bg] = await Promise.all([loadFirstBackground([`bg_lesson_${house}`, 'bg_lesson_neutral']), loadEnemyArt([`rival_${house}`])]);
       used = bg ? [bg] : [];
@@ -678,8 +678,16 @@ async function main(): Promise<void> {
     setDream(!!r.corrupted && s.kind !== 'won');
     if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
-    // the menu tune for the Sorting and the end screens, each year's own tune in it
-    playMusic(['quiz', 'draft', 'tier', 'won', 'lost'].includes(s.kind) ? 'menu' : yearTrack(act));
+    // the menu tune for the Sorting and a lost run's end; each year's own tune in it
+    // (picked by the run's seed); the Hollow Door's tune after Graduation; the Draft tune all Draft run
+    const tune = (): string => {
+      if (s.kind === 'lost' || (s.kind === 'won' && r.daily)) return 'menu';
+      if (s.kind === 'won') return DOOR_TRACK;
+      if (r.daily) return yearTrack(act, r.seed, { draft: true });
+      if (s.kind === 'quiz' || s.kind === 'tier' || s.kind === 'draft') return 'menu';
+      return yearTrack(act, r.seed, { corrupted: !!r.corrupted });
+    };
+    playMusic(tune());
     // each year has its own paintings (Year 1's stay as the fallback)
     const bgOf = (chain: string[]): string[] => actBg(chain, act);
     // Corrupted: Everpeak in the dream stands behind the run's rooms
@@ -724,8 +732,10 @@ async function main(): Promise<void> {
             return async (host: Container) => {
               // the first Corrupted run opens with the Corrupted intro (once per device)
               if (r.corrupted && act === 1 && !meta().portal.intro) {
+                playMusic(DOOR_TRACK);
                 await playBoxes(host, corruptedBoxes('intro', ensureStory(r), r));
                 markCorruptedIntro();
+                playMusic(yearTrack(act, r.seed, { corrupted: true }));
               }
               await playScene(host, r, key);
             };
@@ -806,6 +816,8 @@ async function main(): Promise<void> {
             if (n.kind === 'boss' && act >= FINAL_ACT) {
               // the Portal counts this fight's biggest hit too
               r.maxHit = Math.max(r.maxHit ?? 0, stats?.maxHit ?? 0);
+              // the Hollow Door's tune from Cleverdore's fall to the Door's story
+              if (!r.daily) playMusic(DOOR_TRACK);
               return void playScene(scene, r, 'finale_after')
                 .then(() => graduationCoda(scene, r))
                 .then(finish, finish);
@@ -887,6 +899,7 @@ async function main(): Promise<void> {
    */
   const afterEnd = (r: RunState): void => {
     const s = r.portal;
+    if (r.screen.kind === 'won' && !r.daily) playMusic(DOOR_TRACK);
     if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house);
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {
@@ -903,6 +916,7 @@ async function main(): Promise<void> {
 
   /** After the end report: the milestones reached (if any), then the House Cup. */
   const afterRun = (house?: string): void => {
+    playMusic('menu');
     const cup = (): void =>
       void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => startRun(false), onTitle: title }));
     const fresh = newTiers();
@@ -1029,6 +1043,7 @@ async function main(): Promise<void> {
     };
     const open = (): Promise<boolean> => {
       setDream(false);
+      playMusic(DOOR_TRACK);
       return showWithBg(bg, () => (page = new StoryTestScene(ctx(), bg, (k) => void play(k), title)), undefined, bg);
     };
     const strike = (): Promise<void> =>
