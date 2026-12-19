@@ -6,7 +6,7 @@ import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, 
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, panel, vGrad, type Tone } from './kit';
 import { onBack } from '../back';
-import { dailyState, meta, showcase } from '../../game/meta';
+import { dailyState, duelDays, meta, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { dayHouse, rivalDay } from '../../game/rival';
@@ -17,7 +17,7 @@ import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
 import { openTitlePicker, titlePill } from './TitlePick';
 import { roundButton } from '../hud';
-import { T, has, iconFor } from '../assets';
+import { T, has } from '../assets';
 import { centreLine } from '../uiArt';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { sfx } from '../../audio/audio';
@@ -26,6 +26,7 @@ import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/porta
 /** Corrupted level buttons: easier to harder. */
 const LEVEL_TONE: Tone[] = ['green', 'gold', 'red'];
 import { openPortal, portalButton } from './Portal';
+import { streakCalendar, streakFlame, type Month } from './calendar';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
 export interface TitleNav {
@@ -371,14 +372,14 @@ export class TitleScene extends RunScreen {
     cup.position.set(20 + SIDE_R, y0);
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
     portal.position.set(this.W - 20 - SIDE_R, y0);
-    // Daily Challenge under the Cup: today's date on a calendar page, the streak on a flame
-    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), '', () => void this.openDaily(), !has('side_daily'));
+    // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
+    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), 'Draft', () => void this.openDaily(), !has('side_daily'));
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
     // Duel under the Hollow Door: today's master's crest on two crossed wands
     if (this.nav.rival) {
-      const rival = sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()))), 'Duel', this.nav.rival);
+      const rival = sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()), liveStreak(duelDays(), rivalDay()))), 'Duel', this.nav.rival);
       rival.label = 'rival';
       rival.position.set(this.W - 20 - SIDE_R, y0 + SIDE_R * 2 + 30);
       this.content.addChild(rival);
@@ -503,14 +504,14 @@ export class TitleScene extends RunScreen {
     if (saved) return this.onContinue();
     if (this.hasSave) {
       const daily = !!this.nav.savedDaily;
-      const ok = await this.modal('Start over?', daily ? 'Your daily run will be lost.' : 'Your current run will be lost.', [{ label: 'Start the daily', tone: 'red' }, { label: 'Keep my run' }]);
+      const ok = await this.modal('Start over?', daily ? 'Your draft run will be lost.' : 'Your current run will be lost.', [{ label: 'Start the draft', tone: 'red' }, { label: 'Keep my run' }]);
       if (ok !== 0) return;
     }
     this.nav.daily();
   }
 
   /** The Daily panel itself; resolves with the button tapped (back = the last one). */
-  private dailyPanel(streak: number, month: ReturnType<typeof monthGrid>, buttons: { label: string; tone: Tone }[]): Promise<number> {
+  private dailyPanel(streak: number, month: Month, buttons: { label: string; tone: Tone }[]): Promise<number> {
     return new Promise((resolve) => {
       const layer = new Container();
       layer.label = 'dailyPanel';
@@ -519,53 +520,23 @@ export class TitleScene extends RunScreen {
       dim.eventMode = 'static';
       layer.addChild(dim);
       const pw = this.W - 40;
-      const cell = Math.min(40, (pw - 40) / 7);
-      const rows = Math.ceil((month.lead + month.days.length) / 7);
-      const gridTop = 152;
-      const ph = gridTop + rows * cell + 22 + buttons.length * 62;
+      const cal = streakCalendar(pw, streak, month);
+      const calTop = 58;
+      const ph = calTop + cal.h + 22 + buttons.length * 62;
       const box = new Container();
       box.position.set(20, (this.H - ph) / 2);
       box.addChild(panel(pw, ph, 12, 0.97));
-      const t = headText('Daily Challenge', 32);
+      const t = headText('Draft', 32);
       t.position.set(pw / 2, 36);
-      const sk = headText(`Streak: ${streak} day${streak === 1 ? '' : 's'}`, 26, { fill: streak ? 0xffc050 : C.goldLight });
-      sk.position.set(pw / 2, 76);
-      const mn = bodyText(month.name.toUpperCase(), 15, C.textDim, { fontWeight: '700', letterSpacing: 2 });
-      mn.anchor.set(0.5);
-      mn.position.set(pw / 2, 110);
-      box.addChild(t, sk, mn);
-      const x0 = (pw - cell * 7) / 2 + cell / 2;
-      'MTWTFSS'.split('').forEach((d, i) => {
-        const w = bodyText(d, 12, 0x8a7a68, { fontWeight: '700' });
-        w.anchor.set(0.5);
-        w.position.set(x0 + i * cell, gridTop - 18);
-        box.addChild(w);
-      });
-      const dots = new Graphics();
-      const nums: Container[] = [];
-      const r = cell * 0.3;
-      month.days.forEach((d, i) => {
-        const k = month.lead + i;
-        const x = x0 + (k % 7) * cell;
-        const y = gridTop + Math.floor(k / 7) * cell + cell / 2 - 4;
-        // a win is a gold dot; a loss or a missed day stays an empty black one
-        if (d.won) dots.circle(x, y, r).fill(0xffc94a).stroke({ width: 2, color: 0x8a5a10 });
-        else dots.circle(x, y, r).fill(0x0b0806).stroke({ width: 1.5, color: 0x4a3a2a });
-        if (d.today) dots.circle(x, y, r + 5).stroke({ width: 2, color: 0xfff0c0, alpha: 0.9 });
-        // the date, small, inside its dot (dark on gold, dim on black)
-        const n = bodyText(String(d.day), Math.round(r * 0.95), d.won ? 0x3a2408 : 0x9a8a78, { fontWeight: '700' });
-        n.anchor.set(0.5);
-        n.position.set(x, y + 0.5);
-        nums.push(n);
-      });
-      box.addChild(dots, ...nums);
+      cal.view.y = calTop;
+      box.addChild(t, cal.view);
       const pick = (i: number): void => {
         layer.eventMode = 'none';
         gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
         resolve(i);
       };
       onBack(layer, () => pick(buttons.length - 1));
-      const by = gridTop + rows * cell + 22 + 25;
+      const by = calTop + cal.h + 22 + 25;
       buttons.forEach((b, i) => {
         const btn = new Btn(b.label, pw - 60, 50, () => pick(i), b.tone);
         btn.label = `dailyBtn${i}`;
@@ -686,7 +657,7 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
 }
 
 /** Duel button face: two crossed wands behind today's master's crest. */
-function rivalIcon(r: number, house: string): Container {
+function rivalIcon(r: number, house: string, streak = 0): Container {
   const c = new Container();
   const g = new Graphics();
   for (const a of [-0.7, 0.7]) {
@@ -697,6 +668,13 @@ function rivalIcon(r: number, house: string): Container {
     g.circle(dx, -dy, 3).fill(0xfff0c0);
   }
   c.addChild(g, crest(house, r * 0.82));
+  // the Duel win-day streak on the Burn flame, placed like the Draft button's
+  if (streak > 0) {
+    const f = streakFlame(streak);
+    f.scale.set(1.25);
+    f.position.set(r * 0.78, -r * 0.62);
+    c.addChild(f);
+  }
   return c;
 }
 
@@ -729,14 +707,7 @@ function dailyIcon(r: number, won: boolean, streak: number): Container {
   }
   if (streak > 0) {
     // the streak sits on the game's own Burn flame (Khen 2026-12-18)
-    const f = new Container();
-    // the flame cut out of the Burn tile (tools/art/cut_burn_flame.py), no box
-    const fl = new Sprite(has('fx_flame') ? T('fx_flame') : iconFor('burn'));
-    fl.anchor.set(0.5);
-    fl.width = fl.height = 34;
-    const t = headText(String(streak), 15, { fill: 0xffffff, stroke: { color: 0x2a1a0e, width: 3 } });
-    t.position.set(3, 7);
-    f.addChild(fl, t);
+    const f = streakFlame(streak);
     f.scale.set(1.25);
     f.position.set(-r * 0.78, -r * 0.62);
     c.addChild(f);

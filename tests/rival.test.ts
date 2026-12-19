@@ -5,7 +5,7 @@ import { collection, houseCardsOf, masterDeck, masterName, dayShop, runShop } fr
 import { cardDef } from '../src/game/data';
 import { houseRune } from '../src/game/craft';
 import { Combat } from '../src/game/engine';
-import { endRival, meta, resetMeta, rivalActive, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../src/game/meta';
+import { duelDays, endRival, meta, resetMeta, rivalActive, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../src/game/meta';
 
 const DAY = '2026-12-14';
 
@@ -165,6 +165,21 @@ describe('tiers and rewards', () => {
     expect(rivalState(DAY).cleared).toBe(0);
     // an old save with every tier beaten is dropped
     expect(cleanRival({ ...freshRival(DAY), cleared: 4 })).toBeUndefined();
+  });
+  it('a Duel win marks the day for the calendar and streak (losses do not)', () => {
+    rivalStart(DAY, 3);
+    endRival(0, false, DAY);
+    expect(duelDays().days ?? []).toEqual([]);
+    endRival(0, true, DAY);
+    endRival(1, true, DAY);
+    expect(duelDays()).toMatchObject({ days: [DAY], streak: 1, wins: 1 });
+    endRival(1, true, '2026-12-15');
+    expect(duelDays()).toMatchObject({ days: [DAY, '2026-12-15'], streak: 2, wins: 2 });
+    // a Nightmare win that closes the run still counts
+    endRival(2, true, '2026-12-16');
+    endRival(3, true, '2026-12-16');
+    expect(rivalActive()).toBe(false);
+    expect(duelDays().streak).toBe(3);
   });
   it('each run has its own shop; old saves keep the day\'s shop', () => {
     expect(runShop(1)).not.toEqual(runShop(2));

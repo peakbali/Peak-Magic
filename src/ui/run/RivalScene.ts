@@ -10,13 +10,15 @@ import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
 import { masterName, runShop } from '../../game/rivalDecks';
-import { rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
+import { duelDays, rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
 import { crest } from './QuizScene';
 import { inspectCard, close as closeLayer } from './overlays';
 import { PageScreen, ScrollBox, padlock, tabRow } from './widgets';
+import { streakCalendar } from './calendar';
+import { liveStreak, monthGrid } from '../../game/daily';
 
 type Tab = 'start' | 'duel' | 'shop' | 'deck';
 const TABS: [Tab, string][] = [
@@ -131,10 +133,20 @@ export class RivalScene extends PageScreen {
     const y = this.header('Duel');
     const p = new Container();
     this.body.addChild(p);
-    const yy = this.masterCard(p, y + 24);
+    let yy = this.masterCard(p, y + 24);
+    // the Duel win-day streak and this month's calendar, like the Draft panel (Khen 2026-12-19)
+    const cw = W - 24;
+    const cal = streakCalendar(cw, liveStreak(duelDays(), this.day), monthGrid(duelDays(), this.day));
+    const calBox = new Container();
+    calBox.addChild(panel(cw, cal.h + 30, 12, 0.9), cal.view);
+    cal.view.y = 16;
+    calBox.position.set(12, yy);
+    calBox.label = 'duelCalendar';
+    p.addChild(calBox);
+    yy += cal.h + 30 + 14;
     const active = rivalActive();
     const bw = Math.min(280, W - 80);
-    const mid = Math.max(yy + 40, Math.min(H * 0.62, H - 170));
+    const mid = Math.max(yy + 40, Math.min(H * 0.7, H - 150));
     if (active) {
       const cont = new Btn('Continue', bw, 70, () => {
         sfx('tap');
