@@ -467,6 +467,16 @@ async function main(): Promise<void> {
         mods: boostMods(rs),
         house,
         banner: `DUEL · ${t.name.toUpperCase()}`,
+        // leaving mid-duel counts as a loss; the Duel run itself is kept
+        abandon: {
+          label: 'Abandon duel',
+          onConfirm: () => {
+            if (ended) return;
+            ended = true;
+            endRival(tier, false, day);
+            rivalPage();
+          },
+        },
         result: {
           winText: `${name} is beaten on ${t.name}!`,
           winButton: 'COLLECT',
@@ -508,6 +518,13 @@ async function main(): Promise<void> {
   /** A saved daily run that is thrown away (a new run, or abandoned) counts as a daily loss. */
   const dropDaily = (): void => {
     if (run?.daily && run.coin === undefined) abandonDaily(run.daily);
+  };
+  /** Gives up the run in progress (map pause menu, battle Settings): it is gone, back to the title. */
+  const abandonRun = (): void => {
+    dropDaily();
+    run = null;
+    save(null);
+    title();
   };
   /** Daily Challenge: today's run, straight to the spell draft (no origin, wand, Sorting or difficulty pick). */
   const startDaily = (): void => {
@@ -756,6 +773,14 @@ async function main(): Promise<void> {
             },
             potions: potionsOf(r),
             potionSlots: potionSlots(r),
+            // battle Settings: Abandon run, same as the map's pause menu
+            abandon: {
+              label: 'Abandon run',
+              onConfirm: () => {
+                ended = true;
+                abandonRun();
+              },
+            },
             onPotion: (slot) => {
               removePotion(r, slot);
               persist();
@@ -907,12 +932,7 @@ async function main(): Promise<void> {
     if (pick === 2) title();
     if (pick === 3) {
       const sure = await sc.modal('Abandon run?', run.daily ? 'This run will be lost, and so will your daily streak.' : 'This run will be lost.', [{ label: 'Abandon', tone: 'red' }, { label: 'Keep playing' }]);
-      if (sure === 0) {
-        dropDaily();
-        run = null;
-        save(null);
-        title();
-      }
+      if (sure === 0) abandonRun();
     }
   };
 

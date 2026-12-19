@@ -78,6 +78,8 @@ export interface FightSetup {
   onAdRevive?: () => void;
   /** Duel: the foe is a house master playing these cards (its own art, else its crest; both sides config rival.hp). */
   duel?: { house: string; name: string; deck: string[]; intro?: string };
+  /** Settings shows a red "Abandon" button with this label (Khen 2026-12-19); runs after a confirm. */
+  abandon?: { label: string; onConfirm: () => void };
 }
 
 const HAND_SCALE = 0.27;
@@ -414,7 +416,7 @@ export class CombatScene extends Container {
     this.dash.addChild(this.buildStatsRow());
 
     // settings cog, top right (above the enemy bar)
-    const gear = roundButton('hud_gear', 32, () => openSettings(this.overlay, { W: this.W, H: this.H, ext: this.ext }));
+    const gear = roundButton('hud_gear', 32, () => openSettings(this.overlay, { W: this.W, H: this.H, ext: this.ext }, undefined, this.setup.abandon));
     gear.position.set(W - 26, this.top + 20);
     this.hud.addChild(gear);
   }
