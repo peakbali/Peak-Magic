@@ -872,7 +872,7 @@ export class EndScene extends RunScreen {
     if (won && next && !run.corrupted && !run.daily) story += `\n${TIERS[next].name} difficulty is now open.`;
     // Daily Challenge: won for today, or try again (a loss keeps the streak)
     const dailyStreak = run.daily ? liveStreak(dailyState(), run.daily) : 0;
-    if (run.daily) story += won ? `\nToday's Daily Challenge is won!` : `\nToday's Daily Challenge stays open: try again.`;
+    if (run.daily) story += won ? `\nToday's Draft is won!` : `\nToday's Draft stays open: try again.`;
     const strike = won ? run.portal : undefined;
     if (strike && strike.after <= 0 && strike.before > 0) story += '\nThe Hollow Door is broken.';
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
@@ -883,8 +883,8 @@ export class EndScene extends RunScreen {
     const coinLine = (): string => `+${run.coin ?? 0}${run.coinDoubled ? ' (x2)' : ''}  (${meta().coin} total)`;
     let coinValue: Text | null = null;
     const stats: [string, string][] = [
-      ['Difficulty', run.daily ? 'Daily Challenge (Normal)' : run.corrupted ? corruptedName(run.corruptedLevel) : TIERS[tierOf(run)].name],
-      ...(run.daily ? [['Daily streak', `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}`] as [string, string]] : []),
+      ['Difficulty', run.daily ? 'Draft (Normal)' : run.corrupted ? corruptedName(run.corruptedLevel) : TIERS[tierOf(run)].name],
+      ...(run.daily ? [['Draft streak', `${dailyStreak} day${dailyStreak === 1 ? '' : 's'}`] as [string, string]] : []),
       ['Reached', won ? 'Graduation, cleared' : `${actDef(run).name} · ${actDef(run).location}`],
       ['Run time', formatPlayTime(run.time ?? 0)],
       ['Floors climbed', String(floorsClimbed(run))],

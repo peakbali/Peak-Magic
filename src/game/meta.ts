@@ -164,6 +164,8 @@ export interface Meta {
   daily?: DailyState;
   /** The Duel run in progress: Spirit, the bought deck, tiers beaten (missing when none). */
   rival?: RivalState;
+  /** Days with a Duel win, for the Duel page's calendar and streak (missing until the first win). */
+  duelDays?: DailyState;
   /** Enemies fought at least once, and how many times each enemy was beaten (Bestiary). */
   seen: string[];
   beaten: Record<string, number>;
@@ -404,7 +406,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
-  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}) };
+  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}), ...(m.duelDays && typeof m.duelDays === 'object' ? { duelDays: cleanDaily(m.duelDays) } : {}) };
 }
 
 const GRAND_IDS = new Set((grandJson as unknown as { id: string }[]).map((g) => g.id));
@@ -725,6 +727,11 @@ export function rivalState(day: string = rivalDay(), m: Meta = meta()): RivalSta
   return liveRival(m.rival, day);
 }
 
+/** Days with a Duel win (calendar dots and streak; same shape as the Draft record). */
+export function duelDays(m: Meta = meta()): DailyState {
+  return m.duelDays ?? NO_DAILY;
+}
+
 /** A Duel run is saved (the Duel page offers Continue). */
 export function rivalActive(m: Meta = meta()): boolean {
   return !!m.rival;
@@ -782,7 +789,9 @@ export function endRival(tier: number, won: boolean, day: string = rivalDay()): 
   const m = meta();
   const r = afterDuel(rivalState(day, m), tier, won);
   const { rival: _old, ...rest } = m;
-  saveMeta(r.done ? { ...rest, coin: m.coin + r.coin } : { ...m, coin: m.coin + r.coin, rival: r.state });
+  // any Duel win (any tier, replays too) marks the day for the calendar and streak (Claude's rule, 2026-12-19)
+  const days = won ? { duelDays: afterDaily(duelDays(m), day, true) } : {};
+  saveMeta(r.done ? { ...rest, ...days, coin: m.coin + r.coin } : { ...m, ...days, coin: m.coin + r.coin, rival: r.state });
   return { coin: r.coin, spirit: r.spirit, done: r.done };
 }
 

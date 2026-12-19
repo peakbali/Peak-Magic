@@ -22,7 +22,7 @@ export class DraftScene extends RunScreen {
     const rounds = DAILY.draft.length;
     const grand = DAILY.draft[s.round] === 'grand';
 
-    const t = headText('Daily draft', 34);
+    const t = headText('Draft', 34);
     const y = this.top + 36;
     const rib = titleRibbon(t, W - 60, 54);
     if (rib) {
