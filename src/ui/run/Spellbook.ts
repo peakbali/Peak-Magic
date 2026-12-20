@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNE_BY_ID, SPELL_TOTAL, THREAD, anyRuneReady, book, canCombine, craftAllRunes, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNES, RUNE_BY_ID, SPELL_TOTAL, THREAD, anyRuneReady, book, canCombine, craftAllRunes, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
   grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
@@ -932,13 +932,21 @@ export class Spellbook extends Container {
     const reach = new Set(reachableGrands(this.run).map((g) => g.id));
     // this run's reachable spells first, and within each group the ones you know most about
     const rank = (id: string): number => (reach.has(id) ? 0 : 4) + (knowsRecipe(id) ? 0 : clueFor(id) ? 1 : 2);
-    const list = [...GRAND_SPELLS].sort((a, b) => rank(a.id) - rank(b.id));
+    // the runes a row shows: all 3 when the recipe is known, the first one from a hint clue
+    const shownRunes = (g: (typeof GRAND_SPELLS)[number]): string[] =>
+      knowsRecipe(g.id) ? g.runes! : clueFor(g.id) === 'hint' ? [g.runes![0]] : [];
+    // rune filter: a spell must show every picked rune (unknown runes never match, so nothing leaks)
+    const pick = this.grandRunes;
+    const list = [...GRAND_SPELLS]
+      .filter((g) => pick.size === 0 || [...pick].every((r) => shownRunes(g).includes(r)))
+      .sort((a, b) => rank(a.id) - rank(b.id));
     const duds = book().duds.length;
     this.sectionLabel('Grand Spells', y0, `${reach.size} reachable this run · ${duds} known dud${duds === 1 ? '' : 's'}`);
+    const fy = this.grandFilter(y0 + 20);
     // Fixed-height rows in a scroll box: squeezing every row onto one screen broke once
     // there were 60 (rows ~10px tall, overlapping, text flipped by a negative scale).
     const rowH = GRAND_ROW_H;
-    const ly = y0 + 20;
+    const ly = fy;
     const sb = new ScrollBox(W - 32, H - ly - 12);
     sb.position.set(16, ly);
     this.body.addChild(sb);
@@ -972,7 +980,7 @@ export class Spellbook extends Container {
       box.roundRect(0, 0, boxW, boxH, 10).stroke({ width: 1.5, color: found ? C.gold : clue ? 0xb89aff : 0x3a2e24 });
       row.addChild(box);
       // three rune spots: shown when known
-      const shown = found ? g.runes! : clue === 'hint' ? [g.runes![0]] : [];
+      const shown = shownRunes(g);
       for (let k = 0; k < 3; k++) {
         const cx = 24 + k * 30;
         const cy = (rowH - 6) / 2;
@@ -1029,6 +1037,40 @@ export class Spellbook extends Container {
   }
 
   private grandScroll = 0;
+  /** Runes picked in the Grand tab's filter (a spell must have all of them). */
+  private grandRunes = new Set<string>();
+
+  /** Two rows of rune icons above the Grand list; tap to filter by rune. Returns the y below it. */
+  private grandFilter(y: number): number {
+    const { W } = this.s;
+    const perRow = Math.ceil(RUNES.length / 2);
+    const pitch = Math.min(46, (W - 32) / perRow);
+    const size = Math.min(34, pitch - 8);
+    const rowGap = size + 8;
+    const x0 = W / 2 - (pitch * (perRow - 1)) / 2;
+    RUNES.forEach((r, i) => {
+      const on = this.grandRunes.has(r.id);
+      const c = new Container();
+      c.position.set(x0 + (i % perRow) * pitch, y + size / 2 + 4 + Math.floor(i / perRow) * rowGap);
+      if (on) c.addChild(new Graphics().circle(0, 0, size / 2 + 3).fill({ color: C.gold, alpha: 0.25 }).stroke({ width: 2.5, color: C.goldLight }));
+      const ic = icon(`rune_${r.id}`, size);
+      ic.alpha = on || this.grandRunes.size === 0 ? 1 : 0.4;
+      c.addChild(ic);
+      c.eventMode = 'static';
+      c.cursor = 'pointer';
+      c.hitArea = { contains: (px: number, py: number) => Math.abs(px) < pitch / 2 && Math.abs(py) < rowGap / 2 };
+      c.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (on) this.grandRunes.delete(r.id);
+        else this.grandRunes.add(r.id);
+        this.grandScroll = 0;
+        sfx('tap');
+        this.build();
+      });
+      this.body.addChild(c);
+    });
+    return y + rowGap * 2 + 4;
+  }
 
   private showRecipe(id: string, y: number): void {
     this.picked = id;
