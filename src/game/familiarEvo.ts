@@ -27,15 +27,16 @@ export const FAMILIAR_EVO = (configJson as unknown as { familiar_evolution: Fami
 export const FAMILIAR_MAX_STAGE: FamiliarStage = 2;
 
 /**
- * Stage pips: 1, 2 or 3 stars. Each form has its own name (data/familiars.json
- * pro.name / max.name); no "PRO" / "MAX" labels on screen (Khen 2026-12-21).
+ * Stage colours (Khen 2026-12-21): Base yellow, PRO blue, MAX red. Each form has its
+ * own name (data/familiars.json pro.name / max.name) and the stage shows ONLY as the
+ * colour of that name: no "PRO" / "MAX" labels, no stars.
  */
-export function stageStars(stage: number): string {
-  return '★'.repeat(Math.max(0, Math.min(2, stage)) + 1);
-}
+export const STAGE_COLOR = [0xffd447, 0x5cb8ff, 0xff5c4d] as const;
 
-/** Stage colours: Base gold, PRO blue, MAX purple. */
-export const STAGE_COLOR = [0xe8b64a, 0x6fb8ff, 0xc77dff] as const;
+/** The name colour for a familiar stage. */
+export function stageColor(stage: number): number {
+  return STAGE_COLOR[Math.max(0, Math.min(2, stage))];
+}
 
 /** COIN for the stage after `unlocked` (Infinity at MAX). */
 export function familiarEvoCost(unlocked: number): number {

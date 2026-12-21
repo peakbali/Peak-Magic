@@ -1,5 +1,6 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import gsap from 'gsap';
+import { stageColor } from '../game/familiarEvo';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
 import { masteryXp, meta, type Tier } from '../game/meta';
 import { canHaveMastery } from '../game/mastery';
@@ -22,7 +23,7 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
-import { familiarFigure, stageTag } from './familiarArt';
+import { familiarFigure } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
@@ -500,12 +501,6 @@ export class CombatScene extends Container {
       const b = new Container();
       const stage = fam.stage ?? 0;
       b.addChild(familiarFigure(fam.id, size, false, stage));
-      // evolved form: a small star pill at its feet
-      if (stage > 0) {
-        const tag = stageTag(stage, 16);
-        tag.position.set(0, 4);
-        b.addChild(tag);
-      }
       const p = this.familiarPos();
       b.position.set(p.x, p.y);
       b.eventMode = 'static';
@@ -516,7 +511,7 @@ export class CombatScene extends Container {
         sfx('intent');
         const n = this.combat.familiarIn();
         const when = n < 0 ? '' : n === 0 ? ' It acted this turn.' : ` It acts again in ${n} turn${n > 1 ? 's' : ''}.`;
-        this.tip(fam.name, `${familiarShort(fam.text)}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color));
+        this.tip(fam.name, `${familiarShort(fam.text)}${when} It acts at the start of your turn, costs no mana and can't be hit.`, 'FAMILIAR', hex(fam.color), stageColor(fam.stage ?? 0));
       });
       this.famBadge = b;
       this.hud.addChild(b);
@@ -772,8 +767,8 @@ export class CombatScene extends Container {
     return `${pile.length} card${pile.length > 1 ? 's' : ''}: ${names.join(', ')}. ${note}`;
   }
 
-  private tip = (title: string, text: string, tag?: string, tagColor?: number): void => {
-    this.tooltip.show(title, text, tag, tagColor);
+  private tip = (title: string, text: string, tag?: string, tagColor?: number, titleColor?: number): void => {
+    this.tooltip.show(title, text, tag, tagColor, undefined, titleColor);
   };
 
   // ================================================================ start

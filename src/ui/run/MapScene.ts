@@ -3,12 +3,13 @@
 // top. Drag to scroll. Tap a node to see what it is, then tap Go (or the node
 // again) to travel there. The painted act map shows faintly through the paper.
 
+import { stageColor } from '../../game/familiarEvo';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, familiarAt } from '../../game/data';
 import type { FamiliarStage } from '../../game/types';
-import { familiarBadge, stageTag } from '../familiarArt';
+import { familiarBadge } from '../familiarArt';
 import { popup } from './widgets';
 import { COLS, actDef, actOf, choices, currentNode, rowsOf, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
@@ -146,7 +147,7 @@ export class MapScene extends RunScreen {
     this.sheet.addChild(this.pickRing);
 
     this.tip = new TopTip(this.W);
-    this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => { this.onChange(); this.bar.refresh(); }), (t, x) => this.showTip(t, x), () => this.onMenu(), () => {
+    this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => { this.onChange(); this.bar.refresh(); }), (t, x, c) => this.showTip(t, x, c), () => this.onMenu(), () => {
       this.hidePeek();
       this.tip.hide();
       openSpellbook(this, run, () => {
@@ -623,9 +624,9 @@ export class MapScene extends RunScreen {
 
   // ---------------------------------------------------------------- tap preview
 
-  private showTip(title: string, text: string): void {
+  private showTip(title: string, text: string, titleColor?: number): void {
     this.hidePeek();
-    this.tip.show(title, text);
+    this.tip.show(title, text, titleColor);
   }
 
   private info(n: MapNode): [string, string] {
@@ -782,14 +783,16 @@ export class MapScene extends RunScreen {
         const b = familiarBadge(f.id, 140, stage);
         b.position.set(w / 2, 72);
         box.addChild(b);
-        const tag = stageTag(stage, 22);
-        tag.position.set(w / 2, 150);
-        box.addChild(tag);
-        const n = headText(`${familiarAt(f.id, (stage - 1) as FamiliarStage)!.name} evolved!`, 28);
-        n.position.set(w / 2, 186);
+        // the old name in its stage colour, then the new form's name in its own
+        const n = headText(`${familiarAt(f.id, (stage - 1) as FamiliarStage)!.name} evolved!`, 28, { fill: stageColor(stage - 1) });
+        n.position.set(w / 2, 162);
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
-        const t = richBody(`Now ${f.name}: ${familiarShort(f.text)}`, 16, C.text, { wordWrapWidth: w, align: 'center', lineHeight: 21 });
+        const nn = headText(f.name, 26, { fill: stageColor(stage) });
+        nn.position.set(w / 2, 192);
+        if (nn.width > w) nn.scale.set(w / nn.width);
+        box.addChild(nn);
+        const t = richBody(familiarShort(f.text), 16, C.text, { wordWrapWidth: w, align: 'center', lineHeight: 21 });
         t.position.set(0, 210);
         box.addChild(t);
         return 210 + t.height;
