@@ -8,7 +8,8 @@ import { faceTex, has as artHas } from '../assets';
 import { richBody } from '../richText';
 import { C, FONT_STORY, bodyText, headText } from '../theme';
 import { paintedPanel } from '../uiArt';
-import { Btn, SCREEN_BG, kill, panel, relicTex, type Ctx } from './kit';
+import { Btn, CARD_SIZE, SCREEN_BG, cardSprite, kill, panel, relicTex, type Ctx } from './kit';
+import { inspectCard } from './overlays';
 import { PageScreen, coinBadge, padlock, popup, tabRow } from './widgets';
 import { buyOrigin, meta, originOpen, originState, ORIGIN_PRICE } from '../../game/meta';
 import { sfx } from '../../audio/audio';
@@ -434,13 +435,28 @@ export class OriginScene extends PageScreen {
       info.addChild(t);
       y += Math.max(t.height, icon ? 28 : 0) + gap;
     };
-    // Duel: only the cards (1 of each origin card is the duel deck)
+    // Duel: the origin's 3 cards themselves, side by side (1 of each is the duel deck); tap one to see it big
     if (this.look.portraitOnly) {
-      line('STARTING CARDS', originCards(o.id).map((c) => c.name).join(', '), undefined, true);
       this.cardsLine = null;
-      const ih = y + 4;
-      info.addChildAt(paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92), 0);
-      return { info, ih };
+      const ids = originCards(o.id).map((c) => c.id);
+      const gap = 10;
+      const sc = Math.min((pw - gap * 2) / 3 / CARD_SIZE.w, (fs * 11) / CARD_SIZE.h);
+      const cw = CARD_SIZE.w * sc;
+      const ch = CARD_SIZE.h * sc;
+      ids.forEach((id, i) => {
+        const v = cardSprite(id, sc);
+        v.label = `originCard${i}`;
+        for (const ic of v.icons) ic.sprite.eventMode = 'none';
+        v.position.set(pw / 2 + (i - (ids.length - 1) / 2) * (cw + gap), ch / 2);
+        v.eventMode = 'static';
+        v.cursor = 'pointer';
+        v.on('pointertap', (e) => {
+          e.stopPropagation();
+          inspectCard(this, id);
+        });
+        info.addChild(v);
+      });
+      return { info, ih: ch };
     }
     line('STATS', o.stat_text);
     line('PASSIVE', o.passive_text);

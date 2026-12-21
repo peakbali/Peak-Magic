@@ -947,7 +947,7 @@ async function main(): Promise<void> {
   // and to check which spell paintings are in memory (full size, small copies)
   (window as unknown as { __art: () => { full: number; small: number } }).__art = () => ({ full: lazyLoadedCount(), small: lazySmallCount() });
   // for screenshot scripts: open the title-screen pages directly
-  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, rival: () => rivalPage(), store: () => store(), library: () => library(), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin() };
+  (window as unknown as { __nav: Record<string, () => void> }).__nav = { title, rival: () => rivalPage(), store: () => store(), library: () => library(), cup: houseCupPage, afterRun, afterEnd: (r?: RunState) => afterEnd(r ?? run!), help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)), bestiary: () => void bestiary(), wand: () => pickWand(), origin: () => pickOrigin(), rivalPick };
 
   const menu = async (): Promise<void> => {
     const sc = scene as MapScene | null;
