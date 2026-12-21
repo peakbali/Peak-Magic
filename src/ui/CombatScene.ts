@@ -8,7 +8,6 @@ import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_H, CARD_W, CardView } from './CardView';
-import { RIVAL } from '../game/rival';
 import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
 import { enemyTraits } from '../game/traits';
@@ -271,10 +270,7 @@ export class CombatScene extends Container {
 
     // intent over the enemy's head
     this.intent = new IntentView(() => {
-      if (this.combat.duel) {
-        this.tip('Duel', `The master plays cards from its own deck with your rules: mana each turn, a hand of up to ${RIVAL.max_hand} and at most ${RIVAL.max_plays} plays. Its hand is hidden.`, 'HOUSE MASTER', 0xff9a7a);
-        return;
-      }
+      if (this.combat.duel) return void this.showMasterCards();
       const a = this.combat.nextAction();
       this.tip('Intent', intentDescription(this.combat.intentParts(a), a.name), 'NEXT TURN', 0xff9a7a);
     });
@@ -303,6 +299,14 @@ export class CombatScene extends Container {
     this.hud.addChild(this.relicLayer);
     this.buildRelics();
     this.buildFamiliar();
+    // Duel: the master's deck, on the free relic column (no relics in a duel)
+    if (this.setup.duel) {
+      const tile = new PileTile('pile_draw', 40, () => this.showMasterCards());
+      tile.setValue(this.setup.duel.deck.length);
+      const p = this.relicPos(0);
+      tile.position.set(p.x - 2, p.y + 12);
+      this.hud.addChild(tile);
+    }
 
     this.tooltip = new Tooltip(W - 24);
     this.tooltip.x = 12;
@@ -1969,6 +1973,61 @@ export class CombatScene extends Container {
     layer.alpha = 0;
     gsap.to(layer, { alpha: 1, duration: 0.2 });
     gsap.from(box.scale, { x: 0.9, y: 0.9, duration: 0.25, ease: 'back.out(2)' });
+    layer.eventMode = 'static';
+    const close = (): void => {
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
+    };
+    layer.on('pointertap', (e) => {
+      e.stopPropagation();
+      close();
+    });
+    onBack(layer, close);
+  }
+
+  /** Duel: the master's planned cards for next turn, then its whole deck. Tap anywhere to close. */
+  private showMasterCards(): void {
+    if (this.inspecting || this.drag || !this.setup.duel) return;
+    this.tooltip.hide();
+    const c = this.combat;
+    const layer = new Container();
+    layer.addChild(new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.9 }));
+    const cols = 4;
+    const gap = 8;
+    const cw = (this.W - 32 - gap * (cols - 1)) / cols;
+    const sc = cw / CARD_W;
+    const ch = CARD_H * sc;
+    let y = this.top + 70;
+    const heading = (t: string): void => {
+      const h = headText(t, 24);
+      h.position.set(this.W / 2, y);
+      layer.addChild(h);
+      y += 26;
+    };
+    const row = (defs: CardInst['def'][]): void => {
+      defs.forEach((d, i) => {
+        const v = new CardView({ uid: -1, def: d }, false, undefined, 0);
+        v.scale.set(sc);
+        v.eventMode = 'none';
+        v.position.set(16 + (i % cols) * (cw + gap) + cw / 2, y + Math.floor(i / cols) * (ch + gap) + ch / 2);
+        layer.addChild(v);
+      });
+      y += Math.ceil(defs.length / cols) * (ch + gap) + 18;
+    };
+    heading('Next turn');
+    if (c.master.plan.length) row(c.master.plan.map((k) => k.def));
+    else {
+      const t = bodyText('Pass', 18, C.textDim);
+      t.anchor.set(0.5, 0);
+      t.position.set(this.W / 2, y);
+      layer.addChild(t);
+      y += 40;
+    }
+    heading(`Deck (${this.setup.duel.deck.length})`);
+    row(this.setup.duel.deck.map((id) => cardDef(id)));
+    this.overlay.addChild(layer);
+    layer.alpha = 0;
+    gsap.to(layer, { alpha: 1, duration: 0.2 });
     layer.eventMode = 'static';
     const close = (): void => {
       layer.eventMode = 'none';

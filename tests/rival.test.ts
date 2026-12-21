@@ -271,7 +271,7 @@ describe('duel battle', () => {
     expect(c.enemy.hp).toBe(30);
     expect(c.mana).toBe(2);
     expect(c.hand.length).toBe(3);
-    expect(c.master.hand.length).toBe(0);
+    expect(c.master.hand.length).toBe(3);
     expect(c.playLimit()).toBe(6);
     expect(c.maxHand()).toBe(6);
     c.endTurn();
@@ -279,6 +279,22 @@ describe('duel battle', () => {
     expect(c.master.draw.length + c.master.hand.length + c.master.discard.length + c.master.vanished.length).toBe(7);
     expect(c.mana).toBe(4);
     expect(c.turn).toBe(2);
+  });
+
+  it('shows its next move: the planned cards are the intent, and it plays them', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const c = duel(3, ['002'], seed);
+      c.start();
+      const plan = c.master.plan.map((k) => k.def.id);
+      const names = c.master.plan.map((k) => k.def.name).join(' + ');
+      expect(c.nextAction().name).toBe(!plan.length ? 'Pass' : names.length > 40 ? `${plan.length} cards` : names);
+      if (plan.some((id) => cardDef(id).effects.some((o) => o.op === 'damage'))) expect(c.intentParts().some((p) => p.kind === 'attack')).toBe(true);
+      const events = c.endTurn();
+      const played = events.filter((e) => e.t === 'masterPlay').map((e) => (e as { id: string }).id);
+      expect(played.slice(0, plan.length)).toEqual(plan);
+      // next turn's hand is already in, with a fresh plan
+      expect(c.master.hand.length).toBeGreaterThan(0);
+    }
   });
 
   it('the master plays its cards and hurts you', () => {
