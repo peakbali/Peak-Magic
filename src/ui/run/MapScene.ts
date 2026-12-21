@@ -98,7 +98,6 @@ export class MapScene extends RunScreen {
   private mapBg: string[];
   private wandBtn = new Container();
   /** Right edge of the floor chip (the wand button sits beside it). */
-  private chipRight = 0;
 
   constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}, intro?: (host: Container) => Promise<void>) {
     super(ctx);
@@ -430,6 +429,8 @@ export class MapScene extends RunScreen {
   }
 
   private drawFloorChip(): void {
+    // the wand skill button owns the bottom-left corner when the wand has one
+    if (wandActive(this.run)) return;
     const c = new Container();
     const label = this.run.path.length ? `Floor ${this.run.path.length} of ${this.rows}` : 'Choose a path';
     const t = bodyText(label, 15, C.text);
@@ -439,27 +440,35 @@ export class MapScene extends RunScreen {
     t.position.set(12, 15);
     c.addChild(t);
     c.position.set(10, this.H - 44);
-    this.chipRight = 10 + w;
     this.content.addChild(c);
   }
 
   // ---------------------------------------------------------------- wand skill
 
-  /** Round wand button above the floor chip: the wand's active skill, once per Year. */
+  /** Round wand button in the bottom-left corner: the wand's active skill, once per Year. */
   private drawWandButton(): void {
     for (const ch of this.wandBtn.removeChildren()) kill(ch as Container);
     const w = WAND_BY_ID[this.run.wand ?? ''];
     const a = wandActive(this.run);
     if (!w || !a) return;
-    const R = 27;
+    const framed = artHas('wand_skill_frame');
+    const R = framed ? 31 : 27;
     const charged = wandCharged(this.run);
     const ready = !!this.run.wandBuff;
     const g = new Graphics();
-    if (charged) for (let k = 4; k > 0; k--) g.circle(0, 0, R + k * 3).fill({ color: 0xffd860, alpha: 0.08 });
-    g.circle(0, 0, R).fill(0xe6d4ad).stroke({ width: 3, color: ready ? 0x3a8a3a : 0x5a3a1c });
-    g.circle(0, 0, R - 5).stroke({ width: 1, color: 0x5a3a1c, alpha: 0.45 });
+    if (charged) for (let k = 4; k > 0; k--) g.circle(0, 0, R + k * 3).fill({ color: 0xffd860, alpha: framed ? 0.1 : 0.08 });
+    if (!framed) {
+      g.circle(0, 0, R).fill(0xe6d4ad).stroke({ width: 3, color: ready ? 0x3a8a3a : 0x5a3a1c });
+      g.circle(0, 0, R - 5).stroke({ width: 1, color: 0x5a3a1c, alpha: 0.45 });
+    }
+    g.eventMode = 'none';
     this.wandBtn.addChild(g);
-    const ic = wandIcon(w, R * 1.55);
+    if (framed) {
+      const fr = wandFrame(R * 2);
+      if (!charged && !ready) fr.tint = 0x8a8080;
+      this.wandBtn.addChild(fr);
+    }
+    const ic = wandIcon(w, framed ? R * 1.45 : R * 1.55);
     ic.eventMode = 'none';
     if (!charged && !ready) ic.alpha = 0.35;
     this.wandBtn.addChild(ic);
@@ -472,8 +481,8 @@ export class MapScene extends RunScreen {
       badge.eventMode = 'none';
       this.wandBtn.addChild(badge);
     }
-    // beside the floor chip, below the lowest map row so it never covers a node
-    this.wandBtn.position.set(this.chipRight + 14 + R, this.H - 29 - Math.max(0, R - 15));
+    // bottom-left corner (in place of the floor chip), level with the legend's bottom edge
+    this.wandBtn.position.set(12 + R, this.H - 12 - R);
     this.wandBtn.eventMode = 'static';
     this.wandBtn.cursor = 'pointer';
     this.wandBtn.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (R + 6) * (R + 6) };
@@ -496,8 +505,13 @@ export class MapScene extends RunScreen {
     popup(
       this,
       (box, bw) => {
-        const ic = wandIcon(w, 64);
+        const ic = wandIcon(w, artHas('wand_skill_frame') ? 50 : 64);
         ic.position.set(32, 32);
+        if (artHas('wand_skill_frame')) {
+          const fr = wandFrame(64);
+          fr.position.set(32, 32);
+          box.addChild(fr);
+        }
         const nm = headText(a.name, 26);
         nm.anchor.set(0, 0.5);
         nm.position.set(76, 18);
@@ -833,4 +847,13 @@ function storyMapTint(run: RunState): MapTint | null {
 function drawDoubleRing(g: Graphics, r: number): void {
   g.circle(0, 4, r).stroke({ width: 2.5, color: INK.base, alpha: 0.55 });
   g.circle(0, 4, r - 6).stroke({ width: 1, color: INK.base, alpha: 0.4 });
+}
+
+/** Khen's painted round wand-skill frame (src/art/ui/wand_skill_frame), centred, d px wide. */
+function wandFrame(d: number): Sprite {
+  const s = new Sprite(artT('wand_skill_frame'));
+  s.anchor.set(0.5);
+  s.width = s.height = d;
+  s.eventMode = 'none';
+  return s;
 }
