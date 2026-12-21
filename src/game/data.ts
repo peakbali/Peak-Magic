@@ -40,11 +40,19 @@ export const SPELLS: CardDef[] = (spellsJson as unknown as CardDef[]).map((s) =>
 export const GRAND_SPELLS: CardDef[] = (grandJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
 // Extra house starter cards from the Store (meta.ts). Not in CARDS, so they never show up as random rewards.
 export { HOUSE_CARDS };
-/** Origin cards: 3 per origin, offered after elite fights (run.ts). Not in CARDS, so never random rewards. */
+/** Origin cards: 3 per origin, in the starting deck (run.ts). Not in CARDS, so never random rewards. */
 export const ORIGIN_CARDS: CardDef[] = (originCardsJson as unknown as { cards: CardDef[] }).cards;
 /** The 3 cards of an origin, in list order. */
 export function originCards(origin: string | undefined): CardDef[] {
   return origin ? ORIGIN_CARDS.filter((c) => c.origin === origin) : [];
+}
+/** Extra copies of the portrait's own card in the starting deck (3 in all). */
+export const SIGNATURE_EXTRA = 2;
+/** The origin cards a run starts with: 1 of each, plus SIGNATURE_EXTRA more of the portrait's own card. */
+export function originStartCards(origin: string | undefined, face: string | undefined): string[] {
+  const ids = originCards(origin).map((c) => c.id);
+  const own = face ? ORIGINS[origin ?? '']?.portraits?.[face]?.card : undefined;
+  return own && ids.includes(own) ? [...ids, ...Array(SIGNATURE_EXTRA).fill(own)] : ids;
 }
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS, ...HOUSE_CARDS, ...ORIGIN_CARDS].map((c) => [c.id, c]));
 
@@ -121,7 +129,7 @@ export interface OriginDef {
   /** Portrait ids (src/art/players/player_<face>). */
   faces: string[];
   /** Each portrait's name and backstory. */
-  portraits?: Record<string, { name: string; story: string }>;
+  portraits?: Record<string, { name: string; story: string; /** this portrait's own origin card (3 copies in the starting deck) */ card?: string }>;
   /** Gravewatch: once per run, falling to 0 HP heals you to this instead. */
   death_save?: number;
   /** Runewright: gold the run starts with (instead of config gold.start). */
