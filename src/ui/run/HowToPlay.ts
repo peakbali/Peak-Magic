@@ -33,7 +33,7 @@ function rules(): Block[] {
       kind: 'text',
       text: 'Pick an origin, a wand and a house, then walk the map. Gather materials, craft runes, and combine 2-3 runes into spells. Spells are your cards and reset every run.',
     },
-    { kind: 'bullet', text: "Your deck starts with your origin's 3 cards, plus 2 more of your portrait's own card." },
+    { kind: 'bullet', text: "Your deck starts with your house card and your origin's 3 cards, plus 2 more of your portrait's own card." },
     { kind: 'label', text: 'Battle' },
     { kind: 'bullet', text: `Start with ${c.start_mana} {mana}, gain +${c.mana_per_turn} {mana} each turn. Unspent {mana} carries over.` },
     { kind: 'bullet', text: `Draw: if your {hand} has fewer than ${c.draw_when_low} cards, draw up to ${c.draw_when_low}. Otherwise draw ${c.draw_per_turn}.` },

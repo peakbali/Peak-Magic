@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
-import { ENEMIES, cardDef } from '../src/game/data';
+import { ENEMIES, cardDef, originStartCards } from '../src/game/data';
 import { houseRune, isBorrowed } from '../src/game/craft';
 import {
   ACTS, FINAL_ACT, actOf, bonusChoices, combatMods, floorsClimbed, nextAct, pickBonus, pickBossRelic, runResult,
@@ -152,6 +152,7 @@ describe('run flow', () => {
   it('rest heals half max HP, shop sells materials and runes for gold', () => {
     const run = newRun(9);
     run.hp = 3;
+    run.deck.push('or_pocket_torch', 'or_patch_job');
     run.screen = { kind: 'rest', node: 0 };
     expect(rest(run)).toBe(5);
     run.gold = 100;
@@ -168,7 +169,7 @@ describe('run flow', () => {
   });
 
   it('card removal can be bought again and again, +10 gold each time across the run', () => {
-    const run = newRun(9);
+    const run = newRun(9, undefined, 'muggle');
     run.gold = 1000;
     run.screen = { kind: 'shop', node: 0, stock: [] };
     const n = run.deck.length;
@@ -218,9 +219,10 @@ describe('run flow', () => {
 });
 
 describe('cards', () => {
-  it('the v6 starter kit: Basic Attack, Zap and 2 Ward', () => {
-    const run = newRun(3);
-    expect(run.deck).toEqual(['000', '001', '002', '002']);
+  it('a run starts with the origin cards, no basics (Basic Attack, Zap, Ward stay for Daily and Duel)', () => {
+    const run = newRun(3, undefined, 'muggle', 'muggle_1');
+    expect(run.deck).toEqual(originStartCards('muggle', 'muggle_1'));
+    expect(run.deck.some((id) => ['000', '001', '002'].includes(id))).toBe(false);
     expect(cardDef('000').cost).toBe(0);
     expect(cardDef('002').name).toBe('Ward');
   });

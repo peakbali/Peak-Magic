@@ -6,10 +6,13 @@
 // familiar (and none) on the Year 1 elites and Bobby, 100 fights per house each.
 // FAMSTAGE=1|2 plays the familiar at its PRO or MAX evolution.
 // CORRUPTED=1 plays Corrupted mode (use TIERS=nightmare). HP=30 starts the player with that max HP.
+// The deck is the real run start (Khen 2026-12-21): house card + the 5 origin cards, cycling all
+// 8 origins x 3 portraits by seed (origin HP and passives, no starting relic). ORIGIN=muggle fixes
+// the origin; BASICS=1 plays the old Basic Attack, Zap, 2 Ward + house card instead.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
-import { CONFIG, ENEMIES, FAMILIARS } from '../src/game/data';
+import { CONFIG, ENEMIES, FAMILIARS, ORIGINS, ORIGIN_ORDER, originStartCards } from '../src/game/data';
 
 // NORMALS=1 runs every normal enemy instead (Year order); IDS=a,b runs just those.
 const BOSSES = ['head_chef_golem', 'cake_of_many_tiers', 'bobby', 'grey_lady_of_the_stacks', 'animated_armor', 'rick', 'moonhowl_wolf', 'thornqueen_spider', 'acro', 'cleverdore'];
@@ -22,9 +25,14 @@ const familiarEnv = ENV.FAMILIAR || undefined;
 const famStage = (Number(ENV.FAMSTAGE) || 0) as 0 | 1 | 2;
 
 function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare', familiar = familiarEnv === 'all' ? undefined : familiarEnv) {
-  const deck = [...CONFIG.starting_deck, CONFIG.house_starters[house], ...extra];
-  const hp = Number(ENV.HP) || undefined;
-  const c = new Combat(id, { seed, deck, house, tier, title, familiar, familiarStage: famStage, corrupted: !!ENV.CORRUPTED, playerHp: hp, playerMaxHp: hp });
+  const k = Math.floor(seed / 7919);
+  const origin = ENV.BASICS ? undefined : ENV.ORIGIN ?? ORIGIN_ORDER[k % ORIGIN_ORDER.length];
+  const o = origin ? ORIGINS[origin] : undefined;
+  const face = o ? o.faces[Math.floor(k / ORIGIN_ORDER.length) % o.faces.length] : undefined;
+  const start = o ? originStartCards(origin, face) : [...CONFIG.starting_deck];
+  const deck = [...start, CONFIG.house_starters[house], ...extra];
+  const hp = Number(ENV.HP) || (o ? Math.max(1, CONFIG.start_hp + o.max_hp) : undefined);
+  const c = new Combat(id, { seed, deck, house, tier, title, origin, familiar, familiarStage: famStage, corrupted: !!ENV.CORRUPTED, playerHp: hp, playerMaxHp: hp });
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
@@ -40,7 +48,7 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
     c.endTurn();
     turns++;
   }
-  return { win: c.won, hp: c.player.hp, turns };
+  return { win: c.won, hp: c.player.hp, maxHp: c.player.maxHp, turns };
   function score(h: (typeof c.hand)[number]) {
     const e = h.def.effects;
     let s = 0;
@@ -87,7 +95,7 @@ it.skipIf(!ENV.SIM)('balance sim', () => {
         for (let s = 0; s < 400; s++) {
           const r = fight(id, h, s * 7919 + 13, tier);
           n++; t += r.turns;
-          if (r.win) { w++; hw++; lost += CONFIG.start_hp - r.hp; }
+          if (r.win) { w++; hw++; lost += r.maxHp - r.hp; }
         }
         row.push(`${h.slice(0, 4)} ${Math.round(hw / 4)}%`);
       }

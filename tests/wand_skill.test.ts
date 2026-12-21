@@ -5,7 +5,7 @@ import { newRun, potionSlots, type RunState } from '../src/game/run';
 import { useWandSkill, wandBlocked, wandBuffOps, wandCharged } from '../src/game/wandSkill';
 
 function run(wand: string): RunState {
-  const r = newRun(1234, wand);
+  const r = newRun(1234, wand, 'muggle');
   r.screen = { kind: 'map' };
   return r;
 }

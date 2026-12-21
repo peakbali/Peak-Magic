@@ -176,7 +176,8 @@ describe('Buying Mastery', () => {
   });
 
   it('fight end and event casts credit plays by Mastery id', () => {
-    const run = newRun(3);
+    const run = newRun(3, undefined, 'muggle');
+    run.deck.push('002');
     const i = run.deck.findIndex((id) => canHaveMastery(cardDef(id)));
     const id = masteryId(run.deck[i]);
     expect(masteryPlays(run, { [i]: 2, 999: 4 })).toEqual({ [id]: 2 });

@@ -192,12 +192,14 @@ describe('evolution', () => {
 
   it('starter cards need 20 uses; a lost fight counts nothing', () => {
     const run = newRun(2);
+    run.deck.push('000');
     const at = run.deck.indexOf('000');
     recordPlays(run, { [at]: 19 });
     expect(readyEvolutions(run)).toEqual([]);
     recordPlays(run, { [at]: 1 });
     expect(readyEvolutions(run).map((r) => r.at)).toEqual([at]);
     const run2 = newRun(3);
+    run2.deck.push('001');
     run2.screen = { kind: 'fight', node: 0 };
     const at2 = run2.deck.indexOf('001');
     fightOver(run2, false, 0, { [at2]: 50 });
