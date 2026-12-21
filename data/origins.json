@@ -59,7 +59,6 @@
    }
   ],
   "relic": "wing_dust_pouch",
-  "price": 200,
   "faces": [
    "pure_blood_1",
    "pure_blood_2",
@@ -81,7 +80,8 @@
     "story": "Wears the family brooch everywhere, mostly so it stops whispering complaints from the drawer.",
     "card": "or_heirloom_ward"
    }
-  }
+  },
+  "price": 100
  },
  "stormborn": {
   "name": "Stormborn",
@@ -103,7 +103,6 @@
    }
   ],
   "relic": "thunder_jar",
-  "price": 200,
   "faces": [
    "stormborn_1",
    "stormborn_2",
@@ -125,7 +124,8 @@
     "story": "Smallest bell-ringer of the Storm Temple. Can whistle a thunderclap and is not allowed to.",
     "card": "or_thunderclap"
    }
-  }
+  },
+  "price": 300
  },
  "tideborn": {
   "name": "Tideborn",
@@ -147,7 +147,6 @@
    }
   ],
   "relic": "drowned_bell",
-  "price": 100,
   "faces": [
    "tideborn_1",
    "tideborn_2",
@@ -169,7 +168,8 @@
     "story": "Grew up inside a giant whelk shell her grandmother enchanted into a house.",
     "card": "or_coral_shell"
    }
-  }
+  },
+  "price": 300
  },
  "emberkin": {
   "name": "Emberkin",
@@ -191,7 +191,6 @@
    }
   ],
   "relic": "ember_satchel",
-  "price": 100,
   "faces": [
    "emberkin_1",
    "emberkin_2",
@@ -213,7 +212,8 @@
     "story": "Nobody in the family has been cold for nine generations. Tamsin has never owned a scarf.",
     "card": "or_kindle"
    }
-  }
+  },
+  "price": 600
  },
  "gravewatch": {
   "name": "Gravewatch",
@@ -225,7 +225,6 @@
   "effects": [],
   "death_save": 3,
   "relic": "keepers_lantern",
-  "price": 250,
   "faces": [
    "gravewatch_1",
    "gravewatch_2",
@@ -247,7 +246,8 @@
     "story": "Was declared dead for three minutes as a baby. Has been very calm ever since.",
     "card": "or_lantern_light"
    }
-  }
+  },
+  "price": 600
  },
  "runewright": {
   "name": "Runewright",
@@ -266,7 +266,6 @@
   "start_gold": 0,
   "start_rune": 1,
   "relic": "apprentice_chisel",
-  "price": 250,
   "faces": [
    "runewright_1",
    "runewright_2",
@@ -288,6 +287,10 @@
     "story": "The old guild master's grandkid. Can tell a rune's mood by tapping it.",
     "card": "or_master_glyph"
    }
+  },
+  "unlock": {
+   "kind": "nightmare_origins",
+   "count": 2
   }
  },
  "starfallen": {
@@ -316,7 +319,6 @@
    }
   ],
   "relic": "comet_shard",
-  "price": 200,
   "faces": [
    "starfallen_1",
    "starfallen_2",
@@ -338,6 +340,10 @@
     "story": "Still keeps a tiny piece of the meteor she arrived in. It hums when danger is near.",
     "card": "or_falling_star"
    }
+  },
+  "unlock": {
+   "kind": "nightmare_houses",
+   "count": 4
   }
  }
 }

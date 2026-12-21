@@ -12,7 +12,7 @@ import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
 import originCardsJson from '../../data/origin_cards.json';
-import { HOUSE_CARDS } from './meta';
+import { HOUSE_CARDS, type OriginUnlock } from './meta';
 import { evolveCard } from './evolve';
 import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
 
@@ -136,8 +136,10 @@ export interface OriginDef {
   start_gold?: number;
   /** Runewright: random base runes the run starts with. */
   start_rune?: number;
-  /** COIN to unlock it in the Store. No price = open from the start (Muggle). */
+  /** COIN to unlock it in the Store. No price and no unlock = open from the start (Muggle). */
   price?: number;
+  /** Opened by Nightmare wins instead of COIN (Khen, 2026-12-21). */
+  unlock?: OriginUnlock;
 }
 export const ORIGINS: Record<string, OriginDef> = Object.fromEntries(
   Object.entries(originsJson as unknown as Record<string, Omit<OriginDef, 'id'>>).map(([id, o]) => [id, { ...o, id }]),

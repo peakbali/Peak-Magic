@@ -6,7 +6,7 @@ import { T as artT } from '../assets';
 import { CONFIG, HOUSES, GRAND_SPELLS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, cardDef } from '../../game/data';
 import { RUNE_BY_ID, buyGrandRecipe, clueFor, clueText, grandRecipeState } from '../../game/craft';
 import {
-  HOUSE_CARDS, ORIGIN_PRICE, RECIPE_PRICE, buyHouseCard, buyOrigin, houseCardState, meta, originState, type BuyState,
+  HOUSE_CARDS, ORIGIN_PRICE, ORIGIN_UNLOCK, RECIPE_PRICE, unlockProgress, unlockText, buyHouseCard, buyOrigin, houseCardState, meta, originState, type BuyState,
 } from '../../game/meta';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
@@ -229,7 +229,7 @@ export class StoreScene extends PageScreen {
   private origins(p: Container): void {
     const { W, H } = this;
     const y0 = this.y0;
-    const note = bodyText('Muggle is open from the start. Unlock an origin once and it is yours for every run.', 14, C.textDim, {
+    const note = bodyText('Unlock an origin once and it is yours for every run.', 14, C.textDim, {
       align: 'center',
       wordWrap: true,
       wordWrapWidth: W - 40,
@@ -242,7 +242,9 @@ export class StoreScene extends PageScreen {
     box.position.set(16, ly);
     p.addChild(box);
     const m = meta();
-    const list = [...ORIGIN_ORDER].sort((a, b) => (ORIGIN_PRICE[a] ?? 0) - (ORIGIN_PRICE[b] ?? 0));
+    // cheapest first, the Nightmare-only ones last
+    const rank = (id: string): number => (ORIGIN_UNLOCK[id] ? 1e5 + ORIGIN_UNLOCK[id].count : ORIGIN_PRICE[id] ?? 0);
+    const list = [...ORIGIN_ORDER].sort((a, b) => rank(a) - rank(b));
     const w = W - 32;
     const priceW = 70;
     const tx = 84;
@@ -257,7 +259,9 @@ export class StoreScene extends PageScreen {
       name.position.set(tx, 8);
       const t = richBody(`${o.passive_text} ${o.stat_text}`, 13, C.text, { wordWrapWidth: w - tx - priceW, lineHeight: 16 });
       t.position.set(tx, 36);
-      const rh = Math.max(84, t.y + t.height + 10);
+      const goal = o.unlock && !owned ? bodyText(unlockText(o.unlock), 13, C.goldLight, { fontWeight: '600' }) : null;
+      if (goal) goal.position.set(tx, t.y + t.height + 4);
+      const rh = Math.max(84, (goal ?? t).y + (goal ?? t).height + 10);
       row.addChild(
         new Graphics()
           .roundRect(0, 0, w, rh, 10)
@@ -275,9 +279,10 @@ export class StoreScene extends PageScreen {
         lock.position.set(62, rh / 2 + 22);
         row.addChild(pic, lock);
       } else row.addChild(pic);
-      row.addChild(name, t);
-      const free = !o.price;
-      const tag = bodyText(free ? 'FREE' : owned ? 'OWNED' : `${o.price}\nCOIN`, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
+      row.addChild(name, t, ...(goal ? [goal] : []));
+      // Muggle (open from the start) shows no tag; a Nightmare goal shows its progress
+      const label = owned ? (o.price || o.unlock ? 'OWNED' : '') : o.unlock ? `${Math.min(unlockProgress(o.unlock, m), o.unlock.count)}/${o.unlock.count}` : `${o.price}\nCOIN`;
+      const tag = bodyText(label, 14, owned ? 0x9ae07a : st === 'buy' ? C.goldLight : 0x8a7a68, {
         fontWeight: '600',
         align: 'center',
         letterSpacing: 1,
@@ -337,18 +342,18 @@ export class StoreScene extends PageScreen {
         if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text);
         const end =
           st === 'owned'
-            ? o.price
-              ? 'Unlocked. Pick it on the origin screen when you start a run.'
-              : 'Open from the start.'
-            : st === 'poor'
-              ? `You need ${price - meta().coin} more COIN.`
-              : 'Yours for every run once unlocked.';
+            ? 'Unlocked.'
+            : o.unlock
+              ? `${unlockText(o.unlock)} (${Math.min(unlockProgress(o.unlock), o.unlock.count)}/${o.unlock.count}).`
+              : st === 'poor'
+                ? `You need ${price - meta().coin} more COIN.`
+                : '';
         const e = bodyText(end, 14, st === 'owned' ? 0x9ae07a : C.textDim, { wordWrap: true, wordWrapWidth: w });
         e.position.set(0, y);
         box.addChild(e);
         return e.y + e.height;
       },
-      st === 'owned'
+      st === 'owned' || o.unlock
         ? [{ label: 'Close' }]
         : [
             {

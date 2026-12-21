@@ -4,7 +4,7 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
+import { ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from '../../game/data';
 import { familiarBadge, ownedDot } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, addRunBonusCoin, dailyState, familiarKnown, meta } from '../../game/meta';
@@ -875,6 +875,7 @@ export class EndScene extends RunScreen {
     if (run.daily) story += won ? `\nToday's Draft is won!` : `\nToday's Draft stays open: try again.`;
     const strike = won ? run.portal : undefined;
     if (strike && strike.after <= 0 && strike.before > 0) story += '\nThe Hollow Door is broken.';
+    for (const id of run.newOrigins ?? []) story += `\n${ORIGINS[id]?.name ?? id} unlocked!`;
     const sub = bodyText(story, 19, C.text, { align: 'center', wordWrap: true, wordWrapWidth: this.W - 50 });
     sub.anchor.set(0.5, 0);
     sub.position.set(this.W / 2, cy + 46);

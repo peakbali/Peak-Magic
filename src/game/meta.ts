@@ -128,12 +128,46 @@ export const HOUSE_CARD_BY_ID: Record<string, HouseCardDef> = Object.fromEntries
 
 /**
  * Origin unlock prices (the "price" field in data/origins.json; Khen,
- * 2026-12-07: Muggle free, two at 100, three at 200, two at 250). Read
- * straight from the JSON because data.ts imports this file.
+ * 2026-12-21: Muggle open, Pure blood 100, Tideborn/Stormborn 300,
+ * Gravewatch/Emberkin 600). Read straight from the JSON because data.ts
+ * imports this file.
  */
 export const ORIGIN_PRICE: Record<string, number> = Object.fromEntries(
   Object.entries(originsJson as unknown as Record<string, { price?: number }>).map(([id, o]) => [id, o.price ?? 0]),
 );
+
+/** Nightmare wins with `count` different origins, or in `count` different houses. */
+export interface OriginUnlock {
+  kind: 'nightmare_origins' | 'nightmare_houses';
+  count: number;
+}
+
+/**
+ * Origins opened by Nightmare wins, never COIN (the "unlock" field; Khen,
+ * 2026-12-21): Runewright = Nightmare with 2 different origins, Starfallen =
+ * Nightmare in all 4 houses.
+ */
+export const ORIGIN_UNLOCK: Record<string, OriginUnlock> = Object.fromEntries(
+  Object.entries(originsJson as unknown as Record<string, { unlock?: OriginUnlock }>)
+    .filter(([, o]) => o.unlock)
+    .map(([id, o]) => [id, o.unlock as OriginUnlock]),
+);
+
+/** How far a save is toward a Nightmare unlock: distinct origins or houses with a Nightmare win. */
+export function unlockProgress(u: OriginUnlock, m: Pick<Meta, 'wins'> = meta()): number {
+  const seen = new Set<string>();
+  for (const [k, tiers] of Object.entries(m.wins)) {
+    if (!tiers.includes('nightmare')) continue;
+    const [origin, house] = k.split(':');
+    seen.add(u.kind === 'nightmare_origins' ? origin : house);
+  }
+  return seen.size;
+}
+
+/** Short lock line for a Nightmare-only origin. */
+export function unlockText(u: OriginUnlock): string {
+  return u.kind === 'nightmare_origins' ? `Win Nightmare with ${u.count} origins` : `Win Nightmare in all ${u.count} houses`;
+}
 
 /** Grand Spell recipe prices (the "price" field in data/grand_spells.json). */
 export const RECIPE_PRICE: Record<string, number> = Object.fromEntries(
@@ -630,7 +664,7 @@ export function statsFromHistory(m: Meta): Stats {
  * played or won with, and Pure blood, which was free from the start.
  */
 function migrateOrigins(m: Partial<Meta>, history: RunRecord[], wins: Record<string, Tier[]>): string[] {
-  const paid = (id: string): boolean => (ORIGIN_PRICE[id] ?? 0) > 0;
+  const paid = (id: string): boolean => (ORIGIN_PRICE[id] ?? 0) > 0 || id in ORIGIN_UNLOCK;
   if (Array.isArray(m.origins)) return [...new Set(strs(m.origins).filter(paid))];
   const old = new Set<string>();
   for (const r of history) if (r.origin) old.add(r.origin);
@@ -981,14 +1015,27 @@ export function updateMeta(change: (m: Meta) => Meta): Meta {
 
 // ------------------------------------------------------------------ store
 
-/** Whether an origin can be picked for a new run (free ones always can). */
+/**
+ * Whether an origin can be picked for a new run: open from the start, bought
+ * (kept from any older price too), or its Nightmare goal met.
+ */
 export function originOpen(id: string, m: Meta = meta()): boolean {
   if (!(id in ORIGIN_PRICE)) return false;
-  return !ORIGIN_PRICE[id] || m.origins.includes(id);
+  if (m.origins.includes(id)) return true;
+  const u = ORIGIN_UNLOCK[id];
+  if (u) return unlockProgress(u, m) >= u.count;
+  return !ORIGIN_PRICE[id];
 }
 
+/** Nightmare-only origins never show 'buy' (no price): 'poor' until their goal is met. */
 export function originState(id: string, m: Meta = meta()): BuyState {
+  if (ORIGIN_UNLOCK[id] && !originOpen(id, m)) return 'poor';
   return buyState(originOpen(id, m), ORIGIN_PRICE[id] ?? Infinity, m);
+}
+
+/** Origins open now, to tell which ones a run's end just opened. */
+export function openOrigins(m: Meta = meta()): string[] {
+  return Object.keys(ORIGIN_PRICE).filter((id) => originOpen(id, m));
 }
 
 export function buyOrigin(id: string): boolean {
