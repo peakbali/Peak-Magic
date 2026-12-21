@@ -54,6 +54,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: `Each card has a Mastery XP bar. Every play gives that card ${MASTERY.xp_per_use.normal} XP on Normal, and a won run gives every card in your deck ${MASTERY.xp_per_win.normal} XP. Harder difficulties give more. M${MASTERY.max_level} needs ${MASTERY.xp_total[MASTERY.max_level - 1]} XP. The bar must be full before you can buy the next level.` },
     { kind: 'label', text: 'Relics' },
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
+    { kind: 'bullet', text: "Elites also offer 1 of your origin's 3 cards." },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },
     { kind: 'bullet', text: 'Relics give a passive bonus for the rest of the run. Tap a relic in battle to read it.' },
     { kind: 'label', text: 'Familiars' },

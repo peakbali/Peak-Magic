@@ -3,7 +3,7 @@
 
 import { ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
-import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID } from '../../game/data';
+import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, originCards } from '../../game/data';
 import { faceTex, has as artHas } from '../assets';
 import { richBody } from '../richText';
 import { C, FONT_STORY, bodyText, headText } from '../theme';
@@ -421,6 +421,8 @@ export class OriginScene extends PageScreen {
     line('PASSIVE', o.passive_text);
     const relic = RELIC_BY_ID[o.relic];
     if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text, new Sprite(relicTex(relic.id)));
+    const cards = originCards(o.id);
+    if (cards.length) line('CARDS · FROM ELITES', cards.map((c) => c.name).join(', '));
     const ih = y + 4;
     const frame = paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92);
     info.addChildAt(frame, 0);
