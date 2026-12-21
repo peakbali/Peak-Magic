@@ -13,11 +13,11 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalState, tallyOf } from './game/meta';
+import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
-import { RivalScene } from './ui/run/RivalScene';
+import { RivalScene, type RivalTab } from './ui/run/RivalScene';
 import { dayKey } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
@@ -427,16 +427,26 @@ async function main(): Promise<void> {
   const library = (): void => void showWithBg(SCREEN_BG.library, withNav((c) => new LibraryScene(c, () => title()), 'library'));
 
   /** Duel page (under the Hollow Door): its start page; after a duel, the Duel tab (or the start page once the run is over) with what it paid. */
-  const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number; done: boolean }): void => {
+  const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number; done: boolean }, tab?: RivalTab): void => {
     // the Duel page has the duel music too (kept from the duel just fought)
     const now = wantedTrack();
     playMusic(now && DUEL_TRACKS.includes(now) ? now : duelTrack());
     const house = dayHouse(rivalDay());
     void showWithBg([`bg_lesson_${house}`, 'bg_lesson_neutral', 'bg_title'], () => {
-      const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t) }, done && !done.done ? 'duel' : 'start');
+      const page = new RivalScene(ctx(), title, { duel: (t) => rivalDuel(t), pick: rivalPick }, tab ?? (done && !done.done ? 'duel' : 'start'));
       if (done) page.showResult(done.won, done.tier, done.coin, done.spirit, done.done);
       return page;
     }, loadEnemyArt([`rival_${house}`]));
+  };
+  /** Duel's Start new: pick a character (any owned origin's portrait), then the new run opens on its Shop. */
+  const rivalPick = (): void => {
+    const last = meta().rival;
+    void showWithBg(SCREEN_BG.newRun, () =>
+      new OriginScene(ctx(), () => rivalPage(), (origin, face) => {
+        rivalStart(rivalDay(), undefined, { origin, face });
+        rivalPage(undefined, 'shop');
+      }, last?.origin && last.face ? { origin: last.origin, face: last.face } : chosen, () => store(rivalPick, 'origins'), { header: 'Choose your character', button: 'Choose', portraitOnly: true }),
+    );
   };
   /**
    * A Duel against today's master at tier `tier`: your bought deck,
@@ -458,6 +468,8 @@ async function main(): Promise<void> {
       const c = ctx();
       const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
         enemyId: `rival_${house}`,
+        // the character picked at Start new: its portrait only (no origin passive)
+        face: rs.face,
         duel: { house, name, deck: masterDeck(day, tier), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
         bgName: bg,
         deck,

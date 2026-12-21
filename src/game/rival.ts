@@ -90,6 +90,9 @@ export interface RivalState {
   /** Duel wins and losses this run. */
   wins: number;
   losses: number;
+  /** The character picked at Start new (portrait only, no origin passive in a duel). */
+  origin?: string;
+  face?: string;
 }
 
 const p2 = (n: number): string => String(n).padStart(2, '0');
@@ -149,9 +152,13 @@ export function levelId(id: string, lv: number): string {
   return `${base}@${Math.min(4, lv)}a`;
 }
 
-/** A new Duel run: start Spirit, the starter deck, a shop from `seed` (the day's seed if none). */
-export function freshRival(day: string, seed: number = daySeed(day, 'shop')): RivalState {
-  return { day, seed, spirit: RIVAL.start_spirit, owned: RIVAL.starter_deck.map((id) => ({ id, lv: 1 })), bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
+/**
+ * A new Duel run: start Spirit, the starter deck, a shop from `seed` (the day's seed if none).
+ * With a character (Khen 2026-12-21) the deck is its origin's cards (`starter`, 1 of each) instead of config rival.starter_deck.
+ */
+export function freshRival(day: string, seed: number = daySeed(day, 'shop'), who?: { origin: string; face: string; starter: string[] }): RivalState {
+  const deck = who?.starter.length ? who.starter : RIVAL.starter_deck;
+  return { ...(who ? { origin: who.origin, face: who.face } : {}), day, seed, spirit: RIVAL.start_spirit, owned: deck.map((id) => ({ id, lv: 1 })), bought: [], boosts: [], cleared: 0, wins: 0, losses: 0 };
 }
 
 /** The run to show: the saved one, else a fresh one for `day` (not saved until Start new). */
@@ -239,5 +246,6 @@ export function cleanRival(v: unknown): RivalState | undefined {
   const boosts = Array.isArray(r.boosts) ? BOOSTS.filter((b) => r.boosts!.includes(b)) : [];
   if (n(r.cleared) >= RIVAL.tiers.length) return undefined;
   const seed = typeof r.seed === 'number' && r.seed >= 0 ? Math.floor(r.seed) : daySeed(r.day, 'shop');
-  return { day: r.day, seed, spirit: n(r.spirit), owned, bought, boosts, cleared: n(r.cleared), wins: n(r.wins), losses: n(r.losses) };
+  const who = typeof r.origin === 'string' && typeof r.face === 'string' ? { origin: r.origin, face: r.face } : {};
+  return { ...who, day: r.day, seed, spirit: n(r.spirit), owned, bought, boosts, cleared: n(r.cleared), wins: n(r.wins), losses: n(r.losses) };
 }

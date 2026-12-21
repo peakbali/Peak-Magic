@@ -10,7 +10,7 @@ import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
 import { masterName, runShop } from '../../game/rivalDecks';
-import { duelDays, rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalStart, rivalState, rivalUpgrade } from '../../game/meta';
+import { duelDays, rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, CARD_SIZE, cardSprite, panel, type Ctx } from './kit';
@@ -20,7 +20,8 @@ import { PageScreen, ScrollBox, padlock, tabRow } from './widgets';
 import { streakCalendar } from './calendar';
 import { liveStreak, monthGrid } from '../../game/daily';
 
-type Tab = 'start' | 'duel' | 'shop' | 'deck';
+export type RivalTab = 'start' | 'duel' | 'shop' | 'deck';
+type Tab = RivalTab;
 const TABS: [Tab, string][] = [
   ['duel', 'Duel'],
   ['shop', 'Shop'],
@@ -61,6 +62,8 @@ export function spiritBadge(amount: number | string, size = 22): Container {
 export interface RivalNav {
   /** Starts a duel against today's master at tier `i`. */
   duel: (tier: number) => void;
+  /** Start new: the character pick, which then starts the run. */
+  pick: () => void;
 }
 
 export class RivalScene extends PageScreen {
@@ -169,10 +172,7 @@ export class RivalScene extends PageScreen {
       const pick = await this.modal('Start new?', 'Your current run is lost.', [{ label: 'Back', tone: 'dark' }, { label: 'Start new', tone: 'gold' }], 0);
       if (pick !== 1) return;
     }
-    rivalStart(this.day);
-    this.removing = false;
-    this.tab = 'shop';
-    this.build();
+    this.nav.pick();
   }
 
   // ---------------------------------------------------------------- duel

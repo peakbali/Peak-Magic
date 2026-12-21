@@ -89,6 +89,8 @@ export class OriginScene extends PageScreen {
   private onStore?: () => void;
   /** The STARTING CARDS line, rewritten for each portrait. */
   private cardsLine: { text: string } | null = null;
+  /** Duel's character pick: own header and button; the panel lists only the origin's cards (a duel has no passive or relic). */
+  private look: { header?: string; button?: string; portraitOnly?: boolean };
 
   constructor(
     ctx: Ctx,
@@ -96,13 +98,15 @@ export class OriginScene extends PageScreen {
     onPick: (origin: string, face: string) => void,
     last: { origin: string; face: string } | null,
     onStore?: () => void,
+    look: { header?: string; button?: string; portraitOnly?: boolean } = {},
   ) {
     super(ctx, SCREEN_BG.newRun, onExit, 0.35);
+    this.look = look;
     this.onPick = onPick;
     this.onStore = onStore;
     this.originId = last && ORIGINS[last.origin] ? last.origin : ORIGIN_ORDER[0];
     this.face = last && ORIGINS[this.originId].faces.includes(last.face) ? last.face : ORIGINS[this.originId].faces[0];
-    this.headY = this.header('Choose your origin');
+    this.headY = this.header(look.header ?? 'Choose your origin');
     this.body.addChild(this.dyn);
     this.build(true);
   }
@@ -341,7 +345,7 @@ export class OriginScene extends PageScreen {
     this.dyn.addChild(zone);
 
     const go = open
-      ? new Btn('Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green')
+      ? new Btn(this.look.button ?? 'Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green')
       : new Btn(`Unlock · ${ORIGIN_PRICE[this.originId]} COIN`, 270, 56, () => this.unlock(), 'gold');
     go.position.set(W / 2, btnY);
     this.dyn.addChild(go);
@@ -430,6 +434,14 @@ export class OriginScene extends PageScreen {
       info.addChild(t);
       y += Math.max(t.height, icon ? 28 : 0) + gap;
     };
+    // Duel: only the cards (1 of each origin card is the duel deck)
+    if (this.look.portraitOnly) {
+      line('STARTING CARDS', originCards(o.id).map((c) => c.name).join(', '), undefined, true);
+      this.cardsLine = null;
+      const ih = y + 4;
+      info.addChildAt(paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92), 0);
+      return { info, ih };
+    }
     line('STATS', o.stat_text);
     line('PASSIVE', o.passive_text);
     const relic = RELIC_BY_ID[o.relic];
