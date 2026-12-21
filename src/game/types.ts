@@ -48,6 +48,8 @@ export interface CardDef {
   on_draw?: Op[];
   /** Use another card's painting until this one has its own (Store house cards). */
   art_id?: string;
+  /** Origin cards: the origin they belong to. */
+  origin?: string;
 }
 
 export interface CardUpgrade {

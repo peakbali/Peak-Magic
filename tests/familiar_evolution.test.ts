@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { FAMILIARS, familiarAt } from '../src/game/data';
-import { FAMILIAR_EVO, evolveAtYear, familiarEvoCost, familiarXpBar, familiarXpNeed, familiarXpPerWin } from '../src/game/familiarEvo';
-import { buyFamiliarEvo, endRun, familiarEvoState, familiarUnlocked, familiarXp, meta, migrateMeta, resetMeta, updateMeta } from '../src/game/meta';
+import { FAMILIAR_EVO, evolveAtYear, familiarEvoCost, familiarXpBar, familiarXpNeed, familiarXpPerFight, familiarXpPerWin } from '../src/game/familiarEvo';
+import { buyFamiliarEvo, endRun, familiarEvoState, gainFightXp, familiarUnlocked, familiarXp, meta, migrateMeta, resetMeta, updateMeta } from '../src/game/meta';
 import { buy, newRun, nextAct, runResult, setFamiliar, type RunState } from '../src/game/run';
 import type { FamiliarStage } from '../src/game/types';
 
@@ -99,19 +99,26 @@ describe('unlocking in the Bestiary', () => {
   });
 
   it('not enough COIN is "poor"', () => {
-    updateMeta((m) => ({ ...m, coin: 10, familiarXp: { mist_toad: 99 } }));
+    updateMeta((m) => ({ ...m, coin: 10, familiarXp: { mist_toad: 250 } }));
     expect(familiarEvoState('mist_toad')).toBe('poor');
   });
 
-  it('XP: the familiar you hold gets XP for a won run, by difficulty; losses give none', () => {
-    expect(familiarXpPerWin('easy')).toBe(1);
-    expect(familiarXpPerWin('nightmare')).toBe(4);
-    expect(familiarXpPerWin('normal', true)).toBe(6);
+  it('XP: the familiar you hold gets XP for each fight won and a won run, by difficulty; losses give none', () => {
+    expect(familiarXpNeed(0)).toBe(200);
+    expect(familiarXpNeed(1)).toBe(1000);
+    expect(familiarXpPerWin('easy')).toBe(40);
+    expect(familiarXpPerWin('nightmare')).toBe(160);
+    expect(familiarXpPerWin('normal', true)).toBe(240);
+    expect([familiarXpPerFight('easy'), familiarXpPerFight('normal'), familiarXpPerFight('hard'), familiarXpPerFight('nightmare'), familiarXpPerFight('hard', true)]).toEqual([5, 10, 15, 20, 30]);
     endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true, tier: 'hard', familiar: 'star_raven' });
-    expect(familiarXp('star_raven')).toBe(3);
+    expect(familiarXp('star_raven')).toBe(120);
     endRun({ floors: 10, fights: 3, elites: 0, recipes: 0, won: false, tier: 'hard', familiar: 'star_raven' });
-    expect(familiarXp('star_raven')).toBe(3);
-    const bar = familiarXpBar(3, 1);
+    expect(familiarXp('star_raven')).toBe(120);
+    gainFightXp({}, 'star_raven', true, 'hard');
+    expect(familiarXp('star_raven')).toBe(135);
+    gainFightXp({}, 'star_raven', false, 'hard');
+    expect(familiarXp('star_raven')).toBe(135);
+    const bar = familiarXpBar(300, 1);
     expect(bar.need).toBe(familiarXpNeed(1));
     expect(bar.full).toBe(false);
   });
@@ -122,7 +129,9 @@ describe('unlocking in the Bestiary', () => {
     expect(m.familiarXp).toEqual({});
     const m2 = migrateMeta({ coin: 5, familiarEvo: { a: 7, b: 0, c: 'x' }, familiarXp: { a: 3, b: -1 } } as never);
     expect(m2.familiarEvo).toEqual({ a: 2 });
-    expect(m2.familiarXp).toEqual({ a: 3 });
+    // old small XP numbers x100 (old PRO 2 / MAX 10 -> 200 / 1000)
+    expect(m2.familiarXp).toEqual({ a: 300 });
+    expect(migrateMeta(m2).familiarXp).toEqual({ a: 300 });
   });
 });
 

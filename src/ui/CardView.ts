@@ -1,6 +1,7 @@
 import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
+import { ORIGINS } from '../game/data';
 import type { CardDef } from '../game/types';
 import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
@@ -18,6 +19,26 @@ function savedMastery(id: string): number {
 }
 
 const ART = { x: 36, y: 36, w: 368, h: 308 };
+
+/** Art for an origin card with no painting yet: its origin's starting relic on a warm glow. */
+function originArt(d: CardDef): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.rect(0, 0, ART.w, ART.h).fill(
+    new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 1, y: 1 }, colorStops: [{ offset: 0, color: '#2a1a3a' }, { offset: 1, color: '#120a18' }] }),
+  );
+  for (let i = 8; i >= 1; i--) g.circle(ART.w / 2, ART.h / 2, (150 * i) / 8).fill({ color: 0xffc860, alpha: 0.06 });
+  c.addChild(g);
+  const key = `relic_${ORIGINS[d.origin ?? '']?.relic}`;
+  if (has(key)) {
+    const s = artSprite(key);
+    s.anchor.set(0.5);
+    s.width = s.height = 230;
+    s.position.set(ART.w / 2, ART.h / 2);
+    c.addChild(s);
+  }
+  return c;
+}
 
 /** Mixes a #rrggbb colour toward black (k<0) or white (k>0). */
 function tone(color: string, k: number): string {
@@ -235,6 +256,7 @@ export class CardView extends Container {
     const baseId = d.id.split('@')[0];
     let art: Container;
     if (d.runes) art = spellArt(d);
+    else if (d.origin && !has(`card_${baseId}`)) art = originArt(d);
     else {
       const s = artSprite(cardArtName(has(`card_${baseId}`) || !d.art_id ? baseId : d.art_id, kind));
       s.width = ART.w;

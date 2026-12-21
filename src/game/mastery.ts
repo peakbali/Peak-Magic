@@ -27,6 +27,8 @@ interface MasteryConfig {
   band_c: number;
   cost: number[];
   grand_mult: number;
+  /** XP a card gets each time it is played (battle or event cast), by difficulty (and "corrupted"). */
+  xp_per_use: Record<string, number>;
   /** XP each card in the deck gets for a won run, by difficulty (and "corrupted"). */
   xp_per_win: Record<string, number>;
   /** Total XP a card needs before M(L+1) can be bought, indexed by L. */
@@ -89,7 +91,12 @@ export function masteryCost(def: CardDef, level: number): number {
   return def.grand ? Math.round((base * MASTERY.grand_mult) / 25) * 25 : base;
 }
 
-/** Mastery XP a won run gives every card in the deck (Easy 1 ... Nightmare 4, Corrupted 6). */
+/** Mastery XP a card gets each time it is played, by difficulty. */
+export function masteryXpPerUse(tier: string = 'normal', corrupted = false): number {
+  return (corrupted ? MASTERY.xp_per_use.corrupted : MASTERY.xp_per_use[tier]) ?? 0;
+}
+
+/** Mastery XP a won run gives every card in the deck, by difficulty. */
 export function masteryXpPerWin(tier: string = 'normal', corrupted = false): number {
   return (corrupted ? MASTERY.xp_per_win.corrupted : MASTERY.xp_per_win[tier]) ?? 0;
 }

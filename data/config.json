@@ -47,9 +47,10 @@
   "band_c": 10,
   "cost": [150, 200, 250, 300, 400, 500, 600, 700, 850, 1000],
   "grand_mult": 1.5,
-  "xp_notes": "Mastery XP (Khen 2026-12-15): one shared bar per card. Every card in your deck when you WIN a run gets xp_per_win by difficulty (corrupted for a Corrupted win). xp_total[L] is the total XP a card needs before M(L+1) can be bought; COIN still pays for the level.",
-  "xp_per_win": { "easy": 1, "normal": 2, "hard": 3, "nightmare": 4, "corrupted": 6 },
-  "xp_total": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20],
+  "xp_notes": "Mastery XP (Khen 2026-12-15; bigger numbers 2026-12-21): one shared bar per card. Each time a card is played (battle, won or lost, or cast in an event) it gets xp_per_use; every card in your deck when you WIN a run also gets xp_per_win, by difficulty (corrupted for a Corrupted run). xp_total[L] is the total XP a card needs before M(L+1) can be bought; COIN still pays for the level. Saves from before 2026-12-21 had their XP x50.",
+  "xp_per_use": { "easy": 2, "normal": 3, "hard": 4, "nightmare": 5, "corrupted": 7 },
+  "xp_per_win": { "easy": 20, "normal": 40, "hard": 60, "nightmare": 80, "corrupted": 120 },
+  "xp_total": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
   "runes": {
    "fire": {"op": "apply", "status": "burn", "amount": [1, 2, 3]},
    "water": {"op": "block", "amount": [1, 2, 3]},
@@ -73,10 +74,11 @@
   }
  },
  "familiar_evolution": {
-  "_notes": "Familiar evolution (Khen 2026-12-15). 36 familiars x 3 stages: Base, PRO (bigger numbers), MAX (PRO plus a bonus); stage data in data/familiars.json pro/max. Unlocked forever in the Bestiary: the familiar's XP bar must reach xp_total[stage] (total XP), then cost[stage] COIN buys it; MAX needs PRO. XP: the familiar you hold when you WIN a run gets xp_per_win by difficulty (corrupted for a Corrupted win). In a run a familiar always starts Base (Den and shop sell Base) and moves up one stage at each Year change, up to the highest stage unlocked.",
+  "_notes": "Familiar evolution (Khen 2026-12-15). 36 familiars x 3 stages: Base, PRO (bigger numbers), MAX (PRO plus a bonus); stage data in data/familiars.json pro/max. Unlocked forever in the Bestiary: the familiar's XP bar must reach xp_total[stage] (total XP), then cost[stage] COIN buys it; MAX needs PRO. XP (bigger numbers 2026-12-21): the familiar you hold gets xp_per_fight for each fight won, plus xp_per_win when you WIN the run, by difficulty (corrupted for a Corrupted run). Saves from before 2026-12-21 had their XP x100. In a run a familiar always starts Base (Den and shop sell Base) and moves up one stage at each Year change, up to the highest stage unlocked.",
   "cost": [300, 500],
-  "xp_total": [2, 10],
-  "xp_per_win": { "easy": 1, "normal": 2, "hard": 3, "nightmare": 4, "corrupted": 6 }
+  "xp_total": [200, 1000],
+  "xp_per_fight": { "easy": 5, "normal": 10, "hard": 15, "nightmare": 20, "corrupted": 30 },
+  "xp_per_win": { "easy": 40, "normal": 80, "hard": 120, "nightmare": 160, "corrupted": 240 }
  },
  "portal": {
   "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x time multiplier x difficulty multiplier. time: [minutes under, multiplier], first match wins, else slow. old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint. hp was 10000, then 5000 (2026-12-16), then Khen set 2000 (2026-12-17); saves keep the damage already dealt.",
