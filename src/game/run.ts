@@ -25,7 +25,7 @@ import { evolveAtYear } from './familiarEvo';
 import type { RunStory } from './story';
 import type { PortalStrike } from './portalMath';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
-import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
+import { HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, gainFightXp, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
 import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
@@ -1081,6 +1081,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   if (s.kind !== 'fight') return;
   if (deathSaved) run.deathSaveUsed = true;
   if (win) recordPlays(run, plays);
+  // Mastery XP for every play (won or lost) and familiar XP for a won fight (Khen 2026-12-21)
+  gainFightXp(masteryPlays(run, plays), run.familiar, win, tierOf(run), !!run.corrupted);
   const n = run.map[s.node];
   // milestones: elites and bosses beaten, flawless bosses, best Bond and Grand Spell combo
   const t = tallyOf(run);
@@ -1606,6 +1608,7 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   s.chosen = -1;
   s.cast = { spell: spellId, fit };
   addUse(run, castCopy(run, spellId));
+  if (canHaveMastery(CARD_BY_ID[masteryId(spellId)])) gainFightXp({ [masteryId(spellId)]: 1 }, undefined, false, tierOf(run), !!run.corrupted);
   // Glass Wand: a useful spell gets the best outcome too
   const best = fit === 'very' || mod(run, 'glass') > 0;
   return applyOutcome(run, (best ? ev.spells.best : ev.spells.good).ops);
@@ -1830,6 +1833,18 @@ export function markEvoOffered(run: RunState, r: ReadyEvo): void {
 }
 
 /** Counts a fight's plays toward evolution, by deck index (each copy counts its own). */
+/** A fight's plays (by deck index) as play counts by Mastery id, only cards that can have Mastery. */
+export function masteryPlays(run: RunState, plays: Record<number, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [at, n] of Object.entries(plays)) {
+    const id = run.deck[Number(at)];
+    if (!id || !(n > 0) || !canHaveMastery(CARD_BY_ID[masteryId(id)])) continue;
+    const k = masteryId(id);
+    out[k] = (out[k] ?? 0) + n;
+  }
+  return out;
+}
+
 export function recordPlays(run: RunState, plays: Record<number, number>): void {
   for (const [at, n] of Object.entries(plays)) addUse(run, Number(at), n);
 }
