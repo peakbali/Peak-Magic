@@ -137,12 +137,13 @@ describe('Combat for the Portal and Corrupted', () => {
     expect(clev.enemy.maxHp).toBe(Math.round(ENEMIES.cleverdore.hp * 2 * CORRUPTED.boss_hp));
     // attacks: Nightmare x dmg (capped below the HP boost)
     const atk = (c: Combat): number => c.intentParts(c.pattern()[0]).find((p) => p.kind === 'attack')?.value ?? 0;
-    const base = new Combat('cleverdore', { tier: 'nightmare' });
-    expect(atk(clev)).toBe(Math.round(atk(base) * CORRUPTED.boss_dmg));
+    // Corrupted keeps the full 2x Nightmare base (the Nightmare-to-Hard nerf on big hits doesn't apply)
+    const nmHit = 2 * Number(ENEMIES.cleverdore.pattern[0].ops[0].amount);
+    expect(atk(clev)).toBe(Math.round(nmHit * CORRUPTED.boss_dmg));
     // Corrupted II / III: every boost x the level
     const clev3 = new Combat('cleverdore', { tier: 'nightmare', corrupted: true, corruptedLevel: 3 });
     expect(clev3.enemy.maxHp).toBe(Math.round(ENEMIES.cleverdore.hp * 2 * CORRUPTED.boss_hp * 1.5));
-    expect(atk(clev3)).toBe(Math.round(atk(base) * CORRUPTED.boss_dmg * 1.5));
+    expect(atk(clev3)).toBe(Math.round(nmHit * CORRUPTED.boss_dmg * 1.5));
     const bob2 = new Combat('bobby', { tier: 'nightmare', corrupted: true, corruptedLevel: 2 });
     expect(bob2.enemy.maxHp).toBe(Math.round(ENEMIES.bobby.hp * 2 * CORRUPTED.hp * 1.2));
   });

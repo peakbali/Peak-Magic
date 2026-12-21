@@ -6,6 +6,7 @@
  "start_hand": 3,
  "max_hand": 6,
  "max_plays_per_turn": 6,
+ "nightmare_hard_dmg_from": 4,
  "draw_when_low": 3,
  "low_hand_threshold": 2,
  "draw_per_turn": 1,

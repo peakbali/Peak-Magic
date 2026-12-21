@@ -61,6 +61,17 @@ describe('difficulty tiers', () => {
     if (atk(plain) > 0) expect(atk(c)).toBe(tierDmg(atk(plain), 'hard'));
   });
 
+  it('Nightmare hits big moves at Hard values, small ones stay at 2x', () => {
+    const c = new Combat('cleverdore', { seed: 1, tier: 'nightmare' });
+    c.start();
+    expect(c.enemyDmg(8)).toBe(tierDmg(8, 'hard'));
+    expect(c.enemyDmg(2, 3)).toBe(tierDmg(2, 'hard'));
+    expect(c.enemyDmg(3)).toBe(tierDmg(3, 'nightmare'));
+    const h = new Combat('cleverdore', { seed: 1, tier: 'hard' });
+    h.start();
+    expect(h.enemyDmg(8)).toBe(tierDmg(8, 'hard'));
+  });
+
   it('picks the difficulty after the house card, only if unlocked', () => {
     const run = newRun(5, 'willow', 'muggle');
     sortInto(run, 'griffindale');

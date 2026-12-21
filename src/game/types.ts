@@ -212,6 +212,8 @@ export interface GameConfig {
   max_hand: number;
   /** Cards the player may play by hand each turn (Fleeting cards and Echo's second cast don't count). */
   max_plays_per_turn: number;
+  /** Nightmare nerf: an enemy move dealing this much or more at Normal (amount x times) hits at Hard's multiplier on Nightmare. */
+  nightmare_hard_dmg_from?: number;
   draw_when_low: number;
   low_hand_threshold: number;
   draw_per_turn: number;
