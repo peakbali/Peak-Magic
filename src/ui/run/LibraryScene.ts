@@ -2,10 +2,10 @@
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, RELIC_BY_ID, SPELLS, cardDef } from '../../game/data';
+import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, originCards } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { findableRelics } from '../../game/milestones';
-import { buyMastery, masteryLevel, masteryState, masteryXp, meta } from '../../game/meta';
+import { buyMastery, masteryLevel, masteryState, masteryXp, meta, originOpen } from '../../game/meta';
 import { masteryXpBarView } from '../masteryBox';
 import { MASTERY, MASTERY_BLUE, canHaveMastery, isMasteryHouseCard, masteryCost, masteryNextText, masteryPips, masteryText } from '../../game/mastery';
 import type { CardDef } from '../../game/types';
@@ -49,10 +49,16 @@ type SpellKind = 'spells' | 'grand' | 'cards';
 /** Cards with Mastery besides spells: the starters, the 4 default house cards and the 20 store house cards. */
 const MASTERY_CARDS: string[] = [...new Set([...CONFIG.starting_deck, ...Object.values(CONFIG.house_starters), ...HOUSE_CARDS.map((c) => c.id)])];
 
-/** Cards you own: starters and default house cards always, store house cards once bought. */
+/** Origin cards, 3 per origin, in origin order (Khen 2026-12-21: shown under Cards, grouped by origin). */
+const ORIGIN_GROUPS: [string, string[]][] = ORIGIN_ORDER.map((o) => [o, originCards(o).map((c) => c.id)] as [string, string[]]).filter(([, ids]) => ids.length > 0);
+const ORIGIN_CARD_IDS: string[] = ORIGIN_GROUPS.flatMap(([, ids]) => ids);
+const ORIGIN_OF: Record<string, string> = Object.fromEntries(ORIGIN_GROUPS.flatMap(([o, ids]) => ids.map((id) => [id, o])));
+
+/** Cards you own: starters and default house cards always, store house cards once bought, origin cards once their origin is open. */
 function ownedCards(): Set<string> {
   const m = meta();
-  return new Set(MASTERY_CARDS.filter((id) => !isMasteryHouseCard(id) || Object.values(CONFIG.house_starters).includes(id) || m.houseCards.includes(id)));
+  const own = MASTERY_CARDS.filter((id) => !isMasteryHouseCard(id) || Object.values(CONFIG.house_starters).includes(id) || m.houseCards.includes(id));
+  return new Set([...own, ...ORIGIN_CARD_IDS.filter((id) => originOpen(ORIGIN_OF[id], m))]);
 }
 
 // kept between visits to the Library (for this session)
@@ -180,7 +186,7 @@ export class LibraryScene extends PageScreen {
     const w = this.W - 24;
     const { filter, sort } = spellView;
     const found = kind === 'cards' ? ownedCards() : libraryFound().spells;
-    const all = kind === 'cards' ? MASTERY_CARDS : (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((s) => s.id);
+    const all = kind === 'cards' ? [...MASTERY_CARDS, ...ORIGIN_CARD_IDS] : (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((s) => s.id);
     const got = all.filter((id) => found.has(id)).length;
 
     // controls: kind toggle on the left, Filter and Sort on the right
@@ -230,7 +236,23 @@ export class LibraryScene extends PageScreen {
       box.setContentHeight(100);
       return;
     }
-    box.setContentHeight(this.spellGrid(box, ids, found));
+    if (kind !== 'cards') {
+      box.setContentHeight(this.spellGrid(box, ids, found));
+      return;
+    }
+    // Cards: starter and house cards first, then one labelled row group per origin
+    let h = this.spellGrid(box, ids.filter((id) => !ORIGIN_OF[id]), found);
+    for (const [o, group] of ORIGIN_GROUPS) {
+      const shown = ids.filter((id) => group.includes(id));
+      if (!shown.length) continue;
+      const t = headText(ORIGINS[o]?.name ?? o, 20, { fill: originOpen(o) ? C.gold : 0x8a7a68 });
+      t.anchor.set(0, 0);
+      t.position.set(2, h + 6);
+      box.inner.addChild(t);
+      h += 38;
+      h += this.spellGrid(box, shown, found, h);
+    }
+    box.setContentHeight(h);
   }
 
   /** Filter popup: house, runes used, statuses. Applies when it closes. */
@@ -368,7 +390,7 @@ export class LibraryScene extends PageScreen {
   }
 
   /** Spells: small cards, or a card back for ones not found. */
-  private spellGrid(box: ScrollBox, ids: string[], have: Set<string>): number {
+  private spellGrid(box: ScrollBox, ids: string[], have: Set<string>, y0 = 0): number {
     const cols = 4;
     const gap = 8;
     const w = this.W - 24;
@@ -379,7 +401,7 @@ export class LibraryScene extends PageScreen {
       const found = have.has(id);
       let v: Container;
       if (found) v = cardSprite(id, sc);
-      else if (isMasteryHouseCard(id)) {
+      else if (isMasteryHouseCard(id) || ORIGIN_OF[id]) {
         v = cardSprite(id, sc);
         v.alpha = 0.4;
       } else {
@@ -411,6 +433,7 @@ export class LibraryScene extends PageScreen {
         if (box.dragged()) return;
         if (found) this.spellDetail(id);
         else if (isMasteryHouseCard(id)) popup(this, (b, bw) => this.textBlock(b, bw, cardDef(id)?.name ?? 'House card', 'Buy this house card in the Store to use it and to master it.'), [{ label: 'Close' }]);
+        else if (ORIGIN_OF[id]) popup(this, (b, bw) => this.textBlock(b, bw, cardDef(id)?.name ?? 'Origin card', `Unlock ${ORIGINS[ORIGIN_OF[id]]?.name ?? 'this origin'} in the Store.`), [{ label: 'Close' }]);
         else popup(this, (b, bw) => this.textBlock(b, bw, 'Unknown spell', 'Combine two runes in the spellbook during a run to discover it. Grand Spells need three runes and their recipe from the Store.'), [{ label: 'Close' }]);
       });
       return v;
@@ -418,7 +441,7 @@ export class LibraryScene extends PageScreen {
     // a row of cards is built the first time it scrolls near view: opening the tab
     // costs only the rows on screen, not all 105 (or 60) cards
     for (let r = 0; r * cols < ids.length; r++) {
-      box.addLazy(0, r * (ch + gap), ch, () => {
+      box.addLazy(0, y0 + r * (ch + gap), ch, () => {
         const row = new Container();
         ids.slice(r * cols, r * cols + cols).forEach((id, k) => {
           const v = card(id);
@@ -534,7 +557,7 @@ export class LibraryScene extends PageScreen {
         if (n.width > w - x) n.scale.set((w - x) / n.width);
         box.addChild(n);
         const rs = (def.runes ?? []).map((r) => RUNE_BY_ID[r]?.name).join(' + ');
-        const kindLine = def.runes?.length ? `${rs}\n${def.grand ? 'Grand Spell' : 'Spell'}` : MASTERY_CARDS.includes(id) && !isMasteryHouseCard(id) ? 'Starter card' : 'House card';
+        const kindLine = def.runes?.length ? `${rs}\n${def.grand ? 'Grand Spell' : 'Spell'}` : ORIGIN_OF[id] ? `${ORIGINS[ORIGIN_OF[id]]?.name ?? ''} card` : MASTERY_CARDS.includes(id) && !isMasteryHouseCard(id) ? 'Starter card' : 'House card';
         const top = bodyText(`${kindLine} · tap the card for details`, 14, C.textDim, {
           wordWrap: true,
           wordWrapWidth: w - x,
