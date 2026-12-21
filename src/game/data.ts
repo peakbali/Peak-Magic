@@ -20,9 +20,6 @@ import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfi
 export const FAMILIARS: FamiliarDef[] = (familiarsJson as unknown as { familiars: FamiliarDef[] }).familiars;
 export const FAMILIAR_BY_ID: Record<string, FamiliarDef> = Object.fromEntries(FAMILIARS.map((f) => [f.id, f]));
 
-/** Stage names (Khen 2026-12-15). */
-export const FAMILIAR_STAGE_NAMES = ['Base', 'PRO', 'MAX'] as const;
-
 /**
  * A familiar at an evolution stage: the base def with PRO (stage 1) and then
  * MAX (stage 2) merged over it. Unknown ids give null.

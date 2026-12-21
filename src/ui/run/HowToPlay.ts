@@ -69,9 +69,9 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Familiars last for this run only.' },
     {
       kind: 'bullet',
-      text: `Evolution: each familiar has a PRO evolution (bigger numbers) and a MAX evolution (the same effect, bigger again). Each fight won with a familiar gives it ${FAMILIAR_EVO.xp_per_fight.normal} XP on Normal, and a won run ${FAMILIAR_EVO.xp_per_win.normal} XP (more on harder difficulties). At ${FAMILIAR_EVO.xp_total[0]} and ${FAMILIAR_EVO.xp_total[1]} XP you can unlock PRO for ${FAMILIAR_EVO.cost[0]} COIN and MAX for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
+      text: `Evolution: each familiar evolves twice, into new forms with their own names and bigger numbers. Each fight won with a familiar gives it ${FAMILIAR_EVO.xp_per_fight.normal} XP on Normal, and a won run ${FAMILIAR_EVO.xp_per_win.normal} XP (more on harder difficulties). At ${FAMILIAR_EVO.xp_total[0]} and ${FAMILIAR_EVO.xp_total[1]} XP you can unlock the 2nd form for ${FAMILIAR_EVO.cost[0]} COIN and the 3rd for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
     },
-    { kind: 'bullet', text: 'In a run a familiar always joins as Base. At each new Year it evolves one stage, up to the stage you unlocked.' },
+    { kind: 'bullet', text: 'In a run a familiar always joins in its 1st form. At each new Year it evolves once, up to the form you unlocked.' },
     { kind: 'label', text: 'Titles' },
     { kind: 'bullet', text: 'Every milestone grants a title at Diamond. Each title has a small passive.' },
     { kind: 'bullet', text: 'Pick your title on the title screen, above the Play button.' },

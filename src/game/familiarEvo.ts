@@ -26,10 +26,12 @@ export const FAMILIAR_EVO = (configJson as unknown as { familiar_evolution: Fami
 /** The highest stage (MAX). */
 export const FAMILIAR_MAX_STAGE: FamiliarStage = 2;
 
-/** "Base", "PRO evolution", "MAX evolution". */
-export function stageName(stage: number, long = false): string {
-  const n = ['Base', 'PRO', 'MAX'][Math.max(0, Math.min(2, stage))];
-  return long && stage > 0 ? `${n} evolution` : n;
+/**
+ * Stage pips: 1, 2 or 3 stars. Each form has its own name (data/familiars.json
+ * pro.name / max.name); no "PRO" / "MAX" labels on screen (Khen 2026-12-21).
+ */
+export function stageStars(stage: number): string {
+  return '★'.repeat(Math.max(0, Math.min(2, stage)) + 1);
 }
 
 /** Stage colours: Base gold, PRO blue, MAX purple. */

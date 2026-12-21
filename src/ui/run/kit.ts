@@ -5,9 +5,9 @@ import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprit
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef, familiarAt, RELIC_BY_ID } from '../../game/data';
+import type { FamiliarStage } from '../../game/types';
 import { familiarUnlocked } from '../../game/meta';
 import { familiarBadge, stageTag } from '../familiarArt';
-import { stageName } from '../../game/familiarEvo';
 import { potionSlots, type RunState } from '../../game/run';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
@@ -478,15 +478,15 @@ export class RunBar extends Container {
       const stage = fam.stage ?? 0;
       const fb = familiarBadge(fam.id, 30, stage);
       fb.position.set(W - 22, 46 + RELIC_ROW_H / 2);
-      // PRO / MAX evolution pill under it
+      // evolved form: star pill under it
       if (stage > 0) {
         const tag = stageTag(stage, 12);
         tag.position.set(0, 15);
         fb.addChild(tag);
       }
-      const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves to ${stageName(stage + 1, true)} at the next Year.` : '';
+      const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves into ${familiarAt(fam.id, (stage + 1) as FamiliarStage)!.name} at the next Year.` : '';
       this.tap(fb, 32, () =>
-        this.tipFn(`Familiar: ${fam.name}${stage > 0 ? ` · ${stageName(stage)}` : ''}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
+        this.tipFn(`Familiar: ${fam.name}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
       );
     }
     const maxRelics = Math.floor((W - 60 - (fam ? 40 : 0)) / 34);

@@ -34,6 +34,13 @@ describe('familiar evolution data', () => {
     }
   });
 
+  it('every form has its own name, all 108 different, no "Pro" or "Max" (Khen 2026-12-21)', () => {
+    const names = FAMILIARS.flatMap((f) => [0, 1, 2].map((st) => familiarAt(f.id, st as 0 | 1 | 2)!.name));
+    expect(new Set(names).size).toBe(FAMILIARS.length * 3);
+    for (const n of names) expect(n, n).not.toMatch(/\b(pro|max)\b/i);
+    expect(familiarAt('teacup_dragon', 1)!.name).toBe('Teapot Drake');
+  });
+
   it('stages scale the same number: Teacup Dragon Burn 1 / 2 / 3', () => {
     expect(familiarAt('teacup_dragon', 0)!.effects[0].amount).toBe(1);
     expect(familiarAt('teacup_dragon', 1)!.effects[0].amount).toBe(2);

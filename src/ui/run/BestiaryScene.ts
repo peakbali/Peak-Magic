@@ -13,7 +13,7 @@ import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
 import { familiarBadge, everyText, stageTag } from '../familiarArt';
 import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
-import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageName } from '../../game/familiarEvo';
+import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageStars } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
 import { T, has } from '../assets';
@@ -225,13 +225,13 @@ export class BestiaryScene extends PageScreen {
         a.position.set(tw - 15, 15);
         t.addChild(a);
       }
-      // the highest evolution unlocked (PRO / MAX); moves left of the chevron when it shows
+      // the highest form unlocked (star pill); moves left of the chevron when it shows
       if (had && evo > 0) {
         const tag = stageTag(evo, 16);
         tag.position.set(ready ? 26 : tw - 26, 16);
         t.addChild(tag);
       }
-      const name = bodyText(had ? f.name : '???', 14, had ? 0xfff0d0 : 0x8a7a68, { fontWeight: '600' });
+      const name = bodyText(had ? familiarAt(f.id, evo)!.name : '???', 14, had ? 0xfff0d0 : 0x8a7a68, { fontWeight: '600' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 92);
       if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
@@ -278,7 +278,7 @@ export class BestiaryScene extends PageScreen {
           box.addChild(tag);
         }
         let y = 160;
-        const n = headText(had ? f.name : 'Unknown familiar', 30);
+        const n = headText(had ? familiarAt(id, evo)!.name : 'Unknown familiar', 30);
         n.position.set(w / 2, y);
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
@@ -301,7 +301,7 @@ export class BestiaryScene extends PageScreen {
           box.addChild(t);
           return y + t.height;
         }
-        // the three stages: Base, PRO evolution, MAX evolution (locked ones dimmed)
+        // the three forms, each under its own name (locked ones dimmed)
         // each with its own painting on the left; locked stages show that painting
         // as a solid black silhouette (Khen 2026-12-16), using the Base painting
         // while a PRO/MAX painting is still missing
@@ -318,7 +318,7 @@ export class BestiaryScene extends PageScreen {
           if (!open) pic.tint = 0x000000;
           pic.position.set(TH / 2, top + TH / 2);
           box.addChild(pic);
-          const head = bodyText(`${stageName(st, true).toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
+          const head = bodyText(`${d.name.toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
           head.position.set(tx, y);
           box.addChild(head);
           y += 16;
@@ -384,7 +384,7 @@ export class BestiaryScene extends PageScreen {
       strip.addChild(toggle);
       for (const st of [0, 1, 2] as const) {
         const open = st <= evo;
-        const c = chip(cw, H, slot?.stage === st, stageName(st), undefined, 14);
+        const c = chip(cw, H, slot?.stage === st, stageStars(st), undefined, 14);
         c.label = `showcase-stage-${st}`;
         c.x = sw + gap + st * (cw + gap);
         if (!open) {
@@ -412,7 +412,7 @@ export class BestiaryScene extends PageScreen {
     const next = familiarUnlocked(id) + 1;
     return [
       {
-        label: st === 'xp' ? `${stageName(next)} (needs XP)` : `Evolve ${stageName(next)} · ${familiarEvoCost(next - 1)} COIN`,
+        label: st === 'xp' ? `${familiarAt(id, next as FamiliarStage)!.name} (needs XP)` : `Evolve: ${familiarAt(id, next as FamiliarStage)!.name} · ${familiarEvoCost(next - 1)} COIN`,
         tone: 'gold',
         enabled: st === 'buy',
         onTap: () => {
