@@ -77,7 +77,7 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Pick your title on the title screen, above the Play button.' },
     { kind: 'label', text: 'The Portal' },
     { kind: 'bullet', text: `Something sleeps under Everpeak, behind a door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal under the Store to see it.` },
-    { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2).' },
+    { kind: 'bullet', text: 'Every win cracks it: your biggest single hit that run (Poison, Burn and Bleed count) x run time (x3 under 15 min, down to x0.5 at 30+) x difficulty (Easy x0.5 to Nightmare x2). Draft wins count as Normal.' },
     { kind: 'bullet', text: 'Once the Door breaks and every Achievements cell is cleared, Corrupted mode opens left of the Play button.' },
     { kind: 'label', text: 'Draft' },
     { kind: 'bullet', text: 'Tap Draft on the title screen. One run a day, the same spells and map for everyone: Normal, the day\'s house, no house card.' },

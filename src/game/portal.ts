@@ -1,6 +1,6 @@
 // The Portal: the Hollow Door under Everpeak (story doc
-// design/peak-magic-story-hollow-door-v1.docx). One per device, 2,000 HP (config portal.hp).
-// Every winning run (Cleverdore beaten) cracks it by its biggest hit x run
+// design/peak-magic-story-hollow-door-v1.docx). One per device, 1,000 HP (config portal.hp).
+// Every winning run (Cleverdore beaten, Draft too, as Normal) cracks it by its biggest hit x run
 // time x difficulty. At 0 it breaks, and once every Achievements cell is
 // cleared too, Corrupted mode opens. Logic only, no drawing.
 
@@ -16,6 +16,8 @@ export interface PortalRun {
   tier?: Tier;
   time?: number;
   corrupted?: boolean;
+  /** A Draft run (its day). */
+  daily?: string;
   portal?: PortalStrike;
 }
 
@@ -46,7 +48,8 @@ export function strikePortal(run: PortalRun): PortalStrike | undefined {
   if (run.corrupted) return undefined;
   if (run.portal) return run.portal;
   const m = meta();
-  const d = portalDamage(run.maxHit ?? 0, run.tier, run.time);
+  // a Draft win counts as Normal (Khen 2026-12-21)
+  const d = portalDamage(run.maxHit ?? 0, run.daily ? 'normal' : run.tier, run.time);
   const before = m.portal.hp;
   const after = Math.max(0, before - d.dmg);
   const next: PortalState = { ...m.portal, hp: after };
