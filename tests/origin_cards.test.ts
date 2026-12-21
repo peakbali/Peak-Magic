@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
-import { CARD_BY_ID, KEYWORDS, ORIGIN_CARDS, ORIGIN_ORDER, cardDef, isSupported, originCards } from '../src/game/data';
+import { CARD_BY_ID, KEYWORDS, ORIGINS, ORIGIN_CARDS, ORIGIN_ORDER, isSupported, originCards, originStartCards } from '../src/game/data';
 import { resetMeta } from '../src/game/meta';
-import { fightOver, newRun, originOffers, takeOriginCard, type RunState } from '../src/game/run';
+import { fightOver, newDailyRun, newRun } from '../src/game/run';
 import { stepsFor, SPELL_STEPS } from '../src/game/evolve';
 
 beforeEach(() => resetMeta());
@@ -65,35 +65,36 @@ describe('origin cards', () => {
     expect(bleed(true)).toBeGreaterThan(bleed(false));
   });
 
-  it('elites offer your origin cards you do not own; pick 1', () => {
-    const run = newRun(7, 'willow', 'emberkin');
-    run.house = 'griffindale';
-    const elite = run.map.findIndex((n) => n.kind === 'elite');
-    expect(elite).toBeGreaterThanOrEqual(0);
-    run.deck.push('or_kindle');
-    run.screen = { kind: 'fight', node: elite };
-    fightOver(run, true, run.hp);
-    const s = run.screen as RunState['screen'];
-    expect(s.kind).toBe('reward');
-    if (s.kind !== 'reward') return;
-    expect(s.originCards).toEqual(['or_hearth_blaze', 'or_bonfire']);
-    expect(takeOriginCard(run, 'or_stargaze')).toBe(false);
-    expect(takeOriginCard(run, 'or_bonfire')).toBe(true);
-    expect(takeOriginCard(run, 'or_hearth_blaze')).toBe(false);
-    expect(run.deck.filter((d) => d === 'or_bonfire')).toHaveLength(1);
-    expect(originOffers(run)).toEqual(['or_hearth_blaze']);
-    expect(cardDef('or_bonfire').name).toBe('Bonfire');
+  it('a run starts with its origin cards: 1 of each plus 2 more of the portrait card', () => {
+    for (const o of ORIGIN_ORDER) {
+      const faces = ORIGINS[o].faces;
+      const owns = new Set<string>();
+      for (const face of faces) {
+        const own = ORIGINS[o].portraits?.[face]?.card;
+        expect(originCards(o).map((c) => c.id), face).toContain(own);
+        owns.add(own!);
+        const run = newRun(7, 'willow', o, face);
+        const oc = run.deck.filter((id) => CARD_BY_ID[id]?.origin);
+        expect(oc).toHaveLength(5);
+        expect(oc.filter((id) => id === own)).toHaveLength(3);
+        for (const c of originCards(o)) expect(oc).toContain(c.id);
+      }
+      // each portrait of an origin has a different card
+      expect(owns.size).toBe(3);
+    }
+    expect(originStartCards('muggle', 'muggle_1')).toEqual(['or_pocket_torch', 'or_patch_job', 'or_lucky_penny', 'or_lucky_penny', 'or_lucky_penny']);
   });
 
-  it('normal fights and the Daily Challenge offer none', () => {
-    const run = newRun(7, 'willow', 'muggle');
+  it('elites give no origin card; the Daily Challenge starts without them', () => {
+    const run = newRun(7, 'willow', 'emberkin', 'emberkin_1');
     run.house = 'griffindale';
-    const fight = run.map.findIndex((n) => n.kind === 'fight');
-    run.screen = { kind: 'fight', node: fight };
+    const elite = run.map.findIndex((n) => n.kind === 'elite');
+    const before = run.deck.length;
+    run.screen = { kind: 'fight', node: elite };
     fightOver(run, true, run.hp);
-    const s = run.screen as RunState['screen'];
-    expect(s.kind === 'reward' && s.originCards).toBeFalsy();
-    run.daily = '2026-12-21';
-    expect(originOffers(run)).toEqual([]);
+    expect(run.screen.kind).toBe('reward');
+    expect(run.deck.length).toBe(before);
+    const daily = newDailyRun('2026-12-21');
+    expect(daily.deck.some((id) => CARD_BY_ID[id]?.origin)).toBe(false);
   });
 });

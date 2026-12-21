@@ -12,7 +12,7 @@
 // (give or take 1). Elites: at most 1 on any single path (Year 1: both on step 10). Each act starts from exactly 2 points and every step holds
 // at most 3 nodes (2-3, except the step before the boss can narrow to 1).
 
-import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, GRAND_SPELLS, HOUSES, SPELLS, ORIGINS, QUIZ, RELIC_BY_ID, cardDef, originCards } from './data';
+import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, GRAND_SPELLS, HOUSES, SPELLS, ORIGINS, QUIZ, RELIC_BY_ID, cardDef, originStartCards } from './data';
 import { rng } from './engine';
 import { DAILY, dailySeed } from './daily';
 import { canHaveMastery, masteryId } from './mastery';
@@ -245,9 +245,6 @@ export type Screen =
       relicTaken?: boolean;
       potion?: string;
       potionTaken?: boolean;
-      /** Elites: your origin's cards you don't own yet, pick 1 (originTaken once picked). */
-      originCards?: string[];
-      originTaken?: string;
     }
   | {
       kind: 'event';
@@ -822,6 +819,8 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
       const rune = BASE_RUNES[Math.floor(or() * BASE_RUNES.length)].id;
       run.runes[rune] = (run.runes[rune] ?? 0) + 1;
     }
+    // the origin's 3 cards, plus 2 more of the portrait's own card
+    run.deck.push(...originStartCards(o.id, run.face));
     // Ember Satchel (Emberkin): fire materials to start with
     if (mod(run, 'start_satchel')) addMaterials(run, ['ember_coal', 'ember_coal', 'dragon_pepper']);
   }
@@ -887,6 +886,8 @@ export function newDailyRun(day: string): RunState {
   const seed = dailySeed(day);
   const run = newRun(seed, STARTER_WAND, 'muggle');
   run.daily = day;
+  // the same deck for everyone: no origin cards
+  run.deck = [...CONFIG.starting_deck];
   run.tier = 'normal';
   run.house = dailyHouse(day);
   const rune = houseRune(run.house);
@@ -1146,24 +1147,7 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   // elites sometimes drop a potion (own roll, so the other drops stay as they were)
   const pr = rng(hash(run.seed, s.node, 41, act));
   const potion = n.kind === 'elite' && pr() * 100 < POTION_DROP.elite ? rollPotion(pr) : undefined;
-  const oc = n.kind === 'elite' ? originOffers(run) : [];
-  run.screen = { kind: 'reward', node: s.node, gold, mats, relic, ...(potion ? { potion } : {}), ...(oc.length ? { originCards: oc } : {}) };
-}
-
-/** Your origin's cards not in the deck yet (in any evolved form). None in the Daily Challenge. */
-export function originOffers(run: RunState): string[] {
-  if (run.daily) return [];
-  const have = new Set(run.deck.map((id) => id.split('@')[0].replace(/\+$/, '')));
-  return originCards(run.origin).map((c) => c.id).filter((id) => !have.has(id));
-}
-
-/** Adds the picked origin card from the elite's spoils to your deck. */
-export function takeOriginCard(run: RunState, id: string): boolean {
-  const s = run.screen;
-  if (s.kind !== 'reward' || s.originTaken || !s.originCards?.includes(id)) return false;
-  s.originTaken = id;
-  run.deck.push(id);
-  return true;
+  run.screen = { kind: 'reward', node: s.node, gold, mats, relic, ...(potion ? { potion } : {}) };
 }
 
 export function backToMap(run: RunState): void {

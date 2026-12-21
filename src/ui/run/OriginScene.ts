@@ -3,7 +3,7 @@
 
 import { ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import gsap from 'gsap';
-import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, originCards } from '../../game/data';
+import { ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, originCards, SIGNATURE_EXTRA } from '../../game/data';
 import { faceTex, has as artHas } from '../assets';
 import { richBody } from '../richText';
 import { C, FONT_STORY, bodyText, headText } from '../theme';
@@ -87,6 +87,8 @@ export class OriginScene extends PageScreen {
   private headY: number;
   private onPick: (origin: string, face: string) => void;
   private onStore?: () => void;
+  /** The STARTING CARDS line, rewritten for each portrait. */
+  private cardsLine: { text: string } | null = null;
 
   constructor(
     ctx: Ctx,
@@ -226,6 +228,7 @@ export class OriginScene extends PageScreen {
         const x = W / 2 + (k - (n - 1) / 2) * 16;
         dots.circle(x, name.y + 24, k === i ? 4.5 : 3.5).fill({ color: k === i ? C.gold : 0xffffff, alpha: k === i ? 1 : 0.35 });
       });
+      if (this.cardsLine) this.cardsLine.text = this.cardsText(o, faces[i]);
       story.text = who?.story ?? '';
       story.visible = !!who?.story;
       story.position.set(W / 2, Math.round((gapTop + info.y - story.height) / 2));
@@ -395,12 +398,19 @@ export class OriginScene extends PageScreen {
     );
   }
 
+  /** "Lucky Penny x3, Pocket Torch, Patch Job": the portrait's own card first. */
+  private cardsText(o: (typeof ORIGINS)[string], face: string): string {
+    const own = o.portraits?.[face]?.card;
+    const cards = originCards(o.id);
+    return [...cards.filter((c) => c.id === own).map((c) => `${c.name} x${1 + SIGNATURE_EXTRA}`), ...cards.filter((c) => c.id !== own).map((c) => c.name)].join(', ');
+  }
+
   /** Stats, passive and starting relic on a dark panel. */
   private infoPanel(o: (typeof ORIGINS)[string], pw: number, fs: number): { info: Container; ih: number } {
     const info = new Container();
     let y = 16;
     const gap = fs >= 16 ? 8 : 5;
-    const line = (label: string, text: string, icon?: Sprite): void => {
+    const line = (label: string, text: string, icon?: Sprite, plain = false): void => {
       const tag = bodyText(label, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 2 });
       tag.position.set(16, y);
       info.addChild(tag);
@@ -412,7 +422,10 @@ export class OriginScene extends PageScreen {
         icon.position.set(32, y + 13);
         info.addChild(icon);
       }
-      const t = richBody(text, fs, C.text, { wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) });
+      // plain text can be rewritten later (the STARTING CARDS line changes with the portrait)
+      const t = plain
+        ? bodyText(text, fs, C.text, { wordWrap: true, wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) })
+        : richBody(text, fs, C.text, { wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) });
       t.position.set(x, y);
       info.addChild(t);
       y += Math.max(t.height, icon ? 28 : 0) + gap;
@@ -421,8 +434,10 @@ export class OriginScene extends PageScreen {
     line('PASSIVE', o.passive_text);
     const relic = RELIC_BY_ID[o.relic];
     if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text, new Sprite(relicTex(relic.id)));
-    const cards = originCards(o.id);
-    if (cards.length) line('CARDS · FROM ELITES', cards.map((c) => c.name).join(', '));
+    if (originCards(o.id).length) {
+      line('STARTING CARDS', this.cardsText(o, this.face), undefined, true);
+      this.cardsLine = info.children[info.children.length - 1] as unknown as { text: string };
+    } else this.cardsLine = null;
     const ih = y + 4;
     const frame = paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92);
     info.addChildAt(frame, 0);
