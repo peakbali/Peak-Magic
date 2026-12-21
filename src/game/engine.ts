@@ -1711,7 +1711,7 @@ export class Combat {
       const amount = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          for (let i = 0, n = this.attackTimes(this.num(o.times ?? 1)); i < n && !this.over; i++) this.attack(this.enemy, this.player, tierDmg(amount, this.tier, this.boostDmg), 'attack');
+          for (let i = 0, n = this.attackTimes(this.num(o.times ?? 1)); i < n && !this.over; i++) this.attack(this.enemy, this.player, this.enemyDmg(amount, this.num(o.times ?? 1)), 'attack');
           break;
         case 'steal_mana': {
           // Prankster Poltergeist, Cleverdore: takes mana you saved up
@@ -1762,6 +1762,17 @@ export class Combat {
    * Damage an attack from `from` would deal to `to` before Block (used for intents too).
    * Each Fury adds +1.5 damage on top of Power, Weak, Exposed and `extra`; the total is rounded up.
    */
+  /**
+   * One enemy hit on this tier. Nightmare nerf (Khen 2026-12-21): a move whose
+   * Normal damage in all (amount x times) is config nightmare_hard_dmg_from or
+   * more hits at Hard's multiplier on Nightmare. Corrupted keeps its own scaling.
+   */
+  enemyDmg(amount: number, times = 1): number {
+    const from = CONFIG.nightmare_hard_dmg_from;
+    const tier = this.tier === 'nightmare' && this.boostDmg === 1 && from !== undefined && amount * times >= from ? 'hard' : this.tier;
+    return tierDmg(amount, tier, this.boostDmg);
+  }
+
   attackValue(from: Fighter, to: Fighter, base: number, extra = 0): number {
     const raw = base + this.st(from, 'power') + 1.5 * this.st(from, 'fury') - this.st(from, 'weak') + this.st(to, 'exposed') + extra;
     // Wrath (Rage Imp): attacks deal double damage this turn
@@ -1910,7 +1921,7 @@ export class Combat {
       const v = this.num(o.amount);
       switch (o.op) {
         case 'attack':
-          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, tierDmg(v, this.tier, this.boostDmg)), times: this.attackTimes(this.num(o.times ?? 1)) });
+          parts.push({ kind: 'attack', value: this.attackValue(this.enemy, this.player, this.enemyDmg(v, this.num(o.times ?? 1))), times: this.attackTimes(this.num(o.times ?? 1)) });
           break;
         case 'steal_mana':
           parts.push({ kind: 'steal', value: v });

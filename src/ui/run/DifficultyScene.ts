@@ -4,7 +4,7 @@
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { HOUSES, ORIGINS } from '../../game/data';
+import { CONFIG, HOUSES, ORIGINS } from '../../game/data';
 import { TIERS, TIER_ORDER, meta, tierUnlocked, topTier, winKey, type Tier } from '../../game/meta';
 import { chooseTier, originOf, type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
@@ -126,7 +126,7 @@ export class DifficultyScene extends RunScreen {
         blurb.position.set(28, rowH * 0.3 + 16 * s);
         if (blurb.width > rw - 44) blurb.scale.set((rw - 44) / blurb.width);
         c.addChild(blurb);
-        const stats = bodyText(`Enemy HP ${pct(def.hp)} · damage ${pct(def.dmg)} · COIN ×${def.coin}`, 14 * Math.max(0.9, s), C.goldLight, { fontWeight: '600' });
+        const stats = bodyText(`Enemy HP ${pct(def.hp)} · damage ${tier === 'nightmare' && CONFIG.nightmare_hard_dmg_from !== undefined ? `${pct(TIERS.hard.dmg)}-` : ''}${pct(def.dmg)} · COIN ×${def.coin}`, 14 * Math.max(0.9, s), C.goldLight, { fontWeight: '600' });
         stats.position.set(28, rowH - 12 - stats.height);
         if (stats.width > rw - 44) stats.scale.set((rw - 44) / stats.width);
         c.addChild(stats);
