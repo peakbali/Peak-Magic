@@ -438,16 +438,22 @@ export class CombatScene extends Container {
     return { x: 28, y: this.beltTop + slot * CombatScene.BELT_GAP };
   }
 
-  /** Familiar height on the battle screen. */
-  private static readonly FAM_SIZE = 76;
-  /** Where the familiar stands (its feet): under the potion belt, above the hand's top edge. */
+  /** Familiar height on the battle screen (Khen 2026-12-21: 120% of the old 76). */
+  private static readonly FAM_SIZE = 91;
+  /**
+   * Where the familiar stands (its feet): centred in the gap between the lowest potion
+   * slot and the top of the hand (Khen 2026-12-21), never lower than the old floor.
+   */
   private familiarPos(): { x: number; y: number } {
     const slots = Math.max(this.setup.potionSlots ?? 0, this.belt.length, 1);
-    const below = this.beltPos(slots - 1).y + CombatScene.BELT_R + 14 + CombatScene.FAM_SIZE;
+    const S = CombatScene.FAM_SIZE;
+    const beltBottom = this.beltPos(slots - 1).y + CombatScene.BELT_R;
+    const cardTop = this.handY - (CARD_H * HAND_SCALE) / 2;
     const floor = this.handY - 150;
+    const feet = Math.min(floor, (beltBottom + cardTop) / 2 + S / 2);
+    if (feet - S >= beltBottom + 4) return { x: 50, y: feet };
     // with an extra potion slot (relics) there is no room under the belt: stand beside its lowest slots instead
-    if (below <= floor) return { x: 44, y: below };
-    return { x: 28 + CombatScene.BELT_R + 12 + CombatScene.FAM_SIZE / 2, y: floor };
+    return { x: 28 + CombatScene.BELT_R + 12 + S / 2, y: floor };
   }
 
   private buildBelt(): void {
