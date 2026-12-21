@@ -88,8 +88,8 @@ export class OriginScene extends PageScreen {
   private headY: number;
   private onPick: (origin: string, face: string) => void;
   private onStore?: () => void;
-  /** The STARTING CARDS line, rewritten for each portrait. */
-  private cardsLine: { text: string } | null = null;
+  /** Moves the "x3" tag to the shown portrait's own card (a normal run's card row). */
+  private markOwn: ((face: string) => void) | null = null;
   /** Duel's character pick: own header and button; the panel lists only the origin's cards (a duel has no passive or relic). */
   private look: { header?: string; button?: string; portraitOnly?: boolean };
 
@@ -137,42 +137,65 @@ export class OriginScene extends PageScreen {
     tabs.position.set(24, this.headY + 10);
     this.dyn.addChild(tabs);
 
-    // The info panel and the portrait's story are measured first so the
-    // portrait can take the room left. On short phones their text steps
-    // down a size or two so the portrait stays big. The story room is sized
-    // for the origin's longest story, so swiping portraits never re-lays out.
+    // Duel: the panel holds only the 3 cards, with the portrait's story above it.
+    // A normal run: no story; the origin's 3 cards in a row, then a compact
+    // panel (stats, passive, relic). Everything is measured first so the
+    // portrait takes the room left, and on short phones the text and cards
+    // step down so it all fits on one screen.
     const pw = W - 32;
     const faces = o.faces;
-    const stories = faces.map((f) => o.portraits?.[f]?.story ?? '');
     const top = tabs.y + tabs.height + 10;
     const nameH = 54;
     const wantR = Math.min(132, W * 0.32);
+    const duel = !!this.look.portraitOnly;
+    const stories = duel ? faces.map((f) => o.portraits?.[f]?.story ?? '') : [];
     let info!: Container;
     let ih = 0;
     let ss = 21;
     let storyH = 0;
-    for (const [fs, s2] of [[16, 21], [15, 20], [14, 19], [13, 18]]) {
-      if (info) kill(info);
-      ({ info, ih } = this.infoPanel(o, pw, fs));
-      ss = s2;
-      storyH = 0;
-      for (const st of stories) {
-        if (!st) continue;
-        const t = storyText(st, ss, W - 56);
-        storyH = Math.max(storyH, t.height + 14);
-        t.destroy();
+    let row: Container | null = null;
+    let bigR = 0;
+    if (duel) {
+      for (const [fs, s2] of [[16, 21], [15, 20], [14, 19], [13, 18]]) {
+        if (info) kill(info);
+        ({ info, ih } = this.infoPanel(o, pw, fs));
+        ss = s2;
+        storyH = 0;
+        for (const st of stories) {
+          if (!st) continue;
+          const t = storyText(st, ss, W - 56);
+          storyH = Math.max(storyH, t.height + 14);
+          t.destroy();
+        }
+        if ((btnY - 40 - ih - 12 - storyH - top - nameH) / 2 >= wantR) break;
       }
-      if ((btnY - 40 - ih - 12 - storyH - top - nameH) / 2 >= wantR) break;
+      info.position.set(16, btnY - 40 - ih);
+      bigR = Math.max(56, Math.min(wantR, (info.y - 12 - storyH - top - nameH) / 2));
+    } else {
+      // the cards take up to about half the room the panel leaves, each at most a third of the row wide
+      const gapC = 10;
+      const maxCh = (((pw - gapC * 2) / 3) * CARD_SIZE.h) / CARD_SIZE.w;
+      let free = 0;
+      for (const fs of [15, 14, 13, 12]) {
+        if (info) kill(info);
+        ({ info, ih } = this.infoPanel(o, pw, fs));
+        free = btnY - 40 - ih - 10 - 10 - top - nameH;
+        if ((free - Math.min(maxCh, Math.max(110, free * 0.47))) / 2 >= Math.min(wantR, 70)) break;
+      }
+      let rowH = Math.min(maxCh, Math.max(110, free * 0.47));
+      bigR = Math.max(44, Math.min(wantR, (free - rowH) / 2));
+      rowH = Math.min(maxCh, free - bigR * 2);
+      info.position.set(16, btnY - 40 - ih);
+      row = this.cardRow(o, pw, rowH / CARD_SIZE.h, gapC);
+      row.position.set(16, info.y - 10 - rowH);
     }
-    info.position.set(16, btnY - 40 - ih);
     this.dyn.addChild(info);
+    if (row) this.dyn.addChild(row);
 
     // The portraits sit on a strip: the chosen one big in the middle, its
     // neighbours smaller and faded at the sides. Dragging moves the strip
     // with the finger, each portrait growing as it nears the centre; on
     // release it eases to the nearest one (a quick flick goes to the next).
-    const room = info.y - 12 - storyH - top;
-    const bigR = Math.max(56, Math.min(wantR, (room - nameH) / 2));
     const cy = top + bigR + 4;
     const n = faces.length;
     const wrap = n > 2;
@@ -233,9 +256,9 @@ export class OriginScene extends PageScreen {
         const x = W / 2 + (k - (n - 1) / 2) * 16;
         dots.circle(x, name.y + 24, k === i ? 4.5 : 3.5).fill({ color: k === i ? C.gold : 0xffffff, alpha: k === i ? 1 : 0.35 });
       });
-      if (this.cardsLine) this.cardsLine.text = this.cardsText(o, faces[i]);
-      story.text = who?.story ?? '';
-      story.visible = !!who?.story;
+      this.markOwn?.(faces[i]);
+      story.text = duel ? who?.story ?? '' : '';
+      story.visible = !!story.text;
       story.position.set(W / 2, Math.round((gapTop + info.y - story.height) / 2));
     };
 
@@ -354,7 +377,7 @@ export class OriginScene extends PageScreen {
     if (animate) {
       const mid = cards[faces.indexOf(this.face)] ?? cards[0];
       gsap.from(mid.scale, { x: 0.85, y: 0.85, duration: 0.35, ease: 'back.out(2)' });
-      gsap.from([strip, name, story, info], { alpha: 0, duration: 0.3, stagger: 0.05 });
+      gsap.from([strip, name, story, info, ...(row ? [row] : [])], { alpha: 0, duration: 0.3, stagger: 0.05 });
     }
   }
 
@@ -403,72 +426,87 @@ export class OriginScene extends PageScreen {
     );
   }
 
-  /** "Lucky Penny x3, Pocket Torch, Patch Job": the portrait's own card first. */
-  private cardsText(o: (typeof ORIGINS)[string], face: string): string {
-    const own = o.portraits?.[face]?.card;
-    const cards = originCards(o.id);
-    return [...cards.filter((c) => c.id === own).map((c) => `${c.name} x${1 + SIGNATURE_EXTRA}`), ...cards.filter((c) => c.id !== own).map((c) => c.name)].join(', ');
-  }
-
-  /** Stats, passive and starting relic on a dark panel. */
+  /** Duel: the origin's 3 cards. A normal run: stats, passive and starting relic, compact, on a dark panel. */
   private infoPanel(o: (typeof ORIGINS)[string], pw: number, fs: number): { info: Container; ih: number } {
     const info = new Container();
-    let y = 16;
-    const gap = fs >= 16 ? 8 : 5;
-    const line = (label: string, text: string, icon?: Sprite, plain = false): void => {
-      const tag = bodyText(label, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 2 });
-      tag.position.set(16, y);
-      info.addChild(tag);
-      y += tag.height + 1;
-      const x = icon ? 54 : 16;
-      if (icon) {
-        icon.anchor.set(0.5);
-        icon.width = icon.height = 30;
-        icon.position.set(32, y + 13);
-        info.addChild(icon);
-      }
-      // plain text can be rewritten later (the STARTING CARDS line changes with the portrait)
-      const t = plain
-        ? bodyText(text, fs, C.text, { wordWrap: true, wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) })
-        : richBody(text, fs, C.text, { wordWrapWidth: pw - x - 16, lineHeight: Math.round(fs * 1.25) });
-      t.position.set(x, y);
-      info.addChild(t);
-      y += Math.max(t.height, icon ? 28 : 0) + gap;
-    };
     // Duel: the origin's 3 cards themselves, side by side (1 of each is the duel deck); tap one to see it big
     if (this.look.portraitOnly) {
-      this.cardsLine = null;
-      const ids = originCards(o.id).map((c) => c.id);
-      const gap = 10;
-      const sc = Math.min((pw - gap * 2) / 3 / CARD_SIZE.w, (fs * 11) / CARD_SIZE.h);
-      const cw = CARD_SIZE.w * sc;
-      const ch = CARD_SIZE.h * sc;
-      ids.forEach((id, i) => {
-        const v = cardSprite(id, sc);
-        v.label = `originCard${i}`;
-        for (const ic of v.icons) ic.sprite.eventMode = 'none';
-        v.position.set(pw / 2 + (i - (ids.length - 1) / 2) * (cw + gap), ch / 2);
-        v.eventMode = 'static';
-        v.cursor = 'pointer';
-        v.on('pointertap', (e) => {
-          e.stopPropagation();
-          inspectCard(this, id);
-        });
-        info.addChild(v);
-      });
-      return { info, ih: ch };
+      const sc = Math.min((pw - 20) / 3 / CARD_SIZE.w, (fs * 11) / CARD_SIZE.h);
+      info.addChild(this.cardRow(o, pw, sc, 10, false));
+      return { info, ih: CARD_SIZE.h * sc };
     }
-    line('STATS', o.stat_text);
-    line('PASSIVE', o.passive_text);
+    // one line per fact: a short gold tag (or the relic's icon) on the left, the text beside it
+    const tagW = Math.round(fs * 5.2);
+    const textW = pw - 16 - tagW - 14;
+    const lh = Math.round(fs * 1.22);
+    let y = 12;
+    const line = (tag: Container, text: Container): void => {
+      tag.position.set(16, y + (tag instanceof Sprite ? 0 : 2));
+      text.position.set(16 + tagW, y);
+      info.addChild(tag, text);
+      y += Math.max(text.height, tag.height) + (fs >= 14 ? 9 : 7);
+    };
+    const tag = (s: string): Text => bodyText(s, fs - 3, C.gold, { fontWeight: '600', letterSpacing: 1.5 });
+    line(tag('STATS'), richBody(o.stat_text, fs, C.text, { wordWrapWidth: textW, lineHeight: lh }));
+    line(tag('PASSIVE'), richBody(o.passive_text, fs, C.text, { wordWrapWidth: textW, lineHeight: lh }));
     const relic = RELIC_BY_ID[o.relic];
-    if (relic) line(`STARTING RELIC · ${relic.name.toUpperCase()}`, relic.text, new Sprite(relicTex(relic.id)));
-    if (originCards(o.id).length) {
-      line('STARTING CARDS', this.cardsText(o, this.face), undefined, true);
-      this.cardsLine = info.children[info.children.length - 1] as unknown as { text: string };
-    } else this.cardsLine = null;
-    const ih = y + 4;
+    if (relic) {
+      const icon = new Sprite(relicTex(relic.id));
+      icon.width = icon.height = Math.round(fs * 2.4);
+      const box = new Container();
+      const nm = bodyText(relic.name, fs, C.goldLight, { fontWeight: '700' });
+      const tx = richBody(relic.text, fs, C.text, { wordWrapWidth: textW, lineHeight: lh });
+      tx.y = nm.height;
+      box.addChild(nm, tx);
+      line(icon, box);
+    }
+    const ih = y + 3;
     const frame = paintedPanel(pw, ih, 'dark', 22) ?? panel(pw, ih, 10, 0.92);
     info.addChildAt(frame, 0);
     return { info, ih };
+  }
+
+  /** The origin's 3 cards side by side across width pw; tap one to see it big.
+   *  In a normal run the shown portrait's own card wears an "x3" tag (a run
+   *  starts with 1 of each plus SIGNATURE_EXTRA more of that one). */
+  private cardRow(o: (typeof ORIGINS)[string], pw: number, sc: number, gap: number, tagOwn = true): Container {
+    const row = new Container();
+    const ids = originCards(o.id).map((c) => c.id);
+    const cw = CARD_SIZE.w * sc;
+    const ch = CARD_SIZE.h * sc;
+    const tags: Container[] = [];
+    ids.forEach((id, i) => {
+      const v = cardSprite(id, sc);
+      v.label = `originCard${i}`;
+      for (const ic of v.icons) ic.sprite.eventMode = 'none';
+      const x = pw / 2 + (i - (ids.length - 1) / 2) * (cw + gap);
+      v.position.set(x, ch / 2);
+      v.eventMode = 'static';
+      v.cursor = 'pointer';
+      v.on('pointertap', (e) => {
+        e.stopPropagation();
+        inspectCard(this, id);
+      });
+      row.addChild(v);
+      if (!tagOwn) return;
+      const t = new Container();
+      t.eventMode = 'none';
+      const k = Math.max(0.75, Math.min(1, ch / 180));
+      const lbl = headText(`x${1 + SIGNATURE_EXTRA}`, Math.round(17 * k), { fill: C.goldLight });
+      const bw = Math.max(36 * k, lbl.width + 16 * k);
+      const bh = Math.round(26 * k);
+      t.addChild(new Graphics().roundRect(-bw / 2, -bh / 2, bw, bh, bh / 2).fill({ color: 0x120a07, alpha: 0.94 }).stroke({ width: 2, color: C.gold }), lbl);
+      t.position.set(x + cw / 2 - bw / 2 + 4, 4);
+      t.visible = false;
+      row.addChild(t);
+      tags.push(t);
+    });
+    this.markOwn = tagOwn
+      ? (face: string): void => {
+          const own = o.portraits?.[face]?.card;
+          ids.forEach((id, i) => (tags[i].visible = id === own));
+        }
+      : null;
+    return row;
   }
 }
