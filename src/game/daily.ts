@@ -56,6 +56,11 @@ export function dailySeed(key: string): number {
   return (h >>> 0) % 1e9;
 }
 
+/** A saved Draft run from an earlier day: thrown away at the next start or resume (Khen 2026-12-21, a new day starts fresh). */
+export function staleDraft(runDay: string | undefined, today: string): boolean {
+  return !!runDay && runDay !== today;
+}
+
 /** Today's challenge is already won (the Daily button is locked until tomorrow). */
 export function wonOn(s: DailyState, today: string): boolean {
   return s.last === today;

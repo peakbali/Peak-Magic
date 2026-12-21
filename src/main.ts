@@ -13,12 +13,12 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
 import { RivalScene, type RivalTab } from './ui/run/RivalScene';
-import { dayKey } from './game/daily';
+import { dayKey, staleDraft } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
@@ -361,12 +361,41 @@ async function main(): Promise<void> {
   /** Whether a run screen (not the title or its pages) is showing. */
   let runScreen = false;
   setInterval(() => clockTick(run), 5000);
+  /** Today for the Draft (?daily=2026-12-18 plays another date on the dev server, for tests). */
+  const draftToday = (): string => (import.meta.env.DEV && params.get('daily')) || dayKey();
+  /** The day the last check ran, so a resume after midnight can start the new day. */
+  let checkedDay = dayKey();
+  /**
+   * A new day (Khen 2026-12-21): an unfinished Draft run and a Duel run from an
+   * earlier day are thrown away, so the new day starts fresh. Wins, streaks,
+   * calendars and COIN stay. True when anything was dropped.
+   */
+  const newDay = (): boolean => {
+    checkedDay = dayKey();
+    let dropped = dropOldDuel();
+    if (run?.daily && run.coin === undefined && staleDraft(run.daily, draftToday())) {
+      abandonDaily(run.daily);
+      run = null;
+      save(null);
+      dropped = true;
+    }
+    return dropped;
+  };
+  newDay();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (!clockRunning()) return;
       clockPause(run);
       if (run) saveTime(run.time ?? 0);
-    } else if (run && runScreen) clockResume();
+      return;
+    }
+    if (run && runScreen) clockResume();
+    // back after midnight on the title or the Duel page: start the new day there (a run screen waits for the next title)
+    else if (!runScreen && dayKey() !== checkedDay) {
+      newDay();
+      if (scene instanceof TitleScene) title();
+      else if (scene instanceof RivalScene) rivalPage();
+    }
   });
 
   /** Reloads the page (a new version, or lost graphics); the run opens again right after. */
@@ -405,6 +434,7 @@ async function main(): Promise<void> {
     if (updateReady()) return reloadNow();
     clockPause(run);
     runScreen = false;
+    newDay();
     setDream(false);
     playMusic('menu');
     showWithBg(SCREEN_BG.title, () => new TitleScene(ctx(), !!run, () => route(), () => startRun(false), {
@@ -428,6 +458,8 @@ async function main(): Promise<void> {
 
   /** Duel page (under the Hollow Door): its start page; after a duel, the Duel tab (or the start page once the run is over) with what it paid. */
   const rivalPage = (done?: { won: boolean; tier: number; coin: number; spirit: number; done: boolean }, tab?: RivalTab): void => {
+    // a Duel run from an earlier day is gone (its page opens on the start tab)
+    if (newDay()) tab = 'start';
     // the Duel page has the duel music too (kept from the duel just fought)
     const now = wantedTrack();
     playMusic(now && DUEL_TRACKS.includes(now) ? now : duelTrack());

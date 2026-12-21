@@ -782,6 +782,15 @@ export function rivalActive(m: Meta = meta()): boolean {
   return !!m.rival;
 }
 
+/** A new day (Khen 2026-12-21): a Duel run from an earlier day is thrown away (COIN and calendar stay). True when one was. */
+export function dropOldDuel(today: string = rivalDay()): boolean {
+  const m = meta();
+  if (!m.rival || m.rival.day === today) return false;
+  const { rival: _old, ...rest } = m;
+  saveMeta(rest);
+  return true;
+}
+
 /** Starts a new Duel run (any run in progress is gone): start Spirit, the starter deck (the character's 3 origin cards), a new shop. */
 export function rivalStart(day: string = rivalDay(), seed: number = Math.floor(Math.random() * 1e9), who?: { origin: string; face: string }): RivalState {
   const starter = who ? (originCardsJson as { cards: { id: string; origin: string }[] }).cards.filter((c) => c.origin === who.origin).map((c) => c.id) : [];
