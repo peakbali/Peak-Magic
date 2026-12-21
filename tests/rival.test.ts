@@ -330,3 +330,26 @@ describe('duel battle', () => {
     expect(losses).toBeGreaterThan(0);
   });
 });
+
+describe('Duel character pick', () => {
+  it('a picked character starts with its origin cards, kept through a save', () => {
+    const s = freshRival('2026-12-21', 7, { origin: 'muggle', face: 'muggle_2', starter: ['or_pocket_torch', 'or_patch_job', 'or_lucky_penny'] });
+    expect(s.owned.map((c) => c.id)).toEqual(['or_pocket_torch', 'or_patch_job', 'or_lucky_penny']);
+    expect(deckOf(s)).not.toContain('basic_attack');
+    const back = cleanRival(JSON.parse(JSON.stringify(s)))!;
+    expect(back.origin).toBe('muggle');
+    expect(back.face).toBe('muggle_2');
+  });
+  it('without a character the config starter deck stays', () => {
+    expect(freshRival('2026-12-21', 7).owned.map((c) => c.id)).toEqual(RIVAL.starter_deck);
+  });
+});
+
+describe('rivalStart with a character', () => {
+  it('deals the origin\'s 3 cards and saves the portrait', () => {
+    const s = rivalStart('2026-12-21', 5, { origin: 'stormborn', face: 'stormborn_1' });
+    expect(s.owned.map((c) => c.id).sort()).toEqual(['or_chain_lightning', 'or_storm_charge', 'or_thunderclap']);
+    expect(meta().rival?.face).toBe('stormborn_1');
+    for (const id of deckOf(s)) expect(cardDef(id)).toBeTruthy();
+  });
+});

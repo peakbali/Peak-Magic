@@ -7,6 +7,7 @@ import wandsJson from '../../data/wands.json';
 import houseCardsJson from '../../data/house_cards.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
+import originCardsJson from '../../data/origin_cards.json';
 import type { CardDef, FamiliarStage, Op } from './types';
 import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
 import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerUse, masteryXpPerWin } from './mastery';
@@ -781,9 +782,10 @@ export function rivalActive(m: Meta = meta()): boolean {
   return !!m.rival;
 }
 
-/** Starts a new Duel run (any run in progress is gone): start Spirit, the starter deck, a new shop. */
-export function rivalStart(day: string = rivalDay(), seed: number = Math.floor(Math.random() * 1e9)): RivalState {
-  const s = freshRival(day, seed);
+/** Starts a new Duel run (any run in progress is gone): start Spirit, the starter deck (the character's 3 origin cards), a new shop. */
+export function rivalStart(day: string = rivalDay(), seed: number = Math.floor(Math.random() * 1e9), who?: { origin: string; face: string }): RivalState {
+  const starter = who ? (originCardsJson as { cards: { id: string; origin: string }[] }).cards.filter((c) => c.origin === who.origin).map((c) => c.id) : [];
+  const s = freshRival(day, seed, who && { ...who, starter });
   saveMeta({ ...meta(), rival: s });
   return s;
 }
