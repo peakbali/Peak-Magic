@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -914,7 +914,8 @@ async function main(): Promise<void> {
       case 'lost':
         // COIN for the upgrade shop, given once per run
         clockPause(r);
-        if (r.coin === undefined)
+        if (r.coin === undefined) {
+          const before = openOrigins();
           r.coin = endRun(runResult(r, s.kind === 'won'), {
             at: Date.now(),
             house: r.house,
@@ -930,6 +931,9 @@ async function main(): Promise<void> {
             portal: r.portal?.dmg,
             ...(r.corrupted ? { corrupted: true } : {}),
           });
+          const opened = openOrigins().filter((id) => !before.includes(id));
+          if (opened.length) r.newOrigins = opened;
+        }
         save(null);
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
           new EndScene(ctx(), r, () => {

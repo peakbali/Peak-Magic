@@ -366,6 +366,8 @@ export interface RunState {
   triedTriple?: boolean;
   /** COIN this run earned, set when it ends. */
   coin?: number;
+  /** Origins this run's end opened (Nightmare goals), named on the end report. */
+  newOrigins?: string[];
   /** Player portrait id (src/art/players/player_<face>). */
   face?: string;
   /** Origin picked before the wand (data/origins.json). */

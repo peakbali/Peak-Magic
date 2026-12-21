@@ -11,7 +11,7 @@ import { paintedPanel } from '../uiArt';
 import { Btn, CARD_SIZE, SCREEN_BG, cardSprite, kill, panel, relicTex, type Ctx } from './kit';
 import { inspectCard } from './overlays';
 import { PageScreen, coinBadge, padlock, popup, tabRow } from './widgets';
-import { buyOrigin, meta, originOpen, originState, ORIGIN_PRICE } from '../../game/meta';
+import { buyOrigin, meta, originOpen, originState, ORIGIN_PRICE, unlockProgress, unlockText } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 
 /** A round portrait with a gold ring, centred on (0, 0). */
@@ -219,7 +219,14 @@ export class OriginScene extends PageScreen {
       strip.filters = [grey];
       const badge = new Container();
       badge.eventMode = 'none';
-      const price = coinBadge(ORIGIN_PRICE[this.originId], 18);
+      // a Nightmare-only origin shows its progress (1/2) instead of a price
+      const u = o.unlock;
+      let price: Container;
+      if (u) {
+        const t = bodyText(`${Math.min(unlockProgress(u, m), u.count)}/${u.count}`, 18, C.goldLight, { fontWeight: '700' });
+        t.anchor.set(0.5);
+        price = t;
+      } else price = coinBadge(ORIGIN_PRICE[this.originId], 18);
       const bw = price.width + 54;
       badge.addChild(new Graphics().roundRect(-bw / 2, -19, bw, 38, 19).fill({ color: 0x120a07, alpha: 0.92 }).stroke({ width: 2, color: C.gold }));
       const lock = padlock(1.05, C.goldLight);
@@ -370,7 +377,9 @@ export class OriginScene extends PageScreen {
 
     const go = open
       ? new Btn(this.look.button ?? 'Next: choose wand', 270, 56, () => this.onPick(this.originId, this.face), 'green')
-      : new Btn(`Unlock · ${ORIGIN_PRICE[this.originId]} COIN`, 270, 56, () => this.unlock(), 'gold');
+      : o.unlock
+        ? new Btn(unlockText(o.unlock), 270, 56, () => this.unlock())
+        : new Btn(`Unlock · ${ORIGIN_PRICE[this.originId]} COIN`, 270, 56, () => this.unlock(), 'gold');
     go.position.set(W / 2, btnY);
     this.dyn.addChild(go);
 
@@ -395,8 +404,11 @@ export class OriginScene extends PageScreen {
         t.position.set(w / 2, 0);
         box.addChild(t);
         const have = meta().coin;
+        const u = o.unlock;
         const body = bodyText(
-          st === 'buy'
+          u
+            ? `${unlockText(u)} (${Math.min(unlockProgress(u), u.count)}/${u.count}).`
+            : st === 'buy'
             ? `Unlock it for ${price} COIN to play it in every run from now on. You have ${have} COIN.`
             : `It costs ${price} COIN and you have ${have}. Finish runs to earn the other ${price - have}.`,
           16,
@@ -409,18 +421,22 @@ export class OriginScene extends PageScreen {
         return body.y + body.height;
       },
       [
-        {
-          label: `Unlock for ${price} COIN`,
-          tone: 'gold',
-          enabled: st === 'buy',
-          onTap: () => {
-            if (!buyOrigin(id)) return;
-            sfx('coin');
-            this.toast(`${o.name} unlocked!`);
-            this.build(true);
-          },
-        },
-        ...(this.onStore ? [{ label: 'Open the Store', onTap: () => this.onStore?.() }] : []),
+        ...(o.unlock
+          ? []
+          : [
+              {
+                label: `Unlock for ${price} COIN`,
+                tone: 'gold' as const,
+                enabled: st === 'buy',
+                onTap: () => {
+                  if (!buyOrigin(id)) return;
+                  sfx('coin');
+                  this.toast(`${o.name} unlocked!`);
+                  this.build(true);
+                },
+              },
+            ]),
+        ...(o.unlock ? [] : this.onStore ? [{ label: 'Open the Store', onTap: () => this.onStore?.() }] : []),
         { label: 'Close' },
       ],
     );
