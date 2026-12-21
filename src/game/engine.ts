@@ -280,6 +280,8 @@ export class Combat {
       mastery?: Record<string, number>;
       /** Duel: the master's house, name and deck (deck ids with their level tags). */
       duel?: { house: string; name: string; deck: string[]; intro?: string };
+      /** A wand's "next fight" active skill: extra fight-start effects. */
+      buff?: Op[];
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -326,6 +328,7 @@ export class Combat {
     this.familiar = familiarAt(opts.familiar ?? '', opts.familiarStage ?? 0);
     for (const [k, v] of Object.entries(this.familiar?.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
     if (this.familiar?.fight_start) this.fightStartOps.push(...this.familiar.fight_start);
+    if (opts.buff?.length) this.fightStartOps.push(...opts.buff);
     // Stormborn: start each fight with Paralyze (checked when turn 1's mana comes in)
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;

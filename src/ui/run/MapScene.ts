@@ -22,6 +22,10 @@ import { mapTint, spriteTint, type MapTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
 import { familiarShort } from '../../game/familiarText';
+import { WAND_BY_ID } from '../../game/meta';
+import { useWandSkill, wandActive, wandBlocked, wandCharged } from '../../game/wandSkill';
+import { wandIcon } from './WandShop';
+import { pickFromDeck } from './overlays';
 
 /** What each kind of node does, in the words of the year you are in. */
 function kindInfo(run: RunState, k: NodeKind): [string, string] {
@@ -92,6 +96,9 @@ export class MapScene extends RunScreen {
   /** Steps on this year's map (13, or 2 for Graduation). */
   private rows: number;
   private mapBg: string[];
+  private wandBtn = new Container();
+  /** Right edge of the floor chip (the wand button sits beside it). */
+  private chipRight = 0;
 
   constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}, intro?: (host: Container) => Promise<void>) {
     super(ctx);
@@ -151,6 +158,8 @@ export class MapScene extends RunScreen {
     this.bar.y = this.top;
     this.content.addChild(this.bar);
     this.drawFloorChip();
+    this.content.addChild(this.wandBtn);
+    this.drawWandButton();
     this.legendOpen = false;
     this.content.addChild(this.legend);
     this.drawLegend();
@@ -430,7 +439,107 @@ export class MapScene extends RunScreen {
     t.position.set(12, 15);
     c.addChild(t);
     c.position.set(10, this.H - 44);
+    this.chipRight = 10 + w;
     this.content.addChild(c);
+  }
+
+  // ---------------------------------------------------------------- wand skill
+
+  /** Round wand button above the floor chip: the wand's active skill, once per Year. */
+  private drawWandButton(): void {
+    for (const ch of this.wandBtn.removeChildren()) kill(ch as Container);
+    const w = WAND_BY_ID[this.run.wand ?? ''];
+    const a = wandActive(this.run);
+    if (!w || !a) return;
+    const R = 27;
+    const charged = wandCharged(this.run);
+    const ready = !!this.run.wandBuff;
+    const g = new Graphics();
+    if (charged) for (let k = 4; k > 0; k--) g.circle(0, 0, R + k * 3).fill({ color: 0xffd860, alpha: 0.08 });
+    g.circle(0, 0, R).fill(0xe6d4ad).stroke({ width: 3, color: ready ? 0x3a8a3a : 0x5a3a1c });
+    g.circle(0, 0, R - 5).stroke({ width: 1, color: 0x5a3a1c, alpha: 0.45 });
+    this.wandBtn.addChild(g);
+    const ic = wandIcon(w, R * 1.55);
+    ic.eventMode = 'none';
+    if (!charged && !ready) ic.alpha = 0.35;
+    this.wandBtn.addChild(ic);
+    if (ready || !charged) {
+      const tag = this.inkText(ready ? 'READY' : 'USED', 11, ready ? 0x2a6a2a : 0x5a3e26);
+      const bg = new Graphics().roundRect(-tag.width / 2 - 5, -8, tag.width + 10, 16, 6).fill(0xe6d4ad).stroke({ width: 1.5, color: 0x5a3a1c });
+      const badge = new Container();
+      badge.addChild(bg, tag);
+      badge.position.set(0, -R - 4);
+      badge.eventMode = 'none';
+      this.wandBtn.addChild(badge);
+    }
+    // beside the floor chip, below the lowest map row so it never covers a node
+    this.wandBtn.position.set(this.chipRight + 14 + R, this.H - 29 - Math.max(0, R - 15));
+    this.wandBtn.eventMode = 'static';
+    this.wandBtn.cursor = 'pointer';
+    this.wandBtn.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (R + 6) * (R + 6) };
+    this.wandBtn.removeAllListeners();
+    this.wandBtn.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (this.moved || this.busy) return;
+      this.tip.hide();
+      this.hidePeek();
+      this.openWandSkill();
+    });
+    this.wandBtn.label = 'wandSkill';
+  }
+
+  private openWandSkill(): void {
+    const w = WAND_BY_ID[this.run.wand ?? ''];
+    const a = wandActive(this.run);
+    if (!w || !a) return;
+    const why = this.run.wandBuff ? 'Ready for the next fight' : wandBlocked(this.run);
+    popup(
+      this,
+      (box, bw) => {
+        const ic = wandIcon(w, 64);
+        ic.position.set(32, 32);
+        const nm = headText(a.name, 26);
+        nm.anchor.set(0, 0.5);
+        nm.position.set(76, 18);
+        const sub = bodyText(`${w.name} · 1 per Year`, 13, C.textDim, { fontWeight: '600' });
+        sub.anchor.set(0, 0.5);
+        sub.position.set(76, 46);
+        const tx = richBody(a.text, 17, C.text, { wordWrapWidth: bw });
+        tx.position.set(0, 76);
+        box.addChild(ic, nm, sub, tx);
+        let h = 76 + tx.height;
+        if (why) {
+          const wy = bodyText(why, 14, 0xc8a070, { fontWeight: '600' });
+          wy.position.set(0, h + 8);
+          box.addChild(wy);
+          h += 8 + wy.height;
+        }
+        return h;
+      },
+      [
+        { label: 'Use', tone: 'gold', enabled: !why, onTap: () => void this.castWandSkill() },
+        { label: 'Close' },
+      ],
+    );
+  }
+
+  private async castWandSkill(): Promise<void> {
+    const a = wandActive(this.run);
+    if (!a) return;
+    let index: number | undefined;
+    if (a.kind === 'remove') {
+      const i = await pickFromDeck(this, this.run, 'remove', a.name);
+      if (i === null) return;
+      index = i;
+    }
+    const res = useWandSkill(this.run, index);
+    if (!res) return;
+    sfx(a.kind === 'gold' ? 'coin' : 'heal');
+    this.onChange();
+    this.bar.refresh();
+    this.drawWandButton();
+    gsap.from(this.wandBtn.scale, { x: 1.25, y: 1.25, duration: 0.35, ease: 'back.out(2)' });
+    this.toast(res.text);
   }
 
   // ---------------------------------------------------------------- legend

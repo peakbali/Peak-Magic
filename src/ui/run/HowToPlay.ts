@@ -56,6 +56,9 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Elites drop a relic. Each Year boss lets you pick 1 of 3, and some events give one.' },
     { kind: 'bullet', text: 'At a rest site you can craft a relic from 6 different runes. Some origins start with one.' },
     { kind: 'bullet', text: 'Relics give a passive bonus for the rest of the run. Tap a relic in battle to read it.' },
+    { kind: 'label', text: 'Wands' },
+    { kind: 'bullet', text: 'Each wand has a passive bonus and an active skill.' },
+    { kind: 'bullet', text: 'Tap the wand button on the map to use its skill: heal, gold, a potion, remove a card, or a boost for your next fight. Once per Year.' },
     { kind: 'label', text: 'Familiars' },
     {
       kind: 'bullet',

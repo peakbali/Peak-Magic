@@ -349,6 +349,10 @@ export interface RunState {
   evoSeen?: Record<string, boolean>;
   /** The wand carried this run (meta unlock, design doc 10). */
   wand?: string;
+  /** The Year the wand's active skill was last used in (one charge per Year). */
+  wandUsed?: number;
+  /** A "next fight" wand skill is waiting for the next battle. */
+  wandBuff?: boolean;
   /** Set once a 3-rune combine was tried (Elm Wand). */
   triedTriple?: boolean;
   /** COIN this run earned, set when it ends. */
@@ -1080,6 +1084,8 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   const s = run.screen;
   if (s.kind !== 'fight') return;
   if (deathSaved) run.deathSaveUsed = true;
+  // a "next fight" wand skill is spent on this battle
+  delete run.wandBuff;
   if (win) recordPlays(run, plays);
   const n = run.map[s.node];
   // milestones: elites and bosses beaten, flawless bosses, best Bond and Grand Spell combo

@@ -14,6 +14,7 @@ import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
 import { abandonDaily, endRival, endRun, meta, noteEnemy, noteFound, noteRun, rivalState, tallyOf } from './game/meta';
+import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
 import { RivalScene } from './ui/run/RivalScene';
@@ -769,6 +770,7 @@ async function main(): Promise<void> {
             total: rowsOf(r),
             seed: r.seed + s.node * 101,
             relics: r.wand ? [...r.relics, r.wand] : r.relics,
+            buff: wandBuffOps(r),
             face: r.face,
             mods: combatMods(r),
             house: r.house,

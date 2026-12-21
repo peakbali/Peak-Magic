@@ -39,16 +39,24 @@ export class WandPickScene extends PageScreen {
       // soft glow behind the wand
       const glow = new Graphics();
       for (let k = 0; k < 14; k++) glow.circle(0, 0, 20 + k * 6).fill({ color: 0xffd880, alpha: 0.025 });
-      glow.position.set(0, -ch * 0.14);
+      glow.position.set(0, -ch * 0.18);
       c.addChild(glow);
-      const pic = wandIcon(w, Math.min(cw * 0.72, ch * 0.5));
-      pic.position.set(0, -ch * 0.14);
+      const pic = wandIcon(w, Math.min(cw * 0.66, ch * 0.42));
+      pic.position.set(0, -ch * 0.18);
       c.addChild(pic);
       const t = richBody(w.text, 16, C.text, { wordWrapWidth: cw - 44, align: 'center' });
       t.pivot.x = (cw - 44) / 2;
-      t.position.set(0, ch * 0.14);
-      if (t.height > ch * 0.28) t.scale.set((ch * 0.28) / t.height);
+      t.position.set(0, ch * 0.06);
+      if (t.height > ch * 0.2) t.scale.set((ch * 0.2) / t.height);
       c.addChild(t);
+      if (w.active) {
+        const ac = richBody(`${w.active.name}: ${w.active.text}`, 14, C.goldLight, { wordWrapWidth: cw - 44, align: 'center' });
+        ac.pivot.x = (cw - 44) / 2;
+        ac.position.set(0, t.y + t.height + 6);
+        const room = ch / 2 - 18 - ac.y;
+        if (ac.height > room) ac.scale.set(Math.max(0.6, room / ac.height));
+        c.addChild(ac);
+      }
       return c;
     };
     const car = new Carousel(owned.length, pick, this.W, ch + 50, make, (i) => {

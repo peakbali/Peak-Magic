@@ -51,7 +51,7 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
   const gap = 6;
   const tw = (W - 24 - gap * (cols - 1)) / cols;
   const rows = Math.ceil(WANDS.length / cols);
-  const ph = 122;
+  const ph = 150;
   // tiles shrink a little on short screens so the detail and button still fit
   const th = Math.max(80, Math.min(96, (H - y0 - ph - 84) / rows - gap));
   const gy = y0;
@@ -135,11 +135,18 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
   const tx = richBody(w.text, 16, C.text, { wordWrapWidth: pw - 104 });
   tx.position.set(86, 48);
   box.addChild(tx);
+  let ty = tx.y + tx.height;
+  if (w.active) {
+    const ac = richBody(`${w.active.name}: ${w.active.text}`, 14, C.goldLight, { wordWrapWidth: pw - 104 });
+    ac.position.set(86, ty + 4);
+    box.addChild(ac);
+    ty = ac.y + ac.height;
+  }
   const why =
     st === 'soon' ? w.soon ?? 'Coming in a later update.' : st === 'locked' ? NEEDS[w.needs ?? 'normal'] : st === 'poor' ? `You need ${w.price - m.coin} more COIN.` : '';
   if (why) {
     const wy = bodyText(why, 14, 0xc8a070, { wordWrap: true, wordWrapWidth: pw - 104 });
-    wy.position.set(86, tx.y + tx.height + 4);
+    wy.position.set(86, ty + 4);
     box.addChild(wy);
   }
   box.position.set(12, dy);
