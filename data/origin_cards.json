@@ -1,5 +1,5 @@
 {
- "_notes": "Origin cards (Khen 2026-12-21): 3 per origin. Every run starts with 1 of each of your origin's cards plus 2 more copies of your portrait's own card (origins.json portraits[face].card), so 5 in all. Not in the Daily Challenge. They evolve like crafted spells. Art: src/art/cards/card_<id>.png; until then the card shows the origin's starting relic. Prompts: design/origin-card-art-prompts.md.",
+ "_notes": "Origin cards (Khen 2026-12-21): 3 per origin. Every run starts with 1 of each of your origin's cards plus 2 more copies of your portrait's own card (origins.json portraits[face].card), so 5 in all. Not in the Daily Challenge. They evolve like crafted spells. Art: src/art/cards/card_<id>.webp (tools/art/import_origin_card_art.py). Prompts: design/origin-card-art-prompts.md.",
  "cards": [
   {
    "id": "or_pocket_torch",

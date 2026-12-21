@@ -1,6 +1,6 @@
 # Peak Magic: origin card art prompts (24)
 
-Three cards per origin. One image each, **6:5 landscape** (the card's art window), saved as `card_<id>.png`. Drop the files in a project folder **`ORIGIN CARD ART/`** (or straight into `src/art/cards/`). Until a painting exists the card shows its origin's starting relic, so nothing breaks.
+Three cards per origin. One image each, **6:5 landscape** (the card's art window), saved as `card_<id>.png`. Drop the files in a project folder **`ORIGIN CARD ART/`** (or straight into `src/art/cards/`). All 24 imported 2026-12-21 (tools/art/import_origin_card_art.py).
 
 ## STYLE (paste after every subject)
 
