@@ -98,7 +98,6 @@ export class MapScene extends RunScreen {
   private mapBg: string[];
   private wandBtn = new Container();
   /** Right edge of the floor chip (the wand button sits beside it). */
-  private chipRight = 0;
 
   constructor(ctx: Ctx, run: RunState, onEnter: (id: number) => void, onMenu: () => void, onChange: () => void = () => {}, intro?: (host: Container) => Promise<void>) {
     super(ctx);
@@ -430,6 +429,8 @@ export class MapScene extends RunScreen {
   }
 
   private drawFloorChip(): void {
+    // the wand skill button owns the bottom-left corner when the wand has one
+    if (wandActive(this.run)) return;
     const c = new Container();
     const label = this.run.path.length ? `Floor ${this.run.path.length} of ${this.rows}` : 'Choose a path';
     const t = bodyText(label, 15, C.text);
@@ -439,13 +440,12 @@ export class MapScene extends RunScreen {
     t.position.set(12, 15);
     c.addChild(t);
     c.position.set(10, this.H - 44);
-    this.chipRight = 10 + w;
     this.content.addChild(c);
   }
 
   // ---------------------------------------------------------------- wand skill
 
-  /** Round wand button above the floor chip: the wand's active skill, once per Year. */
+  /** Round wand button in the bottom-left corner: the wand's active skill, once per Year. */
   private drawWandButton(): void {
     for (const ch of this.wandBtn.removeChildren()) kill(ch as Container);
     const w = WAND_BY_ID[this.run.wand ?? ''];
@@ -481,8 +481,8 @@ export class MapScene extends RunScreen {
       badge.eventMode = 'none';
       this.wandBtn.addChild(badge);
     }
-    // beside the floor chip, below the lowest map row so it never covers a node
-    this.wandBtn.position.set(this.chipRight + 14 + R, this.H - 29 - Math.max(0, R - 15));
+    // bottom-left corner (in place of the floor chip), level with the legend's bottom edge
+    this.wandBtn.position.set(12 + R, this.H - 12 - R);
     this.wandBtn.eventMode = 'static';
     this.wandBtn.cursor = 'pointer';
     this.wandBtn.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (R + 6) * (R + 6) };
