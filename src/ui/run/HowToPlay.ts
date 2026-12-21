@@ -65,9 +65,9 @@ function rules(): Block[] {
     { kind: 'bullet', text: 'Familiars last for this run only.' },
     {
       kind: 'bullet',
-      text: `Evolution: each familiar has a PRO evolution (bigger numbers) and a MAX evolution (the same effect, bigger again). Win a run with a familiar to fill its XP bar (Easy ${FAMILIAR_EVO.xp_per_win.easy}, Normal ${FAMILIAR_EVO.xp_per_win.normal}, Hard ${FAMILIAR_EVO.xp_per_win.hard}, Nightmare ${FAMILIAR_EVO.xp_per_win.nightmare}, Corrupted ${FAMILIAR_EVO.xp_per_win.corrupted}), then unlock PRO for ${FAMILIAR_EVO.cost[0]} COIN and MAX for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
+      text: `Evolution: each familiar evolves twice, into new forms with their own names and bigger numbers. Win a run with a familiar to fill its XP bar (Easy ${FAMILIAR_EVO.xp_per_win.easy}, Normal ${FAMILIAR_EVO.xp_per_win.normal}, Hard ${FAMILIAR_EVO.xp_per_win.hard}, Nightmare ${FAMILIAR_EVO.xp_per_win.nightmare}, Corrupted ${FAMILIAR_EVO.xp_per_win.corrupted}), then unlock the 2nd form for ${FAMILIAR_EVO.cost[0]} COIN and the 3rd for ${FAMILIAR_EVO.cost[1]} COIN in the Bestiary.`,
     },
-    { kind: 'bullet', text: 'In a run a familiar always joins as Base. At each new Year it evolves one stage, up to the stage you unlocked.' },
+    { kind: 'bullet', text: 'In a run a familiar always joins in its 1st form. At each new Year it evolves once, up to the form you unlocked.' },
     { kind: 'label', text: 'Titles' },
     { kind: 'bullet', text: 'Every milestone grants a title at Diamond. Each title has a small passive.' },
     { kind: 'bullet', text: 'Pick your title on the title screen, above the Play button.' },

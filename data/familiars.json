@@ -1,5 +1,5 @@
 {
- "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png). Evolution (Khen 2026-12-15): pro = PRO evolution (bigger numbers), max = MAX evolution (Khen 2026-12-15: the same effect one more step, e.g. Burn 1/2/3; no extra bonus effects). Each stage merges over the one before (any of text, every, effects, fight_start, mods, vals). vals are numbers for hook familiars (n = the hook amount). Unlocked in the Bestiary with XP + COIN (config familiar_evolution); in a run a familiar starts Base and moves up one stage at each Year change, up to the highest unlocked.",
+ "_notes": "Familiars (Khen 2026-12-08). One at a time, found only in a run (Year 1 familiar event, shop). Each acts at the start of your turn after you draw, on turns where turn % every == 0 (every 1 = each turn, 0 = never per turn). effects use the normal card ops; fight_start runs once at the start of a fight; mods are rule changes; hook names special code in src/game/engine.ts. glyph = the status/keyword icon used until real art exists (src/art/familiars/familiar_<id>.png). Evolution (Khen 2026-12-15): pro = 2nd form, max = 3rd form, each with its own name (bigger numbers) (Khen 2026-12-15: the same effect one more step, e.g. Burn 1/2/3; no extra bonus effects). Each stage merges over the one before (any of text, every, effects, fight_start, mods, vals). vals are numbers for hook familiars (n = the hook amount). Unlocked in the Bestiary with XP + COIN (config familiar_evolution); in a run a familiar starts Base and moves up one stage at each Year change, up to the highest unlocked.",
  "familiars": [
   {
    "id": "teacup_dragon",
@@ -21,6 +21,7 @@
    "glyph": "burn",
    "color": "#ff7a1a",
    "pro": {
+    "name": "Teapot Drake",
     "text": "Apply 2 Burn each turn.",
     "effects": [
      {
@@ -31,6 +32,7 @@
     ]
    },
    "max": {
+    "name": "Hoardwyrm",
     "text": "Apply 3 Burn each turn.",
     "effects": [
      {
@@ -60,6 +62,7 @@
    "glyph": "poison",
    "color": "#7bd64a",
    "pro": {
+    "name": "Venom Toad",
     "text": "Every 2nd turn: apply 2 Poison.",
     "effects": [
      {
@@ -70,6 +73,7 @@
     ]
    },
    "max": {
+    "name": "Fogmire King",
     "text": "Every 2nd turn: apply 3 Poison.",
     "effects": [
      {
@@ -99,6 +103,7 @@
    "glyph": "bleed",
    "color": "#d6203c",
    "pro": {
+    "name": "Blade Viper",
     "text": "Every 2nd turn: apply 2 Bleed.",
     "effects": [
      {
@@ -109,6 +114,7 @@
     ]
    },
    "max": {
+    "name": "Emerald Cobra",
     "text": "Every 2nd turn: apply 3 Bleed.",
     "effects": [
      {
@@ -138,6 +144,7 @@
    "glyph": "cursed",
    "color": "#7b2fbf",
    "pro": {
+    "name": "Rune Newt",
     "text": "Every 3rd turn: apply 2 Cursed (the enemy loses 2 max HP per stack).",
     "effects": [
      {
@@ -148,6 +155,7 @@
     ]
    },
    "max": {
+    "name": "Hex Salamander",
     "text": "Every 3rd turn: apply 3 Cursed (the enemy loses 2 max HP per stack).",
     "effects": [
      {
@@ -177,6 +185,7 @@
    "glyph": "weak",
    "color": "#9aa4b0",
    "pro": {
+    "name": "Comet Raven",
     "text": "Apply 2 Weak each turn.",
     "effects": [
      {
@@ -187,6 +196,7 @@
     ]
    },
    "max": {
+    "name": "Moonwing Raven",
     "text": "Apply 3 Weak each turn.",
     "effects": [
      {
@@ -216,6 +226,7 @@
    "glyph": "exposed",
    "color": "#ffcf33",
    "pro": {
+    "name": "Twintail Fox",
     "text": "Apply 2 Exposed each turn.",
     "effects": [
      {
@@ -226,6 +237,7 @@
     ]
    },
    "max": {
+    "name": "Inferno Fox",
     "text": "Apply 3 Exposed each turn.",
     "effects": [
      {
@@ -255,6 +267,7 @@
    "glyph": "frail",
    "color": "#7fb9ff",
    "pro": {
+    "name": "Rime Ferret",
     "text": "Apply 3 Frail each turn.",
     "effects": [
      {
@@ -265,6 +278,7 @@
     ]
    },
    "max": {
+    "name": "Ermine Queen",
     "text": "Apply 4 Frail each turn.",
     "effects": [
      {
@@ -294,10 +308,12 @@
    "glyph": "stun",
    "color": "#7fe3ff",
    "pro": {
+    "name": "Bolt Hare",
     "text": "Every 3rd turn: Stun the enemy (it skips its next move).",
     "every": 3
    },
    "max": {
+    "name": "Tempest Hare",
     "text": "Every 2nd turn: Stun the enemy (it skips its next move).",
     "every": 2
    }
@@ -321,6 +337,7 @@
    "glyph": "paralyze",
    "color": "#f2e641",
    "pro": {
+    "name": "Jarbreak Eel",
     "text": "Every 2nd turn: apply 2 Paralyze.",
     "effects": [
      {
@@ -331,6 +348,7 @@
     ]
    },
    "max": {
+    "name": "Thunder Eel",
     "text": "Every 2nd turn: apply 3 Paralyze.",
     "effects": [
      {
@@ -359,6 +377,7 @@
    "glyph": "block",
    "color": "#66c2ff",
    "pro": {
+    "name": "Cobble Golem",
     "text": "Gain 2 Block each turn.",
     "effects": [
      {
@@ -368,6 +387,7 @@
     ]
    },
    "max": {
+    "name": "Boulder Warden",
     "text": "Gain 3 Block each turn.",
     "effects": [
      {
@@ -395,6 +415,7 @@
    "glyph": "armor",
    "color": "#b0b8c4",
    "pro": {
+    "name": "Ironspine",
     "text": "Gain 2 Armor each turn. Armor stays, so it builds up.",
     "effects": [
      {
@@ -404,6 +425,7 @@
     ]
    },
    "max": {
+    "name": "War Hedgehog",
     "text": "Gain 3 Armor each turn. Armor stays, so it builds up.",
     "effects": [
      {
@@ -431,6 +453,7 @@
    "glyph": "mend",
    "color": "#ffe08a",
    "pro": {
+    "name": "Lamplight Moth",
     "text": "Heal 2 each turn.",
     "effects": [
      {
@@ -440,6 +463,7 @@
     ]
    },
    "max": {
+    "name": "Guardian Moth",
     "text": "Heal 3 each turn.",
     "effects": [
      {
@@ -468,6 +492,7 @@
    "glyph": "mend",
    "color": "#4be08a",
    "pro": {
+    "name": "Glowcap Mage",
     "text": "Every 2nd turn: gain 3 Mend (heal 3, then 1 less each turn).",
     "effects": [
      {
@@ -478,6 +503,7 @@
     ]
    },
    "max": {
+    "name": "Mushroom Elder",
     "text": "Every 2nd turn: gain 4 Mend (heal 4, then 1 less each turn).",
     "effects": [
      {
@@ -508,10 +534,12 @@
    "glyph": "retain",
    "color": "#8ab8d8",
    "pro": {
+    "name": "Crystal Turtle",
     "text": "Each turn: Keep Block (your Block stays into your next turn).",
     "every": 1
    },
    "max": {
+    "name": "Citadel Turtle",
     "text": "Each turn: Keep Block and gain 1 Block.",
     "effects": [
      {
@@ -545,6 +573,7 @@
    "glyph": "thorns",
    "color": "#e0e0ff",
    "pro": {
+    "name": "Shard Magpie",
     "text": "Gain 3 Mirror each turn (hit back for 3 once if you are hit).",
     "effects": [
      {
@@ -555,6 +584,7 @@
     ]
    },
    "max": {
+    "name": "Magpie Knight",
     "text": "Gain 4 Mirror each turn (hit back for 4 once if you are hit).",
     "effects": [
      {
@@ -584,10 +614,12 @@
    "glyph": "evade",
    "color": "#c8c8ff",
    "pro": {
+    "name": "Smoke Cat",
     "text": "Every 3rd turn: Phantom Step (the enemy's next attack misses).",
     "every": 3
    },
    "max": {
+    "name": "Phantom Cat",
     "text": "Every 2nd turn: Phantom Step (the enemy's next attack misses).",
     "every": 2
    }
@@ -612,6 +644,7 @@
     }
    ],
    "pro": {
+    "name": "Cinder Phoenix",
     "text": "Once per fight: the first time you would drop to 0 HP, heal to 5 instead.",
     "fight_start": [
      {
@@ -622,6 +655,7 @@
     ]
    },
    "max": {
+    "name": "Ashborn Phoenix",
     "text": "Once per fight: the first time you would drop to 0 HP, heal to 7 instead.",
     "fight_start": [
      {
@@ -647,12 +681,14 @@
    "color": "#dddddd",
    "hook": "cleanse",
    "pro": {
+    "name": "Duster Bunny",
     "text": "Each turn: remove 2 stacks of debuffs from you (Stun and Web first).",
     "vals": {
      "n": 2
     }
    },
    "max": {
+    "name": "Broom Hare",
     "text": "Each turn: remove 3 stacks of debuffs from you (Stun and Web first).",
     "vals": {
      "n": 3
@@ -679,6 +715,7 @@
    "glyph": "fury",
    "color": "#ff9a1f",
    "pro": {
+    "name": "Griffling",
     "text": "Gain 2 Fury each turn (+1.5 damage per stack on your attacks this turn).",
     "effects": [
      {
@@ -689,6 +726,7 @@
     ]
    },
    "max": {
+    "name": "Royal Griffin",
     "text": "Gain 3 Fury each turn (+1.5 damage per stack on your attacks this turn).",
     "effects": [
      {
@@ -718,6 +756,7 @@
    "glyph": "power",
    "color": "#ff3b3b",
    "pro": {
+    "name": "Redmane Lion",
     "text": "Every 3rd turn: gain 2 Power (lasts the fight).",
     "effects": [
      {
@@ -728,6 +767,7 @@
     ]
    },
    "max": {
+    "name": "Lion Monarch",
     "text": "Every 3rd turn: gain 3 Power (lasts the fight).",
     "effects": [
      {
@@ -757,6 +797,7 @@
    "glyph": "focus",
    "color": "#3b8bff",
    "pro": {
+    "name": "Rune Beetle",
     "text": "Every 3rd turn: gain 2 Focus (lasts the fight).",
     "effects": [
      {
@@ -767,6 +808,7 @@
     ]
    },
    "max": {
+    "name": "Bastion Beetle",
     "text": "Every 3rd turn: gain 3 Focus (lasts the fight).",
     "effects": [
      {
@@ -796,10 +838,12 @@
    "glyph": "double_damage",
    "color": "#ff2244",
    "pro": {
+    "name": "Fury Imp",
     "text": "Every 3rd turn: Wrath (your attacks deal double damage this turn).",
     "every": 3
    },
    "max": {
+    "name": "Wrath Brute",
     "text": "Every 2nd turn: Wrath (your attacks deal double damage this turn).",
     "every": 2
    }
@@ -820,12 +864,14 @@
    "color": "#3ad8a0",
    "hook": "first_card",
    "pro": {
+    "name": "Rubythroat",
     "text": "Your first card each turn: +2 damage if it attacks, else gain 2 Block.",
     "vals": {
      "n": 2
     }
    },
    "max": {
+    "name": "Rapierbill",
     "text": "Your first card each turn: +3 damage if it attacks, else gain 3 Block.",
     "vals": {
      "n": 3
@@ -852,6 +898,7 @@
    "glyph": "bond",
    "color": "#ffc21a",
    "pro": {
+    "name": "Scout Badger",
     "text": "Gain 2 Bond each turn (the Hearth Spirit stays with you).",
     "effects": [
      {
@@ -862,6 +909,7 @@
     ]
    },
    "max": {
+    "name": "Hearth Warden",
     "text": "Gain 3 Bond each turn (the Hearth Spirit stays with you).",
     "effects": [
      {
@@ -890,6 +938,7 @@
     "spirit_mend_always": 1
    },
    "pro": {
+    "name": "Leafhorn Deer",
     "text": "While the Hearth Spirit is with you, it always has Hearthfire and Ancient Grove. Every 2nd turn: gain 1 Bond.",
     "every": 2,
     "effects": [
@@ -901,6 +950,7 @@
     ]
    },
    "max": {
+    "name": "Elder Stag",
     "text": "While the Hearth Spirit is with you, it always has Hearthfire and Ancient Grove. Gain 1 Bond each turn.",
     "every": 1
    }
@@ -923,6 +973,7 @@
    "glyph": "foresight",
    "color": "#b89aff",
    "pro": {
+    "name": "Quill Owl",
     "text": "Foresight 3 each turn.",
     "effects": [
      {
@@ -932,6 +983,7 @@
     ]
    },
    "max": {
+    "name": "Scholar Owl",
     "text": "Foresight 4 each turn.",
     "effects": [
      {
@@ -960,6 +1012,7 @@
    "glyph": "draw_next",
    "color": "#9a8aff",
    "pro": {
+    "name": "Moon Sloth",
     "text": "Every 2nd turn: draw 2 extra cards next turn.",
     "effects": [
      {
@@ -970,6 +1023,7 @@
     ]
    },
    "max": {
+    "name": "Slumber King",
     "text": "Every 2nd turn: draw 3 extra cards next turn.",
     "effects": [
      {
@@ -1004,10 +1058,12 @@
     "overflow_bonus": 1
    },
    "pro": {
+    "name": "Mana Flare",
     "text": "Every 2nd turn: gain 1 extra mana next turn. Overflow counts 1 more mana.",
     "every": 2
    },
    "max": {
+    "name": "Mana Elemental",
     "text": "Each turn: gain 1 extra mana next turn. Overflow counts 1 more mana.",
     "every": 1
    }
@@ -1031,10 +1087,12 @@
    "glyph": "echo",
    "color": "#c090ff",
    "pro": {
+    "name": "Ringwing Bat",
     "text": "Every 3rd turn: your next spell this turn plays twice.",
     "every": 3
    },
    "max": {
+    "name": "Echo Sage",
     "text": "Every 2nd turn: your next spell this turn plays twice.",
     "every": 2
    }
@@ -1053,12 +1111,14 @@
    "color": "#a8c0e8",
    "hook": "held_block",
    "pro": {
+    "name": "Starshell",
     "text": "Each turn: gain 2 Block for each card you kept in hand from last turn (max 3 cards).",
     "vals": {
      "n": 2
     }
    },
    "max": {
+    "name": "Eclipse Tortoise",
     "text": "Each turn: gain 3 Block for each card you kept in hand from last turn (max 3 cards).",
     "vals": {
      "n": 3
@@ -1084,10 +1144,12 @@
    "glyph": "rebound",
    "color": "#7ad850",
    "pro": {
+    "name": "Boomerang Frog",
     "text": "Every 2nd turn: the next spell you play this turn comes back to your hand.",
     "every": 2
    },
    "max": {
+    "name": "Acrobat Frog",
     "text": "Each turn: the next spell you play this turn comes back to your hand.",
     "every": 1
    }
@@ -1106,12 +1168,14 @@
    "color": "#6a5a8a",
    "hook": "vanish_hit",
    "pro": {
+    "name": "Shade Cat",
     "text": "Once per turn, when one of your cards Vanishes, deal 3 damage.",
     "vals": {
      "n": 3
     }
    },
    "max": {
+    "name": "Shadow Panther",
     "text": "Once per turn, when one of your cards Vanishes, deal 4 damage.",
     "vals": {
      "n": 4
@@ -1132,12 +1196,14 @@
    "color": "#e8f070",
    "hook": "firefly",
    "pro": {
+    "name": "Firefly Lantern",
     "text": "Each turn: add 2 Fireflies to your hand (0 mana, deal 1 damage, gone after this turn).",
     "vals": {
      "n": 2
     }
    },
    "max": {
+    "name": "Firefly Queen",
     "text": "Each turn: add 3 Fireflies to your hand (0 mana, deal 1 damage, gone after this turn).",
     "vals": {
      "n": 3
@@ -1159,12 +1225,14 @@
    "color": "#c8a070",
    "hook": "eat_jinx",
    "pro": {
+    "name": "Biscuit Mouse",
     "text": "Each turn: Vanish 1 Jinx from your hand and gain 3 Block.",
     "vals": {
      "n": 3
     }
    },
    "max": {
+    "name": "Thimble Knight",
     "text": "Each turn: Vanish 1 Jinx from your hand and gain 4 Block.",
     "vals": {
      "n": 4
@@ -1185,12 +1253,14 @@
    "color": "#c02040",
    "hook": "ritual_discount",
    "pro": {
+    "name": "Crimson Bat",
     "text": "Your first Ritual spell each turn costs 2 less HP.",
     "vals": {
      "n": 2
     }
    },
    "max": {
+    "name": "Blood Baron",
     "text": "Your first Ritual spell each turn costs 3 less HP.",
     "vals": {
      "n": 3
@@ -1216,6 +1286,7 @@
    "glyph": "brave",
    "color": "#d89050",
    "pro": {
+    "name": "Brawler Mongoose",
     "text": "Each turn you are at or below half HP: gain 4 Block.",
     "effects": [
      {
@@ -1226,6 +1297,7 @@
     ]
    },
    "max": {
+    "name": "Champion Mongoose",
     "text": "Each turn you are at or below half HP: gain 5 Block.",
     "effects": [
      {

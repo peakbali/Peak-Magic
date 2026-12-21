@@ -7,8 +7,8 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, familiarAt } from '../../game/data';
+import type { FamiliarStage } from '../../game/types';
 import { familiarBadge, stageTag } from '../familiarArt';
-import { stageName } from '../../game/familiarEvo';
 import { popup } from './widgets';
 import { COLS, actDef, actOf, choices, currentNode, rowsOf, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
@@ -645,7 +645,7 @@ export class MapScene extends RunScreen {
     this.sheet.y = this.clampY(this.viewTop + this.viewH * 0.66 - y);
   }
 
-  /** Once, on the new Year's map: your familiar evolved (PRO or MAX) at the Year change. */
+  /** Once, on the new Year's map: your familiar evolved into its next form at the Year change. */
   private showEvolved(): void {
     const stage = this.run.familiarEvolved;
     const f = this.run.familiar ? familiarAt(this.run.familiar, stage ?? 0) : null;
@@ -662,11 +662,11 @@ export class MapScene extends RunScreen {
         const tag = stageTag(stage, 22);
         tag.position.set(w / 2, 150);
         box.addChild(tag);
-        const n = headText(`${f.name} evolved!`, 28);
+        const n = headText(`${familiarAt(f.id, (stage - 1) as FamiliarStage)!.name} evolved!`, 28);
         n.position.set(w / 2, 186);
         if (n.width > w) n.scale.set(w / n.width);
         box.addChild(n);
-        const t = richBody(`${stageName(stage, true)}: ${familiarShort(f.text)}`, 16, C.text, { wordWrapWidth: w, align: 'center', lineHeight: 21 });
+        const t = richBody(`Now ${f.name}: ${familiarShort(f.text)}`, 16, C.text, { wordWrapWidth: w, align: 'center', lineHeight: 21 });
         t.position.set(0, 210);
         box.addChild(t);
         return 210 + t.height;
