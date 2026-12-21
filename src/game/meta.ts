@@ -89,6 +89,17 @@ export interface WandDef {
   wood: string;
   glow: string;
   effects: (Op & { turn?: number; once?: boolean })[];
+  /** Active skill used from the map, once per Year (src/game/wandSkill.ts). */
+  active?: WandActive;
+}
+
+export interface WandActive {
+  name: string;
+  text: string;
+  kind: 'heal' | 'heal_pct' | 'gold' | 'potion' | 'mats' | 'remove' | 'rune' | 'fight';
+  amount?: number;
+  /** "Next fight" skills: fight-start effects. */
+  ops?: Op[];
 }
 
 export const WANDS: WandDef[] = wandsJson as unknown as WandDef[];

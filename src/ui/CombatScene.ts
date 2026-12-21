@@ -26,6 +26,7 @@ import { familiarFigure, stageTag } from './familiarArt';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
+import type { Op } from '../game/types';
 import { ads } from '../ads';
 import type { FamiliarStage } from '../game/types';
 import { stageName } from '../game/familiarEvo';
@@ -77,6 +78,8 @@ export interface FightSetup {
   onAdRevive?: () => void;
   /** Duel: the foe is a house master playing these cards (its own art, else its crest; both sides config rival.hp). */
   duel?: { house: string; name: string; deck: string[]; intro?: string };
+  /** A wand's "next fight" active skill (fight-start effects). */
+  buff?: Op[];
   /** Settings shows a red "Abandon" button with this label (Khen 2026-12-19); runs after a confirm. */
   abandon?: { label: string; onConfirm: () => void };
 }
@@ -186,7 +189,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
