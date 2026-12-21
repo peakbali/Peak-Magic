@@ -2,7 +2,7 @@
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { CONFIG, GRAND_SPELLS, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, originCards } from '../../game/data';
+import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, originCards } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, masteryXp, meta, originOpen } from '../../game/meta';
@@ -53,6 +53,14 @@ const MASTERY_CARDS: string[] = [...new Set([...CONFIG.starting_deck, ...Object.
 const ORIGIN_GROUPS: [string, string[]][] = ORIGIN_ORDER.map((o) => [o, originCards(o).map((c) => c.id)] as [string, string[]]).filter(([, ids]) => ids.length > 0);
 const ORIGIN_CARD_IDS: string[] = ORIGIN_GROUPS.flatMap(([, ids]) => ids);
 const ORIGIN_OF: Record<string, string> = Object.fromEntries(ORIGIN_GROUPS.flatMap(([o, ids]) => ids.map((id) => [id, o])));
+/** Cards tab sections, top to bottom (Khen 2026-12-21): one per house (default card + store cards), one per origin, then Basic. */
+const HOUSE_GROUPS: [string, string[]][] = HOUSE_ORDER.filter((h) => HOUSES[h]).map((h) => [h, [...new Set([CONFIG.house_starters[h], ...HOUSE_CARDS.filter((c) => c.house === h).map((c) => c.id)].filter(Boolean))]] as [string, string[]]);
+const BASIC_IDS: string[] = [...new Set(CONFIG.starting_deck)];
+const CARD_SECTIONS: { title: string; ids: string[]; open: boolean | (() => boolean) }[] = [
+  ...HOUSE_GROUPS.map(([h, ids]) => ({ title: HOUSES[h].name, ids, open: true })),
+  ...ORIGIN_GROUPS.map(([o, ids]) => ({ title: ORIGINS[o]?.name ?? o, ids, open: () => originOpen(o) })),
+  { title: 'Basic', ids: BASIC_IDS, open: true },
+];
 
 /** Cards you own: starters and default house cards always, store house cards once bought, origin cards once their origin is open. */
 function ownedCards(): Set<string> {
@@ -240,18 +248,23 @@ export class LibraryScene extends PageScreen {
       box.setContentHeight(this.spellGrid(box, ids, found));
       return;
     }
-    // Cards: starter and house cards first, then one labelled row group per origin
-    let h = this.spellGrid(box, ids.filter((id) => !ORIGIN_OF[id]), found);
-    for (const [o, group] of ORIGIN_GROUPS) {
-      const shown = ids.filter((id) => group.includes(id));
+    // Cards: one labelled section per house, then per origin, then Basic; filter and sort apply inside each
+    let h = 0;
+    const placed = new Set<string>();
+    for (const sec of CARD_SECTIONS) {
+      const shown = ids.filter((id) => sec.ids.includes(id) && !placed.has(id));
       if (!shown.length) continue;
-      const t = headText(ORIGINS[o]?.name ?? o, 20, { fill: originOpen(o) ? C.gold : 0x8a7a68 });
+      shown.forEach((id) => placed.add(id));
+      const open = typeof sec.open === 'function' ? sec.open() : sec.open;
+      const t = headText(sec.title, 20, { fill: open ? C.gold : 0x8a7a68 });
       t.anchor.set(0, 0);
       t.position.set(2, h + 6);
       box.inner.addChild(t);
       h += 38;
       h += this.spellGrid(box, shown, found, h);
     }
+    const rest = ids.filter((id) => !placed.has(id));
+    if (rest.length) h += this.spellGrid(box, rest, found, h);
     box.setContentHeight(h);
   }
 
