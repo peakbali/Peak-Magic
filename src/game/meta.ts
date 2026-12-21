@@ -9,8 +9,8 @@ import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import type { CardDef, FamiliarStage, Op } from './types';
 import { CORRUPTED, PORTAL, corruptedMult, portalDamage } from './portalMath';
-import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerWin } from './mastery';
-import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerWin } from './familiarEvo';
+import { MASTERY, masteryCost, masteryId, masteryXpNeed, masteryXpPerUse, masteryXpPerWin } from './mastery';
+import { FAMILIAR_EVO, FAMILIAR_MAX_STAGE, familiarEvoCost, familiarXpNeed, familiarXpPerFight, familiarXpPerWin } from './familiarEvo';
 import { NO_DAILY, afterDaily, dailyCoinMult, type DailyState } from './daily';
 import { afterDuel, buyBoost, buyCard, cleanRival, removeCard, freshRival, liveRival, upgradeCard, rivalDay, type BoostId, type RivalState } from './rival';
 
@@ -154,12 +154,14 @@ export interface Meta {
   recipes: string[];
   /** Spell Mastery levels (1-10) bought in the Library, by card or spell id (missing = M0). Final, never refunded. */
   mastery: Record<string, number>;
-  /** Mastery XP by card id (one shared bar per card), earned by the cards in the deck when a run is won. */
+  /** Mastery XP by card id (one shared bar per card), earned by each play and by the deck's cards when a run is won. */
   masteryXp: Record<string, number>;
   /** Familiar evolution unlocked in the Bestiary, by familiar id: 1 PRO, 2 MAX (missing = Base only). Final. */
   familiarEvo: Record<string, number>;
-  /** Familiar XP by id, earned by the familiar you hold when a run is won. */
+  /** Familiar XP by id, earned by the familiar you hold for each fight won and for a won run. */
   familiarXp: Record<string, number>;
+  /** XP number scale of masteryXp/familiarXp: missing = the old small numbers (before 2026-12-21), XP_SCALE = current. */
+  xpScale?: number;
   /** Daily Challenge wins and streak (missing until the first daily ends). */
   daily?: DailyState;
   /** The Duel run in progress: Spirit, the bought deck, tiers beaten (missing when none). */
@@ -301,6 +303,14 @@ export interface RunRecord {
 }
 
 const META_KEY = 'peak-magic-meta-v1';
+
+/**
+ * XP numbers went from single digits to hundreds (Khen 2026-12-21): old
+ * Mastery XP x50 (old max 20 -> 1000), old familiar XP x100 (old 2/10 -> 200/1000),
+ * so every bar keeps the same fill.
+ */
+export const XP_SCALE = 2;
+const OLD_XP_MULT = { mastery: 50, familiar: 100 };
 const fresh = (): Meta => ({
   coin: 0,
   wands: [STARTER_WAND],
@@ -313,6 +323,7 @@ const fresh = (): Meta => ({
   masteryXp: {},
   familiarEvo: {},
   familiarXp: {},
+  xpScale: XP_SCALE,
   seen: [],
   beaten: {},
   familiars: [],
@@ -385,9 +396,10 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     houseCards: strs(m.houseCards).filter((id) => HOUSE_CARD_BY_ID[id]),
     recipes: strs(m.recipes).filter((id) => id in RECIPE_PRICE),
     mastery: cleanMastery(m.mastery),
-    masteryXp: cleanXp(m.masteryXp),
+    masteryXp: cleanXp(m.masteryXp, m.xpScale === XP_SCALE ? 1 : OLD_XP_MULT.mastery),
     familiarEvo: cleanFamiliarEvo(m.familiarEvo),
-    familiarXp: cleanXp(m.familiarXp),
+    familiarXp: cleanXp(m.familiarXp, m.xpScale === XP_SCALE ? 1 : OLD_XP_MULT.familiar),
+    xpScale: XP_SCALE,
     seen,
     beaten: migrateBeaten(m.beaten),
     familiars: strs(m.familiars),
@@ -430,12 +442,12 @@ function cleanMastery(v: unknown): Record<string, number> {
   return out;
 }
 
-/** Saved Mastery XP, whole numbers above 0 only. */
-function cleanXp(v: unknown): Record<string, number> {
+/** Saved XP, whole numbers above 0 only (times `mult` for saves on the old small scale). */
+function cleanXp(v: unknown, mult = 1): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== 'object') return out;
   for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
-    const x = Math.floor(Number(n));
+    const x = Math.floor(Number(n) * mult);
     if (x > 0) out[k] = x;
   }
   return out;
@@ -468,6 +480,27 @@ function addFamiliarXp(old: Record<string, number>, r: RunResult): Record<string
   const add = familiarXpPerWin(r.tier ?? 'normal', !!r.corrupted);
   if (add <= 0) return old;
   return { ...old, [r.familiar]: (old[r.familiar] ?? 0) + add };
+}
+
+/**
+ * XP from one fight (saved at once, won or lost): each card play gives its
+ * card xp_per_use Mastery XP, and a won fight gives the familiar you hold
+ * xp_per_fight. `cards` are Mastery ids with their play counts.
+ */
+export function gainFightXp(cards: Record<string, number>, familiar: string | undefined, won: boolean, tier: string = 'normal', corrupted = false): void {
+  const m = meta();
+  const use = masteryXpPerUse(tier, corrupted);
+  const masteryXp = { ...m.masteryXp };
+  let changed = false;
+  for (const [id, n] of Object.entries(cards)) {
+    if (n > 0 && use > 0) {
+      masteryXp[id] = (masteryXp[id] ?? 0) + n * use;
+      changed = true;
+    }
+  }
+  const fam = won && familiar ? familiarXpPerFight(tier, corrupted) : 0;
+  const familiarXp = fam > 0 ? { ...m.familiarXp, [familiar!]: (m.familiarXp?.[familiar!] ?? 0) + fam } : m.familiarXp;
+  if (changed || fam > 0) saveMeta({ ...m, masteryXp, familiarXp });
 }
 
 /** A saved Portal with every field sane. */

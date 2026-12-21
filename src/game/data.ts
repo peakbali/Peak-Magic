@@ -11,6 +11,7 @@ import spellsJson from '../../data/spells.json';
 import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
+import originCardsJson from '../../data/origin_cards.json';
 import { HOUSE_CARDS } from './meta';
 import { evolveCard } from './evolve';
 import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
@@ -42,7 +43,13 @@ export const SPELLS: CardDef[] = (spellsJson as unknown as CardDef[]).map((s) =>
 export const GRAND_SPELLS: CardDef[] = (grandJson as unknown as CardDef[]).map((s) => ({ ...s, rarity: 'spell' }));
 // Extra house starter cards from the Store (meta.ts). Not in CARDS, so they never show up as random rewards.
 export { HOUSE_CARDS };
-export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS, ...HOUSE_CARDS].map((c) => [c.id, c]));
+/** Origin cards: 3 per origin, offered after elite fights (run.ts). Not in CARDS, so never random rewards. */
+export const ORIGIN_CARDS: CardDef[] = (originCardsJson as unknown as { cards: CardDef[] }).cards;
+/** The 3 cards of an origin, in list order. */
+export function originCards(origin: string | undefined): CardDef[] {
+  return origin ? ORIGIN_CARDS.filter((c) => c.origin === origin) : [];
+}
+export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS, ...HOUSE_CARDS, ...ORIGIN_CARDS].map((c) => [c.id, c]));
 
 /** Every house starter card: the four defaults and the Store's extras (they evolve like starters). */
 export const ALL_HOUSE_STARTERS: string[] = [...Object.values((configJson as unknown as GameConfig).house_starters), ...HOUSE_CARDS.map((c) => c.id)];

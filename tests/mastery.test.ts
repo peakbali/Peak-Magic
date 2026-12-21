@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { cardDef } from '../src/game/data';
 import { resetSpellbook } from '../src/game/craft';
+import { masteryPlays, newRun } from '../src/game/run';
 import { MASTERY, canHaveMastery, masteryChance, masteryCost, masteryId, masteryPassives, masteryProc, masteryText, masteryTotal } from '../src/game/mastery';
-import { buyMastery, endRun, masteryLevel, masteryState, masteryXp, meta, migrateMeta, resetMeta } from '../src/game/meta';
-import { masteryXpBar, masteryXpNeed, masteryXpPerWin } from '../src/game/mastery';
+import { XP_SCALE, buyMastery, endRun, gainFightXp, masteryLevel, masteryState, masteryXp, meta, migrateMeta, resetMeta } from '../src/game/meta';
+import { masteryXpBar, masteryXpNeed, masteryXpPerUse, masteryXpPerWin } from '../src/game/mastery';
 
 beforeEach(() => {
   resetSpellbook();
@@ -132,46 +133,72 @@ describe('Buying Mastery', () => {
   it('needs a full XP bar and enough COIN, and is permanent', () => {
     const inferno = cardDef('sp_inferno');
     expect(masteryState(inferno)).toBe('xp');
-    // a won run with Inferno in the deck fills the M1 bar (Normal: 2 XP, M1 needs 2)
+    // a won Normal run gives 40 XP; M1 needs 100
     win('normal', ['sp_inferno']);
-    expect(masteryXp('sp_inferno')).toBe(2);
+    expect(masteryXp('sp_inferno')).toBe(40);
+    expect(masteryState(inferno)).toBe('xp');
+    win('normal', ['sp_inferno']);
+    win('normal', ['sp_inferno']);
     expect(masteryState(inferno)).toBe('buy');
     const before = meta().coin;
     expect(buyMastery(inferno)).toBe(true);
     expect(masteryLevel('sp_inferno')).toBe(1);
     expect(masteryLevel('sp_inferno@2')).toBe(1);
     expect(meta().coin).toBe(before - 150);
-    // M2 needs 4 XP in all
+    // M2 needs 200 XP in all
     expect(masteryState(inferno)).toBe('xp');
     expect(buyMastery(inferno)).toBe(false);
   });
 
   it('full bar but too little COIN is poor', () => {
-    const m = migrateMeta({ masteryXp: { sp_inferno: 2 }, coin: 10 } as never);
+    const m = migrateMeta({ masteryXp: { sp_inferno: 100 }, coin: 10, xpScale: XP_SCALE } as never);
     expect(masteryState(cardDef('sp_inferno'), m)).toBe('poor');
   });
 
-  it('XP per win by difficulty, Corrupted 6, one bar shared by copies, losses give none', () => {
-    expect([masteryXpPerWin('easy'), masteryXpPerWin('normal'), masteryXpPerWin('hard'), masteryXpPerWin('nightmare'), masteryXpPerWin('nightmare', true)]).toEqual([1, 2, 3, 4, 6]);
+  it('XP per win by difficulty, Corrupted 120, one bar shared by copies, a lost run gives no win bonus', () => {
+    expect([masteryXpPerWin('easy'), masteryXpPerWin('normal'), masteryXpPerWin('hard'), masteryXpPerWin('nightmare'), masteryXpPerWin('nightmare', true)]).toEqual([20, 40, 60, 80, 120]);
     win('hard', ['sp_inferno', 'sp_inferno@3a', '002', '002']);
-    expect(masteryXp('sp_inferno')).toBe(3);
-    expect(masteryXp('002')).toBe(3);
+    expect(masteryXp('sp_inferno')).toBe(60);
+    expect(masteryXp('002')).toBe(60);
     win('nightmare', ['002'], true);
-    expect(masteryXp('002')).toBe(9);
+    expect(masteryXp('002')).toBe(180);
     endRun({ floors: 10, fights: 3, elites: 0, recipes: 0, won: false, tier: 'normal', cards: ['002'] });
-    expect(masteryXp('002')).toBe(9);
+    expect(masteryXp('002')).toBe(180);
   });
 
-  it('bar needs 2 XP for M1 rising to 20 in all for M10 (10 Normal wins)', () => {
-    expect(masteryXpNeed(0)).toBe(2);
-    expect(masteryXpNeed(9)).toBe(20);
+  it('each play gives a small amount of XP, won or lost, by difficulty', () => {
+    expect([masteryXpPerUse('easy'), masteryXpPerUse('normal'), masteryXpPerUse('hard'), masteryXpPerUse('nightmare'), masteryXpPerUse('nightmare', true)]).toEqual([2, 3, 4, 5, 7]);
+    gainFightXp({ sp_inferno: 2, '002': 1 }, undefined, false, 'normal');
+    expect(masteryXp('sp_inferno')).toBe(6);
+    expect(masteryXp('002')).toBe(3);
+    gainFightXp({ sp_inferno: 1 }, undefined, true, 'hard', true);
+    expect(masteryXp('sp_inferno')).toBe(13);
+  });
+
+  it('fight end and event casts credit plays by Mastery id', () => {
+    const run = newRun(3);
+    const i = run.deck.findIndex((id) => canHaveMastery(cardDef(id)));
+    const id = masteryId(run.deck[i]);
+    expect(masteryPlays(run, { [i]: 2, 999: 4 })).toEqual({ [id]: 2 });
+  });
+
+  it('bar needs 100 XP for M1 rising to 1000 in all for M10', () => {
+    expect(masteryXpNeed(0)).toBe(100);
+    expect(masteryXpNeed(9)).toBe(1000);
     expect(masteryXpNeed(10)).toBe(Infinity);
-    expect(masteryXpBar(3, 1)).toEqual({ have: 3, need: 4, fill: 0.5, full: false });
-    expect(masteryXpBar(5, 1).full).toBe(true);
+    expect(masteryXpBar(150, 1)).toEqual({ have: 150, need: 200, fill: 0.5, full: false });
+    expect(masteryXpBar(250, 1).full).toBe(true);
+  });
+
+  it('old saves have their small XP numbers scaled up x50 once', () => {
+    const m = migrateMeta({ masteryXp: { sp_inferno: 2, '002': 20 } } as never);
+    expect(m.masteryXp).toEqual({ sp_inferno: 100, '002': 1000 });
+    expect(m.xpScale).toBe(XP_SCALE);
+    expect(migrateMeta(m).masteryXp).toEqual({ sp_inferno: 100, '002': 1000 });
   });
 
   it('keeps levels and XP through a save round trip and drops junk', () => {
-    const m = migrateMeta({ mastery: { sp_inferno: 4, junk: 0, big: 99, bad: 'x' } as unknown as Record<string, number>, masteryXp: { sp_inferno: 7, z: 0, bad: 'x' } } as never);
+    const m = migrateMeta({ mastery: { sp_inferno: 4, junk: 0, big: 99, bad: 'x' } as unknown as Record<string, number>, masteryXp: { sp_inferno: 7, z: 0, bad: 'x' }, xpScale: XP_SCALE } as never);
     expect(m.mastery).toEqual({ sp_inferno: 4, big: 10 });
     expect(m.masteryXp).toEqual({ sp_inferno: 7 });
   });

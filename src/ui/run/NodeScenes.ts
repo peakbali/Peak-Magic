@@ -4,7 +4,7 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES, FAMILIAR_BY_ID, HOUSES, RELIC_BY_ID, cardDef } from '../../game/data';
+import { ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from '../../game/data';
 import { familiarBadge, ownedDot } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { TIERS, TIER_ORDER, addRunBonusCoin, dailyState, familiarKnown, meta } from '../../game/meta';
@@ -12,7 +12,7 @@ import { liveStreak } from '../../game/daily';
 import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
-  heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, tierOf, type BonusId, type RunState,
+  heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeOriginCard, takeRelic, tierOf, type BonusId, type RunState,
   type ShopItem, beltFull, potionsOf, takeOfferedPotion,
 } from '../../game/run';
 import { formatPlayTime } from '../../game/clock';
@@ -21,7 +21,7 @@ import { POTION_BY_ID } from '../../game/potions';
 import { potionColor, potionIcon } from '../potionArt';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, divider, kill, panel, vGrad } from './kit';
-import { pickFromDeck, showDeck } from './overlays';
+import { chooseCard, pickFromDeck, showDeck } from './overlays';
 import { ScrollBox } from './widgets';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
@@ -277,6 +277,23 @@ export class RewardScene extends NodeScreen {
       rows.push(row);
     }
     if (s.potion && POTION_BY_ID[s.potion]) rows.push(potionRow(this, w, s.potion, !!s.potionTaken));
+    // elites: 1 of your origin's cards
+    const offers = s.originCards ?? [];
+    if (offers.length) {
+      const o = ORIGINS[run.origin ?? ''];
+      const row: Row = new Row(w, relicSprite(o?.relic ?? '', 42), `${o?.name ?? 'Origin'} card`, `Pick 1 of ${offers.length}`, () => {
+        if (sb?.dragged()) return;
+        void chooseCard(this, offers, `${o?.name ?? 'Origin'} card`).then((id) => {
+          if (!id || !takeOriginCard(run, id)) return;
+          row.setState('✓', true);
+          this.changed();
+          sfx('relic');
+          this.toast(`${cardDef(id).name} added!`);
+        });
+      });
+      if (s.originTaken) row.setState('✓', true);
+      rows.push(row);
+    }
     const crafty = canCraftAnything(run);
     // the rows sit between the heading and the buttons. On a short screen the
     // two buttons go side by side and the rows close up; if they still don't

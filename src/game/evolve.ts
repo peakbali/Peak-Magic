@@ -181,7 +181,8 @@ export function evolveCard(base: CardDef, tag: string, name: Named): CardDef {
 
 /** Uses needed per stage for this card, or null if it never evolves. */
 export function stepsFor(d: CardDef, houseStarters: string[]): number[] | null {
-  if (d.runes) return SPELL_STEPS;
+  // origin cards evolve like crafted spells
+  if (d.runes || d.rarity === 'origin') return SPELL_STEPS;
   if (d.rarity === 'starter' || houseStarters.includes(d.id)) return STARTER_STEPS;
   return null;
 }

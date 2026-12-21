@@ -1,7 +1,7 @@
 // Familiar evolution (Khen 2026-12-15): Base -> PRO evolution -> MAX evolution.
 //
 // Unlocked forever in the Bestiary, one stage at a time: the familiar's XP bar
-// (won runs while holding it) must be full, then COIN buys the stage. In a run
+// (fights and won runs while holding it) must be full, then COIN buys the stage. In a run
 // a familiar always starts Base and moves up one stage at each Year change, up
 // to the highest stage unlocked. Numbers in data/config.json
 // "familiar_evolution"; stage effects in data/familiars.json pro/max.
@@ -15,6 +15,8 @@ interface FamiliarEvoConfig {
   cost: number[];
   /** Total XP needed before PRO, then MAX, can be bought. */
   xp_total: number[];
+  /** XP the familiar you hold gets for each fight won, by difficulty (and "corrupted"). */
+  xp_per_fight: Record<string, number>;
   /** XP the familiar you hold gets for a won run, by difficulty (and "corrupted"). */
   xp_per_win: Record<string, number>;
 }
@@ -41,6 +43,11 @@ export function familiarEvoCost(unlocked: number): number {
 /** Total XP needed before the stage after `unlocked` can be bought (Infinity at MAX). */
 export function familiarXpNeed(unlocked: number): number {
   return FAMILIAR_EVO.xp_total[unlocked] ?? Infinity;
+}
+
+/** XP for each fight won with your familiar, by difficulty. */
+export function familiarXpPerFight(tier: string = 'normal', corrupted = false): number {
+  return (corrupted ? FAMILIAR_EVO.xp_per_fight.corrupted : FAMILIAR_EVO.xp_per_fight[tier]) ?? 0;
 }
 
 /** XP for a won run with your familiar, by difficulty. */

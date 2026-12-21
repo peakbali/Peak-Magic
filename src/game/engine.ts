@@ -246,7 +246,7 @@ export class Combat {
    */
   readonly duel: { house: string } | null = null;
   /** The master's piles, mana and turn-start powers (Duel only). */
-  readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>() };
+  readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>(), plan: [] as CardInst[] };
   /** Whose card is running right now (card numbers like "Brave" and "Overflow" read that side). */
   private acting: Side = 'player';
 
@@ -335,6 +335,10 @@ export class Combat {
       this.enemy.hp = this.enemy.maxHp = RIVAL.hp;
       this.master.draw = opts.duel.deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
       this.shuffle(this.master.draw);
+      // the master's hand is drawn ahead (now its first, later at the end of
+      // each of its turns), so its next move can be shown as an intent
+      this.masterDraw(RIVAL.start_hand);
+      this.planMaster();
     }
   }
 
@@ -835,22 +839,17 @@ export class Combat {
     }
     this.acting = 'player';
     if (this.over) return;
-    const stunned = this.enemyTurns > 1 && this.st(e, 'stun') > 0;
+    // Stun: no draw at the end of this turn
+    const stunned = this.st(e, 'stun') > 0;
     delete e.status.stun;
-    if (this.enemyTurns === 1) this.masterDraw(RIVAL.start_hand);
-    else if (stunned) {
-      /* stunned: no draw this turn */
-    } else if (m.hand.length >= this.masterMaxHand()) {
-      /* full hand skips the draw */
-    } else if (m.hand.length < CONFIG.low_hand_threshold) this.masterDraw(CONFIG.draw_when_low - m.hand.length);
-    else this.masterDraw(RIVAL.draw_per_turn);
-    const more = this.st(e, 'draw_next');
-    if (more) {
-      delete e.status.draw_next;
-      this.masterDraw(more);
-    }
     this.emit({ t: 'statusSync', target: 'enemy', all: { ...e.status } });
     this.emit({ t: 'intent' });
+    // the shown plan first (cards still in hand it can still pay for), then anything else worth it
+    for (const c of m.plan) {
+      if (this.over) break;
+      if (m.hand.includes(c) && this.masterCanPlay(c)) this.masterPlay(c);
+    }
+    m.plan = [];
     for (let guard = 0; guard < 40 && !this.over; guard++) {
       const c = this.masterPick();
       if (!c) break;
@@ -865,7 +864,115 @@ export class Combat {
     this.hearthSpirit(e);
     if (this.over) return;
     this.endOfTurnStatus(e);
+    if (this.over) return;
+    // next turn's hand comes in now, so you see what it will do
+    if (stunned) {
+      /* stunned: no draw this turn */
+    } else if (m.hand.length >= this.masterMaxHand()) {
+      /* full hand skips the draw */
+    } else if (m.hand.length < CONFIG.low_hand_threshold) this.masterDraw(CONFIG.draw_when_low - m.hand.length);
+    else this.masterDraw(RIVAL.draw_per_turn);
+    const more = this.st(e, 'draw_next');
+    if (more) {
+      delete e.status.draw_next;
+      this.masterDraw(more);
+    }
+    this.emit({ t: 'statusSync', target: 'enemy', all: { ...e.status } });
+    this.planMaster();
     this.emit({ t: 'intent' });
+  }
+
+  /**
+   * The cards the master means to play next turn (its intent): the same greedy
+   * pick as its turn, on its current hand with next turn's mana.
+   */
+  private planMaster(): void {
+    const m = this.master;
+    const saved = { mana: m.mana, handPlays: m.handPlays, hand: m.hand };
+    const gain = this.enemyTurns === 0 ? RIVAL.start_mana : RIVAL.mana_per_turn;
+    m.mana += gain + this.st(this.enemy, 'mana_next');
+    m.handPlays = 0;
+    m.hand = [...m.hand];
+    const plan: CardInst[] = [];
+    for (let guard = 0; guard < 40; guard++) {
+      const c = this.masterPick();
+      if (!c) break;
+      plan.push(c);
+      m.mana -= this.masterCost(c);
+      if (!c.def.keywords.includes('fleeting')) m.handPlays++;
+      m.hand.splice(m.hand.indexOf(c), 1);
+    }
+    Object.assign(m, saved);
+    m.plan = plan;
+  }
+
+  /** What the master's planned cards add up to, as intent tiles (Duel). */
+  private masterIntent(): IntentPart[] {
+    const e = this.enemy;
+    const p = this.player;
+    let dmg = 0;
+    let hits = 0;
+    let one = 0;
+    let block = 0;
+    let armor = 0;
+    let heal = 0;
+    const debuffs: Record<string, number> = {};
+    const buffs: Record<string, number> = {};
+    let other = false;
+    this.acting = 'enemy';
+    for (const c of this.master.plan) {
+      const times = c.def.keywords.includes('echo') ? 2 : 1;
+      const ctx = { card: c.def, firstCast: false };
+      for (const o of c.def.effects) {
+        if (o.only && !this.cond(o.only, ctx, p)) continue;
+        let a = this.num(o.amount);
+        if (o.if && o.alt !== undefined && this.cond(o.if, ctx, p)) a = o.alt;
+        for (let k = 0; k < times; k++)
+          switch (o.op) {
+            case 'damage': {
+              const n = o.times === undefined ? 1 : this.num(o.times);
+              const v = this.attackValue(e, p, a);
+              dmg += v * n;
+              hits += n;
+              one = v;
+              break;
+            }
+            case 'hit':
+              dmg += a;
+              hits++;
+              one = a;
+              break;
+            case 'block':
+              block += a;
+              break;
+            case 'armor':
+              armor += a;
+              break;
+            case 'heal':
+              heal += a;
+              break;
+            case 'apply':
+              debuffs[o.status!] = (debuffs[o.status!] ?? 0) + a;
+              break;
+            case 'gain':
+              buffs[o.status!] = (buffs[o.status!] ?? 0) + a;
+              break;
+            default:
+              other = true;
+          }
+      }
+    }
+    this.acting = 'player';
+    const parts: IntentPart[] = [];
+    // one attack tile: "6x3" when every hit is the same, else the total
+    if (hits > 0) parts.push(dmg === one * hits && hits > 1 ? { kind: 'attack', value: one, times: hits } : { kind: 'attack', value: dmg });
+    if (block > 0) parts.push({ kind: 'block', value: block });
+    if (armor > 0) parts.push({ kind: 'armor', value: armor });
+    for (const [st, v] of Object.entries(debuffs)) parts.push({ kind: 'debuff', value: v, status: st });
+    for (const [st, v] of Object.entries(buffs)) parts.push({ kind: 'buff', value: v, status: st });
+    if (heal > 0) parts.push({ kind: 'heal', value: heal });
+    if (!parts.length && other) parts.push({ kind: 'unknown' });
+    return parts.slice(0, 5);
   }
 
   private masterMaxHand(): number {
@@ -1049,8 +1156,10 @@ export class Combat {
 
   nextAction(): EnemyAction {
     if (this.duel) {
-      const n = this.master.hand.length;
-      return { name: `${n} card${n === 1 ? '' : 's'} in hand · ${this.master.mana} mana`, ops: [] };
+      const plan = this.master.plan;
+      const names = plan.map((c) => c.def.name).join(' + ');
+      // a long plan reads as a count (tap the intent for the cards)
+      return { name: !plan.length ? 'Pass' : names.length > 40 ? `${plan.length} cards` : names, ops: [] };
     }
     return this.actionAt(0);
   }
@@ -1803,6 +1912,7 @@ export class Combat {
 
   // ------------------------------------------------------------ intents
   intentParts(action: EnemyAction = this.nextAction()): IntentPart[] {
+    if (this.duel) return this.masterIntent();
     const parts: IntentPart[] = [];
     for (const o of action.ops) {
       const v = this.num(o.amount);
