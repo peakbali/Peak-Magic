@@ -789,8 +789,8 @@ export function newRun(seed: number, wand: string = STARTER_WAND, origin?: strin
     hp: CONFIG.start_hp,
     maxHp: CONFIG.start_hp,
     gold: CONFIG.gold.start,
-    // Basic Attack, Zap, 2 Ward; the house card joins after the sorting quiz
-    deck: [...CONFIG.starting_deck],
+    // no basics (Khen 2026-12-21): the origin cards below, the house card after the sorting quiz
+    deck: [],
     relics: [],
     map: generateMap(seed),
     path: [],
