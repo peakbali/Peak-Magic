@@ -1,13 +1,14 @@
 // Shared pieces for the run screens (title, map, rewards, rest, shop, events).
 // Kept separate from the combat HUD so the two can be restyled independently.
 
+import { stageColor } from '../../game/familiarEvo';
 import { Assets, Container, FederatedPointerEvent, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef, familiarAt, RELIC_BY_ID } from '../../game/data';
 import type { FamiliarStage } from '../../game/types';
 import { familiarUnlocked } from '../../game/meta';
-import { familiarBadge, stageTag } from '../familiarArt';
+import { familiarBadge } from '../familiarArt';
 import { potionSlots, type RunState } from '../../game/run';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
@@ -416,10 +417,10 @@ export class RunBar extends Container {
   private W: number;
   private onDeck: () => void;
   private onMenu?: () => void;
-  private tipFn: (title: string, text: string) => void;
+  private tipFn: (title: string, text: string, titleColor?: number) => void;
   /** Opens the spellbook (crafting). Set by the screen after construction. */
   onBook?: () => void;
-  constructor(W: number, run: RunState, onDeck: () => void, tip: (title: string, text: string) => void, onMenu?: () => void, onBook?: () => void) {
+  constructor(W: number, run: RunState, onDeck: () => void, tip: (title: string, text: string, titleColor?: number) => void, onMenu?: () => void, onBook?: () => void) {
     super();
     this.W = W;
     this.run = run;
@@ -478,15 +479,9 @@ export class RunBar extends Container {
       const stage = fam.stage ?? 0;
       const fb = familiarBadge(fam.id, 30, stage);
       fb.position.set(W - 22, 46 + RELIC_ROW_H / 2);
-      // evolved form: star pill under it
-      if (stage > 0) {
-        const tag = stageTag(stage, 12);
-        tag.position.set(0, 15);
-        fb.addChild(tag);
-      }
       const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves into ${familiarAt(fam.id, (stage + 1) as FamiliarStage)!.name} at the next Year.` : '';
       this.tap(fb, 32, () =>
-        this.tipFn(`Familiar: ${fam.name}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`),
+        this.tipFn(`Familiar: ${fam.name}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`, stageColor(stage)),
       );
     }
     const maxRelics = Math.floor((W - 60 - (fam ? 40 : 0)) / 34);
@@ -580,13 +575,13 @@ export class TopTip extends Container {
     super();
     this.W = W;
   }
-  show(title: string, text: string): void {
+  show(title: string, text: string, titleColor?: number): void {
     this.hide();
     const body = richBody(text, 17, C.text, { wordWrapWidth: this.W - 40 });
     const h = body.height + 46;
     const c = new Container();
     c.addChild(panel(this.W - 16, h, 8, 0.97));
-    const t = headText(title, 20);
+    const t = headText(title, 20, titleColor !== undefined ? { fill: titleColor } : {});
     t.anchor.set(0, 0.5);
     t.position.set(14, 18);
     c.addChild(t);

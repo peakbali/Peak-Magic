@@ -92,7 +92,7 @@ export class NodeScreen extends RunScreen {
     this.paintBg(bgTexture(actBg(bg, actOf(run))), dim);
     this.vignette(170, 200);
     this.tip = new TopTip(this.W);
-    this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => this.changed()), (t, x) => this.tip.show(t, x), undefined, () => this.openBook());
+    this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => this.changed()), (t, x, c) => this.tip.show(t, x, c), undefined, () => this.openBook());
     this.bar.y = this.top;
     this.content.addChild(this.bar);
     this.tip.y = this.top + 52 + RunBar.relicRow(run);

@@ -514,10 +514,10 @@ export class Tooltip extends Container {
     this.w = width;
     this.visible = false;
   }
-  show(title: string, text: string, tag = '', tagColor = 0x8ae08a, icon?: string): void {
+  show(title: string, text: string, tag = '', tagColor = 0x8ae08a, icon?: string, titleColor?: number): void {
     this.removeChildren().forEach((c) => c.destroy({ children: true }));
     const pad = 12;
-    const t = headText(title, 19, { dropShadow: false });
+    const t = headText(title, 19, { dropShadow: false, ...(titleColor !== undefined ? { fill: titleColor } : {}) });
     t.anchor.set(0, 0);
     t.position.set(pad + (icon ? 28 : 0), pad - 2);
     const body = richBody(text, 16, C.text, { wordWrapWidth: this.w - pad * 2 });
