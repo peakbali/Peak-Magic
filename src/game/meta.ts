@@ -555,7 +555,7 @@ const OLD_PORTAL_HP = 10000;
 
 function cleanPortal(p: Partial<PortalState>): PortalState {
   const hp = Number(p.hp);
-  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000 Khen 2026-12-16, -> 2,000 Khen 2026-12-17).
+  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000 Khen 2026-12-16, -> 2,000 Khen 2026-12-17, -> 1,000 Khen 2026-12-21).
   const max = Number(p.max) > 0 ? Number(p.max) : OLD_PORTAL_HP;
   const dealt = Number.isFinite(hp) ? Math.max(0, max - hp) : 0;
   return {
@@ -578,7 +578,7 @@ function cleanPortal(p: Partial<PortalState>): PortalState {
  */
 export function portalFromHistory(history: RunRecord[]): PortalState {
   let dmg = 0;
-  for (const r of history) if (r.won && !r.corrupted) dmg += r.portal ?? portalDamage(r.hit ?? PORTAL.old_win_hit, r.tier, r.time).dmg;
+  for (const r of history) if (r.won && !r.corrupted && (!r.daily || r.portal)) dmg += r.portal ?? portalDamage(r.hit ?? PORTAL.old_win_hit, r.tier, r.time).dmg;
   return { ...freshPortal(), hp: Math.max(0, PORTAL.hp - dmg) };
 }
 
@@ -783,7 +783,7 @@ export function dailyState(m: Meta = meta()): DailyState {
 
 /**
  * A finished Daily Challenge: its COIN and history row, and the streak. It
- * skips the Achievements grid, "hardest win", the Portal and the lifetime
+ * skips the Achievements grid, "hardest win" and the lifetime
  * win/run counters (a short, drafted run is not a regular win). Returns the COIN.
  */
 function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipes' | 'coin' | 'fights' | 'tier'>): number {

@@ -645,8 +645,6 @@ async function main(): Promise<void> {
         return;
       }
       clockTick(r);
-      // a Daily Challenge win never strikes the Portal (a short, drafted run)
-      if (r.daily) return;
       // the blow is saved now; it is shown (and its story hint played) after the end report
       strikePortal(r);
       if (run === r) persist();
@@ -951,7 +949,7 @@ async function main(): Promise<void> {
    */
   const afterEnd = (r: RunState): void => {
     const s = r.portal;
-    if (r.screen.kind === 'won' && !r.daily) playMusic(DOOR_TRACK);
+    if (r.screen.kind === 'won' && (!r.daily || s)) playMusic(DOOR_TRACK);
     if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house);
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {
