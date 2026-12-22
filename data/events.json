@@ -1,5 +1,5 @@
 {
- "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice, materials{amount}, thread{amount}, clue{level: hint|riddle|recipe}, rune. \"spells\": the v6 spell list (design doc section 8): a spell with the very useful trait gets \"best\", one with a useful trait gets \"good\". v6 ops also: relic (a random relic), rare{amount} (rare materials), rune{other_house: true}. A choice with \"requires\" {house|origin} shows only to that house or origin.",
+ "_notes": "Events 1-3 are from workbook v5 section 7.2. The rest are prototype placeholders written by Claude (placeholder: true) so the map has variety; replace them with your own. Outcome ops: heal, lose_hp, gold, max_hp, card{id}, card_random{rarity,house}, card_choice{rarity,house,count}, potion, upgrade_choose, upgrade_random, remove_choose, add_card{id}, fight{enemy,reward}, familiar_choice{count}, mythic_choice, materials{amount}, thread{amount}, clue{level: hint|riddle|recipe}, rune. \"spells\": the v6 spell list (design doc section 8): a spell with the very useful trait gets \"best\", one with a useful trait gets \"good\". v6 ops also: relic (a random relic), moonsilver{amount}, rune{other_house: true}. A choice with \"requires\" {house|origin} shows only to that house or origin.",
  "events": [
   {"id": "hungry_pudding", "name": "The Hungry Pudding", "pool": "neutral", "acts": [1],
    "art": "res://assets/art/events/pudding.svg",
@@ -20,7 +20,7 @@
     {"text": "Politely refuse", "result": "Nothing happens. They call you a chicken.", "ops": []}
    ],
    "spells": {"very": "Bold", "useful": ["Hide", "Charm"],
-    "best": {"text": "Dare them back, twice as loud", "result": "They hand over their stash: gain 1 Moonsilver", "ops": [{"op": "rare", "amount": 1}]},
+    "best": {"text": "Dare them back, twice as loud", "result": "They hand over their stash: gain 1 Moonsilver", "ops": [{"op": "moonsilver", "amount": 1}]},
     "good": {"text": "Sneak past, or talk the armor back to sleep", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}}},
   {"id": "letter_from_home", "name": "A Letter From Home", "pool": "origin:pure_blood", "acts": [3],
    "art": "res://assets/art/events/owl_letter.svg",
@@ -30,7 +30,7 @@
     {"text": "Ask for the family heirloom", "result": "Gain 1 max HP and heal 2 HP", "ops": [{"op": "max_hp", "amount": 1}, {"op": "heal", "amount": 2}]}
    ],
    "spells": {"very": "Friend", "useful": ["Lore", "Cunning"],
-    "best": {"text": "Write back warmly", "result": "The pouch holds 1 Moonsilver and 2 materials", "ops": [{"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}]},
+    "best": {"text": "Write back warmly", "result": "The pouch holds 1 Moonsilver and 2 materials", "ops": [{"op": "moonsilver", "amount": 1}, {"op": "materials", "amount": 2}]},
     "good": {"text": "Read between the lines, or bargain", "result": "Remove a card from your deck", "ops": [{"op": "remove_choose"}]}}},
   {"id": "familiar_fair", "name": "The Familiar Fair", "pool": "familiar", "acts": [1],
    "placeholder": true,
@@ -113,7 +113,7 @@
     {"text": "Share your snack", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
    ],
    "spells": {"very": "Friend", "useful": ["Grow", "Glow"],
-    "best": {"text": "Make friends and walk it home", "result": "Its family gives you 2 Moonsilver crumbs: gain 1 Moonsilver and heal 3 HP", "ops": [{"op": "rare", "amount": 1}, {"op": "heal", "amount": 3}]},
+    "best": {"text": "Make friends and walk it home", "result": "Its family gives you 2 Moonsilver crumbs: gain 1 Moonsilver and heal 3 HP", "ops": [{"op": "moonsilver", "amount": 1}, {"op": "heal", "amount": 3}]},
     "good": {"text": "Grow a trail of flowers, or light the way", "result": "Gain 3 materials", "ops": [{"op": "materials", "amount": 3}]}}},
   {"id": "whispering_portrait", "name": "The Whispering Portrait", "pool": "house:slytherwyn", "acts": [2, 3],
    "placeholder": true,
@@ -131,7 +131,7 @@
    "art": "res://assets/art/events/statue.svg",
    "text": "A stone griffin in the forest clearing has a golden feather stuck in its beak. Rumour says it bites.",
    "choices": [
-    {"text": "Grab the feather", "result": "Lose 1 HP, gain 1 Moonsilver", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "rare", "amount": 1}]},
+    {"text": "Grab the feather", "result": "Lose 1 HP, gain 1 Moonsilver", "ops": [{"op": "lose_hp", "amount": 1}, {"op": "moonsilver", "amount": 1}]},
     {"text": "Salute it", "result": "Heal 2 HP", "ops": [{"op": "heal", "amount": 2}]}
    ],
    "spells": {"very": "Bold", "useful": ["Stone", "Wind"],
@@ -158,7 +158,7 @@
     {"text": "Seal it again", "result": "Nothing happens", "ops": []}
    ],
    "spells": {"very": "Unmake", "useful": ["Stone", "Hide"],
-    "best": {"text": "Unmake the red runes", "result": "Gain a relic and 2 Moonsilver", "ops": [{"op": "relic"}, {"op": "rare", "amount": 2}]},
+    "best": {"text": "Unmake the red runes", "result": "Gain a relic and 2 Moonsilver", "ops": [{"op": "relic"}, {"op": "moonsilver", "amount": 2}]},
     "good": {"text": "Shift the stones, or slip in unseen", "result": "Gain a relic, lose 1 HP", "ops": [{"op": "relic"}, {"op": "lose_hp", "amount": 1}]}}},
   {"id": "frozen_pantry_door", "name": "The Frozen Pantry Door", "pool": "neutral", "acts": [1],
    "art": "res://assets/art/events/pantry_door.svg",
@@ -295,7 +295,7 @@
   {"id": "mirror_of_wants", "name": "The Mirror of Wants", "pool": "neutral", "acts": [2, 3],
    "text": "A tall mirror shows you holding the House Cup. It offers to make it real, if you leave something of yourself behind.",
    "spells": {"very": "Unmake", "useful": ["Glow", "Lore"],
-    "best": {"text": "Break the spell on the glass", "result": "Remove a card and gain 1 Moonsilver", "ops": [{"op": "remove_choose"}, {"op": "rare", "amount": 1}]},
+    "best": {"text": "Break the spell on the glass", "result": "Remove a card and gain 1 Moonsilver", "ops": [{"op": "remove_choose"}, {"op": "moonsilver", "amount": 1}]},
     "good": {"text": "Look past the shine, or read the frame", "result": "Remove a card", "ops": [{"op": "remove_choose"}]}},
    "choices": [
     {"text": "Give it what it asks", "result": "Lose 2 max HP, gain a relic", "ops": [{"op": "max_hp", "amount": -2}, {"op": "relic"}]},
@@ -307,7 +307,7 @@
     "best": {"text": "Grow the ring wide and dance with the fairies", "result": "They crown you: gain a relic and heal 3 HP", "ops": [{"op": "relic"}, {"op": "heal", "amount": 3}]},
     "good": {"text": "Befriend them, or rewind before the music ends", "result": "Gain 4 materials", "ops": [{"op": "materials", "amount": 4}]}},
    "choices": [
-    {"text": "Step in", "result": "Lose 2 HP, gain 1 Moonsilver and 2 materials", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}]},
+    {"text": "Step in", "result": "Lose 2 HP, gain 1 Moonsilver and 2 materials", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "moonsilver", "amount": 1}, {"op": "materials", "amount": 2}]},
     {"text": "Pick a mushroom from the edge", "result": "Gain 2 materials", "ops": [{"op": "materials", "amount": 2}]}
    ]},
   {"id": "troll_bridge", "name": "The Troll Bridge", "pool": "neutral", "acts": [3],
@@ -322,7 +322,7 @@
   {"id": "will_o_wisp", "name": "The Will-o'-the-Wisp", "pool": "neutral", "acts": [3],
    "text": "A blue light bobs between the trees, always just ahead. It wants you to follow.",
    "spells": {"very": "Glow", "useful": ["Wind", "Lore"],
-    "best": {"text": "Out-shine it until it shows its treasure", "result": "A hidden cache: gain 1 Moonsilver, 2 materials and 20 gold", "ops": [{"op": "rare", "amount": 1}, {"op": "materials", "amount": 2}, {"op": "gold", "amount": 20}]},
+    "best": {"text": "Out-shine it until it shows its treasure", "result": "A hidden cache: gain 1 Moonsilver, 2 materials and 20 gold", "ops": [{"op": "moonsilver", "amount": 1}, {"op": "materials", "amount": 2}, {"op": "gold", "amount": 20}]},
     "good": {"text": "Blow it back, or remember the old warning", "result": "Gain a riddle clue for a Grand Spell", "ops": [{"op": "clue", "level": "riddle"}]}},
    "choices": [
     {"text": "Follow it", "result": "Lose 2 HP in the brambles, gain a relic", "ops": [{"op": "lose_hp", "amount": 2}, {"op": "relic"}]},

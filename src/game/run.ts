@@ -213,7 +213,7 @@ const EVENT_OPS = new Set([
   'clue',
   'rune',
   'relic',
-  'rare',
+  'moonsilver',
   'potion',
 ]);
 
@@ -1465,8 +1465,9 @@ export function takeFamiliar(run: RunState, id: string, costIndex: number): bool
 // ------------------------------------------------------------------ shop
 
 /**
- * 4 season materials (~15 gold), House Thread (20), sometimes a ready-made base
- * rune (45), the 3 other houses' runes (90 each, Khen 2026-12-07) and potions.
+ * 4 season materials (~15 gold), House Thread (20), Hourglass Sand and Starless
+ * Shard (30 each), Moonsilver (45), sometimes a ready-made base rune (45), the
+ * 3 other houses' runes (90 each, Khen 2026-12-07) and potions.
  */
 function shopStock(run: RunState, r: () => number): ShopItem[] {
   const P = CONFIG.prices;
@@ -1482,6 +1483,8 @@ function shopStock(run: RunState, r: () => number): ShopItem[] {
   }
   const runes = [...BASE_RUNES].sort(() => r() - 0.5);
   if (run.house) items.push({ kind: 'mat', id: THREAD, price: Math.round(P.thread * off) });
+  // everything a Time or Void rune takes, always (Khen 2026-12-22)
+  for (const id of Object.values(RARE_MAIN)) items.push({ kind: 'mat', id, price: Math.round(P.rare_material * off) });
   items.push({ kind: 'mat', id: MOONSILVER, price: Math.round(P.moonsilver * off) });
   if (r() < 0.5) items.push({ kind: 'rune', id: runes[4].id, price: Math.round(P.rune * off) });
   // the other 3 houses' runes, always, in a random order (their own roll, so the rest stays as it was)
@@ -1937,8 +1940,8 @@ function applyOutcome(run: RunState, ops: EventChoice['ops']): Pick | undefined 
         } else gained.push(THREAD);
         break;
       }
-      case 'rare':
-        for (let i = 0; i < (n || 1); i++) gained.push(rollRare(run, r));
+      case 'moonsilver':
+        for (let i = 0; i < (n || 1); i++) gained.push(MOONSILVER);
         break;
       case 'potion': {
         // a random potion (or the one named); a full belt asks what to swap on the event screen

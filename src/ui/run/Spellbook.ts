@@ -371,7 +371,7 @@ export class Spellbook extends Container {
       const main = MAT_BY_ID[RARE_MAIN[r.id]];
       this.tip.show(
         `${r.name} rune · rare · ${r.trait}`,
-        `Craft it from 2 ${main.name} and 1 Moonsilver. You have ${run.mats[main.id] ?? 0} and ${run.mats[MOONSILVER] ?? 0}. Elites drop rare materials; the shop sells Moonsilver. In battle: ${r.battle}.`,
+        `Craft it from 2 ${main.name} and 1 Moonsilver. You have ${run.mats[main.id] ?? 0} and ${run.mats[MOONSILVER] ?? 0}. Elites drop rare materials; shops sell them too. In battle: ${r.battle}.`,
       );
       return;
     }
