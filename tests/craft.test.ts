@@ -420,7 +420,7 @@ describe('Grand Spells, duds and clues', () => {
     sortInto(run, 'ravencrest');
     const r = rng(1);
     const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 200; i++) {
       const c = giveClue(run, 'recipe', r);
       if (!c) break;
       seen.add(c.id);

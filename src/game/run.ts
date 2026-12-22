@@ -24,8 +24,8 @@ import type { EventChoice, EventDef, FamiliarStage, SpellFit } from './types';
 import { evolveAtYear } from './familiarEvo';
 import type { RunStory } from './story';
 import type { PortalStrike } from './portalMath';
-import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
 import { copiesOf, newCopy } from './copies';
+import { evoTag, joinId, stepsFor, type Branch, type Evo } from './evolve';
 import { addCounts, HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, gainFightXp, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier, type XpGain } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
@@ -315,6 +315,8 @@ export interface CardCopy {
   evo?: Evo;
   /** Crafted spells: the rune you put first, when it isn't the recipe's own first one (Rune Trail). */
   lead?: string;
+  /** Damage it has grown by this run (Living Spell). */
+  grow?: number;
 }
 
 export interface RunState {
@@ -402,6 +404,8 @@ export interface RunState {
   sent?: RunTally;
   /** Different spells crafted this run (Alchemist's Day). */
   made?: string[];
+  /** "Once per run" cards already cast (they left the deck and can't be crafted again). */
+  spent?: string[];
   /** Your familiar (one at a time; a new one replaces it). */
   familiar?: string;
   /** Its evolution stage this run (0 Base; up one at each Year change if unlocked in the Bestiary). */
@@ -1116,6 +1120,27 @@ export function noteXp(run: RunState, g: XpGain): void {
   run.xp = { cards: addCounts(run.xp?.cards ?? {}, g.cards), familiars: addCounts(run.xp?.familiars ?? {}, g.familiars) };
 }
 
+/** Grand Spells that reach outside the battle: grown cards, gold, max HP, the familiar's form, cards that are used up. */
+function keepFromFight(run: RunState, stats: FightStats): void {
+  const copies = copiesOf(run);
+  for (const [at, n] of Object.entries(stats.grown ?? {})) {
+    const c = copies[Number(at)];
+    if (c) c.grow = (c.grow ?? 0) + n;
+  }
+  run.gold = Math.max(0, run.gold + (stats.goldDelta ?? 0));
+  run.maxHp += stats.maxHpDelta ?? 0;
+  if (stats.familiar) run.familiarStage = stats.familiar.stage;
+  else if (stats.familiar === null) {
+    delete run.familiar;
+    delete run.familiarStage;
+  }
+  // last, because it shifts the deck
+  for (const id of stats.spent ?? []) {
+    run.spent = [...new Set([...(run.spent ?? []), id])];
+    for (let at = run.deck.indexOf(id); at >= 0; at = run.deck.indexOf(id)) removeCard(run, at);
+  }
+}
+
 /** Called when a fight ends. */
 export function fightOver(run: RunState, win: boolean, hp: number, plays: Record<number, number> = {}, deathSaved = false, stats?: FightStats): void {
   const s = run.screen;
@@ -1126,6 +1151,7 @@ export function fightOver(run: RunState, win: boolean, hp: number, plays: Record
   if (win) recordPlays(run, plays);
   // Mastery XP for every play (won or lost) and familiar XP for a won fight (Khen 2026-12-21)
   noteXp(run, gainFightXp(masteryPlays(run, plays), run.familiar, win, tierOf(run), !!run.corrupted));
+  if (win && stats) keepFromFight(run, stats);
   const n = run.map[s.node];
   // milestones: elites and bosses beaten, flawless bosses, best Bond and Grand Spell combo
   const t = tallyOf(run);
@@ -1704,8 +1730,8 @@ function weakestCopy(run: RunState, id: string): number {
 
 /** The deck id of one copy at an evolution tag, with its own leading rune ("sp_steam_burst@3a~water"), by deck index. */
 export function taggedAt(run: RunState, at: number, tag: string): string {
-  const lead = copiesOf(run)[at]?.lead;
-  return `${run.deck[at]}${tag ? `@${tag}` : ''}${lead ? `~${lead}` : ''}`;
+  const c = copiesOf(run)[at];
+  return `${joinId(run.deck[at], tag, c?.grow ?? 0)}${c?.lead ? `~${c.lead}` : ''}`;
 }
 
 /** The deck id of one copy as it is now ("sp_inferno@3a"), by deck index. */

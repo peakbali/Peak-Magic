@@ -169,6 +169,7 @@ function pages(): Page[] {
         b(`2 runes make a spell, which joins your deck as a card (${SPELL_TOTAL} spells).`),
         b('The first rune leads: it is the one the card adds to the Rune Trail. Tap the arrows between two runes to swap them.'),
         b(`3 runes can make a Grand Spell (${GRAND_SPELLS.length} to find). A wrong mix is a dud: 2 runes are lost, 1 comes back, and the mix is remembered.`),
+        b('A "Once per run" Grand Spell leaves your deck after one cast.'),
         b('Events give clues: a hint (1 rune), a riddle (all 3 traits) or the full recipe. Recipes are also sold in the Store.'),
         label('What you keep'),
         b('Materials, runes and spells reset every run.'),

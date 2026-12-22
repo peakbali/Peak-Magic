@@ -508,6 +508,12 @@ export function canCombine3(run: RunState, rs: string[]): boolean {
   return Object.entries(need).every(([r, n]) => count(run.runes, r) >= n);
 }
 
+/** Why a "once per run" Grand Spell can't be crafted now: it was cast this run, or one is already in the deck. */
+export function onceBlocked(run: RunState, g: CardDef | undefined): 'used' | 'owned' | null {
+  if (!g?.keywords.includes('once_per_run')) return null;
+  return run.spent?.includes(g.id) ? 'used' : run.deck.includes(g.id) ? 'owned' : null;
+}
+
 export type TripleResult = { spell: CardDef; isNew: boolean } | { dud: true; back: string; refund?: boolean };
 
 /**
@@ -540,6 +546,7 @@ export function buyGrandRecipe(id: string): boolean {
 export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
   if (!canCombine3(run, rs)) return null;
   const g = grandFor(rs);
+  if (onceBlocked(run, g)) return null;
   const use = (r: string): void => {
     run.runes[r] -= 1;
     if (run.runes[r] <= 0) delete run.runes[r];

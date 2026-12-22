@@ -45,7 +45,7 @@
   "name": "Frail",
   "kind": "debuff",
   "color": "#7fb9ff",
-  "text": "Gains 1 less Block from cards per stack, reduce stack by 1 each turn",
+  "text": "Gains 1 less Block from cards and moves per stack, reduce stack by 1 each turn",
   "houses": "Ravencrest"
  },
  "stun": {
@@ -243,5 +243,11 @@
   "kind": "buff",
   "color": "#7ad850",
   "text": "The next spell you play this turn comes back to your hand."
+ },
+ "guardian": {
+  "name": "Loyal Guardian",
+  "kind": "buff",
+  "color": "#ffc21a",
+  "text": "Your familiar takes the next hit for you, then drops one stage for the rest of the run. At its base form, you lose it."
  }
 }

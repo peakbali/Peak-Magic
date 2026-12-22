@@ -1907,5 +1907,1780 @@
    }
   ],
   "price": 300
+ },
+ {
+  "id": "gs_midas_hex",
+  "name": "Midas Hex",
+  "runes": [
+   "ambition",
+   "earth",
+   "light"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal damage equal to your gold (max 20), then lose all your gold. Once per run.",
+  "keywords": [
+   "once_per_run"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "gold max 20"
+   },
+   {
+    "op": "lose_gold"
+   }
+  ],
+  "price": 400,
+  "no_duel": true
+ },
+ {
+  "id": "gs_perfect_recall",
+  "name": "Perfect Recall",
+  "runes": [
+   "mind",
+   "mind",
+   "light"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Choose any card in your draw pile and draw it.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "recall",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_heartwood_rite",
+  "name": "Heartwood Rite",
+  "runes": [
+   "life",
+   "life",
+   "earth"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 max HP for the rest of the run, then heal 4. Once per run.",
+  "keywords": [
+   "once_per_run"
+  ],
+  "effects": [
+   {
+    "op": "max_hp",
+    "amount": 4
+   },
+   {
+    "op": "heal",
+    "amount": 4
+   }
+  ],
+  "price": 400,
+  "no_duel": true
+ },
+ {
+  "id": "gs_call_familiar",
+  "name": "Call Familiar",
+  "runes": [
+   "loyalty",
+   "life",
+   "water"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Your familiar does its action now. Gain 4 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "call_familiar"
+   },
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "price": 300,
+  "no_duel": true
+ },
+ {
+  "id": "gs_metamorphosis",
+  "name": "Metamorphosis",
+  "runes": [
+   "life",
+   "life",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Your familiar evolves one stage for the rest of the run, even if you have not unlocked that form. Once per run.",
+  "keywords": [
+   "once_per_run"
+  ],
+  "effects": [
+   {
+    "op": "evolve_familiar"
+   }
+  ],
+  "price": 400,
+  "no_duel": true
+ },
+ {
+  "id": "gs_living_spell",
+  "name": "Living Spell",
+  "runes": [
+   "life",
+   "mind",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Deal 2 damage. Each cast adds +1 damage to this card for the rest of the run.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 2
+   },
+   {
+    "op": "grow",
+    "amount": 1
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_out_of_the_void",
+  "name": "Out of the Void",
+  "runes": [
+   "void",
+   "void",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Return all your Vanished cards to your draw pile. Gain 2 Block. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "return_vanished"
+   },
+   {
+    "op": "block",
+    "amount": 2
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_loyal_guardian",
+  "name": "Loyal Guardian",
+  "runes": [
+   "loyalty",
+   "earth",
+   "shadow"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "ward",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Your familiar takes the next hit for you, then drops one stage for the rest of the run. At its base form, you lose it.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "guardian",
+    "amount": 1
+   }
+  ],
+  "price": 300,
+  "no_duel": true
+ },
+ {
+  "id": "gs_flash_of_genius",
+  "name": "Flash of Genius",
+  "runes": [
+   "mind",
+   "light",
+   "fire"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Every card in your hand evolves one level for this battle. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "evolve_hand"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_fools_gold",
+  "name": "Fool's Gold",
+  "runes": [
+   "ambition",
+   "water",
+   "air"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Gain 15 gold. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gold",
+    "amount": 15
+   }
+  ],
+  "price": 250,
+  "no_duel": true
+ },
+ {
+  "id": "gs_duelists_oath",
+  "name": "Duelist's Oath",
+  "runes": [
+   "courage",
+   "time",
+   "air"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Next turn, your first attack deals +5 damage. Draw 1 card. Ready.",
+  "keywords": [
+   "ready"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "next_turn_attack",
+    "amount": 5
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_red_mist",
+  "name": "Red Mist",
+  "runes": [
+   "courage",
+   "void",
+   "fire"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Your attacks deal double damage this turn. Brave: gain 2 mana. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "double_damage",
+    "amount": 1
+   },
+   {
+    "op": "mana",
+    "amount": 2,
+    "only": "brave"
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_opening_roar",
+  "name": "Opening Roar",
+  "runes": [
+   "courage",
+   "air",
+   "fire"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. First Cast: gain 1 Power.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1,
+    "only": "first_cast"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_victory_lap",
+  "name": "Victory Lap",
+  "runes": [
+   "courage",
+   "light",
+   "time"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Your next attack this turn deals +3 damage. Rebound.",
+  "keywords": [
+   "rebound"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 3
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_cornered_lion",
+  "name": "Cornered Lion",
+  "runes": [
+   "courage",
+   "shadow",
+   "life"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 1 Power. Brave: gain 2 instead.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 1,
+    "if": "brave",
+    "alt": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_war_drum",
+  "name": "War Drum",
+  "runes": [
+   "courage",
+   "earth",
+   "mind"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 2 Power. Your attacks this turn gain Fury.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "battle_plan",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_gauntlet_throw",
+  "name": "Gauntlet Throw",
+  "runes": [
+   "courage",
+   "mind",
+   "air"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Apply 2 Frail. Your next attack this turn deals +3 damage. First Cast: draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1,
+    "only": "first_cast"
+   }
+  ],
+  "price": 200
+ },
+ {
+  "id": "gs_golden_riposte",
+  "name": "Golden Riposte",
+  "runes": [
+   "courage",
+   "water",
+   "light"
+  ],
+  "house": "griffindale",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block and 4 Mirror. Next turn, your first attack deals +3 damage.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "next_turn_attack",
+    "amount": 3
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_second_reading",
+  "name": "Second Reading",
+  "runes": [
+   "wisdom",
+   "mind",
+   "time"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your next spell this turn plays twice. Draw 1 card. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "echo_next",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_storm_theorem",
+  "name": "Storm Theorem",
+  "runes": [
+   "wisdom",
+   "air",
+   "void"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 6 damage. Overflow 2: Stun the enemy. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 6
+   },
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1,
+    "only": "overflow:2"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_frozen_moment",
+  "name": "Frozen Moment",
+  "runes": [
+   "wisdom",
+   "water",
+   "void"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. If the enemy is Stunned, deal 6 more.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "damage",
+    "amount": 6,
+    "only": "foe_has:stun"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_study_plan",
+  "name": "Study Plan",
+  "runes": [
+   "wisdom",
+   "time",
+   "earth"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 armor. Next turn, draw 2 extra cards and gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_loophole",
+  "name": "Loophole",
+  "runes": [
+   "wisdom",
+   "void",
+   "mind"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 3 Frail. Deal damage equal to the enemy's Frail.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   },
+   {
+    "op": "damage",
+    "amount": "foe:frail"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_morning_syllabus",
+  "name": "Morning Syllabus",
+  "runes": [
+   "wisdom",
+   "light",
+   "air"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Your next spell this turn costs 1 less. Ready.",
+  "keywords": [
+   "ready"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "discount",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_thesis_defense",
+  "name": "Thesis Defense",
+  "runes": [
+   "wisdom",
+   "earth",
+   "water"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 5 Block. Overflow 1: this Block does not disappear next turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1,
+    "only": "overflow:1"
+   }
+  ],
+  "price": 200
+ },
+ {
+  "id": "gs_eclipse_chart",
+  "name": "Eclipse Chart",
+  "runes": [
+   "wisdom",
+   "light",
+   "shadow"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Apply 2 Cursed. Next turn, draw 1 extra card. First Cast: draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1,
+    "only": "first_cast"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_living_library",
+  "name": "Living Library",
+  "runes": [
+   "wisdom",
+   "life",
+   "time"
+  ],
+  "house": "ravencrest",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Draw 2 cards. Channel: draw 3 instead and gain 1 mana.",
+  "keywords": [
+   "channel"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 2,
+    "if": "channeled",
+    "alt": 3
+   },
+   {
+    "op": "mana",
+    "amount": 1,
+    "only": "channeled"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_badgers_wall",
+  "name": "Badger's Wall",
+  "runes": [
+   "loyalty",
+   "earth",
+   "water"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 2 Focus, then 5 Block. Together: this Block does not disappear next turn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1,
+    "only": "together"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_campfire_story",
+  "name": "Campfire Story",
+  "runes": [
+   "loyalty",
+   "fire",
+   "light"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Bond 3. While the Hearth Spirit is here, it also applies Burn equal to half your Bond (rounded up).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "spirit_burn",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_elder_oak",
+  "name": "Elder Oak",
+  "runes": [
+   "loyalty",
+   "life",
+   "time"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 3. While the Hearth Spirit is here, it also heals you equal to half your Bond (rounded up). Next turn, gain 1 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "spirit_mend",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_brave_little_badger",
+  "name": "Brave Little Badger",
+  "runes": [
+   "loyalty",
+   "fire",
+   "shadow"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. Together: deal 3 more. Brave: Bond 2.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "damage",
+    "amount": 3,
+    "only": "together"
+   },
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 2,
+    "only": "brave"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_stay_close",
+  "name": "Stay Close",
+  "runes": [
+   "loyalty",
+   "void",
+   "light"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "The enemy's next attack misses. Together: gain 5 Block. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "evade",
+    "amount": 1
+   },
+   {
+    "op": "block",
+    "amount": 5,
+    "only": "together"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_echoing_howl",
+  "name": "Echoing Howl",
+  "runes": [
+   "loyalty",
+   "air",
+   "mind"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "growth",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Bond 2. Gain 1 Focus. Echo.",
+  "keywords": [
+   "echo"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "bond",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 1
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_old_quilt",
+  "name": "Old Quilt",
+  "runes": [
+   "loyalty",
+   "void",
+   "time"
+  ],
+  "house": "huffleball",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block that does not disappear next turn. Gain 2 Focus.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_toxic_reckoning",
+  "name": "Toxic Reckoning",
+  "runes": [
+   "ambition",
+   "life",
+   "void"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 2 damage for each Poison on the enemy (max 12 damage).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": "foe:poison*2 max 12"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_doom_contract",
+  "name": "Doom Contract",
+  "runes": [
+   "ambition",
+   "light",
+   "void"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Apply 2 Cursed. Deal 1 damage for each Cursed on the enemy (max 6 damage).",
+  "keywords": [
+   "ritual"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   },
+   {
+    "op": "damage",
+    "amount": "foe:cursed max 6"
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_dirty_shortcut",
+  "name": "Dirty Shortcut",
+  "runes": [
+   "ambition",
+   "time",
+   "air"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 0,
+  "hp_cost": 2,
+  "text": "Ritual. Gain 2 mana. Your next spell this turn costs 1 less. Unstable.",
+  "keywords": [
+   "ritual",
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "mana",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "discount",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_scapegoat",
+  "name": "Scapegoat",
+  "runes": [
+   "ambition",
+   "mind",
+   "shadow"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Vanish every Jinx in your hand. Deal 3 damage for each. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "purge_jinx",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_stolen_crown",
+  "name": "Stolen Crown",
+  "runes": [
+   "ambition",
+   "fire",
+   "earth"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "growth",
+  "cost": 0,
+  "hp_cost": 3,
+  "text": "Ritual. Gain 2 Power and 1 Focus. Apply 1 Cursed. Vanish.",
+  "keywords": [
+   "ritual",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "power",
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 1
+   }
+  ],
+  "price": 350
+ },
+ {
+  "id": "gs_overreach",
+  "name": "Overreach",
+  "runes": [
+   "ambition",
+   "fire",
+   "void"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 8 damage. Unstable.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 8
+   }
+  ],
+  "price": 200
+ },
+ {
+  "id": "gs_last_word",
+  "name": "Last Word",
+  "runes": [
+   "ambition",
+   "shadow",
+   "time"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "If the enemy has Cursed, Stun it. Apply 2 Cursed. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "apply",
+    "status": "stun",
+    "amount": 1,
+    "only": "foe_has:cursed"
+   },
+   {
+    "op": "apply",
+    "status": "cursed",
+    "amount": 2
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_smoke_and_lies",
+  "name": "Smoke and Lies",
+  "runes": [
+   "ambition",
+   "water",
+   "light"
+  ],
+  "house": "slytherwyn",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 Block. The enemy's next attack misses. Unstable.",
+  "keywords": [
+   "unstable"
+  ],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "evade",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_brittle_bones",
+  "name": "Brittle Bones",
+  "runes": [
+   "earth",
+   "void",
+   "shadow"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. If the enemy has Frail, deal 4 more.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "damage",
+    "amount": 4,
+    "only": "foe_has:frail"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_crumbling_keep",
+  "name": "Crumbling Keep",
+  "runes": [
+   "earth",
+   "water",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Remove all enemy Block. Apply 3 Frail. Gain 5 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "strip"
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 3
+   },
+   {
+    "op": "block",
+    "amount": 5
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_turned_hourglass",
+  "name": "Turned Hourglass",
+  "runes": [
+   "time",
+   "time",
+   "light"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Next turn, gain 3 mana and draw 1 extra card. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_long_breath",
+  "name": "Long Breath",
+  "runes": [
+   "time",
+   "air",
+   "water"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 Block. Next turn, gain 1 mana. Overflow 1: draw 2 cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 2,
+    "only": "overflow:1"
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_final_firework",
+  "name": "Final Firework",
+  "runes": [
+   "fire",
+   "light",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 7 damage. Overflow 3: deal 5 more. Fleeting.",
+  "keywords": [
+   "fleeting"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 7
+   },
+   {
+    "op": "damage",
+    "amount": 5,
+    "only": "overflow:3"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_flash_flood",
+  "name": "Flash Flood",
+  "runes": [
+   "water",
+   "fire",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Deal 4 damage. First Cast: next turn, gain 2 mana.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 4
+   },
+   {
+    "op": "gain",
+    "status": "mana_next",
+    "amount": 2,
+    "only": "first_cast"
+   }
+  ],
+  "price": 200
+ },
+ {
+  "id": "gs_sunrise_bell",
+  "name": "Sunrise Bell",
+  "runes": [
+   "light",
+   "air",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 1 card. First Cast: gain 2 mana. Ready. Vanish.",
+  "keywords": [
+   "ready",
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   },
+   {
+    "op": "mana",
+    "amount": 2,
+    "only": "first_cast"
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_smoldering_fuse",
+  "name": "Smoldering Fuse",
+  "runes": [
+   "fire",
+   "time",
+   "earth"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 3 armor. At the start of your next turn, apply 5 Burn.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "ember_clock",
+    "amount": 5
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_hall_of_mirrors",
+  "name": "Hall of Mirrors",
+  "runes": [
+   "light",
+   "mind",
+   "void"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Gain 5 Block that does not disappear next turn. Gain 5 Mirror.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "block",
+    "amount": 5
+   },
+   {
+    "op": "gain",
+    "status": "retain",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 5
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_ghost_walk",
+  "name": "Ghost Walk",
+  "runes": [
+   "shadow",
+   "air",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "The enemy's next attack misses. Next turn, draw 2 extra cards.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "evade",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 2
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_echo_chamber",
+  "name": "Echo Chamber",
+  "runes": [
+   "mind",
+   "air",
+   "air"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Deal 3 damage. Draw 1 card. Echo.",
+  "keywords": [
+   "echo"
+  ],
+  "effects": [
+   {
+    "op": "damage",
+    "amount": 3
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_boomerang_charm",
+  "name": "Boomerang Charm",
+  "runes": [
+   "air",
+   "earth",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 1,
+  "hp_cost": 0,
+  "text": "Draw 1 card. The next spell you play this turn comes back to your hand.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "draw",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "rebound_next",
+    "amount": 1
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_hidden_pocket",
+  "name": "Hidden Pocket",
+  "runes": [
+   "mind",
+   "light",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Your next spell this turn costs 1 less and comes back to your hand. Draw 1 card.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "discount",
+    "amount": 1
+   },
+   {
+    "op": "gain",
+    "status": "rebound_next",
+    "amount": 1
+   },
+   {
+    "op": "draw",
+    "amount": 1
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_ashes_to_wings",
+  "name": "Ashes to Wings",
+  "runes": [
+   "fire",
+   "light",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Phoenix 4: the next time you would drop to 0 HP this fight, heal to 4 HP instead. Brave: heal 4. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "phoenix",
+    "amount": 4
+   },
+   {
+    "op": "heal",
+    "amount": 4,
+    "only": "brave"
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_embers_rising",
+  "name": "Embers Rising",
+  "runes": [
+   "fire",
+   "shadow",
+   "life"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 3,
+  "hp_cost": 0,
+  "text": "Brave: your attacks deal double damage this turn. Deal 5 damage. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "double_damage",
+    "amount": 1,
+    "only": "brave"
+   },
+   {
+    "op": "damage",
+    "amount": 5
+   }
+  ],
+  "price": 400
+ },
+ {
+  "id": "gs_stoneskin_drill",
+  "name": "Stoneskin Drill",
+  "runes": [
+   "earth",
+   "mind",
+   "light"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 2 Focus, then 4 Block.",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "gain",
+    "status": "focus",
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": 4
+   }
+  ],
+  "price": 250
+ },
+ {
+  "id": "gs_patient_stone",
+  "name": "Patient Stone",
+  "runes": [
+   "earth",
+   "time",
+   "time"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "ward",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Gain 4 armor. Channel: gain 7 instead.",
+  "keywords": [
+   "channel"
+  ],
+  "effects": [
+   {
+    "op": "armor",
+    "amount": 4,
+    "if": "channeled",
+    "alt": 7
+   }
+  ],
+  "price": 300
+ },
+ {
+  "id": "gs_spark_swarm",
+  "name": "Spark Swarm",
+  "runes": [
+   "fire",
+   "fire",
+   "air"
+  ],
+  "house": "neutral",
+  "grand": true,
+  "type": "spell",
+  "cost": 2,
+  "hp_cost": 0,
+  "text": "Add 3 Fireflies to your hand (0 mana, deal 1 damage, Fleeting).",
+  "keywords": [],
+  "effects": [
+   {
+    "op": "firefly",
+    "amount": 3
+   }
+  ],
+  "price": 250
  }
 ]

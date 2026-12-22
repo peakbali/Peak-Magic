@@ -639,7 +639,7 @@ export function cardArtName(id: string, type: string): string {
 }
 
 /** Enemy statuses with no painting yet: Intangible (Book Ghost), Ethereal (Grey Lady). */
-const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade' };
+const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade', guardian: 'together' };
 
 /** status/keyword id, or an enemy intent name (intent_attack, ...) that falls back to the status icon. */
 export function iconFor(status: string): Texture {

@@ -40,7 +40,7 @@ describe('days and rotation', () => {
 describe('shop', () => {
   it('25 cards in all: the 3 basics plus 22 from the whole collection, the same all day, new the next day', () => {
     const all = new Set(collection());
-    expect(all.size).toBe(192);
+    expect(all.size).toBe(246);
     const shop = dayShop(DAY);
     expect(shop.length).toBe(22);
     expect(new Set(shop).size).toBe(22);

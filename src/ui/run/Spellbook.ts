@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
 import {
-  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNES, RUNE_BY_ID, SPELL_TOTAL, THREAD, anyRuneReady, book, canCombine, craftAllRunes, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple,
+  MAT_BY_ID, MOONSILVER, RARE_MAIN, RUNES, RUNE_BY_ID, SPELL_TOTAL, THREAD, anyRuneReady, book, canCombine, craftAllRunes, canCombine3, canCraftRune, isBorrowed, clueFor, clueText, craftRune, craftSpell, craftTriple, onceBlocked,
   grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
@@ -601,9 +601,11 @@ export class Spellbook extends Container {
     } else if (f.length === 3) {
       ok = canCombine3(this.run, f);
       const g = grandFor(f);
+      const blocked = onceBlocked(this.run, g);
       if (g && knowsRecipe(g.id)) {
         showCard(g);
-        label = 'Craft Grand Spell';
+        label = blocked === 'used' ? 'Used this run' : blocked ? 'Already in deck' : 'Craft Grand Spell';
+        if (blocked) ok = false;
       } else if (isKnownDud(f)) {
         this.body.addChild(this.dudCard(rx, cy, sc));
         label = 'Known dud';
@@ -982,7 +984,7 @@ export class Spellbook extends Container {
     const sb = new ScrollBox(W - 32, H - ly - 12);
     sb.position.set(16, ly);
     this.body.addChild(sb);
-    // each row is built the first time it scrolls near view (60 rows with text and art)
+    // each row is built the first time it scrolls near view (120 rows with text and art)
     const makeRow = (g: (typeof list)[number]): Container => {
       const row = new Container();
       const found = knowsRecipe(g.id);

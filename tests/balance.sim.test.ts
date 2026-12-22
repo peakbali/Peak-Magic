@@ -26,6 +26,12 @@ const title = ENV.TITLE || undefined;
 const familiarEnv = ENV.FAMILIAR || undefined;
 const famStage = (Number(ENV.FAMSTAGE) || 0) as 0 | 1 | 2;
 
+/** Answers a waiting Foresight (keep all) or Perfect Recall (the first cards). */
+function answer(c: Combat): void {
+  if (c.peek) c.foresightPick([]);
+  if (c.choose) c.recallPick(c.choose.uids);
+}
+
 function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' | 'hard' | 'nightmare', familiar = familiarEnv === 'all' ? undefined : familiarEnv) {
   const k = Math.floor(seed / 7919);
   const origin = ENV.BASICS ? undefined : ENV.ORIGIN ?? ORIGIN_ORDER[k % ORIGIN_ORDER.length];
@@ -38,15 +44,15 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
   c.start();
   let turns = 0;
   while (!c.over && turns < 60) {
-    if (c.peek) c.foresightPick([]);
+    answer(c);
     let played = true;
     while (played && !c.over) {
       played = false;
-      if (c.peek) c.foresightPick([]);
+      answer(c);
       const order = [...c.hand].filter((h) => c.canPlay(h)).sort((a, b) => score(b) - score(a));
       if (order.length) { c.play(order[0].uid); played = true; }
     }
-    if (c.peek) c.foresightPick([]);
+    answer(c);
     c.endTurn();
     turns++;
   }

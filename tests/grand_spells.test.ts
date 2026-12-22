@@ -8,19 +8,19 @@ const ids = GRAND_SPELLS.map((g) => g.id);
 const get = (id: string) => GRAND_SPELLS.find((g) => g.id === id)!;
 
 /** A fight with a tough foe, the spell alone in the deck and plenty of mana. */
-function fight(id: string, opts: { hp?: number; deck?: string[]; enemy?: string } = {}): Combat {
-  const c = new Combat(opts.enemy ?? 'grumpy_muffin', { seed: 7, deck: opts.deck ?? [id, id, id, id, id], playerHp: opts.hp ?? 10, playerMaxHp: 10 });
+function fight(id: string, opts: { hp?: number; deck?: string[]; enemy?: string; familiar?: string } = {}): Combat {
+  const c = new Combat(opts.enemy ?? 'grumpy_muffin', { seed: 7, deck: opts.deck ?? [id, id, id, id, id], playerHp: opts.hp ?? 10, playerMaxHp: 10, gold: 50, familiar: opts.familiar });
   c.start();
   c.mana = 10;
   c.enemy.hp = c.enemy.maxHp = 200;
   return c;
 }
 
-describe('60 Grand Spells', () => {
-  it('there are 60, each with its own ids and 3 runes', () => {
-    expect(GRAND_SPELLS.length).toBe(60);
-    expect(new Set(ids).size).toBe(60);
-    expect(new Set(GRAND_SPELLS.map((g) => tripleKey(g.runes!))).size).toBe(60);
+describe('120 Grand Spells', () => {
+  it('there are 120, each with its own ids and 3 runes', () => {
+    expect(GRAND_SPELLS.length).toBe(120);
+    expect(new Set(ids).size).toBe(120);
+    expect(new Set(GRAND_SPELLS.map((g) => tripleKey(g.runes!))).size).toBe(120);
   });
 
   it('every one is well formed, supported and priced 200 to 400 COIN', () => {
@@ -48,7 +48,7 @@ describe('60 Grand Spells', () => {
 
   it('every Grand Spell can be played without breaking the fight', () => {
     for (const g of GRAND_SPELLS) {
-      const c = fight(g.id);
+      const c = fight(g.id, { familiar: 'pebble_golem' });
       const card = c.hand[0];
       expect(c.canPlay(card), g.id).toBe(true);
       expect(() => c.play(card.uid), g.id).not.toThrow();
