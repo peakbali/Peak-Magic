@@ -66,7 +66,7 @@ Every two-rune spell and Grand Spell takes its passive from its runes. Values ar
 | Light | Heal | 1 | 2 | 3 | Khen's example |
 | Shadow | Apply Bleed to the enemy | 1 | 1 | 2 | Bleed is 2 damage per stack, so it stays small |
 | Life | Apply Poison to the enemy | 1 | 1 | 2 | Poison never fades on its own, so it stays small |
-| Mind | Apply Paralyze to the enemy | 1 | 1 | 2 | Paralyze already caps at 2 stacks, its own limit |
+| Mind | Apply Paralyze to the enemy | 1 | 1 | 2 | Paralyze already caps at 3 stacks, its own limit |
 | Courage | Gain Fury (this turn) | 1 | 1 | 2 | Fury is +1.5 damage per attack, strong |
 | Wisdom | Draw a card | 1 | 1 | 2 | Draw is strong, kept small |
 | Loyalty | Gain Bond (Hearth Spirit) | 1 | 2 | 3 | Bond acts at half, rounded up |
