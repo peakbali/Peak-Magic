@@ -805,7 +805,8 @@ export class Combat {
   /** Bond goes down by 1 at the start of each of its owner's turns; at 0 the spirit leaves. */
   private bondFade(p: Fighter = this.player): void {
     const b = this.st(p, 'bond');
-    if (b <= 0) return;
+    // Unbreakable Bond: it no longer goes down this fight
+    if (b <= 0 || this.st(p, 'bond_lock') > 0) return;
     p.status.bond = b - 1;
     if (p.status.bond <= 0) {
       delete p.status.bond;
@@ -1217,7 +1218,7 @@ export class Combat {
     const ctx: CardCtx = { card: c.def, firstCast: this.master.played === 0, held: this.master.held.has(c.uid) };
     for (const o of c.def.effects) {
       if (o.only && !this.cond(o.only, ctx, p)) continue;
-      let a = typeof o.amount === 'number' ? o.amount : o.amount === undefined ? 0 : o.amount.startsWith('foe:') ? this.num(o.amount) : 2;
+      let a = typeof o.amount === 'number' ? o.amount : o.amount === undefined ? 0 : /^(foe|me):/.test(o.amount) ? this.num(o.amount) : 2;
       if (o.if && o.alt !== undefined && this.cond(o.if, ctx, p)) a = o.alt;
       switch (o.op) {
         case 'damage': {
@@ -1869,10 +1870,13 @@ export class Combat {
     if (v === 'hand') return hand;
     if (v === 'hand_max4') return Math.min(4, hand);
     if (v === 'hand_x2') return 2 * hand;
-    // "gold max 20", "foe:poison*2 max 12": your gold, or the foe's stacks, up to a limit
-    const scaled = /^(gold|foe:(\w+))(?:\*(\d+))?(?: max (\d+))?$/.exec(v);
+    // Thunderstorm: cards played this turn, this one included
+    if (v === 'played') return 1 + (master ? this.master.played : this.playedThisTurn);
+    // "gold max 20", "foe:poison*2 max 12", "me:mend max 8": your gold, the foe's stacks or your own, up to a limit
+    const scaled = /^(?:gold|(foe|me):(\w+))(?:\*(\d+))?(?: max (\d+))?$/.exec(v);
     if (scaled) {
-      const n = scaled[2] ? this.st(master ? this.player : this.enemy, scaled[2]) : master ? 0 : this.gold;
+      const who = (scaled[1] === 'me') === master ? this.enemy : this.player;
+      const n = scaled[2] ? this.st(who, scaled[2]) : master ? 0 : this.gold;
       return Math.min(n * Number(scaled[3] ?? 1), Number(scaled[4] ?? Infinity));
     }
     const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
@@ -1882,6 +1886,8 @@ export class Combat {
 
   private cond(c: string | undefined, ctx: { firstCast: boolean; held?: boolean } | null, foe?: Fighter): boolean {
     if (!c) return false;
+    // "!first_cast": the opposite (Twilight)
+    if (c.startsWith('!')) return !this.cond(c.slice(1), ctx, foe);
     // Brave: at or below half your max HP (also asked by Scrappy Mongoose, outside a card)
     const me = this.acting === 'enemy' ? this.enemy : this.player;
     if (c === 'brave') return me.hp * 2 <= me.maxHp;
@@ -2014,6 +2020,19 @@ export class Combat {
             } else this.master.vanished.push(...this.master.hand.splice(this.master.hand.indexOf(c), 1));
           }
           for (let i = 0; i < jinxes.length && !this.over; i++) this.attack(self, foe, amount, 'card');
+          break;
+        }
+        case 'devour': {
+          // Event Horizon: the rest of your hand vanishes, then one hit of this much per card, ignoring Block
+          const mine = self === this.player;
+          const eaten = mine ? [...this.hand] : this.master.hand.splice(0);
+          for (const c of eaten) {
+            if (mine) {
+              this.moveOut(c, 'vanish');
+              this.onVanish();
+            } else this.master.vanished.push(c);
+          }
+          if (eaten.length && !this.over) this.attack(self, foe, amount * eaten.length, 'card', true);
           break;
         }
         case 'firefly':

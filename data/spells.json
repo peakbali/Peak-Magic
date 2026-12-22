@@ -37,12 +37,19 @@
   "type": "ward",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Gain 5 Block.",
-  "keywords": [],
+  "text": "Gain 5 Block. Overflow 2: gain 2 more.",
+  "keywords": [
+   "overflow"
+  ],
   "effects": [
    {
     "op": "block",
     "amount": 5
+   },
+   {
+    "op": "block",
+    "amount": 2,
+    "only": "overflow:2"
    }
   ]
  },
@@ -180,16 +187,24 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Foresight 2. Draw 2 cards.",
+  "text": "Foresight 1. Draw 2 cards. Remove your Weak, Frail and Paralyze.",
   "keywords": [],
   "effects": [
    {
     "op": "foresight",
-    "amount": 2
+    "amount": 1
    },
    {
     "op": "draw",
     "amount": 2
+   },
+   {
+    "op": "cleanse",
+    "statuses": [
+     "weak",
+     "frail",
+     "paralyze"
+    ]
    }
   ]
  },
@@ -304,13 +319,19 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 1 damage three times.",
+  "text": "Deal 1 damage three times. If the enemy has Burn, deal 1 damage twice more.",
   "keywords": [],
   "effects": [
    {
     "op": "damage",
     "amount": 1,
     "times": 3
+   },
+   {
+    "op": "damage",
+    "amount": 1,
+    "times": 2,
+    "only": "foe_has:burn"
    }
   ]
  },
@@ -379,7 +400,7 @@
   "type": "spell",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Deal 3 damage. Heal 2.",
+  "text": "Deal 3 damage. If the enemy has Burn, heal 3.",
   "keywords": [],
   "effects": [
    {
@@ -388,7 +409,8 @@
    },
    {
     "op": "heal",
-    "amount": 2
+    "amount": 3,
+    "only": "foe_has:burn"
    }
   ]
  },
@@ -487,7 +509,7 @@
   "type": "ward",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Gain 3 Block and 1 armor.",
+  "text": "Gain 3 Block and 1 armor. Apply 1 Frail.",
   "keywords": [],
   "effects": [
    {
@@ -496,6 +518,11 @@
    },
    {
     "op": "armor",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
     "amount": 1
    }
   ]
@@ -592,17 +619,17 @@
   "type": "ward",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Gain 3 Block. Mend 1.",
+  "text": "Mend 2. Gain Block equal to your Mend (max 8).",
   "keywords": [],
   "effects": [
    {
-    "op": "block",
-    "amount": 3
-   },
-   {
     "op": "gain",
     "status": "mend",
-    "amount": 1
+    "amount": 2
+   },
+   {
+    "op": "block",
+    "amount": "me:mend max 8"
    }
   ]
  },
@@ -618,16 +645,21 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Gain 3 Block. Foresight 2.",
+  "text": "Gain 2 Block. Gain 2 Mirror. Foresight 1.",
   "keywords": [],
   "effects": [
    {
     "op": "block",
-    "amount": 3
+    "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 2
    },
    {
     "op": "foresight",
-    "amount": 2
+    "amount": 1
    }
   ]
  },
@@ -700,7 +732,7 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 2 damage. Apply 2 Exposed.",
+  "text": "Deal 2 damage. Apply 2 Exposed and 1 Frail.",
   "keywords": [],
   "effects": [
    {
@@ -711,6 +743,11 @@
     "op": "apply",
     "status": "exposed",
     "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 1
    }
   ]
  },
@@ -726,16 +763,21 @@
   "type": "ward",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Gain 4 Block and 2 armor.",
+  "text": "Gain 3 Block and 2 armor. Gain 3 Mirror.",
   "keywords": [],
   "effects": [
    {
     "op": "block",
-    "amount": 4
+    "amount": 3
    },
    {
     "op": "armor",
     "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "thorns",
+    "amount": 3
    }
   ]
  },
@@ -1039,21 +1081,25 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 2 damage. Apply 1 Bleed. Heal 1.",
-  "keywords": [],
+  "text": "Deal 2 damage. First Cast: heal 2. Otherwise, apply 2 Bleed.",
+  "keywords": [
+   "first_cast"
+  ],
   "effects": [
    {
     "op": "damage",
     "amount": 2
    },
    {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 1
+    "op": "heal",
+    "amount": 2,
+    "only": "first_cast"
    },
    {
-    "op": "heal",
-    "amount": 1
+    "op": "apply",
+    "status": "bleed",
+    "amount": 2,
+    "only": "!first_cast"
    }
   ]
  },
@@ -1223,13 +1269,18 @@
   "type": "spell",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Apply 2 Cursed.",
+  "text": "Apply 2 Cursed. Next turn, draw 1 extra card.",
   "keywords": [],
   "effects": [
    {
     "op": "apply",
     "status": "cursed",
     "amount": 2
+   },
+   {
+    "op": "gain",
+    "status": "draw_next",
+    "amount": 1
    }
   ]
  },
@@ -1297,17 +1348,18 @@
   "type": "growth",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Heal 1. Mend 2.",
+  "text": "Mend 1. Then double your Mend (up to +5).",
   "keywords": [],
   "effects": [
    {
-    "op": "heal",
+    "op": "gain",
+    "status": "mend",
     "amount": 1
    },
    {
     "op": "gain",
     "status": "mend",
-    "amount": 2
+    "amount": "me:mend max 5"
    }
   ]
  },
@@ -1473,18 +1525,19 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 1 damage. Gain 3 Block. Fury.",
+  "text": "Gain 3 Block. Your next attack this turn deals +2 damage. Fury.",
   "keywords": [
    "fury"
   ],
   "effects": [
    {
-    "op": "damage",
-    "amount": 1
-   },
-   {
     "op": "block",
     "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "next_attack",
+    "amount": 2
    }
   ]
  },
@@ -1661,15 +1714,19 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 2 damage twice. Fury.",
+  "text": "Deal 3 damage. Fury. Next turn, gain 2 Fury.",
   "keywords": [
    "fury"
   ],
   "effects": [
    {
     "op": "damage",
-    "amount": 2,
-    "times": 2
+    "amount": 3
+   },
+   {
+    "op": "gain",
+    "status": "fury_next",
+    "amount": 2
    }
   ]
  },
@@ -1766,7 +1823,7 @@
   "type": "spell",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Stun the enemy. Vanish.",
+  "text": "Stun the enemy. Apply 1 Frail. Vanish.",
   "keywords": [
    "vanish"
   ],
@@ -1774,6 +1831,11 @@
    {
     "op": "apply",
     "status": "stun",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "frail",
     "amount": 1
    }
   ]
@@ -1837,8 +1899,10 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Apply 2 Exposed. Foresight 2.",
-  "keywords": [],
+  "text": "Apply 2 Exposed. Overflow 1: draw 1 card.",
+  "keywords": [
+   "overflow"
+  ],
   "effects": [
    {
     "op": "apply",
@@ -1846,8 +1910,9 @@
     "amount": 2
    },
    {
-    "op": "foresight",
-    "amount": 2
+    "op": "draw",
+    "amount": 1,
+    "only": "overflow:1"
    }
   ]
  },
@@ -1894,17 +1959,22 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Mend 2. Foresight 2.",
+  "text": "Mend 1. Apply 2 Poison. Foresight 1.",
   "keywords": [],
   "effects": [
    {
     "op": "gain",
     "status": "mend",
+    "amount": 1
+   },
+   {
+    "op": "apply",
+    "status": "poison",
     "amount": 2
    },
    {
     "op": "foresight",
-    "amount": 2
+    "amount": 1
    }
   ]
  },
@@ -1920,7 +1990,7 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Draw 2 cards. Next turn, gain 1 mana.",
+  "text": "Draw 2 cards. Next turn, your first spell costs 1 less.",
   "keywords": [],
   "effects": [
    {
@@ -1929,7 +1999,7 @@
    },
    {
     "op": "gain",
-    "status": "mana_next",
+    "status": "discount_next",
     "amount": 1
    }
   ]
@@ -2260,8 +2330,10 @@
   "type": "ward",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Gain 6 Block. This Block does not disappear next turn.",
-  "keywords": [],
+  "text": "Gain 6 Block. This Block does not disappear next turn. Together: gain 2 armor.",
+  "keywords": [
+   "together"
+  ],
   "effects": [
    {
     "op": "block",
@@ -2271,6 +2343,11 @@
     "op": "gain",
     "status": "retain",
     "amount": 1
+   },
+   {
+    "op": "armor",
+    "amount": 2,
+    "only": "together"
    }
   ]
  },
@@ -2341,17 +2418,18 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Apply 2 Bleed. Gain 2 Block.",
+  "text": "Apply 2 Poison and 1 Bleed.",
   "keywords": [],
   "effects": [
    {
     "op": "apply",
-    "status": "bleed",
+    "status": "poison",
     "amount": 2
    },
    {
-    "op": "block",
-    "amount": 2
+    "op": "apply",
+    "status": "bleed",
+    "amount": 1
    }
   ]
  },
@@ -2659,12 +2737,16 @@
   "type": "spell",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Draw 2 cards. Bond 1.",
+  "text": "Foresight 2. Draw 1 card. Bond 1.",
   "keywords": [],
   "effects": [
    {
-    "op": "draw",
+    "op": "foresight",
     "amount": 2
+   },
+   {
+    "op": "draw",
+    "amount": 1
    },
    {
     "op": "gain",

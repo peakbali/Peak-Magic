@@ -45,13 +45,13 @@
   "type": "spell",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Deal 2 damage four times.",
+  "text": "Deal 2 damage. Repeat for each other card you played this turn.",
   "keywords": [],
   "effects": [
    {
     "op": "damage",
     "amount": 2,
-    "times": 4
+    "times": "played"
    }
   ],
   "price": 200
@@ -69,16 +69,21 @@
   "type": "ward",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Gain 5 armor. Mend 3.",
+  "text": "Gain 4 armor. Mend 3. Apply 3 Poison.",
   "keywords": [],
   "effects": [
    {
     "op": "armor",
-    "amount": 5
+    "amount": 4
    },
    {
     "op": "gain",
     "status": "mend",
+    "amount": 3
+   },
+   {
+    "op": "apply",
+    "status": "poison",
     "amount": 3
    }
   ],
@@ -166,18 +171,23 @@
   "type": "spell",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Apply 3 Exposed and 3 Weak. Draw 1 card.",
+  "text": "Apply 2 Exposed, 2 Weak and 2 Frail. Draw 1 card.",
   "keywords": [],
   "effects": [
    {
     "op": "apply",
     "status": "exposed",
-    "amount": 3
+    "amount": 2
    },
    {
     "op": "apply",
     "status": "weak",
-    "amount": 3
+    "amount": 2
+   },
+   {
+    "op": "apply",
+    "status": "frail",
+    "amount": 2
    },
    {
     "op": "draw",
@@ -232,18 +242,18 @@
   "type": "spell",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Foresight 5. Draw 3 cards. Vanish.",
+  "text": "Draw 2 cards, then choose any 2 cards in your draw pile and draw them. Vanish.",
   "keywords": [
    "vanish"
   ],
   "effects": [
    {
-    "op": "foresight",
-    "amount": 5
+    "op": "draw",
+    "amount": 2
    },
    {
-    "op": "draw",
-    "amount": 3
+    "op": "recall",
+    "amount": 2
    }
   ],
   "price": 300
@@ -915,7 +925,7 @@
   "type": "ward",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Gain 10 Block. Apply 3 Weak.",
+  "text": "Gain 10 Block. Apply 2 Weak. Remove your Poison, Burn and Bleed.",
   "keywords": [],
   "effects": [
    {
@@ -925,7 +935,15 @@
    {
     "op": "apply",
     "status": "weak",
-    "amount": 3
+    "amount": 2
+   },
+   {
+    "op": "cleanse",
+    "statuses": [
+     "poison",
+     "burn",
+     "bleed"
+    ]
    }
   ],
   "price": 400
@@ -1133,15 +1151,19 @@
   "type": "spell",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Deal 12 damage, ignoring Block. Vanish.",
+  "text": "Deal 8 damage, ignoring Block. Vanish the rest of your hand and deal 2 more for each card. Vanish.",
   "keywords": [
    "vanish"
   ],
   "effects": [
    {
     "op": "damage",
-    "amount": 12,
+    "amount": 8,
     "pierce": true
+   },
+   {
+    "op": "devour",
+    "amount": 2
    }
   ],
   "price": 400
@@ -1228,17 +1250,20 @@
   "type": "growth",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Bond 6. Gain 4 Block.",
-  "keywords": [],
+  "text": "Bond 4. Your Bond does not go down for the rest of this fight. Vanish.",
+  "keywords": [
+   "vanish"
+  ],
   "effects": [
    {
     "op": "gain",
     "status": "bond",
-    "amount": 6
+    "amount": 4
    },
    {
-    "op": "block",
-    "amount": 4
+    "op": "gain",
+    "status": "bond_lock",
+    "amount": 1
    }
   ],
   "price": 400
@@ -1291,11 +1316,18 @@
   "type": "spell",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Deal 2 damage three times. Fury.",
+  "text": "Overflow 1: apply 1 Exposed. Deal 2 damage three times. Fury.",
   "keywords": [
+   "overflow",
    "fury"
   ],
   "effects": [
+   {
+    "op": "apply",
+    "status": "exposed",
+    "amount": 1,
+    "only": "overflow:1"
+   },
    {
     "op": "damage",
     "amount": 2,
@@ -1889,21 +1921,21 @@
   "type": "spell",
   "cost": 3,
   "hp_cost": 0,
-  "text": "Deal 5 damage. Heal 5. Apply 3 Bleed.",
+  "text": "Apply 3 Bleed. Deal 5 damage. Heal 1 for each Bleed on the enemy (max 7).",
   "keywords": [],
   "effects": [
+   {
+    "op": "apply",
+    "status": "bleed",
+    "amount": 3
+   },
    {
     "op": "damage",
     "amount": 5
    },
    {
     "op": "heal",
-    "amount": 5
-   },
-   {
-    "op": "apply",
-    "status": "bleed",
-    "amount": 3
+    "amount": "foe:bleed max 7"
    }
   ],
   "price": 300
@@ -2736,9 +2768,16 @@
   "type": "growth",
   "cost": 2,
   "hp_cost": 0,
-  "text": "Bond 3. While the Hearth Spirit is here, it also applies Burn equal to half your Bond (rounded up).",
-  "keywords": [],
+  "text": "Together: draw 1 card. Bond 3. While the Hearth Spirit is here, it also applies Burn equal to half your Bond (rounded up).",
+  "keywords": [
+   "together"
+  ],
   "effects": [
+   {
+    "op": "draw",
+    "amount": 1,
+    "only": "together"
+   },
    {
     "op": "gain",
     "status": "bond",

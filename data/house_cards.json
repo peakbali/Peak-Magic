@@ -15,7 +15,7 @@
    "rarity": "starter",
    "cost": 1,
    "hp_cost": 0,
-   "text": "Deal 2 damage twice. Fury.",
+   "text": "Deal 2 damage twice. Your next attack this turn deals +1 damage. Fury.",
    "keywords": [
     "fury"
    ],
@@ -24,12 +24,17 @@
      "op": "damage",
      "amount": 2,
      "times": 2
+    },
+    {
+     "op": "gain",
+     "status": "next_attack",
+     "amount": 1
     }
    ],
    "upgrade": null,
    "price": 200,
    "tier": 1,
-   "why": "4 damage instead of 3, and two hits, so Power, Fury and Exposed count twice.",
+   "why": "4 damage instead of 3 in two hits, so Power and Exposed count twice, and it sets up your next attack.",
    "art_file": "card_151.png"
   },
   {
@@ -269,7 +274,7 @@
    "rarity": "starter",
    "cost": 0,
    "hp_cost": 0,
-   "text": "Foresight 2. Draw 2 cards. Gain 1 mana.",
+   "text": "Foresight 2. Draw 1 card. Gain 1 mana. Next turn, draw 1 extra card.",
    "keywords": [
     "foresight"
    ],
@@ -280,17 +285,22 @@
     },
     {
      "op": "draw",
-     "amount": 2
+     "amount": 1
     },
     {
      "op": "mana",
+     "amount": 1
+    },
+    {
+     "op": "gain",
+     "status": "draw_next",
      "amount": 1
     }
    ],
    "upgrade": null,
    "price": 350,
    "tier": 4,
-   "why": "Draws 2 instead of 1. In a thin crafted deck that finds your best spell almost every turn.",
+   "why": "The default plus an extra card next turn.",
    "art_file": "card_254.png"
   },
   {
@@ -366,7 +376,7 @@
    "rarity": "starter",
    "cost": 1,
    "hp_cost": 0,
-   "text": "Gain 4 Block. Mend 2.",
+   "text": "Gain 4 Block. Mend 2. Remove your Poison.",
    "keywords": [],
    "effects": [
     {
@@ -377,12 +387,18 @@
      "op": "gain",
      "status": "mend",
      "amount": 2
+    },
+    {
+     "op": "cleanse",
+     "statuses": [
+      "poison"
+     ]
     }
    ],
    "upgrade": null,
    "price": 250,
    "tier": 2,
-   "why": "+1 Block and Mend 2 (heals 3 over two turns instead of 1). The safest pick for a 10 HP hero.",
+   "why": "4 Block and Mend 2 instead of 3 and 1, and it washes off Poison.",
    "art_file": "card_352.png"
   },
   {
