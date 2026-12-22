@@ -137,6 +137,8 @@ export const HOUSE_SPELLS: Record<string, EnemyAction> = {
 };
 /** Buffs that last only for the turn they were gained in. */
 const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount', 'double_damage', 'echo_next', 'rebound_next'];
+/** Most Paralyze stacks at once, on you or the enemy (25% each, so 75% at most). */
+export const PARALYZE_MAX = 3;
 /** Dust Bunny: the debuffs it cleans off you, one stack a turn, first match first. */
 const BUNNY_ORDER = ['stun', 'web', 'paralyze', 'frail', 'weak', 'exposed', 'bleed', 'burn', 'poison'];
 
@@ -1841,7 +1843,7 @@ export class Combat {
     if (who === this.enemy) n = resistStacks(this.enemyDef, s, n);
     who.status[s] = (who.status[s] ?? 0) + n;
     if (s === 'stun') who.status[s] = 1;
-    if (s === 'paralyze') who.status[s] = Math.min(2, who.status[s]);
+    if (s === 'paralyze') who.status[s] = Math.min(PARALYZE_MAX, who.status[s]);
     if (s === 'spirit_burn' || s === 'spirit_mend') who.status[s] = 1;
     // Cursed: lose 2 max HP per stack (comes back after the fight)
     if (s === 'cursed') {

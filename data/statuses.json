@@ -59,7 +59,7 @@
   "name": "Paralyze",
   "kind": "debuff",
   "color": "#f2e641",
-  "text": "25% chance per stack to skip its action (max 2 stacks). Loses 1 stack each time it is checked. On you: 25% chance per stack to gain 1 less mana at the start of your turn.",
+  "text": "25% chance per stack to skip its action (max 3 stacks). Loses 1 stack each time it is checked. On you: 25% chance per stack to gain 1 less mana at the start of your turn.",
   "houses": "Huffleball, Slytherwyn"
  },
  "power": {
