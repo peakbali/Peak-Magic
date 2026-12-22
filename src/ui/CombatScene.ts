@@ -316,7 +316,7 @@ export class CombatScene extends Container {
     this.hud.addChild(this.relicLayer);
     this.buildRelics();
     this.buildFamiliar();
-    const trail = new TrailView(15, 36, false, () => this.showTrailChart());
+    const trail = new TrailView(15, 40, false, () => this.showTrailChart());
     trail.position.set(W / 2, this.handY - (CARD_H * HAND_SCALE) / 2 - 24);
     trail.label = 'trail';
     this.hud.addChild(trail);
@@ -328,7 +328,7 @@ export class CombatScene extends Container {
       const p = this.relicPos(0);
       tile.position.set(p.x - 2, p.y + 12);
       this.hud.addChild(tile);
-      const mt = new TrailView(11, 27, true, () => this.showTrailChart());
+      const mt = new TrailView(11, 30, true, () => this.showTrailChart());
       mt.position.set(p.x, p.y + 92);
       this.hud.addChild(mt);
       this.trails.enemy = mt;

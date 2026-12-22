@@ -27,6 +27,16 @@ function runeSprite(id: string, size: number): Sprite {
   return s;
 }
 
+/** Khen's gold rune border, sized to go round a rune `size` wide. */
+export function runeRing(size: number): Sprite {
+  const s = new Sprite(T('rune_ring'));
+  s.anchor.set(0.5);
+  // the ring's opening is 80% of its width
+  s.width = s.height = size * 1.22;
+  s.eventMode = 'none';
+  return s;
+}
+
 function kill(o: Container): void {
   if (o.destroyed) return;
   gsap.killTweensOf(o);
@@ -37,6 +47,7 @@ function kill(o: Container): void {
 export class TrailView extends Container {
   private sockets = new Graphics();
   private runeLayer = new Container();
+  private rings: Sprite[] = [];
   private runes: Sprite[] = [];
   private ids: string[] = [];
   private chip: Container | null = null;
@@ -52,6 +63,12 @@ export class TrailView extends Container {
     this.runeLayer.eventMode = 'none';
     this.sockets.eventMode = 'none';
     this.addChild(this.sockets, this.runeLayer);
+    for (let i = 0; i < TRAIL.slots; i++) {
+      const ring = runeRing(r * 2);
+      ring.position.copyFrom(this.at(i));
+      this.rings.push(ring);
+      this.addChild(ring);
+    }
     this.drawSockets(null);
     this.eventMode = 'static';
     this.cursor = 'pointer';
@@ -75,8 +92,9 @@ export class TrailView extends Container {
     for (let i = 0; i < TRAIL.slots; i++) {
       const p = this.at(i);
       const lit = !!m && this.ids[i] === m.rune;
-      if (lit) g.circle(p.x, p.y, this.r + 3).stroke({ width: 4, color: runeColor(m.rune), alpha: 0.65 });
-      g.circle(p.x, p.y, this.r).fill({ color: 0x0a0706, alpha: 0.72 }).stroke({ width: 1.5, color: lit ? C.goldLight : C.gold, alpha: lit ? 1 : 0.6 });
+      if (lit) g.circle(p.x, p.y, this.r + 5).stroke({ width: 5, color: runeColor(m.rune), alpha: 0.75 });
+      g.circle(p.x, p.y, this.r + 1).fill({ color: 0x0a0706, alpha: 0.72 });
+      this.rings[i].alpha = this.ids[i] ? 1 : 0.7;
     }
   }
 
@@ -115,7 +133,7 @@ export class TrailView extends Container {
     this.chip = null;
     if (!m || this.vertical) return;
     // "3 [Burn]" on a dark plate at the end of the row, narrow enough to stay clear of the relic column
-    const body = richBody(matchText(m), 16, C.text, { fontWeight: '600', wordWrapWidth: 74 });
+    const body = richBody(matchText(m), 16, C.text, { fontWeight: '600', wordWrapWidth: 66 });
     body.eventMode = 'none';
     // the text box is measured from its widest line, not the wrap width
     const w = body.width + 16;
@@ -125,7 +143,7 @@ export class TrailView extends Container {
     c.addChild(new Graphics().roundRect(0, -h / 2, w, h, 8).fill({ color: 0x0a0706, alpha: 0.82 }).stroke({ width: 1.5, color: runeColor(m.rune), alpha: 0.9 }));
     body.position.set(8, -body.height / 2);
     c.addChild(body);
-    c.position.set(this.at(TRAIL.slots - 1).x + this.r + 9, 0);
+    c.position.set(this.at(TRAIL.slots - 1).x + this.r + 12, 0);
     this.addChild(c);
     this.chip = c;
     gsap.from(c.scale, { x: 0.5, y: 0.5, duration: 0.25, ease: 'back.out(2.5)' });
