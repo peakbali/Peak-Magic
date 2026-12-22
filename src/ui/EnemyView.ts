@@ -1,6 +1,7 @@
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { has, T } from './assets';
+import { startEnemyIdle } from './enemyIdle';
 import configJson from '../../data/config.json';
 
 /** Pace of every enemy's idle loop (Khen 2026-12-15: slow and smooth). */
@@ -48,12 +49,14 @@ const DEFAULT_LOOK: Look = { h: 0.7, attack: 'hop', hurt: 'squish' };
 
 /**
  * The enemy illustration with its own idle loop and reactions.
- * Layers: this (position, lunges, hurt recoil) > body (idle motion, hover) > sprite.
+ * Layers: this (position, lunges, hurt recoil) > body (attack and squash poses) >
+ * pose (idle loop and hover, nothing else touches it) > sprite.
  * The sprite's anchor is its bottom centre, so (x, y) is where its feet (or its
  * shadow, for floaters) touch the floor.
  */
 export class EnemyView extends Container {
   readonly body = new Container();
+  private pose = new Container();
   readonly sprite: Sprite;
   private shadow = new Graphics();
   // Filters render offscreen at resolution 1 by default, which made the art look
@@ -61,7 +64,10 @@ export class EnemyView extends Container {
   // switch the filter on while a flash is playing.
   private flashFilter = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
   private flashAmt = { v: 0 };
-  private idle: gsap.core.Timeline | null = null;
+  private idle: gsap.core.Timeline[] = [];
+  private attack: gsap.core.Timeline | null = null;
+  /** Where it stands, so a hit or attack that lands mid-move still returns there. */
+  private home: { x: number; y: number } | null = null;
   /** 0 calm, 1 angry, 2 the second phase's face. */
   private mood = 0;
   /** Painting name without its mood ending, e.g. enemy_bobby_star. */
@@ -98,11 +104,12 @@ export class EnemyView extends Container {
     this.shadow.y = -4;
     this.addChild(this.shadow);
 
-    this.body.addChild(this.sprite);
+    this.pose.addChild(this.sprite);
+    this.body.addChild(this.pose);
     this.addChild(this.body);
     this.body.filters = [this.flashFilter];
     this.setFlash(0);
-    this.startIdle();
+    this.idle = startEnemyIdle(anim, this.pose, this.shadow.scale, this.hover, IDLE_SPEED);
   }
 
   /** Point roughly at the enemy's chest, for hits and numbers. */
@@ -146,197 +153,26 @@ export class EnemyView extends Container {
     gsap.fromTo(this.body.scale, { x: 1.15, y: 0.85 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
   }
 
-  startIdle(): void {
-    this.idle?.kill();
-    gsap.killTweensOf([this.body, this.body.scale, this.shadow.scale]);
-    const b = this.body;
-    const sh = this.shadow;
-    const hv = this.hover;
-    b.scale.set(1);
-    b.y = -hv;
-    b.x = 0;
-    b.rotation = 0;
-    b.alpha = 1;
-    sh.scale.set(1);
-    const tl = gsap.timeline({ repeat: -1 });
-    // floaters: the shadow breathes with the bob
-    const bob = (up: number, dur: number): void => {
-      tl.to(b, { y: -hv - up, duration: dur, ease: 'sine.inOut' }).to(sh.scale, { x: 0.85, y: 0.85, duration: dur, ease: 'sine.inOut' }, '<');
-      tl.to(b, { y: -hv, duration: dur, ease: 'sine.inOut' }).to(sh.scale, { x: 1, y: 1, duration: dur, ease: 'sine.inOut' }, '<');
-    };
-    // Khen 2026-12-15: every idle is slow and smooth. Only sine easing, no
-    // segment shorter than ~0.25s, no elastic snaps, steps or instant jumps.
-    switch (this.anim) {
-      case 'hop': // Grumpy Muffin: a slow, springy hop with a soft squash on landing
-        tl.to(b.scale, { x: 1.05, y: 0.94, duration: 0.5, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.97, y: 1.04, duration: 0.6, ease: 'sine.out' })
-          .to(b, { y: -18, duration: 0.6, ease: 'sine.out' }, '<')
-          .to(sh.scale, { x: 0.82, y: 0.82, duration: 0.6, ease: 'sine.out' }, '<')
-          .to(b, { y: 0, duration: 0.55, ease: 'sine.in' })
-          .to(sh.scale, { x: 1, y: 1, duration: 0.55, ease: 'sine.in' }, '<')
-          .to(b.scale, { x: 1.05, y: 0.95, duration: 0.3, ease: 'sine.out' })
-          .to(b.scale, { x: 1, y: 1, duration: 0.6, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.035, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to({}, { duration: 0.8 });
-        break;
-      case 'pucker': // Sour Lemon Tart: sways, then slowly squeezes up in a sour pucker
-        tl.to(b, { rotation: 0.05, duration: 1.6, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.05, duration: 1.6, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.92, y: 1.06, duration: 0.7, ease: 'sine.inOut' }, '-=0.8')
-          .to(b.scale, { x: 1, y: 1, duration: 1.0, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 1.2, ease: 'sine.inOut' }, '<');
-        break;
-      case 'waddle': // Runaway Roast: a slow rocking waddle from foot to foot
-        for (const dir of [1, -1]) {
-          tl.to(b, { rotation: 0.045 * dir, x: 4 * dir, duration: 0.8, ease: 'sine.inOut' })
-            .to(b, { y: -6, duration: 0.4, ease: 'sine.out' }, '<')
-            .to(b, { y: 0, duration: 0.4, ease: 'sine.in' }, '>')
-            .to(b.scale, { x: 1.025, y: 0.975, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '>-0.1');
-        }
-        break;
-      case 'clank_stir': // Head Chef Golem: heavy breathing, then a slow stirring twist
-        tl.to(b.scale, { x: 1.02, y: 1.03, duration: 1.4, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1, duration: 1.4, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.035, duration: 0.9, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.035, duration: 1.2, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.9, ease: 'sine.inOut' })
-          .to(b, { y: 2, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
-        break;
-      case 'tier_wobble': // Cake of Many Tiers: top-heavy lean that almost tips over
-        tl.to(b, { rotation: 0.04, duration: 1.4, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.025, y: 0.975, duration: 0.7, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '<')
-          .to(b, { rotation: -0.05, duration: 1.5, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.06, duration: 0.6, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 1.4, ease: 'sine.inOut' });
-        break;
-      case 'nervous_hop': // Bobby: soft fidgety bounces and anxious glances
-        tl.to(b, { y: -7, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.98, y: 1.02, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
-          .to(b, { rotation: -0.04, duration: 0.6, ease: 'sine.inOut' })
-          .to({}, { duration: 0.6 })
-          .to(b, { rotation: 0.035, duration: 0.7, ease: 'sine.inOut' })
-          .to({}, { duration: 0.5 })
-          .to(b, { rotation: 0, duration: 0.6, ease: 'sine.inOut' })
-          .to(b, { x: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to({}, { duration: 0.8 });
-        break;
-      case 'float_weep': // Weeping Book Ghost: slow float with gentle sobbing shudders
-        bob(14, 1.8);
-        tl.to(b.scale, { x: 1.015, y: 0.98, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1.4).to(
-          b,
-          { rotation: -0.03, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' },
-          0,
-        );
-        break;
-      case 'bob_spill': // Floating Inkpot: bobs and slowly tips forward as if about to spill
-        bob(14, 1.6);
-        tl.to(b, { rotation: -0.12, duration: 0.9, ease: 'sine.inOut' }, 1.0).to(b, { rotation: 0, duration: 1.2, ease: 'sine.inOut' }, '>');
-        break;
-      case 'flicker': // Prankster Poltergeist: floats, fades out, drifts aside and fades back
-        bob(12, 1.3);
-        tl.to(b, { alpha: 0.2, duration: 0.5, ease: 'sine.inOut' }, 1.4)
-          .to(b, { x: 18, duration: 0.6, ease: 'sine.inOut' })
-          .to(b, { alpha: 1, duration: 0.5, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.05, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to(b, { alpha: 0.2, duration: 0.5, ease: 'sine.inOut' }, '+=0.4')
-          .to(b, { x: 0, duration: 0.6, ease: 'sine.inOut' })
-          .to(b, { alpha: 1, duration: 0.5, ease: 'sine.inOut' });
-        break;
-      case 'phase_fade': // Grey Lady: drifts and fades half out of the world
-        bob(10, 2.0);
-        tl.to(b, { alpha: 0.6, duration: 1.6, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.3).to(
-          b,
-          { rotation: 0.02, duration: 2.0, yoyo: true, repeat: 1, ease: 'sine.inOut' },
-          0,
-        );
-        break;
-      case 'clank': // Animated Armor: heavy, slow shifting of weight, foot to foot
-        tl.to(b, { rotation: -0.03, duration: 1.2, ease: 'sine.inOut' })
-          .to(b, { y: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.03, duration: 1.2, ease: 'sine.inOut' }, '+=0.3')
-          .to(b, { y: 2, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to({}, { duration: 0.4 });
-        break;
-      case 'gallop': // Holding Head Rick: ghost horse rocking in a slow gallop
-        tl.to(b, { rotation: -0.04, y: -hv - 10, duration: 0.85, ease: 'sine.inOut' })
-          .to(sh.scale, { x: 0.88, y: 0.88, duration: 0.85, ease: 'sine.inOut' }, '<')
-          .to(b, { rotation: 0.03, y: -hv, duration: 0.85, ease: 'sine.inOut' })
-          .to(sh.scale, { x: 1, y: 1, duration: 0.85, ease: 'sine.inOut' }, '<');
-        break;
-      case 'stomp': // Thornback Boar: lowers its head and slowly scrapes a hoof, snorting
-        tl.to(b, { rotation: -0.04, duration: 0.7, ease: 'sine.inOut' })
-          .to(b, { x: -4, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.03, y: 0.98, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.8, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.015, y: 1.025, duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' });
-        break;
-      case 'swarm': // Whisper Moth Swarm: the cloud slowly churns and breathes
-        bob(10, 1.5);
-        tl.to(b.scale, { x: 1.04, y: 0.975, duration: 0.75, ease: 'sine.inOut' }, 0)
-          .to(b.scale, { x: 0.975, y: 1.03, duration: 0.75, ease: 'sine.inOut' }, 0.75)
-          .to(b.scale, { x: 1.02, y: 0.985, duration: 0.75, ease: 'sine.inOut' }, 1.5)
-          .to(b.scale, { x: 1, y: 1, duration: 0.75, ease: 'sine.inOut' }, 2.25)
-          .to(b, { rotation: 0.02, duration: 0.75, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0);
-        break;
-      case 'creak': // Mossy Grumblestump: slow grumpy creak from side to side
-        tl.to(b, { rotation: 0.035, duration: 1.8, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.025, y: 0.975, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' }, '-=0.5')
-          .to(b, { rotation: -0.03, duration: 1.8, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 1.1, ease: 'sine.inOut' });
-        break;
-      case 'prowl': // Moonhowl Wolf: low, slow stalking breaths, edging forward
-        tl.to(b, { x: -6, duration: 1.4, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.02, y: 0.975, duration: 1.4, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 3, duration: 1.4, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1.02, duration: 1.4, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 0, duration: 0.9, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1, y: 1, duration: 0.9, ease: 'sine.inOut' }, '<');
-        break;
-      case 'skitter': // Thornqueen Spider: a few careful steps, then perfectly still
-        tl.to(b, { x: -6, duration: 0.35, ease: 'sine.inOut' })
-          .to(b, { x: 4, duration: 0.4, ease: 'sine.inOut' })
-          .to(b, { x: -2, duration: 0.35, ease: 'sine.inOut' })
-          .to(b, { x: 0, duration: 0.35, ease: 'sine.inOut' })
-          .to(b.scale, { x: 1.015, y: 0.985, duration: 0.36, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0)
-          .to({}, { duration: 1.6 })
-          .to(b, { rotation: -0.025, duration: 0.8, yoyo: true, repeat: 1, ease: 'sine.inOut' });
-        break;
-      case 'crawl': // Acro: huge slow rise and settle, front legs testing the air
-        tl.to(b.scale, { x: 0.98, y: 1.045, duration: 1.5, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.03, duration: 1.5, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1.02, y: 0.975, duration: 1.4, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 1.4, ease: 'sine.inOut' }, '<')
-          .to(b, { x: 2, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
-        break;
-      case 'levitate': // Cleverdore: serene levitation, robes drifting
-        bob(12, 2.2);
-        tl.to(b, { rotation: 0.02, duration: 2.2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0);
-        break;
-      case 'jiggle': // Jelly Wobbler: slow, continuous jelly wobble
-      default:
-        tl.to(b.scale, { x: 1.05, y: 0.955, duration: 0.8, ease: 'sine.inOut' })
-          .to(b.scale, { x: 0.965, y: 1.045, duration: 0.8, ease: 'sine.inOut' })
-          .to(b, { rotation: 0.03, duration: 0.6, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1.03, y: 0.975, duration: 0.7, ease: 'sine.inOut' })
-          .to(b, { rotation: -0.03, duration: 0.7, ease: 'sine.inOut' }, '<')
-          .to(b.scale, { x: 1, y: 1, duration: 0.7, ease: 'sine.inOut' })
-          .to(b, { rotation: 0, duration: 0.7, ease: 'sine.inOut' }, '<');
-    }
-    // One central dial for every enemy's idle pace (data/config.json, 1 = as written, lower = slower).
-    tl.timeScale(IDLE_SPEED);
-    this.idle = tl;
+  private stopIdle(): void {
+    for (const tl of this.idle) tl.kill();
+    this.idle = [];
+  }
+
+  private standing(): { x: number; y: number } {
+    return (this.home ??= { x: this.x, y: this.y });
   }
 
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
-    this.idle?.kill();
-    gsap.killTweensOf([this, this.scale, this.body, this.body.scale, this.sprite, this.shadow.scale, this.flashAmt]);
+    this.stopIdle();
+    this.attack?.kill();
+    gsap.killTweensOf([this, this.scale, this.body, this.body.scale, this.sprite, this.flashAmt]);
     super.destroy(options);
   }
 
   /** Recoil from a hit. */
   hurt(strength = 1): void {
     this.flash();
-    const ox = this.x;
+    const ox = this.standing().x;
     gsap.killTweensOf(this, 'x,rotation');
     switch (this.look.hurt) {
       case 'heavy': // metal, wood, glass: barely budges, sharp rattle
@@ -362,9 +198,11 @@ export class EnemyView extends Container {
   /** Attack wind-up and lunge toward the player. Resolves at impact. */
   lunge(): Promise<void> {
     return new Promise((resolve) => {
-      const oy = this.y;
-      const ox = this.x;
+      const { x: ox, y: oy } = this.standing();
+      // a quick second attack takes over from the first one's walk back
+      this.attack?.kill();
       const tl = gsap.timeline();
+      this.attack = tl;
       const b = this.body;
       switch (this.look.attack) {
         case 'jiggle': // gathers itself into a puddle, then springs
@@ -444,7 +282,7 @@ export class EnemyView extends Container {
   }
 
   die(): Promise<void> {
-    this.idle?.kill();
+    this.stopIdle();
     return new Promise((resolve) => {
       const tl = gsap.timeline({ onComplete: () => resolve() });
       tl.call(() => this.flash()).to(this, { x: this.x + 10, duration: 0.05, repeat: 7, yoyo: true });
