@@ -564,6 +564,11 @@ export class Spellbook extends Container {
       this.body.addChild(swap);
     });
     const lead = this.slots.findIndex((x) => !!x);
+    // the leading slot's rune goes on the Rune Trail in battle
+    const tag = headText('Rune Trail', 14, { fill: C.gold });
+    tag.position.set(sx[Math.max(0, lead)], cy - 47);
+    tag.eventMode = 'none';
+    this.body.addChild(tag);
     if (lead >= 0 && this.filled().length > 1) {
       const t = headText('Leads', 14, { fill: C.gold });
       t.position.set(sx[lead], cy + 45);
