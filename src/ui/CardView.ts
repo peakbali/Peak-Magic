@@ -4,7 +4,7 @@ import { RUNE_BY_ID } from '../game/craft';
 import { trailRune } from '../game/trail';
 import type { CardDef } from '../game/types';
 import { T, artSprite, cardArtName, has, painted } from './assets';
-import { richText, type IconHit } from './richText';
+import { cardText, richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
 import { runeRing } from './trailView';
@@ -342,7 +342,7 @@ export class CardView extends Container {
     let body!: ReturnType<typeof richText>;
     for (const size of [40, 37, 34, 31, 28, 26]) {
       body = richText(
-        d.text,
+        cardText(d),
         wrapW,
         { fontFamily: FONT_BODY, fontSize: size, fontWeight: '600', fill: 0x2a1a0c, lineHeight: Math.round(size * 1.1) },
         textRes,
