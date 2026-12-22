@@ -1,6 +1,7 @@
 // XP screen (Khen, 2026-12-22): after the end-of-run report, win or lose, one
 // row per familiar and card that got XP this run: its picture, its bar filling
-// up and "+XP". Buying levels stays in the Library and the Bestiary.
+// up and "+XP". Everything fits on one screen, in more columns when there is
+// more to show (no scrolling). Buying levels stays in the Library and the Bestiary.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
@@ -16,10 +17,11 @@ import { familiarBadge } from '../familiarArt';
 import { C, bodyText, headText, numText } from '../theme';
 import { upgradeArrow } from '../upgradeArrow';
 import { Btn, RunScreen, bgTexture, type Ctx } from './kit';
-import { ScrollBox } from './widgets';
+import { xpGrid } from './xpGrid';
 
 const ROW_H = 68;
 const PIC = 48;
+const GAP = 6;
 const XP_FILL = 0xe8b64a;
 const XP_FULL = 0x7fd67a;
 
@@ -81,19 +83,17 @@ export class XpReportScene extends RunScreen {
 
     const listTop = cy + 40;
     const viewH = this.H - 98 - listTop;
-    const rw = this.W - 32;
-    const box = new ScrollBox(rw + 16, viewH);
-    box.position.set(8, listTop);
-    this.content.addChild(box);
+    const rw = this.W - 24;
+    const { cols, cellH } = xpGrid(rows.length, viewH);
+    const cellW = (rw + GAP) / cols;
     rows.forEach((r, i) => {
-      const y = 6 + i * ROW_H;
-      const delay = 0.3 + Math.min(i, 10) * 0.09;
-      const row = this.row(r, rw, delay + 0.25);
-      row.position.set(8, y);
-      box.inner.addChild(row);
-      gsap.fromTo(row, { alpha: 0, x: 48 }, { alpha: 1, x: 8, duration: 0.3, delay, ease: 'power2.out' });
+      const x = 12 + (i % cols) * cellW;
+      const delay = 0.3 + Math.min(i * 0.04, 0.8);
+      const cell = cols === 1 ? this.row(r, rw, delay + 0.25) : this.tile(r, cellW - GAP, cellH - GAP, delay + 0.25);
+      cell.position.set(x, listTop + Math.floor(i / cols) * cellH);
+      this.content.addChild(cell);
+      gsap.fromTo(cell, { alpha: 0, x: x + 30 }, { alpha: 1, x, duration: 0.3, delay, ease: 'power2.out' });
     });
-    box.setContentHeight(12 + rows.length * ROW_H);
     gsap.delayedCall(0.6, () => !this.destroyed && sfx('coin'));
 
     const nb = new Btn('Continue', 260, 52, () => this.onNext(), 'green');
@@ -111,13 +111,13 @@ export class XpReportScene extends RunScreen {
     const familiar = r.kind === 'familiar';
     c.addChild(new Graphics().roundRect(0, 0, w, h, 10).fill({ color: 0x0c0806, alpha: 0.88 }).stroke({ width: familiar ? 2 : 1.5, color: C.gold, alpha: familiar ? 1 : 0.5 }));
 
-    const pic = familiar ? familiarBadge(r.id, PIC + 4, r.stage) : cardPic(r.id);
+    const pic = familiar ? familiarBadge(r.id, PIC + 4, r.stage) : cardPic(r.id, PIC);
     pic.position.set(8 + PIC / 2, h / 2);
     c.addChild(pic);
 
     const left = 8 + PIC + 12;
     const right = w - 12;
-    const gain = numText(`+${r.gained}`, 24, C.goldLight);
+    const gain = numText(`+${r.gained}`, 18, C.goldLight);
     gain.anchor.set(1, 0.5);
     gain.position.set(right, 20);
     c.addChild(gain);
@@ -148,36 +148,89 @@ export class XpReportScene extends RunScreen {
     label.position.set(right, 43);
     c.addChild(label);
 
-    // the bar fills from where it stood before the run
-    const barW = right - 84 - left;
     const barH = 10;
-    const barY = 43 - barH / 2;
-    c.addChild(new Graphics().roundRect(left, barY, barW, barH, barH / 2).fill({ color: 0x000000, alpha: 0.6 }).stroke({ width: 1.5, color: C.gold, alpha: 0.6 }));
+    this.xpBar(c, r, left, 43 - barH / 2, right - 84 - left, barH, delay);
+    return c;
+  }
+
+  /** The small box used in 2 or more columns: picture, name and level, "+XP" and "40/100" (XP so far / needed for the next level), the bar along the bottom. */
+  private tile(r: XpRow, w: number, h: number, delay: number): Container {
+    const c = new Container();
+    const familiar = r.kind === 'familiar';
+    c.addChild(new Graphics().roundRect(0, 0, w, h, 8).fill({ color: 0x0c0806, alpha: 0.88 }).stroke({ width: familiar ? 2 : 1.5, color: C.gold, alpha: familiar ? 1 : 0.5 }));
+    const size = Math.min(h - 8, w * 0.34, 46);
+    const pic = familiar ? familiarBadge(r.id, size, r.stage) : cardPic(r.id, size);
+    pic.position.set(5 + size / 2, h / 2);
+    c.addChild(pic);
+
+    const left = 5 + size + 6;
+    const right = w - 7;
+    const font = Math.max(10, Math.min(16, h * 0.29));
+    // name and level from the left, the arrow at the right edge
+    const topY = h * 0.23;
+    let room = right - left;
+    if (r.ready) {
+      const up = upgradeArrow(font);
+      up.position.set(right - font / 2, topY);
+      c.addChild(up);
+      room -= font + 3;
+    }
+    const lv = r.level > 0 ? bodyText(`M${r.level}`, font * 0.8, C.gold, { fontWeight: '600' }) : null;
+    if (lv) room -= lv.width + 4;
+    const name = bodyText(r.name, font, familiar ? stageColor(r.stage) : 0xfff4dc, { fontWeight: '600' });
+    name.anchor.set(0, 0.5);
+    name.position.set(left, topY);
+    if (name.width > room) name.scale.set(room / name.width);
+    c.addChild(name);
+    if (lv) {
+      lv.anchor.set(0, 0.5);
+      lv.position.set(left + name.width + 4, topY);
+      c.addChild(lv);
+    }
+
+    const midY = h * 0.56;
+    const small = font * 0.8;
+    const gain = numText(`+${r.gained}`, small, C.goldLight);
+    gain.anchor.set(0, 0.5);
+    gain.position.set(left, midY);
+    const total = bodyText(r.max ? 'MAX' : `${r.to.have}/${r.to.need}`, small, r.to.full ? XP_FULL : C.textDim, { fontWeight: '600' });
+    total.anchor.set(1, 0.5);
+    total.position.set(right, midY);
+    if (total.width > right - left - gain.width - 4) total.scale.set((right - left - gain.width - 4) / total.width);
+    c.addChild(gain, total);
+    const barH = Math.max(5, h * 0.13);
+    this.xpBar(c, r, left, h * 0.84 - barH / 2, right - left, barH, delay);
+    c.eventMode = 'none';
+    return c;
+  }
+
+  /** The XP bar: it fills from where it stood before the run. */
+  private xpBar(c: Container, r: XpRow, left: number, top: number, w: number, h: number, delay: number): void {
+    c.addChild(new Graphics().roundRect(left, top, w, h, h / 2).fill({ color: 0x000000, alpha: 0.6 }).stroke({ width: 1.5, color: C.gold, alpha: 0.6 }));
     const fill = new Graphics();
     c.addChild(fill);
     const draw = (k: number): void => {
       if (fill.destroyed) return;
       fill.clear();
-      if (k > 0) fill.roundRect(left, barY, Math.max(barH, barW * k), barH, barH / 2).fill(k >= 1 ? XP_FULL : XP_FILL);
+      if (k > 0) fill.roundRect(left, top, Math.max(h, w * k), h, h / 2).fill(k >= 1 ? XP_FULL : XP_FILL);
     };
     const at = { k: r.from.fill };
     draw(at.k);
     const tw = gsap.to(at, { k: r.to.fill, duration: 0.7, delay, ease: 'power2.out', onUpdate: () => draw(at.k) });
     c.on('destroyed', () => tw.kill());
     c.eventMode = 'none';
-    return c;
   }
 }
 
 /** A card's painting cropped to a small rounded square, centred on (0, 0). */
-function cardPic(id: string): Container {
+function cardPic(id: string, size: number): Container {
   const c = new Container();
   const art = cardArt(CARD_BY_ID[id]);
-  const k = PIC / Math.min(ART.w, ART.h);
+  const k = size / Math.min(ART.w, ART.h);
   art.scale.set(k);
   art.position.set((-ART.w * k) / 2, (-ART.h * k) / 2);
-  const mask = new Graphics().roundRect(-PIC / 2, -PIC / 2, PIC, PIC, 8).fill(0xffffff);
+  const mask = new Graphics().roundRect(-size / 2, -size / 2, size, size, 8).fill(0xffffff);
   art.mask = mask;
-  c.addChild(art, mask, new Graphics().roundRect(-PIC / 2, -PIC / 2, PIC, PIC, 8).stroke({ width: 1.5, color: C.gold, alpha: 0.8 }));
+  c.addChild(art, mask, new Graphics().roundRect(-size / 2, -size / 2, size, size, 8).stroke({ width: 1.5, color: C.gold, alpha: 0.8 }));
   return c;
 }
