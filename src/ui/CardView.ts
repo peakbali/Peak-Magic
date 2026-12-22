@@ -17,13 +17,25 @@ function savedMastery(id: string): number {
   }
 }
 
-const ART = { x: 36, y: 36, w: 368, h: 308 };
+export const ART = { x: 36, y: 36, w: 368, h: 308 };
 
 /** Mixes a #rrggbb colour toward black (k<0) or white (k>0). */
 function tone(color: string, k: number): string {
   const n = hex(color);
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k));
   return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Any card's art, ART.w x ART.h with its top left at (0, 0): a spell's own, else the card's painting. */
+export function cardArt(d: CardDef): Container {
+  if (d.runes) return spellArt(d);
+  const baseId = d.id.split('@')[0];
+  const s = artSprite(cardArtName(has(`card_${baseId}`) || !d.art_id ? baseId : d.art_id, TYPE_LABEL[d.type] ? d.type : 'spell'));
+  s.width = ART.w;
+  s.height = ART.h;
+  const c = new Container();
+  c.addChild(s);
+  return c;
 }
 
 /**
@@ -232,16 +244,7 @@ export class CardView extends Container {
       this.addChild(aura);
     }
 
-    const baseId = d.id.split('@')[0];
-    let art: Container;
-    if (d.runes) art = spellArt(d);
-    else {
-      const s = artSprite(cardArtName(has(`card_${baseId}`) || !d.art_id ? baseId : d.art_id, kind));
-      s.width = ART.w;
-      s.height = ART.h;
-      art = new Container();
-      art.addChild(s);
-    }
+    const art = cardArt(d);
     if (L.win) {
       // a rectangular window: the painting covers it, centred, and is clipped to it
       const k = Math.max(L.win.w / ART.w, L.win.h / ART.h);

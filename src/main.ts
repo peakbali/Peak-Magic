@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -22,7 +22,7 @@ import { dayKey, staleDraft } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
-import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newDailyRun, newRun, nextAct, pickDraft, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
+import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newDailyRun, newRun, nextAct, noteXp, pickDraft, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -46,6 +46,7 @@ import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
 import { CelebrationScene } from './ui/run/Celebration';
+import { XpReportScene, xpRows } from './ui/run/XpReport';
 import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
@@ -914,7 +915,9 @@ async function main(): Promise<void> {
         clockPause(r);
         if (r.coin === undefined) {
           const before = openOrigins();
-          r.coin = endRun(runResult(r, s.kind === 'won'), {
+          const result = runResult(r, s.kind === 'won');
+          noteXp(r, winXp(result));
+          r.coin = endRun(result, {
             at: Date.now(),
             house: r.house,
             wand: r.wand,
@@ -936,15 +939,22 @@ async function main(): Promise<void> {
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>
           new EndScene(ctx(), r, () => {
             run = null;
-            afterEnd(r);
+            xpReport(r);
           }),
         );
         break;
     }
   };
 
+  /** After the end report: the XP each familiar and card got this run (skipped when none), then the rest. */
+  const xpReport = (r: RunState): void => {
+    const rows = xpRows(r);
+    if (!rows.length) return afterEnd(r);
+    void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new XpReportScene(ctx(), rows, () => afterEnd(r)));
+  };
+
   /**
-   * After the end report: a normal win shows its Portal blow (then the Door's
+   * After the XP screen: a normal win shows its Portal blow (then the Door's
    * story hint or the Door breaking), then on to the milestones and House Cup.
    */
   const afterEnd = (r: RunState): void => {
