@@ -2,7 +2,7 @@
 // "Apply 2 [fire]." Each icon remembers its key so a screen can make it
 // tappable to explain it (see glossary()).
 
-import { CanvasTextMetrics, Container, Rectangle, Sprite, Text, TextStyle, type TextStyleOptions } from 'pixi.js';
+import { CanvasTextMetrics, Color, Container, Rectangle, Sprite, Text, TextStyle, type ColorSource, type TextStyleOptions } from 'pixi.js';
 import { KEYWORDS, STATUSES } from '../game/data';
 import { has, iconFor } from './assets';
 import { showGloss } from './gloss';
@@ -110,7 +110,10 @@ export function textKeys(text: string): string[] {
   return out;
 }
 
-type Item = { icon: string } | { word: string } | { gap: number };
+type Item = { icon: string } | { word: string; red?: boolean } | { gap: number };
+
+/** The HP number in front of a Ritual icon: a deep red on parchment, a lighter one on dark panels. */
+const RITUAL_RED = { onLight: 0xc8141c, onDark: 0xff5a50 };
 
 export interface RichOpts {
   align?: 'left' | 'center';
@@ -142,6 +145,9 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
   const boxes: IconBox[] = [];
   const sprites: Sprite[] = [];
   let lineNo = 0;
+  // dark text means a light background
+  const ink = new Color((style.fill as ColorSource | undefined) ?? 0);
+  const red = (ink.red + ink.green + ink.blue) / 3 < 0.4 ? RITUAL_RED.onLight : RITUAL_RED.onDark;
   for (const para of numbersFirst(text).replace(RE, (m) => m.replace(/ /g, '\u00a0')).split('\n')) {
     // words and icons; punctuation right after a name sticks to its icon
     const tokens: Item[][] = [];
@@ -158,8 +164,10 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
       if (last < part.length) tok.push({ word: part.slice(last) });
       // "3" then "[Block]." -> one token "3 [Block]."
       const prev = tokens[tokens.length - 1];
-      if (prev && prev.length === 1 && 'word' in prev[0] && /^[+-]?\d+$/.test(prev[0].word) && 'icon' in tok[0]) prev.push({ gap: glue }, ...tok);
-      else tokens.push(tok);
+      if (prev && prev.length === 1 && 'word' in prev[0] && /^[+-]?\d+$/.test(prev[0].word) && 'icon' in tok[0]) {
+        if (tok[0].icon === 'ritual') prev[0].red = true;
+        prev.push({ gap: glue }, ...tok);
+      } else tokens.push(tok);
     }
     // "Apply" then "3 [Burn]." -> one token, so a line never ends on the verb with
     // its amount and icon starting the next line ("Apply / 3 [Burn].")
@@ -210,9 +218,9 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
       let x = center ? (width - lineW(line)) / 2 : 0;
       let run = '';
       let runX = x;
-      const flush = (): void => {
+      const flush = (fill = style.fill): void => {
         if (!run) return;
-        const t = new Text({ text: run, style: { ...style, wordWrap: false, align: "left" }, resolution });
+        const t = new Text({ text: run, style: { ...style, fill, wordWrap: false, align: 'left' }, resolution });
         t.position.set(runX, y + (h - size * 1.2) / 2);
         // inside a tappable screen Pixi hit-tests every child: a word drawn after an
         // icon would otherwise swallow taps on the icon's edge
@@ -251,9 +259,11 @@ export function richText(text: string, width: number, style: TextStyleOptions, r
             flush();
             x += it.gap;
           } else {
+            if (it.red) flush();
             if (!run) runX = x;
             run += it.word;
             x += measure(it.word);
+            if (it.red) flush(red);
           }
         }
       });
