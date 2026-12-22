@@ -143,6 +143,8 @@ export class CombatScene extends Container {
   private enemy!: EnemyView;
   /** Boss phases shown so far (each may bring its own face). */
   private phasesShown = 0;
+  /** The enemy's HP plus Armor when the fight starts. */
+  private enemyTough = 0;
   private topBar!: TopBar;
   private intent!: IntentView;
   private tooltip!: Tooltip;
@@ -262,6 +264,7 @@ export class CombatScene extends Container {
     // enemy
     const def = this.combat.enemyDef;
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
+    this.enemyTough = this.combat.enemy.hp + this.combat.enemy.armor;
     this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.enemyArt());
     this.enemy.position.set(W / 2, this.footY);
     // Corrupted: every foe is dream-twisted (purple), Cleverdore most of all
@@ -959,14 +962,18 @@ export class CombatScene extends Container {
         const p = this.sidePos(e.target);
         flashAt(this.fxFor(e.target), p.x, p.y, C.armor, 2.2);
         floatText(this.fxFor(e.target), p.x, p.y - 20, e.amount < 0 ? `${e.amount} ARMOR` : `+${e.amount} ARMOR`, 0xd8e0ea, 30);
-        if (e.target === 'enemy') this.topBar.setBlock(c.enemy.block, e.total);
-        else this.setPlayerDefense(c.player.block, e.total);
+        if (e.target === 'enemy') {
+          this.topBar.setBlock(c.enemy.block, e.total);
+          this.angryAtHalf(c.enemy.hp, e.total);
+        } else this.setPlayerDefense(c.player.block, e.total);
         await wait(0.3);
         break;
       }
       case 'blockClear':
-        if (e.target === 'enemy') this.topBar.setBlock(0, c.enemy.armor);
-        else this.setPlayerDefense(0, c.player.armor);
+        if (e.target === 'enemy') {
+          this.topBar.setBlock(0, c.enemy.armor);
+          this.angryAtHalf(c.enemy.hp, c.enemy.armor);
+        } else this.setPlayerDefense(0, c.player.armor);
         break;
       case 'status': {
         const def = STATUSES[e.status];
@@ -1183,7 +1190,7 @@ export class CombatScene extends Container {
       shake(this.world, 6 + e.dmg * 3, 0.3);
       this.topBar.setHp(e.hp, c.enemy.maxHp);
       this.topBar.setBlock(e.block, e.armor);
-      if (e.hp > 0 && e.hp <= c.enemy.maxHp / 2) this.enemy.enrage();
+      this.angryAtHalf(e.hp, e.armor);
     } else {
       if (e.source === 'attack' || (c.duel && e.source === 'card')) {
         await this.enemy.lunge();
@@ -1755,6 +1762,16 @@ export class CombatScene extends Container {
     source.rotation = 0;
     gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => layer.destroy({ children: true }) });
     void this.cast(source);
+  }
+
+  /**
+   * A foe without phases turns angry (if it has the art) once half its HP and
+   * starting Armor are gone: Rick has 1 HP behind his Armor. A boss with phases
+   * changes face together with its moves instead (the 'phase' event).
+   */
+  private angryAtHalf(hp: number, armor: number): void {
+    if (this.combat.enemyDef.phases?.length || hp <= 0) return;
+    if (hp + armor <= Math.ceil(this.enemyTough / 2)) this.enemy.enrage();
   }
 
   /** The enemy's painting: the run's storyline version, its own, or the house crest in a Duel. */
