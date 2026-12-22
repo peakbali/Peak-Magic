@@ -5,7 +5,7 @@ import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from 
 import { masteryXp, meta, type Tier } from '../game/meta';
 import { canHaveMastery } from '../game/mastery';
 import { masteryBox } from './masteryBox';
-import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef } from '../game/data';
+import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef, familiarAt } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_H, CARD_W, CardView } from './CardView';
@@ -22,6 +22,7 @@ import { openSettings } from './SettingsPanel';
 import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
+import { ScrollBox } from './run/widgets';
 import { relicColumn } from './relicColumn';
 import { familiarFigure } from './familiarArt';
 import { TrailView, trailChart } from './trailView';
@@ -67,6 +68,8 @@ export interface FightSetup {
   familiar?: string;
   /** Its evolution stage this run (0 Base, 1 PRO, 2 MAX). */
   familiarStage?: FamiliarStage;
+  /** The run's gold (some Grand Spells spend or win it). */
+  gold?: number;
   /** Spell Mastery levels by card id (default: the saved ones, meta.mastery). */
   mastery?: Record<string, number>;
   banner?: string;
@@ -199,7 +202,7 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff, gold: setup.gold });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     // The scene listens to every tap (hitArea covers the screen), which makes
@@ -1109,6 +1112,32 @@ export class CombatScene extends Container {
       case 'foresight':
         await this.foresight(e.uids, cast);
         break;
+      case 'recall':
+        await this.recall(e.uids, e.n, cast);
+        break;
+      case 'evolve': {
+        // Flash of Genius: each card flips to its next level where it stands
+        sfx('spirit', 0.8, 1.2);
+        for (const uid of e.uids) this.redrawCard(uid);
+        this.layoutHand(true);
+        await wait(0.4);
+        break;
+      }
+      case 'gold': {
+        sfx('heal');
+        const p = this.sidePos('player');
+        floatText(this.frontFx, p.x + 40, p.y - 40, `${e.amount > 0 ? '+' : ''}${e.amount} GOLD`, C.gold, 34, 60);
+        await wait(0.35);
+        break;
+      }
+      case 'addCard':
+        floatText(this.fxLayer, this.discardChip.x, this.H - 90, e.name.toUpperCase(), 0xc07aff, 20, 40);
+        this.updatePiles();
+        await wait(0.2);
+        break;
+      case 'familiarChange':
+        await this.showFamiliarChange(e.id, e.stage);
+        break;
       case 'mastery': {
         // Spell Mastery: the card in hand pulses and a small "M10" floats up with
         // what fired under it ("3 [Burn]"); its effects follow
@@ -1224,6 +1253,118 @@ export class CombatScene extends Container {
     await this.playEvents(events, cast);
   }
 
+  /**
+   * Perfect Recall: every card in the draw pile, face up in a scrolling grid.
+   * Tap `n` of them, then Draw.
+   */
+  private async recall(uids: number[], n: number, cast?: CardView): Promise<void> {
+    const c = this.combat;
+    const insts = uids.map((u) => c.draw.find((d) => d.uid === u)).filter((x): x is CardInst => !!x);
+    const layer = new Container();
+    onBack(layer, () => undefined);
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x05030a, alpha: 0.9 });
+    dim.eventMode = 'static';
+    layer.addChild(dim);
+    const title = headText(n > 1 ? `CHOOSE ${n} CARDS` : 'CHOOSE A CARD', 40);
+    title.position.set(this.W / 2, this.top + 48);
+    layer.addChild(title);
+    const cols = Math.min(3, insts.length);
+    const gap = 10;
+    const cw = Math.min(150, (this.W - 32 - gap * 2) / 3);
+    const scale = cw / CARD_W;
+    const ch = CARD_H * scale;
+    const y0 = title.y + 36;
+    const box = new ScrollBox(this.W - 16, this.H - y0 - 100);
+    box.position.set(8, y0);
+    layer.addChild(box);
+    const picked: number[] = [];
+    const marks = new Map<number, Graphics>();
+    let sync = (): void => undefined;
+    insts.forEach((inst, i) => {
+      const cv = new CardView(inst, false, undefined, c.masteryOf(inst.def));
+      cv.scale.set(scale);
+      cv.position.set((this.W - 16) / 2 + ((i % cols) - (cols - 1) / 2) * (cw + gap), 10 + ch / 2 + Math.floor(i / cols) * (ch + gap));
+      const mark = new Graphics().roundRect(2, 2, CARD_W - 4, CARD_H - 4, 28).stroke({ width: 16, color: 0x9affd0 });
+      mark.visible = false;
+      cv.addChild(mark);
+      marks.set(inst.uid, mark);
+      cv.eventMode = 'static';
+      cv.cursor = 'pointer';
+      cv.on('pointertap', () => {
+        if (box.dragged()) return;
+        const at = picked.indexOf(inst.uid);
+        if (at >= 0) picked.splice(at, 1);
+        else {
+          // a tap past the limit swaps out the oldest pick
+          if (picked.length >= n) picked.shift();
+          picked.push(inst.uid);
+        }
+        for (const [uid, m] of marks) m.visible = picked.includes(uid);
+        sfx('draw');
+        sync();
+      });
+      box.inner.addChild(cv);
+    });
+    box.setContentHeight(10 + Math.ceil(insts.length / cols) * (ch + gap));
+    this.overlay.addChild(layer);
+    gsap.from(layer, { alpha: 0, duration: 0.2 });
+    await new Promise<void>((done) => {
+      const btn = new Button('DRAW', 200, 54, () => {
+        if (picked.length === n) done();
+      });
+      btn.label = 'recallDone';
+      btn.position.set(this.W / 2, this.H - 52);
+      layer.addChild(btn);
+      sync = () => {
+        btn.alpha = picked.length === n ? 1 : 0.45;
+      };
+      sync();
+    });
+    await new Promise<void>((r) => gsap.to(layer, { alpha: 0, duration: 0.18, onComplete: r }));
+    layer.destroy({ children: true });
+    const events = c.recallPick(picked);
+    this.updatePiles();
+    await this.playEvents(events, cast);
+  }
+
+  /** Draws a hand card again after its card changed. */
+  private redrawCard(uid: number): void {
+    const i = this.cards.findIndex((v) => v.inst.uid === uid && !v.destroyed);
+    if (i < 0) return;
+    const old = this.cards[i];
+    const cv = this.handCard(old.inst);
+    cv.position.copyFrom(old.position);
+    cv.scale.copyFrom(old.scale);
+    cv.rotation = old.rotation;
+    this.handLayer.addChildAt(cv, this.handLayer.getChildIndex(old));
+    this.cards[i] = cv;
+    cv.setPlayable(false);
+    flashAt(this.fxLayer, cv.x, cv.y, 0xffe08a, 2);
+    kill(old);
+  }
+
+  /** Your familiar takes another form, or leaves. */
+  private async showFamiliarChange(id: string, stage: number): Promise<void> {
+    const old = this.famBadge;
+    this.famBadge = null;
+    this.famCount = null;
+    if (old) {
+      flashAt(this.frontFx, old.x, old.y - CombatScene.FAM_SIZE / 2, stage < 0 ? 0x8a8aa0 : 0xffc21a, 2.4);
+      if (stage < 0) floatText(this.frontFx, old.x + 40, old.y - CombatScene.FAM_SIZE - 10, `${(familiarAt(id)?.name ?? '').toUpperCase()} LEFT`, 0xc8c8d8, 22, 40);
+      old.eventMode = 'none';
+      gsap.to(old, { alpha: 0, duration: 0.3, onComplete: () => kill(old) });
+    }
+    sfx(stage < 0 ? 'defeat' : 'spirit', 0, 0.6);
+    this.buildFamiliar();
+    const b = this.famBadge as Container | null;
+    const f = this.combat.familiar;
+    if (b && f) {
+      gsap.from(b.scale, { x: 0.2, y: 0.2, duration: 0.4, ease: 'back.out(2)' });
+      floatText(this.frontFx, b.x + 40, b.y - CombatScene.FAM_SIZE - 10, f.name.toUpperCase(), stageColor(stage), 24, 40);
+    }
+    await wait(0.5);
+  }
+
   private async animateHit(e: Extract<FxEvent, { t: 'hit' }>, cast?: CardView): Promise<void> {
     const c = this.combat;
     const to = this.sidePos(e.target);
@@ -1264,7 +1405,8 @@ export class CombatScene extends Container {
     const nl = this.fxFor(e.target);
     if (e.blocked > 0) floatText(nl, to.x - 40, to.y - 30, `${e.blocked} BLOCKED`, 0x9ad0ff, 24, 50);
     if (e.armorHit > 0) floatText(nl, to.x + 40, to.y - 30, `-${e.armorHit} ARMOR`, 0xd8e0ea, 24, 50);
-    if (e.hpLoss > 0 || (e.blocked === 0 && e.armorHit === 0)) {
+    if (e.status === 'evade' || e.status === 'guardian') floatText(nl, to.x, to.y - 10, e.status === 'evade' ? 'MISS' : 'GUARDED', 0xc8c8ff, 40, 70);
+    else if (e.hpLoss > 0 || (e.blocked === 0 && e.armorHit === 0)) {
       const color = e.source === 'status' && e.status ? parseInt((STATUSES[e.status]?.color ?? '#ff5a4a').slice(1), 16) : 0xff4a3a;
       floatText(nl, to.x + (Math.random() * 40 - 20), to.y - 10, `-${e.hpLoss}`, color, 58 + Math.min(20, e.hpLoss * 4), 90);
     }
@@ -1528,16 +1670,22 @@ export class CombatScene extends Container {
     });
   }
 
-  private async animateDraw(uid: number): Promise<void> {
-    const inst = this.combat.hand.find((h) => h.uid === uid);
-    if (!inst) return;
+  /** A card view for the hand, ready to be picked up. */
+  private handCard(inst: CardInst): CardView {
     const cv = new CardView(inst, false, undefined, this.combat.masteryOf(inst.def));
-    cv.position.set(this.deckChip.x, this.deckChip.y);
-    cv.scale.set(0.05);
-    cv.rotation = -0.6;
     cv.eventMode = 'static';
     cv.cursor = 'pointer';
     cv.on('pointerdown', (e) => this.onDown(cv, e));
+    return cv;
+  }
+
+  private async animateDraw(uid: number): Promise<void> {
+    const inst = this.combat.hand.find((h) => h.uid === uid);
+    if (!inst) return;
+    const cv = this.handCard(inst);
+    cv.position.set(this.deckChip.x, this.deckChip.y);
+    cv.scale.set(0.05);
+    cv.rotation = -0.6;
     this.handLayer.addChild(cv);
     this.cards.push(cv);
     this.updatePiles();
@@ -2182,7 +2330,7 @@ export class CombatScene extends Container {
     const label = res ? (win ? res.winButton : res.loseButton) : win ? (last ? 'PLAY AGAIN' : 'NEXT FOE') : 'TRY AGAIN';
     const btn = new Button(label, 220, 56, () => {
       if (reviving) return;
-      this.onDone(win, this.combat.player.hp, this.combat.slotPlays, this.combat.deathSaved, { hpTaken: this.combat.hpTaken, maxBond: this.combat.maxBond, grands: this.combat.grandsCast.size, maxHit: this.combat.maxHit });
+      this.onDone(win, this.combat.player.hp, this.combat.slotPlays, this.combat.deathSaved, this.combat.stats());
     }, win ? 'green' : 'red');
     btn.position.set(this.W / 2, cy + 56 + sub.height + 60);
     layer.addChild(btn);

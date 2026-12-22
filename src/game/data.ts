@@ -13,7 +13,7 @@ import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
 import originCardsJson from '../../data/origin_cards.json';
 import { HOUSE_CARDS, type OriginUnlock } from './meta';
-import { evolveCard } from './evolve';
+import { evolveCard, growCard, joinId, nextTag, splitId, stepsFor } from './evolve';
 import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
 
 /** The 36 familiars (data/familiars.json), in list order. */
@@ -77,10 +77,12 @@ export function cardDef(id: string): CardDef {
   if (id.includes('@')) {
     // an evolved card: "sp_inferno@3a" (see evolve.ts)
     if (upgradedCache[id]) return upgradedCache[id];
-    const [baseId, tag] = id.split('@');
+    const { base: baseId, tag, grow } = splitId(id);
     const base = CARD_BY_ID[baseId];
     if (!base) return base;
-    return (upgradedCache[id] = evolveCard(base, tag, (s) => STATUSES[s]?.name ?? s));
+    const name = (s: string): string => STATUSES[s]?.name ?? s;
+    const d = tag ? evolveCard(base, tag, name) : base;
+    return (upgradedCache[id] = grow ? { ...growCard(d, grow, name), id } : d);
   }
   if (!id.endsWith('+')) return CARD_BY_ID[id];
   if (upgradedCache[id]) return upgradedCache[id];
@@ -101,6 +103,14 @@ export function cardDef(id: string): CardDef {
   };
   upgradedCache[id] = def;
   return def;
+}
+
+/** The deck id one level up ("sp_inferno" -> "sp_inferno@2"), or null for a card that has no next level. */
+export function nextLevelId(id: string): string | null {
+  const p = splitId(id);
+  const base = CARD_BY_ID[p.base];
+  const tag = nextTag(p.tag);
+  return base && tag && stepsFor(base, ALL_HOUSE_STARTERS) ? joinId(p.base, tag, p.grow) : null;
 }
 
 export function canUpgrade(id: string): boolean {
@@ -169,12 +179,13 @@ export const CONFIG: GameConfig = configJson as unknown as GameConfig;
 export const SLICE_ENEMIES = ['grumpy_muffin', 'sour_lemon_tart', 'jelly_wobbler'];
 
 /** Ops the slice engine understands. Cards using anything else are left out of random picks. */
-const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power', 'foresight', 'cleanse', 'strip', 'remove', 'replay', 'spirit']);
+const SUPPORTED_OPS = new Set(['damage', 'block', 'armor', 'draw', 'apply', 'gain', 'mana', 'heal', 'power', 'foresight', 'cleanse', 'strip', 'remove', 'replay', 'spirit',
+  'grow', 'purge_jinx', 'firefly', 'recall', 'return_vanished', 'evolve_hand', 'gold', 'lose_gold', 'max_hp', 'call_familiar', 'evolve_familiar']);
 
 export function isSupported(card: CardDef): boolean {
   const ok = (ops: { op: string; ops?: unknown[] }[]): boolean =>
     ops.every((o) => SUPPORTED_OPS.has(o.op) && (!o.ops || ok(o.ops as { op: string }[])));
-  return card.effects.length > 0 && ok(card.effects) && !card.keywords.includes('channel');
+  return card.effects.length > 0 && ok(card.effects);
 }
 
 /**

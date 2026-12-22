@@ -6,7 +6,9 @@
 // The engine is pure logic. Every change is pushed to `events`, and the UI
 // plays those events back as animations.
 
-import { CONFIG, ENEMIES, ORIGINS, familiarAt, RELIC_BY_ID, STATUSES, cardDef, randomCommonPool } from './data';
+import { CONFIG, ENEMIES, ORIGINS, familiarAt, RELIC_BY_ID, STATUSES, cardDef, nextLevelId, randomCommonPool } from './data';
+import { grownId } from './evolve';
+import { FAMILIAR_MAX_STAGE } from './familiarEvo';
 import type { CardDef, EnemyAction, EnemyDef, EnemyPhase, FamiliarDef, FamiliarStage, Op } from './types';
 import { WAND_BY_ID, tierArmor, tierDmg, tierHp, type Tier } from './meta';
 import { POTION_BY_ID, scaledEffects } from './potions';
@@ -24,6 +26,25 @@ export interface FightStats {
   grands: number;
   /** Biggest single damage dealt to the enemy (any source: cards, Poison/Burn/Bleed ticks, the spirit...). For the Portal. */
   maxHit?: number;
+  /** What the run keeps from this fight (Grand Spells that reach outside the battle). Only set when it happened. */
+  goldDelta?: number;
+  maxHpDelta?: number;
+  /** Your familiar as the fight left it, when a card changed it (null = it is gone). */
+  familiar?: { id: string; stage: FamiliarStage } | null;
+  /** "Once per run" cards cast, by card id. */
+  spent?: string[];
+  /** Damage each deck copy grew by (Living Spell), by its index in the deck you brought. */
+  grown?: Record<number, number>;
+}
+
+/** What the running card knows about itself (null: a potion, relic or familiar). */
+interface CardCtx {
+  card: CardDef;
+  firstCast: boolean;
+  /** Channel: it stayed in hand from last turn. */
+  held?: boolean;
+  /** The card itself (missing when it is only being replayed). */
+  inst?: CardInst;
 }
 
 export type Side = 'player' | 'enemy';
@@ -81,6 +102,16 @@ export type FxEvent =
   | { t: 'trail'; who: Side; runes: string[] }
   /** Rune Trail: it fires as the turn ends (its effects follow). */
   | { t: 'trailFire'; who: Side; match: TrailMatch }
+  /** Perfect Recall: the player picks `n` of these draw pile cards to draw. */
+  | { t: 'recall'; uids: number[]; n: number }
+  /** Cards in hand changed (Flash of Genius evolved them). */
+  | { t: 'evolve'; uids: number[] }
+  /** Gold won or lost in the fight. */
+  | { t: 'gold'; amount: number; total: number }
+  /** A card joins a pile without being drawn (Unstable's Detention Slip). */
+  | { t: 'addCard'; name: string }
+  /** Your familiar changed form for the run (stage -1: it left). */
+  | { t: 'familiarChange'; id: string; stage: number }
   | { t: 'end'; win: boolean };
 
 export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar' | 'mastery' | 'trail';
@@ -144,6 +175,10 @@ export const HOUSE_SPELLS: Record<string, EnemyAction> = {
 const TURN_ONLY = ['fury', 'next_attack', 'battle_plan', 'discount', 'double_damage', 'echo_next', 'rebound_next'];
 /** Most Paralyze stacks at once, on you or the enemy (25% each, so 75% at most). */
 export const PARALYZE_MAX = 3;
+/** The Jinx an Unstable card leaves in your discard pile. */
+const UNSTABLE_CARD = '014';
+/** Most a Living Spell copy can grow in one fight. */
+export const GROW_PER_FIGHT = 3;
 /** Dust Bunny: the debuffs it cleans off you, one stack a turn, first match first. */
 const BUNNY_ORDER = ['stun', 'web', 'paralyze', 'frail', 'weak', 'exposed', 'bleed', 'burn', 'poison'];
 
@@ -200,7 +235,9 @@ export class Combat {
   /** Foresight waiting on the player's pick: the top cards shown, top first. */
   peek: number[] | null = null;
   /** A card whose effects stopped at Foresight, finished by foresightPick. */
-  private resume: { ops: Op[]; i: number; ctx: { card: CardDef; firstCast: boolean }; finish: () => void } | null = null;
+  private resume: { ops: Op[]; i: number; ctx: CardCtx; finish: () => void } | null = null;
+  /** Perfect Recall waiting on the player's pick: draw pile cards, and how many to take. */
+  choose: { uids: number[]; n: number } | null = null;
   /** True while a Foresight may stop to ask the player (top-level card ops and turn-start powers). */
   private canPeek = false;
   private turnStartPeek = false;
@@ -233,7 +270,24 @@ export class Combat {
   /** Gravewatch origin: true once the once-per-run save happened in this fight. */
   deathSaved = false;
   /** Your familiar this run (data/familiars.json), if you have one. */
-  readonly familiar: FamiliarDef | null;
+  familiar: FamiliarDef | null;
+  /** A card changed the familiar this fight (the run keeps the change). */
+  private familiarChanged = false;
+  /** Call Familiar was used since the familiar last acted by itself. */
+  private familiarCalled = false;
+  /** Your gold (Midas Hex, Fool's Gold); the run takes over the difference. */
+  gold = 0;
+  private goldStart = 0;
+  /** Max HP gained for the rest of the run this fight. */
+  private maxHpGained = 0;
+  /** "Once per run" cards cast this fight, by card id. */
+  readonly spent = new Set<string>();
+  /** Effects that work once per fight, counted over all copies ("player:gold"). */
+  private oncePerFight = new Set<string>();
+  /** Living Spell: damage grown this fight, by card uid. */
+  private grown = new Map<number, number>();
+  /** Channel: cards that were already in hand when the turn began, by uid. */
+  private held = new Set<number>();
   /** Shadow Cat: already struck this turn. */
   private catDone = false;
   /** Rune Trail: the runes of the latest cards played this turn, oldest first (the master has its own in a Duel). */
@@ -259,7 +313,7 @@ export class Combat {
    */
   readonly duel: { house: string } | null = null;
   /** The master's piles, mana and turn-start powers (Duel only). */
-  readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>(), plan: [] as CardInst[] };
+  readonly master = { draw: [] as CardInst[], hand: [] as CardInst[], discard: [] as CardInst[], vanished: [] as CardInst[], mana: 0, powers: [] as Op[], lastPlayed: null as CardDef | null, played: 0, handPlays: 0, rebounded: new Set<number>(), held: new Set<number>(), plan: [] as CardInst[] };
   /** Whose card is running right now (card numbers like "Brave" and "Overflow" read that side). */
   private acting: Side = 'player';
 
@@ -295,6 +349,8 @@ export class Combat {
       duel?: { house: string; name: string; deck: string[]; intro?: string };
       /** A wand's "next fight" active skill: extra fight-start effects. */
       buff?: Op[];
+      /** Your gold when the fight starts. */
+      gold?: number;
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -345,12 +401,14 @@ export class Combat {
     // Stormborn: start each fight with Paralyze (checked when turn 1's mana comes in)
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;
+    this.gold = this.goldStart = opts.gold ?? 0;
     this.mastery = opts.mastery ?? {};
     if (opts.duel) {
       this.duel = { house: opts.duel.house };
       this.enemy.hp = this.enemy.maxHp = RIVAL.hp;
       this.master.draw = opts.duel.deck.map((id) => ({ uid: this.uidSeq++, def: cardDef(id) }));
       this.shuffle(this.master.draw);
+      this.readyFirst(this.master.draw);
       // the master's hand is drawn ahead (now its first, later at the end of
       // each of its turns), so its next move can be shown as an intent
       this.masterDraw(RIVAL.start_hand);
@@ -383,6 +441,13 @@ export class Combat {
       const j = Math.floor(this.rand() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
+  }
+  /** Ready: these cards go on top of a fresh draw pile, so they are in the first hand. */
+  private readyFirst(pile: CardInst[]): void {
+    const ready = pile.filter((c) => c.def.keywords.includes('ready'));
+    if (!ready.length) return;
+    const rest = pile.filter((c) => !ready.includes(c));
+    pile.splice(0, pile.length, ...rest, ...ready);
   }
   private emit(e: FxEvent): void {
     this.events.push(e);
@@ -504,9 +569,30 @@ export class Combat {
     return this.countsAsPlay(c) && this.handPlays >= this.playLimit();
   }
 
+  /** True while a card waits for the player to pick cards (Foresight, Perfect Recall). */
+  get waiting(): boolean {
+    return !!this.peek || !!this.choose;
+  }
+
+  /** A "once per run" card (each works a single time in a whole run). */
+  private isOnce(c: CardInst): boolean {
+    return c.def.keywords.includes('once_per_run');
+  }
+
+  /** True when playing this card now would do nothing at all, so it can't be played. */
+  private pointless(c: CardInst): boolean {
+    if (this.isOnce(c) && this.spent.has(c.def.id.split('@')[0])) return true;
+    return c.def.effects.some(
+      (o) =>
+        (o.op === 'lose_gold' && this.gold <= 0) ||
+        (o.op === 'evolve_familiar' && (!this.familiar || (this.familiar.stage ?? 0) >= FAMILIAR_MAX_STAGE)) ||
+        (o.op === 'gain' && o.status === 'guardian' && (!this.familiar || this.st(this.player, 'guardian') > 0)),
+    );
+  }
+
   canPlay(c: CardInst): boolean {
     const hp = this.hpCostOf(c);
-    return !this.over && !this.limitReached(c) && !this.peek && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
+    return !this.over && !this.limitReached(c) && !this.waiting && !this.pointless(c) && c.def.cost >= 0 && !c.def.keywords.includes('jinx') && this.costOf(c) <= this.mana && (hp === 0 || this.player.hp > hp);
   }
 
   // ------------------------------------------------------------ flow
@@ -537,6 +623,7 @@ export class Combat {
     this.catDone = false;
     this.ritualThisTurn = false;
     this.kept = this.hand.length;
+    this.held = new Set(this.hand.map((c) => c.uid));
     this.emit({ t: 'turn', who: 'player', n: this.turn });
     // Fossil Ward / Unbreakable keep Block for one turn, Tide of Ages for the fight
     if (this.st(this.player, 'retain') > 0 && this.st(this.player, 'barricade') <= 0) {
@@ -552,6 +639,7 @@ export class Combat {
     }
     this.startOfTurnStatus(this.player);
     if (this.over) return;
+    this.stanceReady(this.player);
     // Dust Bunny cleans before the turn's Stun, Web and Paralyze checks
     if (this.hook('cleanse') && this.familiarTurn()) this.bunny();
     // Grey Lady: half damage on every other one of your turns (2nd, 4th, ...)
@@ -600,6 +688,7 @@ export class Combat {
       delete this.player.status.stun;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
     }
+    if (this.turn === 1) this.readyFirst(this.draw);
     if (this.turn === 1) this.drawCards((this.duel ? RIVAL.start_hand : CONFIG.start_hand) + (this.mods.extra_start_card ?? 0));
     else if (stunned) {
       /* stunned: no draw this turn */
@@ -770,7 +859,7 @@ export class Combat {
   }
 
   endTurn(): FxEvent[] {
-    if (this.over || this.peek) return this.flush();
+    if (this.over || this.waiting) return this.flush();
     // Fleeting cards vanish, jinxes are discarded; everything else stays in hand.
     for (const c of [...this.hand]) {
       if (c.def.keywords.includes('fleeting')) {
@@ -877,6 +966,7 @@ export class Combat {
     }
     this.startOfTurnStatus(e);
     if (this.over) return;
+    this.stanceReady(e);
     let gain = this.enemyTurns === 1 ? RIVAL.start_mana : RIVAL.mana_per_turn;
     if (this.st(e, 'paralyze') > 0) {
       if (this.rand() < 0.25 * this.st(e, 'paralyze')) gain = Math.max(0, gain - 1);
@@ -926,6 +1016,11 @@ export class Combat {
     }
     this.fireTrail('enemy');
     if (this.over) return;
+    for (const c of m.hand.filter((x) => x.def.keywords.includes('jinx'))) {
+      m.hand.splice(m.hand.indexOf(c), 1);
+      m.discard.push(c);
+    }
+    m.held = new Set(m.hand.map((c) => c.uid));
     this.hearthSpirit(e);
     if (this.over) return;
     this.endOfTurnStatus(e);
@@ -987,7 +1082,7 @@ export class Combat {
     this.acting = 'enemy';
     for (const c of this.master.plan) {
       const times = c.def.keywords.includes('echo') ? 2 : 1;
-      const ctx = { card: c.def, firstCast: false };
+      const ctx: CardCtx = { card: c.def, firstCast: false, held: this.master.held.has(c.uid) };
       for (const o of c.def.effects) {
         if (o.only && !this.cond(o.only, ctx, p)) continue;
         let a = this.num(o.amount);
@@ -1119,10 +1214,10 @@ export class Combat {
     let dmg = 0;
     let v = 0;
     this.acting = 'enemy';
-    const ctx = { card: c.def, firstCast: this.master.played === 0 };
+    const ctx: CardCtx = { card: c.def, firstCast: this.master.played === 0, held: this.master.held.has(c.uid) };
     for (const o of c.def.effects) {
       if (o.only && !this.cond(o.only, ctx, p)) continue;
-      let a = typeof o.amount === 'number' ? o.amount : o.amount === undefined ? 0 : 2;
+      let a = typeof o.amount === 'number' ? o.amount : o.amount === undefined ? 0 : o.amount.startsWith('foe:') ? this.num(o.amount) : 2;
       if (o.if && o.alt !== undefined && this.cond(o.if, ctx, p)) a = o.alt;
       switch (o.op) {
         case 'damage': {
@@ -1187,16 +1282,24 @@ export class Combat {
     this.emit({ t: 'masterPlay', id: c.def.id, name: c.def.name });
     this.addToTrail('enemy', c.def);
     if (c.def.hp_cost) this.hit(e, c.def.hp_cost, 'status', 'ritual');
-    const ctx = { card: c.def, firstCast: m.played === 0 };
-    const times = c.def.keywords.includes('echo') ? 2 : 1;
+    const ctx: CardCtx = { card: c.def, firstCast: m.played === 0, held: m.held.has(c.uid), inst: c };
+    let times = c.def.keywords.includes('echo') ? 2 : 1;
+    if (this.st(e, 'echo_next') > 0) {
+      delete e.status.echo_next;
+      times = 2;
+    }
+    const bounce = this.st(e, 'rebound_next') > 0 && !c.def.keywords.includes('vanish');
+    if (bounce) delete e.status.rebound_next;
     this.acting = 'enemy';
     for (let i = 0; i < times && !this.over; i++) this.runOps(c.def.effects, e, ctx);
     this.acting = 'player';
     if (!c.def.effects.some((o) => o.op === 'replay')) m.lastPlayed = c.def;
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(e, 'battle_plan') > 0)) && !this.over) this.applyStatus(e, 'fury', 1);
+    if (c.def.keywords.includes('unstable') && !this.over) m.discard.push({ uid: this.uidSeq++, def: cardDef(UNSTABLE_CARD) });
     m.played++;
-    if (c.def.keywords.includes('rebound') && !m.rebounded.has(c.uid) && !this.over) {
+    if (bounce && !this.over) m.hand.push(c);
+    else if (c.def.keywords.includes('rebound') && !m.rebounded.has(c.uid) && !this.over) {
       m.rebounded.add(c.uid);
       m.hand.push(c);
     } else if (c.def.keywords.includes('vanish')) m.vanished.push(c);
@@ -1319,6 +1422,15 @@ export class Combat {
   }
   }
 
+  /** Dueling Stance: last turn's stance becomes this turn's first-attack bonus. */
+  private stanceReady(who: Fighter): void {
+    const n = this.st(who, 'next_turn_attack');
+    if (n <= 0) return;
+    delete who.status.next_turn_attack;
+    who.status.next_attack = this.st(who, 'next_attack') + n;
+    this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
+  }
+
   private endOfTurnStatus(who: Fighter): void {
     for (const s of TURN_ONLY) delete who.status[s];
     const burn = this.st(who, 'burn');
@@ -1367,8 +1479,48 @@ export class Combat {
 
   /** Start of your turn, after the draw: the familiar's per-turn effect. */
   private familiarActs(): void {
+    // Call Familiar: one call between the familiar's own turns (each turn when it never acts on one)
+    if (this.familiarTurn() || !this.familiar?.every) this.familiarCalled = false;
+    if (this.familiar && this.familiarTurn() && !this.over) this.familiarAct(this.familiar, false);
+  }
+
+  /** Call Familiar: it does its action right now, even off its turn. */
+  private callFamiliar(): void {
     const f = this.familiar;
-    if (!f || !this.familiarTurn() || this.over) return;
+    if (!f || this.familiarCalled || this.over) return;
+    this.familiarCalled = true;
+    const shout = (): void => this.emit({ t: 'familiar', id: f.id });
+    switch (f.hook) {
+      case 'cleanse':
+        return this.bunny();
+      case 'first_card':
+        shout();
+        return this.applyStatus(this.player, 'next_attack', this.famVal('n', 1));
+      case 'vanish_hit':
+        shout();
+        return this.hit(this.enemy, this.famVal('n', 2), 'familiar');
+      case 'ritual_discount':
+        shout();
+        this.ritualThisTurn = false;
+        return;
+      default:
+        return this.familiarAct(f, true);
+    }
+  }
+
+  /** Your familiar takes another form for the run (-1: it leaves). Its rule changes swap over at once. */
+  private changeFamiliar(stage: number): void {
+    const old = this.familiar;
+    if (!old) return;
+    this.familiar = stage < 0 ? null : familiarAt(old.id, stage as FamiliarStage);
+    for (const [k, v] of Object.entries(old.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) - v;
+    for (const [k, v] of Object.entries(this.familiar?.mods ?? {})) this.mods[k] = (this.mods[k] ?? 0) + v;
+    this.familiarChanged = true;
+    this.emit({ t: 'familiarChange', id: old.id, stage });
+  }
+
+  /** The familiar's effect. `called`: by a card mid-turn, so a Foresight can ask right away. */
+  private familiarAct(f: FamiliarDef, called: boolean): void {
     // hook familiars do their own thing first (Dust Bunny already cleaned before the turn's checks)
     let acted = false;
     if (f.hook === 'held_block') {
@@ -1384,9 +1536,7 @@ export class Combat {
       for (let i = 0; i < this.famVal('n', 1) && this.hand.length < this.maxHand(); i++) {
         if (!acted) this.emit({ t: 'familiar', id: f.id });
         acted = true;
-        const c = { uid: this.uidSeq++, def: cardDef('fam_firefly') };
-        this.hand.push(c);
-        this.emit({ t: 'draw', uid: c.uid });
+        this.addFirefly();
       }
     } else if (f.hook === 'eat_jinx') {
       // Crumb Mouse: one Jinx from your hand vanishes, and you gain 2 Block (PRO/MAX 4)
@@ -1404,11 +1554,17 @@ export class Combat {
     const ops = f.effects.filter((o) => !o.only || this.cond(o.only, null, this.enemy));
     if (!ops.length) return;
     if (!acted) this.emit({ t: 'familiar', id: f.id });
-    this.turnStartPeek = true;
+    this.turnStartPeek = !called;
     this.famOps = true;
     this.runOps(ops, this.player, null);
     this.famOps = false;
     this.turnStartPeek = false;
+  }
+
+  private addFirefly(): void {
+    const c = { uid: this.uidSeq++, def: cardDef('fam_firefly') };
+    this.hand.push(c);
+    this.emit({ t: 'draw', uid: c.uid });
   }
 
   /** Dust Bunny: 1 stack (PRO and MAX: 2) of debuffs comes off you (Stun and Web first). */
@@ -1446,7 +1602,7 @@ export class Combat {
   // ------------------------------------------------------------ potions
   /** A potion can be used whenever a card could be: your turn, no Foresight waiting. Free, and not a card play. */
   canUsePotion(): boolean {
-    return !this.over && !this.peek;
+    return !this.over && !this.waiting;
   }
 
   /**
@@ -1520,11 +1676,19 @@ export class Combat {
     }
     let times = c.def.keywords.includes('echo') ? 2 : 1;
     // Echo Bat: the next spell this turn plays twice
-    if (this.st(this.player, 'echo_next') > 0) {
+    const once = this.isOnce(c);
+    if (once) this.spent.add(c.def.id.split('@')[0]);
+    if (this.st(this.player, 'echo_next') > 0 && !once) {
       delete this.player.status.echo_next;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
-      this.emit({ t: 'familiar', id: this.familiar?.id ?? '' });
+      if (this.familiar?.effects.some((o) => o.status === 'echo_next')) this.emit({ t: 'familiar', id: this.familiar.id });
       times = 2;
+    }
+    // Bounce Frog, Boomerang Charm: this spell comes back to your hand. Taken now, so a card that gives Bounce doesn't use it on itself.
+    const bounce = this.st(this.player, 'rebound_next') > 0 && !c.def.keywords.includes('vanish') && !once;
+    if (bounce) {
+      delete this.player.status.rebound_next;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
     }
     // Hummingbird: the first card each turn gets +1 damage if it attacks, else 1 Block
     let birdBlock = false;
@@ -1536,7 +1700,7 @@ export class Combat {
     if (birdBlock) this.gainBlock(this.player, this.famVal('n', 1));
     const ops: Op[] = [];
     for (let i = 0; i < times; i++) ops.push(...c.def.effects);
-    this.resume = { ops, i: 0, ctx: { card: c.def, firstCast }, finish: () => this.afterPlay(c) };
+    this.resume = { ops, i: 0, ctx: { card: c.def, firstCast, held: this.held.has(c.uid), inst: c }, finish: () => this.afterPlay(c, bounce) };
     return this.proceed();
   }
 
@@ -1548,7 +1712,7 @@ export class Combat {
       this.canPeek = true;
       this.runOps([o], this.player, r.ctx);
       this.canPeek = false;
-      if (this.peek) return this.flush();
+      if (this.waiting) return this.flush();
     }
     this.resume = null;
     r?.finish();
@@ -1572,17 +1736,59 @@ export class Combat {
     return this.proceed();
   }
 
+  /** The player's Perfect Recall pick: these draw pile cards go to the hand (as many as asked for and fit). Then the card finishes. */
+  recallPick(uids: number[]): FxEvent[] {
+    const want = this.choose;
+    if (!want) return [];
+    this.choose = null;
+    for (const uid of [...new Set(uids)].filter((u) => want.uids.includes(u)).slice(0, want.n)) {
+      const i = this.draw.findIndex((d) => d.uid === uid);
+      if (i < 0 || this.hand.length >= this.maxHand()) continue;
+      // through the normal draw, so cards with a sting when drawn still sting
+      this.draw.push(...this.draw.splice(i, 1));
+      this.drawCards(1);
+    }
+    return this.proceed();
+  }
+
+  /** Perfect Recall: any card in the draw pile. When the player can't be asked (a second card is already asking), it draws the top one. */
+  private recall(n: number): void {
+    this.refillDraw();
+    const room = this.maxHand() - this.hand.length;
+    if (n <= 0 || room <= 0 || !this.draw.length) return;
+    if (!this.canPeek || this.waiting) return this.drawCards(n);
+    // by name, so the list doesn't give the draw order away
+    const cards = [...this.draw].sort((a, b) => a.def.name.localeCompare(b.def.name) || a.uid - b.uid);
+    this.choose = { uids: cards.map((c) => c.uid), n: Math.min(n, room, cards.length) };
+    this.emit({ t: 'recall', uids: this.choose.uids, n: this.choose.n });
+  }
+
+  /** An empty draw pile takes the shuffled discard pile. */
+  private refillDraw(): void {
+    if (this.draw.length > 0 || this.discard.length === 0) return;
+    this.draw = this.discard;
+    this.discard = [];
+    this.shuffle(this.draw);
+    this.emit({ t: 'reshuffle', count: this.draw.length });
+  }
+
   /** Top X cards of the draw pile, top first (what Foresight shows). */
   topCards(n: number): CardInst[] {
     return this.draw.slice(Math.max(0, this.draw.length - n)).reverse();
   }
 
-  private afterPlay(c: CardInst): void {
+  private afterPlay(c: CardInst, bounce: boolean): void {
     const uid = c.uid;
-    if (!c.def.effects.some((o) => o.op === 'replay')) this.lastPlayed = c.def;
+    // a "once per run" card can't be played again by Paradox either
+    if (!this.isOnce(c) && !c.def.effects.some((o) => o.op === 'replay')) this.lastPlayed = c.def;
     // Fury (Griffindale): each Fury card played adds +1.5 damage to your attacks this turn (rounded up)
     const attacks = c.def.effects.some((o) => o.op === 'damage');
     if ((c.def.keywords.includes('fury') || (attacks && this.st(this.player, 'battle_plan') > 0)) && !this.over) this.applyStatus(this.player, 'fury', 1);
+    if (c.def.keywords.includes('unstable') && !this.over) {
+      const slip = { uid: this.uidSeq++, def: cardDef(UNSTABLE_CARD) };
+      this.discard.push(slip);
+      this.emit({ t: 'addCard', name: slip.def.name });
+    }
     this.playedThisTurn++;
     // Thunder Jar: the third card in one turn
     if (this.playedThisTurn === 3 && !this.over) this.fire('third_card');
@@ -1592,10 +1798,12 @@ export class Combat {
     if (this.over) {
       this.discard.push(c);
       this.emit({ t: 'discard', uid });
-    } else if (this.st(this.player, 'rebound_next') > 0 && !c.def.keywords.includes('vanish')) {
-      // Bounce Frog: this spell comes back to your hand
-      delete this.player.status.rebound_next;
-      this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
+    } else if (this.isOnce(c)) {
+      // gone for the whole run
+      this.vanished.push(c);
+      this.emit({ t: 'vanish', uid });
+      this.onVanish();
+    } else if (bounce) {
       this.emit({ t: 'discard', uid });
       this.hand.push(c);
       this.emit({ t: 'draw', uid });
@@ -1626,13 +1834,8 @@ export class Combat {
       this.laterPeek += n;
       return;
     }
-    if (this.draw.length === 0 && this.discard.length > 0) {
-      this.draw = this.discard;
-      this.discard = [];
-      this.shuffle(this.draw);
-      this.emit({ t: 'reshuffle', count: this.draw.length });
-    }
-    if (this.canPeek && !this.peek && this.draw.length > 0) {
+    this.refillDraw();
+    if (this.canPeek && !this.waiting && this.draw.length > 0) {
       this.canPeek = false;
       this.peek = this.topCards(n).map((c) => c.uid);
       this.emit({ t: 'foresight', uids: this.peek });
@@ -1666,12 +1869,18 @@ export class Combat {
     if (v === 'hand') return hand;
     if (v === 'hand_max4') return Math.min(4, hand);
     if (v === 'hand_x2') return 2 * hand;
+    // "gold max 20", "foe:poison*2 max 12": your gold, or the foe's stacks, up to a limit
+    const scaled = /^(gold|foe:(\w+))(?:\*(\d+))?(?: max (\d+))?$/.exec(v);
+    if (scaled) {
+      const n = scaled[2] ? this.st(master ? this.player : this.enemy, scaled[2]) : master ? 0 : this.gold;
+      return Math.min(n * Number(scaled[3] ?? 1), Number(scaled[4] ?? Infinity));
+    }
     const m = /^rnd\((\d+),(\d+)\)$/.exec(v);
     if (m) return Number(m[1]) + Math.floor(this.rand() * (Number(m[2]) - Number(m[1]) + 1));
     return Number(v) || 0;
   }
 
-  private cond(c: string | undefined, ctx: { firstCast: boolean } | null, foe?: Fighter): boolean {
+  private cond(c: string | undefined, ctx: { firstCast: boolean; held?: boolean } | null, foe?: Fighter): boolean {
     if (!c) return false;
     // Brave: at or below half your max HP (also asked by Scrappy Mongoose, outside a card)
     const me = this.acting === 'enemy' ? this.enemy : this.player;
@@ -1679,12 +1888,14 @@ export class Combat {
     if (!ctx) return false;
     if (c.startsWith('foe_has:')) return !!foe && this.st(foe, c.slice(8)) > 0;
     if (c === 'first_cast') return ctx.firstCast;
+    if (c === 'channeled') return !!ctx.held;
+    if (c === 'together') return this.st(me, 'bond') > 0;
     // Mana Wisp: Overflow counts 1 more mana
     if (c.startsWith('overflow:')) return this.acting === 'enemy' ? this.master.mana >= Number(c.split(':')[1]) : this.mana + (this.mods.overflow_bonus ?? 0) >= Number(c.split(':')[1]);
     return false;
   }
 
-  private runOps(ops: Op[], self: Fighter, ctx: { card: CardDef; firstCast: boolean } | null): void {
+  private runOps(ops: Op[], self: Fighter, ctx: CardCtx | null): void {
     const foe = self === this.player ? this.enemy : this.player;
     for (const o of ops) {
       if (this.over) return;
@@ -1782,8 +1993,119 @@ export class Combat {
           // Phoenix Tonic: revive once this fight at this % of max HP
           this.applyStatus(self, 'phoenix', Math.max(1, Math.ceil((self.maxHp * amount) / 100)));
           break;
+        case 'grow': {
+          // Living Spell: this copy deals more from its next cast on
+          const c = ctx?.inst;
+          const done = c ? (this.grown.get(c.uid) ?? 0) : 0;
+          const n = Math.min(amount, GROW_PER_FIGHT - done);
+          if (!c || n <= 0) break;
+          this.grown.set(c.uid, done + n);
+          c.def = { ...cardDef(grownId(c.def.id, n)), runes: c.def.runes };
+          break;
+        }
+        case 'purge_jinx': {
+          // Scapegoat: every Jinx in hand vanishes, each one deals this much
+          const mine = self === this.player;
+          const jinxes = (mine ? this.hand : this.master.hand).filter((c) => c.def.keywords.includes('jinx'));
+          for (const c of jinxes) {
+            if (mine) {
+              this.moveOut(c, 'vanish');
+              this.onVanish();
+            } else this.master.vanished.push(...this.master.hand.splice(this.master.hand.indexOf(c), 1));
+          }
+          for (let i = 0; i < jinxes.length && !this.over; i++) this.attack(self, foe, amount, 'card');
+          break;
+        }
+        case 'firefly':
+          for (let i = 0; i < amount; i++) {
+            if (self === this.enemy) {
+              if (this.master.hand.length < this.masterMaxHand()) this.master.hand.push({ uid: this.uidSeq++, def: cardDef('fam_firefly') });
+            } else if (this.hand.length < this.maxHand()) this.addFirefly();
+          }
+          break;
+        case 'recall':
+          if (self === this.enemy) this.masterDraw(amount);
+          else this.recall(amount);
+          break;
+        case 'return_vanished': {
+          // Out of the Void: once per fight over all copies. Itself, "once per run" cards, Jinxes and Fireflies stay gone.
+          if (!this.firstTime(self, 'return_vanished')) break;
+          const side = self === this.player ? this : this.master;
+          const back = side.vanished.filter((c) => !this.isOnce(c) && !c.def.keywords.includes('jinx') && c.def.id !== 'fam_firefly' && !c.def.effects.some((e) => e.op === 'return_vanished'));
+          if (!back.length) break;
+          side.vanished = side.vanished.filter((c) => !back.includes(c));
+          side.draw.push(...back);
+          this.shuffle(side.draw);
+          if (self === this.player) this.emit({ t: 'reshuffle', count: back.length });
+          break;
+        }
+        case 'evolve_hand': {
+          // Flash of Genius: each card in hand is one level up for this battle (Power at the Lv 3 choice)
+          const up: number[] = [];
+          for (const c of self === this.player ? this.hand : this.master.hand) {
+            const id = nextLevelId(c.def.id);
+            if (!id) continue;
+            // its leading rune (Rune Trail) stays
+            c.def = { ...cardDef(id), runes: c.def.runes };
+            up.push(c.uid);
+          }
+          if (self === this.player && up.length) this.emit({ t: 'evolve', uids: up });
+          break;
+        }
+        case 'gold':
+          // Fool's Gold: pays once per fight over all copies
+          if (self === this.player && this.firstTime(self, 'gold')) this.changeGold(amount);
+          break;
+        case 'lose_gold':
+          if (self === this.player) this.changeGold(-this.gold);
+          break;
+        case 'max_hp':
+          self.maxHp += amount;
+          if (self === this.player) this.maxHpGained += amount;
+          break;
+        case 'call_familiar':
+          if (self === this.player) this.callFamiliar();
+          break;
+        case 'evolve_familiar':
+          if (self === this.player && this.familiar) this.changeFamiliar(Math.min(FAMILIAR_MAX_STAGE, (this.familiar.stage ?? 0) + 1));
+          break;
       }
     }
+  }
+
+  /** True the first time this effect runs for this side in the fight. */
+  private firstTime(who: Fighter, key: string): boolean {
+    const k = `${this.side(who)}:${key}`;
+    if (this.oncePerFight.has(k)) return false;
+    this.oncePerFight.add(k);
+    return true;
+  }
+
+  private changeGold(n: number): void {
+    if (!n) return;
+    this.gold += n;
+    this.emit({ t: 'gold', amount: n, total: this.gold });
+  }
+
+  /** What the fight did, for the run and the milestones. */
+  stats(): FightStats {
+    const grown: Record<number, number> = {};
+    for (const c of [...this.draw, ...this.hand, ...this.discard, ...this.vanished]) {
+      const n = this.grown.get(c.uid);
+      if (n && c.slot !== undefined) grown[c.slot] = n;
+    }
+    const f = this.familiar;
+    return {
+      hpTaken: this.hpTaken,
+      maxBond: this.maxBond,
+      grands: this.grandsCast.size,
+      maxHit: this.maxHit,
+      ...(this.gold !== this.goldStart ? { goldDelta: this.gold - this.goldStart } : {}),
+      ...(this.maxHpGained ? { maxHpDelta: this.maxHpGained } : {}),
+      ...(this.familiarChanged ? { familiar: f ? { id: f.id, stage: f.stage ?? 0 } : null } : {}),
+      ...(this.spent.size ? { spent: [...this.spent] } : {}),
+      ...(Object.keys(grown).length ? { grown } : {}),
+    };
   }
 
   private enemyOps(ops: Op[]): void {
@@ -1804,7 +2126,7 @@ export class Combat {
           break;
         }
         case 'block':
-          this.gainBlock(this.enemy, amount);
+          this.gainBlock(this.enemy, this.moveBlock(amount));
           break;
         case 'armor': {
           const n = tierArmor(amount, this.tier, this.boostArmor);
@@ -1832,6 +2154,11 @@ export class Combat {
         }
       }
     }
+  }
+
+  /** Block an enemy move gives: Frail takes 1 off per stack, like it does on your cards. */
+  private moveBlock(n: number): number {
+    return Math.max(0, n - this.st(this.enemy, 'frail'));
   }
 
   /** An enemy status op with a cap adds only up to the cap (Spider's Poison stops at 6, Rick's Rally at +4 Power). */
@@ -1867,6 +2194,17 @@ export class Combat {
       this.emit({ t: 'statusSync', target: this.side(to), all: { ...to.status } });
       this.emit({ t: 'hit', target: this.side(to), dmg: 0, blocked: 0, armorHit: 0, hpLoss: 0, source, status: 'evade', hp: to.hp, block: to.block, armor: to.armor });
       return;
+    }
+    // Loyal Guardian: your familiar takes this hit, then drops a form (from its first form it leaves)
+    if (to === this.player && from === this.enemy && this.st(to, 'guardian') > 0) {
+      delete to.status.guardian;
+      this.emit({ t: 'statusSync', target: 'player', all: { ...to.status } });
+      if (this.familiar) {
+        this.emit({ t: 'familiar', id: this.familiar.id });
+        this.emit({ t: 'hit', target: 'player', dmg: 0, blocked: 0, armorHit: 0, hpLoss: 0, source, status: 'guardian', hp: to.hp, block: to.block, armor: to.armor });
+        this.changeFamiliar((this.familiar.stage ?? 0) - 1);
+        return;
+      }
     }
     // Battle Cry / Second Wind: the next attack this turn hits harder, once
     const bonus = this.st(from, 'next_attack');
@@ -1921,7 +2259,7 @@ export class Combat {
     // Resist (half, rounded up) / Prone (double), after relic bonuses
     if (who === this.enemy) n = resistStacks(this.enemyDef, s, n);
     who.status[s] = (who.status[s] ?? 0) + n;
-    if (s === 'stun') who.status[s] = 1;
+    if (s === 'stun' || s === 'guardian') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(PARALYZE_MAX, who.status[s]);
     if (s === 'spirit_burn' || s === 'spirit_mend') who.status[s] = 1;
     // Cursed: lose 2 max HP per stack (comes back after the fight)
@@ -2008,7 +2346,7 @@ export class Combat {
           parts.push({ kind: 'steal', value: v });
           break;
         case 'block':
-          parts.push({ kind: 'block', value: v });
+          parts.push({ kind: 'block', value: this.moveBlock(v) });
           break;
         case 'armor':
           parts.push({ kind: 'armor', value: tierArmor(v, this.tier, this.boostArmor) });

@@ -6,9 +6,12 @@ import { houseRune } from './craft';
 import { rng } from './engine';
 import { BASICS, RIVAL, houseRank, kindOf, levelId, dayHouse, daySeed, type CardKind } from './rival';
 
-/** Every card in the game: the basics, the 4 default house cards, the Store's 20, the 105 spells and the 60 Grand Spells. */
+/** Grand Spells a Duel can use: the ones about gold, familiars or max HP need a run. */
+const DUEL_GRANDS = GRAND_SPELLS.filter((s) => !s.no_duel);
+
+/** Every card a Duel can use: the basics, the 4 default house cards, the Store's 20, the 105 spells and the Grand Spells. */
 export function collection(): string[] {
-  return [...new Set([...BASICS, ...Object.values(CONFIG.house_starters), ...HOUSE_CARDS.map((c) => c.id), ...SPELLS.map((s) => s.id), ...GRAND_SPELLS.map((s) => s.id)])].filter((id) => !!cardDef(id));
+  return [...new Set([...BASICS, ...Object.values(CONFIG.house_starters), ...HOUSE_CARDS.map((c) => c.id), ...SPELLS.map((s) => s.id), ...DUEL_GRANDS.map((s) => s.id)])].filter((id) => !!cardDef(id));
 }
 
 function take<T>(pool: T[], n: number, r: () => number): T[] {
@@ -61,7 +64,7 @@ export function masterDeck(day: string, tier: number): string[] {
       const n = houseRank(id);
       return n >= lo && n <= hi;
     }),
-    grand: GRAND_SPELLS.filter((s) => s.runes?.includes(rune)).map((s) => s.id),
+    grand: DUEL_GRANDS.filter((s) => s.runes?.includes(rune)).map((s) => s.id),
     spell: SPELLS.filter((s) => s.runes?.includes(rune)).map((s) => s.id),
     basic: BASICS,
   };

@@ -330,6 +330,8 @@ async function main(): Promise<void> {
           // ?origin=stormborn&face=stormborn_2 tests an origin (tap the portrait for its passive)
           origin: quickOrigin,
           face: params.get('face') ?? (quickOrigin ? ORIGINS[quickOrigin].faces[0] : undefined),
+          // ?gold=20 tests Midas Hex and Fool's Gold
+          gold: Number(params.get('gold')) || 0,
           // ?title=archmage tests a milestone title's passive
           title: params.get('title') ?? undefined,
           // ?familiar=teacup_dragon tests a familiar
@@ -834,6 +836,7 @@ async function main(): Promise<void> {
             title: r.title,
             familiar: r.familiar,
             familiarStage: r.familiarStage ?? 0,
+            gold: r.gold,
             deathSave: deathSaveOf(r),
             adRevive: !r.adReviveUsed,
             onAdRevive: () => {

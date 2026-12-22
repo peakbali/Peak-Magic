@@ -62,5 +62,9 @@
  "unstable": {
   "name": "Unstable",
   "text": "When played, add a Detention Slip (Jinx) to your discard pile"
+ },
+ "once_per_run": {
+  "name": "Once per run",
+  "text": "Leaves your deck after one cast, and can't be crafted again this run"
  }
 }

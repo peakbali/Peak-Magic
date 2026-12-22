@@ -40,6 +40,8 @@ export interface CardDef {
   upgraded?: boolean;
   /** Spells: the two runes they are crafted from. */
   runes?: string[];
+  /** Never in a Duel (it needs the run's gold, familiar or max HP). */
+  no_duel?: boolean;
   /** A Grand Spell (3 runes). */
   grand?: boolean;
   /** Evolution stage (design doc 6), on evolved cards only. */
