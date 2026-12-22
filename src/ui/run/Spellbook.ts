@@ -3,7 +3,7 @@
 // battle) from the book button in the run bar.
 
 import { Container, FillGradient, Graphics, Sprite } from 'pixi.js';
-import { richBody } from '../richText';
+import { cardText, richBody } from '../richText';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
 import { GRAND_SPELLS } from '../../game/data';
@@ -1041,9 +1041,9 @@ export class Spellbook extends Container {
       if (name.width > tw) name.scale.set(tw / name.width);
       row.addChild(name);
       const line = crafted
-        ? g.text
+        ? cardText(g)
         : found
-          ? `Recipe known. ${g.text}`
+          ? `Recipe known. ${cardText(g)}`
           : clue
             ? clueText(g.id)
             : ok
@@ -1060,7 +1060,7 @@ export class Spellbook extends Container {
       row.on('pointertap', (e) => {
         e.stopPropagation();
         if (sb.dragged()) return;
-        if (found) this.tip.show(g.name, `${g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')}. Cost ${g.cost}. ${g.text}`);
+        if (found) this.tip.show(g.name, `${g.runes!.map((r) => RUNE_BY_ID[r].name).join(' + ')}. Cost ${g.cost}. ${cardText(g)}`);
         else if (clue) this.tip.show(`Clue (${clue})`, `${clueText(g.id)}. Combine the right 3 runes to craft it.`);
         else this.tip.show('Undiscovered Grand Spell', 'Combine the right 3 runes to craft it. The Store on the title screen sells recipes as a shortcut. Events give clues: a hint names 1 rune, a riddle names all 3 traits, a recipe gives the full answer.');
       });

@@ -70,6 +70,11 @@ export function numbersFirst(text: string, hasIcon: (name: string) => boolean = 
   return text.replace(AFTER, (m, name: string, n: string) => (hasIcon(name) ? `${n} ${name}` : m));
 }
 
+/** A card's text as shown: a Ritual card's HP cost sits before its Ritual icon ("Ritual. Deal 9 damage." -> "3 Ritual. Deal 9 damage."). */
+export function cardText(def: { text: string; hp_cost?: number }): string {
+  return def.hp_cost ? def.text.replace(/^Ritual\b/, `${def.hp_cost} Ritual`) : def.text;
+}
+
 /** Has a drawn icon (the rest stay as words). */
 function iconKey(name: string): string | null {
   const k = BY_NAME[name.toLowerCase().replace(/\u00a0/g, ' ')];

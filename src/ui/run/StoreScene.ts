@@ -8,7 +8,7 @@ import { RUNE_BY_ID, buyGrandRecipe, clueFor, clueText, grandRecipeState } from 
 import {
   HOUSE_CARDS, ORIGIN_PRICE, ORIGIN_UNLOCK, RECIPE_PRICE, unlockProgress, unlockText, buyHouseCard, buyOrigin, houseCardState, meta, originState, type BuyState,
 } from '../../game/meta';
-import { richBody } from '../richText';
+import { cardText, richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
 import { CARD_SIZE, Btn, SCREEN_BG, cardSprite, vGrad, type Ctx } from './kit';
 import { icon } from './Spellbook';
@@ -428,7 +428,7 @@ export class StoreScene extends PageScreen {
       name.position.set(tx, 7);
       if (name.width > w - tx - priceW) name.scale.set((w - tx - priceW) / name.width);
       row.addChild(name);
-      const t = richBody(owned ? g.text : clue ? clueText(g.id) : 'Buy the recipe to learn it.', 13, owned ? C.text : C.textDim, { wordWrapWidth: w - tx - priceW });
+      const t = richBody(owned ? cardText(g) : clue ? clueText(g.id) : 'Buy the recipe to learn it.', 13, owned ? C.text : C.textDim, { wordWrapWidth: w - tx - priceW });
       t.position.set(tx, 31);
       if (t.height > rowH - 38) t.scale.set((rowH - 38) / t.height);
       row.addChild(t);

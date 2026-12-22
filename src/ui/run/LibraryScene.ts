@@ -11,7 +11,7 @@ import { MASTERY, MASTERY_BLUE, canHaveMastery, isMasteryHouseCard, masteryCost,
 import type { CardDef } from '../../game/types';
 import { sfx } from '../../audio/audio';
 import { T as artT } from '../assets';
-import { richBody } from '../richText';
+import { cardText, richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
 import { CARD_SIZE, SCREEN_BG, cardSprite, relicTex, type Ctx } from './kit';
 import { icon, matIcon } from './Spellbook';
@@ -599,7 +599,7 @@ export class LibraryScene extends PageScreen {
           lt.position.set(0, y);
           box.addChild(lt);
           const lx = lt.width + 6;
-          const line = richBody(d.text, 14, C.text, { wordWrapWidth: w - lx, lineHeight: 18 });
+          const line = richBody(cardText(d), 14, C.text, { wordWrapWidth: w - lx, lineHeight: 18 });
           line.position.set(lx, y);
           box.addChild(line);
           y += Math.max(lt.height, line.height) + 6;

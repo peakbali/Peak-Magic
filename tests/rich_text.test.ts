@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { iconHitRects, numbersFirst } from '../src/ui/richText';
+import { GRAND_SPELLS, SPELLS, cardDef } from '../src/game/data';
+import { cardText, iconHitRects, numbersFirst } from '../src/ui/richText';
 
 const all = (): boolean => true;
 
@@ -14,6 +15,19 @@ describe('numbers sit before their icon', () => {
     expect(numbersFirst('Vanish 1 Jinx from your hand', all)).toBe('Vanish 1 Jinx from your hand');
     expect(numbersFirst('Mend 2.', () => false)).toBe('Mend 2.');
     expect(numbersFirst('Apply 2 Weak and 2 Frail.', all)).toBe('Apply 2 Weak and 2 Frail.');
+  });
+});
+
+describe('Ritual cards show their HP cost', () => {
+  it('puts the cost before the Ritual icon', () => {
+    expect(cardText({ text: 'Ritual. Deal 9 damage. Vanish.', hp_cost: 3 })).toBe('3 Ritual. Deal 9 damage. Vanish.');
+    expect(cardText({ text: 'Deal 3 damage.', hp_cost: 0 })).toBe('Deal 3 damage.');
+  });
+  it('every card whose text opens with Ritual has a cost to show, evolved ones too', () => {
+    const ids = [...SPELLS, ...GRAND_SPELLS].map((s) => s.id).flatMap((id) => [id, ...['2', '3a', '3b', '4a', '4b'].map((t) => `${id}@${t}`)]);
+    const ritual = ids.map((id) => cardDef(id)).filter((d) => d?.text.startsWith('Ritual'));
+    expect(ritual.length).toBeGreaterThan(0);
+    for (const d of ritual) expect(cardText(d), d.id).toMatch(/^[1-9] Ritual\./);
   });
 });
 
