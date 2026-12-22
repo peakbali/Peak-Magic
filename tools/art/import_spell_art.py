@@ -1,6 +1,6 @@
 """Imports the spell paintings from the project folder.
 
-Usage: python3 tools/art/import_spell_art.py "<SPELL ART folder>" [out_dir]
+Usage: python3 tools/art/import_spell_art.py "<SPELL ART folder>" [out_dir] [only these names...]
 
 Gemini pads many of them with a flat dark band (and a few portrait ones with
 a frame), so flat rows and columns at the edges are trimmed first. Then each
@@ -192,6 +192,68 @@ SOURCES = {
     'w3b15cw3b15cw3b1(9)': 'paragon',
     'w3b15cw3b15cw3b1': 'cataclysm',
     'y5x1oby5x1oby5x1': 'crown_of_thorns',
+    # 60 newer Grand Spells (PR #251), in subfolders of "GRAND SPELL", matched by eye
+    # against design/grand-spell-art-prompts-batch2.md
+    '1-10. special cards/2286ee86bc8c5c25': 'heartwood_rite',
+    '1-10. special cards/2286ee86bc8c5c25(1)': 'midas_hex',
+    '1-10. special cards/2286ee86bc8c5c25(2)': 'perfect_recall',
+    '1-10. special cards/2286ee86bc8c5c25(3)': 'call_familiar',
+    '1-10. special cards/2286ee86bc8c5c25(4)': 'metamorphosis',
+    '1-10. special cards/2286ee86bc8c5c25(5)': 'out_of_the_void',
+    '1-10. special cards/2286ee86bc8c5c25(6)': 'living_spell',
+    '1-10. special cards/2286ee86bc8c5c25(7)': 'loyal_guardian',
+    '1-10. special cards/2286ee86bc8c5c25(8)': 'flash_of_genius',
+    '1-10. special cards/2286ee86bc8c5c25(9)': 'fools_gold',
+    'new griffindale/5b05592142d09394': 'duelists_oath',
+    'new griffindale/5b05592142d09394(1)': 'red_mist',
+    'new griffindale/5b05592142d09394(2)': 'opening_roar',
+    'new griffindale/5b05592142d09394(3)': 'victory_lap',
+    'new griffindale/5b05592142d09394(4)': 'cornered_lion',
+    'new griffindale/5b05592142d09394(5)': 'war_drum',
+    'new griffindale/5b05592142d09394(6)': 'gauntlet_throw',
+    'new griffindale/5b05592142d09394(7)': 'golden_riposte',
+    'new ravencrest/3f244ef70593feed': 'second_reading',
+    'new ravencrest/3f244ef70593feed (1)': 'storm_theorem',
+    'new ravencrest/3f244ef70593feed (2)': 'frozen_moment',
+    'new ravencrest/3f244ef70593feed (3)': 'study_plan',
+    'new ravencrest/3f244ef70593feed (4)': 'loophole',
+    'new ravencrest/3f244ef70593feed (5)': 'morning_syllabus',
+    'new ravencrest/3f244ef70593feed (6)': 'thesis_defense',
+    'new ravencrest/3f244ef70593feed (7)': 'eclipse_chart',
+    'new ravencrest/3f244ef70593feed (8)': 'living_library',
+    'new huffleball/c5f6112da7237384': 'badgers_wall',
+    'new huffleball/c5f6112da7237384(1)': 'campfire_story',
+    'new huffleball/c5f6112da7237384(2)': 'elder_oak',
+    'new huffleball/c5f6112da7237384(3)': 'brave_little_badger',
+    'new huffleball/c5f6112da7237384(4)': 'stay_close',
+    'new huffleball/c5f6112da7237384(5)': 'echoing_howl',
+    'new huffleball/c5f6112da7237384(6)': 'old_quilt',
+    'new slythewyn/3060b7e32f3c247f': 'toxic_reckoning',
+    'new slythewyn/3060b7e32f3c247f (1)': 'doom_contract',
+    'new slythewyn/3060b7e32f3c247f (2)': 'dirty_shortcut',
+    'new slythewyn/3060b7e32f3c247f (3)': 'scapegoat',
+    'new slythewyn/3060b7e32f3c247f (4)': 'stolen_crown',
+    'new slythewyn/3060b7e32f3c247f (5)': 'overreach',
+    'new slythewyn/3060b7e32f3c247f (6)': 'last_word',
+    'new slythewyn/1': 'smoke_and_lies',
+    'neutral/c8f0d9288c4e9cb5': 'brittle_bones',
+    'neutral/c8f0d9288c4e9cb5 (1)': 'crumbling_keep',
+    'neutral/c8f0d9288c4e9cb5 (2)': 'turned_hourglass',
+    'neutral/c8f0d9288c4e9cb5 (3)': 'long_breath',
+    'neutral/c8f0d9288c4e9cb5 (4)': 'final_firework',
+    'neutral/c8f0d9288c4e9cb5 (5)': 'flash_flood',
+    'neutral/c8f0d9288c4e9cb5 (6)': 'sunrise_bell',
+    'neutral/c8f0d9288c4e9cb5 (7)': 'smoldering_fuse',
+    'neutral/c8f0d9288c4e9cb5 (8)': 'hall_of_mirrors',
+    'neutral/c8f0d9288c4e9cb5 (9)': 'ghost_walk',
+    'neutral/c8f0d9288c4e9cb5 (10)': 'echo_chamber',
+    'neutral/c8f0d9288c4e9cb5 (11)': 'boomerang_charm',
+    'neutral/7a8f8709dfa6044a': 'hidden_pocket',
+    'neutral/7a8f8709dfa6044a(1)': 'ashes_to_wings',
+    'neutral/7a8f8709dfa6044a(2)': 'embers_rising',
+    'neutral/7a8f8709dfa6044a(3)': 'stoneskin_drill',
+    'neutral/7a8f8709dfa6044a(4)': 'patient_stone',
+    'neutral/7a8f8709dfa6044a(5)': 'spark_swarm',
 }
 
 # Picture area to keep (fractions of the upload) before the cover crop: Gemini
@@ -246,6 +308,8 @@ CROP = {
     'w3b15cw3b15cw3b1': (0.0, 0.0, 1.0, 0.86),  # cataclysm
     'y5x1oby5x1oby5x1': (0.0, 0.0, 1.0, 0.83),  # crown_of_thorns
     'rbg4rorbg4rorbg4': (0.0, 0.0, 1.0, 0.5),  # fortress_of_facts
+    # moved left, so the card's arch keeps the raven
+    'new ravencrest/3f244ef70593feed (4)': (0.02, 0.0, 0.8, 1.0),  # loophole
 }
 
 
@@ -285,6 +349,17 @@ def convert(path: str, box=None) -> Image.Image:
     return im.crop((x0, y0, x0 + w, y0 + h)).resize((WIDTH, round(WIDTH / RATIO)), Image.LANCZOS)
 
 
+def find(src: str, stem: str) -> str:
+    """The uploaded file for a SOURCES key, which may start with a subfolder."""
+    folder, base = os.path.split(stem)
+    for name in (f'Gemini_Generated_Image_{base}', base):
+        for ext in ('.jpg', '.jpeg'):
+            path = os.path.join(src, folder, name + ext)
+            if os.path.exists(path):
+                return path
+    raise FileNotFoundError(f'{stem} not in {src}')
+
+
 def main() -> None:
     src = sys.argv[1]
     out_dir = sys.argv[2] if len(sys.argv) > 2 else OUT
@@ -293,11 +368,7 @@ def main() -> None:
     for stem, name in SOURCES.items():
         if only and name not in only:
             continue
-        path = os.path.join(src, f'Gemini_Generated_Image_{stem}.jpg')
-        if not os.path.exists(path):
-            path = os.path.join(src, f'Gemini_Generated_Image_{stem}.jpeg')
-        if not os.path.exists(path):
-            path = os.path.join(src, f'{stem}.jpg')
+        path = find(src, stem)
         out = convert(path, CROP.get(stem))
         dst = os.path.join(out_dir, f'spell_{name}.webp')
         out.save(dst, 'WEBP', quality=80, method=6)
