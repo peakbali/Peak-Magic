@@ -219,7 +219,7 @@ describe('run flow', () => {
 });
 
 describe('cards', () => {
-  it('a run starts with the origin cards, no basics (Basic Attack, Zap, Ward stay for Daily and Duel)', () => {
+  it('a run starts with the origin cards, no basics (Basic Attack, Zap, Ward stay for Duel)', () => {
     const run = newRun(3, undefined, 'muggle', 'muggle_1');
     expect(run.deck).toEqual(originStartCards('muggle', 'muggle_1'));
     expect(run.deck.some((id) => ['000', '001', '002'].includes(id))).toBe(false);
