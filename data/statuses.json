@@ -201,6 +201,18 @@
   "text": "Your attacks this turn gain Fury.",
   "houses": "Griffindale"
  },
+ "fury_next": {
+  "name": "Fury Next Turn",
+  "kind": "buff",
+  "color": "#ff9a1f",
+  "text": "Gain this much Fury at the start of your next turn."
+ },
+ "discount_next": {
+  "name": "Tailwind Next Turn",
+  "kind": "buff",
+  "color": "#9ae0ff",
+  "text": "Your first spell next turn costs this much less."
+ },
  "mana_next": {
   "name": "Mana Next Turn",
   "kind": "buff",

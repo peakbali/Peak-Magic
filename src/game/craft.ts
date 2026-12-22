@@ -11,6 +11,7 @@ import runesJson from '../../data/runes.json';
 import materialsJson from '../../data/materials.json';
 import { GRAND_SPELLS, ORIGINS, SPELLS } from './data';
 import type { CardDef } from './types';
+import { copiesOf } from './copies';
 import type { RunState } from './run';
 import { buyRecipe, meta, ownsRecipe, recipeState, tallyOf, wandMod, type BuyState, type Meta } from './meta';
 
@@ -183,7 +184,13 @@ export function canCombine(run: RunState, a: string, b: string): boolean {
   return count(run.runes, a) >= 1 && count(run.runes, b) >= 1;
 }
 
-/** Combines 2 runes into a spell: the runes are used up and the spell joins your deck. */
+/** A freshly crafted spell joins the deck, led by the rune you put first (it goes on the Rune Trail). */
+function addCrafted(run: RunState, spell: CardDef, lead: string): void {
+  run.deck.push(spell.id);
+  if (lead !== spell.runes![0]) copiesOf(run)[run.deck.length - 1].lead = lead;
+}
+
+/** Combines 2 runes into a spell led by `a`: the runes are used up and the spell joins your deck. */
 export function craftSpell(run: RunState, a: string, b: string): { spell: CardDef; isNew: boolean } | null {
   if (!canCombine(run, a, b)) return null;
   const spell = spellFor(a, b)!;
@@ -191,7 +198,7 @@ export function craftSpell(run: RunState, a: string, b: string): { spell: CardDe
     run.runes[r] -= 1;
     if (run.runes[r] <= 0) delete run.runes[r];
   }
-  run.deck.push(spell.id);
+  addCrafted(run, spell, a);
   run.crafted = (run.crafted ?? 0) + 1;
   noteMade(run, spell.id);
   const isNew = discover(spell.id);
@@ -540,7 +547,7 @@ export function craftTriple(run: RunState, rs: string[]): TripleResult | null {
   if (g) {
     run.triedTriple = true;
     for (const r of rs) use(r);
-    run.deck.push(g.id);
+    addCrafted(run, g, rs[0]);
     run.crafted = (run.crafted ?? 0) + 1;
     noteMade(run, g.id);
     const isNew = discover(g.id);

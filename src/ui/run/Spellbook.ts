@@ -534,10 +534,41 @@ export class Spellbook extends Container {
       });
       this.body.addChild(slot);
     });
-    for (const px of [W * 0.2475, W * 0.4425]) {
-      const plus = headText('+', 30);
-      plus.position.set(px, cy);
-      this.body.addChild(plus);
+    // the first rune leads: it is the one the card adds to the Rune Trail. Two
+    // different runes side by side swap with a tap on the arrows between them.
+    [W * 0.2475, W * 0.4425].forEach((px, i) => {
+      const [a, b] = [this.slots[i], this.slots[i + 1]];
+      if (!a || !b || a === b) {
+        const plus = headText('+', 30);
+        plus.position.set(px, cy);
+        this.body.addChild(plus);
+        return;
+      }
+      const swap = new Container();
+      const g = new Graphics().circle(0, 0, 13).fill({ color: 0x2a1a0c }).stroke({ width: 1.5, color: C.gold });
+      for (const d of [1, -1]) g.moveTo(-6 * d, -3.5 * d).lineTo(6 * d, -3.5 * d).lineTo(2.5 * d, -7 * d).stroke({ width: 2, color: C.goldLight, cap: 'round', join: 'round' });
+      swap.addChild(g);
+      swap.position.set(px, cy);
+      swap.label = `runeSwap${i}`;
+      swap.eventMode = 'static';
+      swap.cursor = 'pointer';
+      // tall rather than wide, so it stays clear of the rune slots
+      swap.hitArea = { contains: (x: number, y: number) => Math.abs(x) < 16 && Math.abs(y) < 30 };
+      swap.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (this.busy) return;
+        [this.slots[i], this.slots[i + 1]] = [b, a];
+        sfx('intent');
+        this.build();
+      });
+      this.body.addChild(swap);
+    });
+    const lead = this.slots.findIndex((x) => !!x);
+    if (lead >= 0 && this.filled().length > 1) {
+      const t = headText('Leads', 14, { fill: C.gold });
+      t.position.set(sx[lead], cy + 45);
+      t.eventMode = 'none';
+      this.body.addChild(t);
     }
     const eq = headText('=', 34);
     eq.position.set(W * 0.66, cy);
@@ -549,14 +580,15 @@ export class Spellbook extends Container {
     let label = 'Combine';
     let ok = false;
     const showCard = (spell: CardDef): void => {
-      const v = cardSprite(spell.id, sc);
+      const id = `${spell.id}~${f[0]}`;
+      const v = cardSprite(id, sc);
       v.position.set(rx, cy);
       this.body.addChild(v);
       v.eventMode = 'static';
       v.cursor = 'pointer';
       v.on('pointertap', (e) => {
         e.stopPropagation();
-        inspectCard(this.s, spell.id);
+        inspectCard(this.s, id);
       });
     };
     if (f.length === 2) {
@@ -696,7 +728,7 @@ export class Spellbook extends Container {
     gsap.to(rays, { rotation: Math.PI * 2, duration: 30, repeat: -1, ease: 'none' });
     gsap.from(rays.scale, { x: 0.2, y: 0.2, duration: 0.5, ease: 'back.out(2)' });
     const sc = Math.min((W - 110) / CARD_W, (H * 0.5) / CARD_H);
-    const card = cardSprite(res.spell.id, sc);
+    const card = cardSprite(`${res.spell.id}~${f[0]}`, sc);
     card.position.copyFrom(mid);
     layer.addChild(card);
     card.scale.set(0.01, sc);

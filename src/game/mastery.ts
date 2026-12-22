@@ -51,7 +51,7 @@ const HOUSE_CARD_HOUSE: Record<string, string> = {
 
 /** The id Mastery is kept under: evolved ("sp_inferno@3a") and upgraded ("001+") copies share their base card's level. */
 export function masteryId(id: string): string {
-  return id.split('@')[0].replace(/\+$/, '');
+  return id.split(/[@~]/)[0].replace(/\+$/, '');
 }
 
 /** True for a house card that can be mastered (default or store). */

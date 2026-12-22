@@ -25,6 +25,7 @@ import { evolveAtYear } from './familiarEvo';
 import type { RunStory } from './story';
 import type { PortalStrike } from './portalMath';
 import { evoTag, stepsFor, type Branch, type Evo } from './evolve';
+import { copiesOf, newCopy } from './copies';
 import { addCounts, HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, gainFightXp, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier, type XpGain } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
@@ -312,6 +313,8 @@ export interface CardCopy {
   /** Times this copy was played in battle or cast in an event. */
   uses?: number;
   evo?: Evo;
+  /** Crafted spells: the rune you put first, when it isn't the recipe's own first one (Rune Trail). */
+  lead?: string;
 }
 
 export interface RunState {
@@ -1657,52 +1660,9 @@ export function castInEvent(run: RunState, spellId: string): Pick | undefined {
   return applyOutcome(run, (best ? ev.spells.best : ev.spells.good).ops);
 }
 
-// ------------------------------------------------------------------ card copies
-// Each card in the deck has its own uses and evolution: two Infernos level up
-// separately. run.copies runs alongside run.deck (same order). Cards pushed
-// onto the deck get a fresh copy the next time anything reads it.
+// ------------------------------------------------------------------ card copies (copies.ts)
 
-export function newCopy(run: RunState): CardCopy {
-  run.copyN = (run.copyN ?? 0) + 1;
-  return { n: run.copyN };
-}
-
-/**
- * The deck's copies, in deck order. An older save (copies shared uses and
- * evolution by card id) moves over here: every copy keeps the level and uses
- * its card had, so nothing already paid for is lost.
- */
-export function copiesOf(run: RunState): CardCopy[] {
-  if (!run.copies) {
-    const evo = run.evo ?? {};
-    const uses = run.uses ?? {};
-    const seen = run.evoSeen ?? {};
-    run.copies = run.deck.map((id) => {
-      const c = newCopy(run);
-      if (uses[id]) c.uses = uses[id];
-      if (evo[id]) c.evo = { ...evo[id] };
-      return c;
-    });
-    // offers already made carry over to every copy
-    const moved: Record<string, boolean> = {};
-    for (const [k, v] of Object.entries(seen)) {
-      if (k.includes('#')) moved[k] = v;
-      else {
-        const [id, stage] = k.split('@');
-        run.deck.forEach((d, i) => {
-          if (d === id) moved[`${id}#${run.copies![i].n}@${stage}`] = v;
-        });
-      }
-    }
-    if (run.evoSeen) run.evoSeen = moved;
-    delete run.evo;
-    delete run.uses;
-  }
-  const c = run.copies;
-  while (c.length < run.deck.length) c.push(newCopy(run));
-  if (c.length > run.deck.length) c.length = run.deck.length;
-  return c;
-}
+export { copiesOf, newCopy };
 
 /** Adds uses to one copy (by deck index). */
 export function addUse(run: RunState, at: number, n = 1): void {
@@ -1742,11 +1702,15 @@ function weakestCopy(run: RunState, id: string): number {
 
 // ------------------------------------------------------------------ evolution (design doc 6)
 
-/** The deck id of one copy with its evolution ("sp_inferno@3a"), by deck index. */
+/** The deck id of one copy at an evolution tag, with its own leading rune ("sp_steam_burst@3a~water"), by deck index. */
+export function taggedAt(run: RunState, at: number, tag: string): string {
+  const lead = copiesOf(run)[at]?.lead;
+  return `${run.deck[at]}${tag ? `@${tag}` : ''}${lead ? `~${lead}` : ''}`;
+}
+
+/** The deck id of one copy as it is now ("sp_inferno@3a"), by deck index. */
 export function evolvedAt(run: RunState, at: number): string {
-  const id = run.deck[at];
-  const tag = evoTag(evoAt(run, at));
-  return tag ? `${id}@${tag}` : id;
+  return taggedAt(run, at, evoTag(evoAt(run, at)));
 }
 
 /** Your deck as it plays in battle, each copy with its own evolution. */

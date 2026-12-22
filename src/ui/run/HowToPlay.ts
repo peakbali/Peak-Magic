@@ -21,7 +21,9 @@ import { MILESTONES, TIER_COIN } from '../../game/milestones';
 import { TIERS, WANDS } from '../../game/meta';
 import { POTIONS } from '../../game/potions';
 import { FAMILIAR_EVENT_PICKS, OPENING_ROWS, ROWS, ROWS_Y1, SHOP_FAMILIARS, familiarPrice, type NodeKind } from '../../game/run';
+import { TRAIL } from '../../game/trail';
 import { iconFor } from '../assets';
+import { trailChart } from '../trailView';
 import { showGloss, glossOpen } from '../gloss';
 import { glossary } from '../richText';
 import { C, FONT_SIGN, bodyText, headText } from '../theme';
@@ -46,6 +48,7 @@ type Block =
   | { kind: 'head' | 'text' | 'bullet' | 'label'; text: string }
   | { kind: 'node'; node: NodeKind; text: string }
   | { kind: 'icons'; keys: string[] }
+  | { kind: 'trail' }
   | { kind: 'sign' };
 
 interface Page {
@@ -132,6 +135,11 @@ function pages(): Page[] {
         b(`First {hand}: ${c.start_hand} cards. Then draw ${c.draw_per_turn} each turn, or up to ${c.draw_when_low} if you hold fewer than ${c.low_hand_threshold}.`),
         b(`Max {hand}: ${c.max_hand} cards. Max ${c.max_plays_per_turn} cards played per turn (Fleeting and Echo's 2nd cast don't count).`),
         b('Drag a card up to cast it, or tap it to zoom in and tap again. Tap any icon to read it.'),
+        label('Rune Trail'),
+        b(`Every card you play adds its left rune (gold ring) to the trail. Only the latest ${TRAIL.slots} stay.`),
+        b('When your turn ends the trail fires, then empties: a pair is small, three of a kind is big, no match does nothing.'),
+        b('Cards without runes stand for one too, shown in their corner. Tap the trail in battle for this chart.'),
+        { kind: 'trail' },
         label('Defence'),
         b('{block} soaks damage first and is gone at your next turn. {armor} soaks after Block and stays.'),
         b('Poison, Burn and Bleed hit Block and Armor too. Only Ritual HP costs go straight to HP.'),
@@ -159,6 +167,7 @@ function pages(): Page[] {
         b(`${houseCount} house runes: ${houseRecipe.house_thread ?? 2} House Thread + ${houseRecipe.any_base ?? 1} base material. Other houses' runes come from the shop.`),
         b(`${rareCount} rare runes, Time and Void: ${Object.values(rareRecipe)[0] ?? 2} of their rare material + 1 Moonsilver. Elites drop rare materials and shops sell them.`),
         b(`2 runes make a spell, which joins your deck as a card (${SPELL_TOTAL} spells).`),
+        b('The first rune leads: it is the one the card adds to the Rune Trail. Tap the arrows between two runes to swap them.'),
         b(`3 runes can make a Grand Spell (${GRAND_SPELLS.length} to find). A wrong mix is a dud: 2 runes are lost, 1 comes back, and the mix is remembered.`),
         b('Events give clues: a hint (1 rune), a riddle (all 3 traits) or the full recipe. Recipes are also sold in the Store.'),
         label('What you keep'),
@@ -214,7 +223,7 @@ function pages(): Page[] {
         b(`Spirit {spirit} is the Duel's money: start with ${RIVAL.start_spirit}. The Shop holds ${RIVAL.shop_size} cards (+${RIVAL.shop_per_win} per win): Grand ${RIVAL.prices.grand}, spell ${RIVAL.prices.spell}, house card ${RIVAL.prices.house}, basic ${RIVAL.prices.basic} Spirit.`),
         b(`Shop extras: +1 Mana, +1 Draw, +1 Hand (${RIVAL.boosts.mana} each, once a run), remove a card (${RIVAL.remove}), upgrade a card (Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']}).`),
         b(`Beat ${tiers.map((t) => t.name).join(', ')} in order. Wins pay ${tiers.map((t) => `${t.spirit ? `${t.spirit} Spirit + ` : ''}${t.coin}`).join(' / ')} COIN, replays too. Nightmare ends the run.`),
-        b(`Both sides ${RIVAL.hp} HP, you go first: ${RIVAL.start_mana} mana, +${RIVAL.mana_per_turn} each turn. No relics, familiars, titles, wands or Mastery. Any win marks the Duel calendar.`),
+        b(`Both sides ${RIVAL.hp} HP, you go first: ${RIVAL.start_mana} mana, +${RIVAL.mana_per_turn} each turn. No relics, familiars, titles, wands or Mastery, but both have a Rune Trail. Any win marks the Duel calendar.`),
         label('The Portal'),
         b(`Something sleeps under Everpeak, behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal on the title screen.`),
         b(`Every win cracks it: biggest single hit (Poison, Burn, Bleed count) x run time (x${PORTAL.time[0][1]} under ${PORTAL.time[0][0]} min, down to x${PORTAL.slow} past ${PORTAL.time[PORTAL.time.length - 1][0]}) x difficulty (Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}). Draft wins count as Normal.`),
@@ -510,6 +519,11 @@ export class HowToPlayScene extends PageScreen {
         f.c.position.set(16, y);
         box.inner.addChild(f.c);
         y += f.h + 5;
+      } else if (bl.kind === 'trail') {
+        const chart = trailChart(iw);
+        chart.position.set(0, y + 2);
+        box.inner.addChild(chart);
+        y += chart.chartH + 6;
       } else if (bl.kind === 'node') {
         const ic = mapIcon(bl.node, 24);
         ic.position.set(13, y + 12);

@@ -35,7 +35,7 @@ describe('familiar list', () => {
   it('covers every player-usable status and keyword', () => {
     const covered = new Set(FAMILIARS.flatMap((f) => f.covers));
     // enemy-only statuses and keywords that don't fit "per turn"
-    const skip = new Set(['intangible', 'ethereal', 'ready', 'echo_next', 'rebound_next']);
+    const skip = new Set(['intangible', 'ethereal', 'ready', 'echo_next', 'rebound_next', 'fury_next', 'discount_next']);
     const statuses = Object.keys(STATUSES).filter((s) => !skip.has(s));
     // heal is not a status, Mirror's id is thorns, Keep Block's is retain
     for (const s of statuses) expect(covered, `status ${s}`).toContain(s === 'next_turn_attack' ? 'next_turn_attack' : s);

@@ -65,6 +65,15 @@ export const ALL_HOUSE_STARTERS: string[] = [...Object.values((configJson as unk
  */
 const upgradedCache: Record<string, CardDef> = {};
 export function cardDef(id: string): CardDef {
+  if (id.includes('~')) {
+    // a crafted copy led by another of its runes ("sp_steam_burst@2~water"): that rune moves to the left
+    if (upgradedCache[id]) return upgradedCache[id];
+    const [plain, lead] = id.split('~');
+    const d = cardDef(plain);
+    const at = d?.runes?.indexOf(lead) ?? -1;
+    if (at <= 0) return d;
+    return (upgradedCache[id] = { ...d, runes: [lead, ...d.runes!.filter((_, i) => i !== at)] });
+  }
   if (id.includes('@')) {
     // an evolved card: "sp_inferno@3a" (see evolve.ts)
     if (upgradedCache[id]) return upgradedCache[id];
