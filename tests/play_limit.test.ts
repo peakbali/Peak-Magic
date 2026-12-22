@@ -26,6 +26,7 @@ describe('cards per turn limit', () => {
     expect(c.canPlay(next)).toBe(false);
     expect(c.play(next.uid)).toEqual([]);
     c.player.block = 99;
+    c.enemy.hp = c.enemy.maxHp = 99; // six cards of one rune fire the Rune Trail
     c.endTurn();
     expect(c.handPlays).toBe(0);
     const again = c.hand.find((h) => h.def.id === '003')!;

@@ -1,6 +1,7 @@
 import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
+import { trailRune } from '../game/trail';
 import type { CardDef } from '../game/types';
 import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
@@ -274,15 +275,21 @@ export class CardView extends Container {
     }
 
     // crafted spells show their runes in the top-right corner (inside the art
-    // window on the evolved frames, whose corner holds a gem)
-    if (d.runes) {
+    // window on the evolved frames, whose corner holds a gem); other cards show
+    // the one rune they stand for. A gold ring marks the rune the card adds to
+    // the Rune Trail (the left one).
+    const lead = trailRune(d);
+    const runes = d.runes ?? (lead ? [lead] : []);
+    if (runes.length) {
       const R = L.runes ?? { x: CARD_W - 52, y: 54, size: 70 };
-      d.runes.forEach((r, i) => {
+      runes.forEach((r, i) => {
+        const x = R.x - (runes.length - 1 - i) * R.size * 0.8;
         const s = new Sprite(T(`rune_${r}`));
         s.anchor.set(0.5);
         s.width = s.height = R.size;
-        s.position.set(R.x - (d.runes!.length - 1 - i) * R.size * 0.8, R.y);
+        s.position.set(x, R.y);
         this.addChild(s);
+        if (i === 0) this.addChild(new Graphics().circle(x, R.y, R.size / 2 + 1).stroke({ width: 5, color: 0xffd76a }));
       });
     }
 

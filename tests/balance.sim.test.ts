@@ -9,9 +9,11 @@
 // The deck is the real run start (Khen 2026-12-21): house card + the 5 origin cards, cycling all
 // 8 origins x 3 portraits by seed (origin HP and passives, no starting relic). ORIGIN=muggle fixes
 // the origin; BASICS=1 plays the old Basic Attack, Zap, 2 Ward + house card instead.
+// TRAIL=1 makes the bot chase the Rune Trail: among cards of about equal worth it plays the rune already on it.
 import { it } from 'vitest';
 const ENV: Record<string, string | undefined> = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 import { Combat } from '../src/game/engine';
+import { trailRune } from '../src/game/trail';
 import { CONFIG, ENEMIES, FAMILIARS, ORIGINS, ORIGIN_ORDER, originStartCards } from '../src/game/data';
 
 // NORMALS=1 runs every normal enemy instead (Year order); IDS=a,b runs just those.
@@ -63,6 +65,12 @@ function fight(id: string, house: string, seed: number, tier: 'easy' | 'normal' 
     if (e.some((o) => o.op === 'cleanse') && Object.keys(c.player.status).some((k) => ['poison', 'bleed', 'burn'].includes(k))) s += 50;
     if (e.some((o) => o.op === 'damage' || o.op === 'apply')) s += 10;
     if (e.some((o) => o.op === 'block')) s += 5;
+    // the rune most on the trail, or (first card) the one most in hand
+    if (ENV.TRAIL) {
+      const r = trailRune(h.def);
+      const seen = c.trail.player.length ? c.trail.player : c.hand.map((x) => trailRune(x.def));
+      s += 4 * seen.filter((x) => x === r).length;
+    }
     return s - h.def.cost;
   }
 }

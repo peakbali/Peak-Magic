@@ -15,6 +15,7 @@ import { CORRUPTED, corruptedMult } from './portalMath';
 import { bleedPerStack, fastRecover, FAST_RECOVERY, resistStacks } from './traits';
 import { masteryChance, masteryId, masteryProc, masteryBand, type MasteryPassive } from './mastery';
 import { RIVAL } from './rival';
+import { pushRune, trailFires, trailOps, trailRune, type TrailMatch } from './trail';
 
 /** What a fight did, for milestones: HP lost to the enemy, the highest Bond, different Grand Spells cast. */
 export interface FightStats {
@@ -76,9 +77,13 @@ export type FxEvent =
   | { t: 'mastery'; uid: number; level: number; fx: { op: string; status?: string; amount: number }[] }
   /** Foresight: the player now looks at these top cards (top first) and picks any to discard. */
   | { t: 'foresight'; uids: number[] }
+  /** Rune Trail: `who`'s trail now (a card just added a rune, or it was emptied). */
+  | { t: 'trail'; who: Side; runes: string[] }
+  /** Rune Trail: it fires as the turn ends (its effects follow). */
+  | { t: 'trailFire'; who: Side; match: TrailMatch }
   | { t: 'end'; win: boolean };
 
-export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar' | 'mastery';
+export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'potion' | 'familiar' | 'mastery' | 'trail';
 
 /**
  * Where damage came from, for the battle history: 'spell' (your cards),
@@ -231,6 +236,12 @@ export class Combat {
   readonly familiar: FamiliarDef | null;
   /** Shadow Cat: already struck this turn. */
   private catDone = false;
+  /** Rune Trail: the runes of the latest cards played this turn, oldest first (the master has its own in a Duel). */
+  readonly trail: Record<Side, string[]> = { player: [], enemy: [] };
+  /** Runes whose once-per-fight trail effect is spent. */
+  private readonly trailUsed: Record<Side, Set<string>> = { player: new Set(), enemy: new Set() };
+  /** True while the trail's own ops run (their damage counts as the trail's). */
+  private trailRuns = false;
   /** True while the familiar's own ops run (their thrown damage counts as the familiar's). */
   private famOps = false;
   /** Blood Bat: a Ritual card was already played this turn. */
@@ -568,6 +579,7 @@ export class Combat {
     this.mana += gain + extra;
     this.emit({ t: 'mana', amount: gain + extra, total: this.mana });
     this.bondFade();
+    this.trailArrives(this.player);
     // Ember Clock: the delayed Burn lands now
     const clock = this.st(this.player, 'ember_clock');
     if (clock) {
@@ -714,6 +726,49 @@ export class Combat {
     this.emit({ t: 'statusSync', target: this.side(p), all: { ...p.status } });
   }
 
+  /** Rune Trail: a played card adds its left rune; past the last slot the oldest drops off. */
+  private addToTrail(who: Side, def: CardDef): void {
+    const rune = trailRune(def);
+    if (!rune) return;
+    this.trail[who] = pushRune(this.trail[who], rune);
+    this.emit({ t: 'trail', who, runes: this.trail[who] });
+  }
+
+  /** What `who`'s trail would do if the turn ended now. */
+  trailNow(who: Side = 'player'): TrailMatch | null {
+    return this.trailMatchOf(who, this.trail[who]);
+  }
+
+  /** What these runes would do on `who`'s trail (the screen plays events back later than they happen). */
+  trailMatchOf(who: Side, runes: string[]): TrailMatch | null {
+    return trailFires(runes, this.trailUsed[who]);
+  }
+
+  /** The turn ends: the trail fires (a pair small, three of a kind big), then empties. */
+  private fireTrail(who: Side): void {
+    if (this.over || !this.trail[who].length) return;
+    const match = this.trailNow(who);
+    if (match) {
+      if (match.size === 'big') this.trailUsed[who].add(match.rune);
+      this.emit({ t: 'trailFire', who, match });
+      this.trailRuns = true;
+      this.runOps(trailOps(match), who === 'player' ? this.player : this.enemy, null);
+      this.trailRuns = false;
+    }
+    this.trail[who] = [];
+    this.emit({ t: 'trail', who, runes: [] });
+  }
+
+  /** Trail effects that waited for this turn: Fury, and the first card's discount. */
+  private trailArrives(p: Fighter): void {
+    for (const [from, to] of [['fury_next', 'fury'], ['discount_next', 'discount']]) {
+      const n = this.st(p, from);
+      if (!n) continue;
+      delete p.status[from];
+      this.applyStatus(p, to, n);
+    }
+  }
+
   endTurn(): FxEvent[] {
     if (this.over || this.peek) return this.flush();
     // Fleeting cards vanish, jinxes are discarded; everything else stays in hand.
@@ -726,7 +781,9 @@ export class Combat {
     }
     // the Hearth Spirit acts as your turn ends, so its Block guards the enemy's turn
     this.turnEnding = true;
-    this.hearthSpirit();
+    // the Rune Trail first, so Bond it gives already counts for the spirit
+    this.fireTrail('player');
+    if (!this.over) this.hearthSpirit();
     if (!this.over) this.endOfTurnStatus(this.player);
     if (!this.over) this.enemyTurn();
     if (!this.over) this.playerTurnStart();
@@ -830,6 +887,7 @@ export class Combat {
     delete e.status.mana_next;
     m.mana += gain + extra;
     this.bondFade(e);
+    this.trailArrives(e);
     const clock = this.st(e, 'ember_clock');
     if (clock) {
       delete e.status.ember_clock;
@@ -866,6 +924,8 @@ export class Combat {
       m.hand.splice(m.hand.indexOf(c), 1);
       m.vanished.push(c);
     }
+    this.fireTrail('enemy');
+    if (this.over) return;
     this.hearthSpirit(e);
     if (this.over) return;
     this.endOfTurnStatus(e);
@@ -968,6 +1028,23 @@ export class Combat {
       }
     }
     this.acting = 'player';
+    // the trail its planned cards leave fires at the end of its turn
+    const runes = this.master.plan.map((c) => trailRune(c.def)).filter((r): r is string => !!r);
+    const match = trailFires(runes.reduce(pushRune, [] as string[]), this.trailUsed.enemy);
+    let trailHit = 0;
+    for (const o of match ? trailOps(match) : []) {
+      const n = Number(o.amount ?? 0);
+      if (o.op === 'hit') trailHit += n;
+      else if (o.op === 'block') block += n;
+      else if (o.op === 'armor') armor += n;
+      else if (o.op === 'heal') heal += n;
+      else if (o.op === 'apply') debuffs[o.status!] = (debuffs[o.status!] ?? 0) + n;
+      else if (o.op === 'gain') buffs[o.status!] = (buffs[o.status!] ?? 0) + n;
+    }
+    if (trailHit > 0) {
+      dmg += trailHit;
+      hits++;
+    }
     const parts: IntentPart[] = [];
     // one attack tile: "6x3" when every hit is the same, else the total
     if (hits > 0) parts.push(dmg === one * hits && hits > 1 ? { kind: 'attack', value: one, times: hits } : { kind: 'attack', value: dmg });
@@ -1108,6 +1185,7 @@ export class Combat {
     m.mana -= cost;
     m.hand.splice(m.hand.indexOf(c), 1);
     this.emit({ t: 'masterPlay', id: c.def.id, name: c.def.name });
+    this.addToTrail('enemy', c.def);
     if (c.def.hp_cost) this.hit(e, c.def.hp_cost, 'status', 'ritual');
     const ctx = { card: c.def, firstCast: m.played === 0 };
     const times = c.def.keywords.includes('echo') ? 2 : 1;
@@ -1431,6 +1509,7 @@ export class Combat {
     this.hand.splice(this.hand.indexOf(c), 1);
     this.emit({ t: 'play', uid });
     this.log[this.log.length - 1]?.cards.push(c.def.name);
+    this.addToTrail('player', c.def);
     if (cost) this.emit({ t: 'mana', amount: -cost, total: this.mana });
     // Ritual (Slytherwyn): the card also costs HP
     if (c.def.hp_cost) {
@@ -1697,7 +1776,7 @@ export class Combat {
           break;
         case 'hit':
           // a thrown potion: plain damage, not an attack (no Power, Weak or Exposed), through Block then Armor
-          this.hit(foe, amount, this.famOps ? 'familiar' : 'potion');
+          this.hit(foe, amount, this.famOps ? 'familiar' : this.trailRuns ? 'trail' : 'potion');
           break;
         case 'phoenix':
           // Phoenix Tonic: revive once this fight at this % of max HP

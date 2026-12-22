@@ -24,6 +24,7 @@ import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { relicColumn } from './relicColumn';
 import { familiarFigure } from './familiarArt';
+import { TrailView, trailChart } from './trailView';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
 import { TITLE_BY_ID } from '../game/titles';
@@ -172,6 +173,9 @@ export class CombatScene extends Container {
   /** Relics: a column on the right, mirroring the potion belt. */
   private relicLayer = new Container();
 
+  /** Rune Trail: yours over the hand, the master's under its deck in a Duel. */
+  private trails: Partial<Record<Side, TrailView>> = {};
+
   private cards: CardView[] = [];
   private busy = true;
   private drag: {
@@ -309,6 +313,11 @@ export class CombatScene extends Container {
     this.hud.addChild(this.relicLayer);
     this.buildRelics();
     this.buildFamiliar();
+    const trail = new TrailView(15, 36, false, () => this.showTrailChart());
+    trail.position.set(W / 2, this.handY - (CARD_H * HAND_SCALE) / 2 - 24);
+    trail.label = 'trail';
+    this.hud.addChild(trail);
+    this.trails.player = trail;
     // Duel: the master's deck, on the free relic column (no relics in a duel)
     if (this.setup.duel) {
       const tile = new PileTile('pile_draw', 40, () => this.showMasterCards());
@@ -316,6 +325,10 @@ export class CombatScene extends Container {
       const p = this.relicPos(0);
       tile.position.set(p.x - 2, p.y + 12);
       this.hud.addChild(tile);
+      const mt = new TrailView(11, 27, true, () => this.showTrailChart());
+      mt.position.set(p.x, p.y + 92);
+      this.hud.addChild(mt);
+      this.trails.enemy = mt;
     }
 
     this.tooltip = new Tooltip(W - 24);
@@ -641,6 +654,41 @@ export class CombatScene extends Container {
     gsap.from(layer, { alpha: 0, duration: 0.15 });
   }
 
+  /** What every rune does on the Rune Trail. Tap outside to close. */
+  private showTrailChart(): void {
+    this.tooltip.hide();
+    sfx('intent');
+    const layer = new Container();
+    let closed = false;
+    const close = (): void => {
+      if (closed) return;
+      closed = true;
+      layer.eventMode = 'none';
+      gsap.to(layer, { alpha: 0, duration: 0.15, onComplete: () => kill(layer) });
+    };
+    onBack(layer, close);
+    const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
+    dim.eventMode = 'static';
+    dim.on('pointertap', close);
+    const pw = this.W - 32;
+    const chart = trailChart(pw - 32);
+    const ph = chart.chartH + 72;
+    const box = new Container();
+    const bg = panel(pw, ph, 12, 0.97);
+    bg.eventMode = 'static';
+    const title = headText('Rune Trail', 28);
+    title.position.set(pw / 2, 30);
+    chart.position.set(16, 54);
+    box.addChild(bg, title, chart);
+    // a short screen shrinks the chart to fit
+    const k = Math.min(1, (this.H - this.top - 24) / ph);
+    box.scale.set(k);
+    box.position.set((this.W - pw * k) / 2, this.top + 12 + (this.H - this.top - 24 - ph * k) / 2);
+    layer.addChild(dim, box);
+    this.overlay.addChild(layer);
+    gsap.from(layer, { alpha: 0, duration: 0.15 });
+  }
+
   /** A potion's details with Drink / Throw (on your turn) and Cancel (just closes it). Tap outside closes it too. */
   private openPotion(slot: number): void {
     const id = this.belt[slot];
@@ -927,6 +975,15 @@ export class CombatScene extends Container {
         await wait(0.6);
         break;
       }
+      case 'trail': {
+        const from = e.who === 'player' ? { x: this.W / 2, y: this.H * 0.46 } : this.enemy.chest;
+        await this.trails[e.who]?.set(e.runes, this.combat.trailMatchOf(e.who, e.runes), from);
+        break;
+      }
+      case 'trailFire':
+        sfx('rune');
+        await this.trails[e.who]?.fire(e.match, this.frontFx);
+        break;
       case 'masterPlay':
         await this.showMasterCard(e.id);
         break;

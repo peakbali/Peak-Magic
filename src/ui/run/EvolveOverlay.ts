@@ -11,7 +11,7 @@
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { cardDef } from '../../game/data';
-import { canPayEvo, copyCount, evoAt, evoRunesOwned, evolutionsToOffer, evolve, evolvedAt, markEvoOffered, readyEvo, type ReadyEvo, type RunState } from '../../game/run';
+import { canPayEvo, copyCount, evoAt, evoRunesOwned, evolutionsToOffer, evolve, evolvedAt, taggedAt, markEvoOffered, readyEvo, type ReadyEvo, type RunState } from '../../game/run';
 import { CARD_H, CARD_W } from '../CardView';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText } from '../theme';
@@ -135,7 +135,7 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
       if (r.stage === 3) {
         (['a', 'b'] as const).forEach((b, i) => {
           const x = i ? rightX : leftX;
-          const v = cardSprite(`${r.id}@3${b}`, csc);
+          const v = cardSprite(taggedAt(run, r.at, `3${b}`), csc);
           v.position.set(x, cardY);
           if (!afford) v.alpha = 0.45;
           page.addChild(v);
@@ -158,7 +158,7 @@ export async function showEvolutions(s: RunScreen, run: RunState, onChange: () =
       } else {
         const now = cardSprite(evolvedAt(run, r.at), csc);
         now.position.set(leftX, cardY);
-        const then = cardSprite(`${r.id}@${r.stage === 2 ? '2' : `4${evoAt(run, r.at)?.branch ?? 'a'}`}`, csc);
+        const then = cardSprite(taggedAt(run, r.at, r.stage === 2 ? '2' : `4${evoAt(run, r.at)?.branch ?? 'a'}`), csc);
         then.position.set(rightX, cardY);
         if (!afford) then.alpha = 0.55;
         page.addChild(now, then);
