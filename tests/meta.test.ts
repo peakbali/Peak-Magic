@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
-import { RUNES, RUNE_BY_ID, addClue, buyGrandRecipe, craftRune, craftTriple, grandRecipeState, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
+import { RUNES, RUNE_BY_ID, addClue, buyGrandRecipe, craftRune, craftTriple, discover, grandRecipeState, knownSpells, knowsRecipe, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
 import {
   HOUSE_CARDS, RECIPE_PRICE, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState,
 } from '../src/game/meta';
@@ -301,6 +301,21 @@ describe('store, bestiary and library', () => {
     expect(meta().coin).toBe(coin - RECIPE_PRICE[third.id]);
     expect(buyGrandRecipe(third.id)).toBe(false);
     expect(buyRecipe(third.id)).toBe(false);
+  });
+
+  it('knows a Grand Spell that was crafted, bought or given in full by a clue (Library and Spellbook agree)', () => {
+    const [crafted, bought, told, hinted] = GRAND_SPELLS;
+    expect(knownSpells()).toEqual([]);
+    discover(SPELLS[0].id);
+    discover(crafted.id);
+    addClue(crafted.id, 'recipe');
+    endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true });
+    endRun({ floors: 41, fights: 19, elites: 3, recipes: 0, won: true });
+    expect(buyGrandRecipe(bought.id)).toBe(true);
+    addClue(told.id, 'recipe');
+    addClue(hinted.id, 'riddle');
+    expect(knownSpells().sort()).toEqual([SPELLS[0].id, crafted.id, bought.id, told.id].sort());
+    expect(GRAND_SPELLS.filter((g) => knowsRecipe(g.id)).length).toBe(3);
   });
 
   it('remembers foes met and beaten, and things found', () => {

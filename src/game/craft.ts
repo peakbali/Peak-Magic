@@ -526,6 +526,13 @@ export function knowsRecipe(id: string): boolean {
   return ownsRecipe(id) || isDiscovered(id) || clueFor(id) === 'recipe';
 }
 
+/** Every spell you know: the ones you have crafted, plus Grand Spells whose recipe you bought or got from a clue. */
+export function knownSpells(): string[] {
+  const b = book(); // read each save once, not once per spell
+  const bought = meta().recipes;
+  return [...new Set([...b.spells, ...GRAND_SPELLS.map((g) => g.id).filter((id) => bought.includes(id) || b.clues[id] === 'recipe')])];
+}
+
 /** Store state of a Grand Spell recipe: 'owned' (shown as Known) once you know it by any route. */
 export function grandRecipeState(id: string, m: Meta = meta()): BuyState {
   return recipeState(id, knowsRecipe(id), m);

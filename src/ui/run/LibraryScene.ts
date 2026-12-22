@@ -3,7 +3,7 @@
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, originCards } from '../../game/data';
-import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, spellbook, type RuneDef } from '../../game/craft';
+import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, knownSpells, spellbook, type RuneDef } from '../../game/craft';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, masteryXp, meta, originOpen } from '../../game/meta';
 import { masteryXpBarView } from '../masteryBox';
@@ -35,12 +35,12 @@ const TABS: [Tab, string][] = [
   ['potions', 'Potions'],
 ];
 
-/** What the Library counts as found: what meta saw, plus runes inside known spells. */
+/** What the Library counts as found: what meta saw, every spell you know (same count as the Spellbook), and runes inside crafted spells. */
 export function libraryFound(): { mats: Set<string>; runes: Set<string>; spells: Set<string>; relics: Set<string>; potions: Set<string> } {
   const m = meta();
-  const spells = new Set(spellbook());
+  const spells = new Set(knownSpells());
   const runes = new Set(m.found.runes);
-  for (const id of spells) for (const r of cardDef(id)?.runes ?? []) runes.add(r);
+  for (const id of spellbook()) for (const r of cardDef(id)?.runes ?? []) runes.add(r);
   return { mats: new Set(m.found.mats), runes, spells, relics: new Set(m.found.relics), potions: new Set(m.found.potions ?? []) };
 }
 
