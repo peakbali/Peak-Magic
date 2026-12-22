@@ -39,10 +39,10 @@ describe('new normal enemies', () => {
     }
   });
 
-  it('Brass Bookend Hound starts behind 4 Armor', () => {
+  it('Brass Bookend Hound starts behind 6 Armor', () => {
     const c = new Combat('brass_bookend_hound', { seed: 1, deck: ['001'] });
     c.start();
-    expect(c.enemy.armor).toBe(4);
+    expect(c.enemy.armor).toBe(6);
   });
 
   it('Salt & Pepper turn angry below half HP', () => {

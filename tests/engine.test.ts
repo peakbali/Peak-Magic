@@ -41,7 +41,7 @@ describe('combat rules (workbook v5 section 1)', () => {
     const ev = c.play(c.hand[0].uid);
     const hit = ev.find((e) => e.t === 'hit');
     expect(hit).toMatchObject({ blocked: 1, hpLoss: 1 });
-    expect(c.enemy.hp).toBe(5);
+    expect(c.enemy.hp).toBe(7 - 1);
   });
 
   it('Sour Lemon Tart makes you Weak, which lowers your damage', () => {
@@ -50,16 +50,16 @@ describe('combat rules (workbook v5 section 1)', () => {
     c.endTurn();
     expect(c.st(c.player, 'weak')).toBe(1);
     c.play(c.hand[0].uid);
-    expect(c.enemy.hp).toBe(6 - 1);
+    expect(c.enemy.hp).toBe(7 - 1);
   });
 
   it('Jelly Wobbler mends 1 at the start of its turn', () => {
     const c = new Combat('jelly_wobbler', { seed: 5, deck: ['001', '001', '001', '001'] });
     c.start();
     c.play(c.hand[0].uid);
-    expect(c.enemy.hp).toBe(6);
+    expect(c.enemy.hp).toBe(9 - 2);
     c.endTurn();
-    expect(c.enemy.hp).toBe(7);
+    expect(c.enemy.hp).toBe(8);
   });
 
   it('draw rule: 2+ cards in hand draws 1', () => {

@@ -352,9 +352,9 @@ describe('house mechanics', () => {
     c.start();
     c.mana = 5;
     c.play(c.hand.find((h) => h.def.id === '101')!.uid);
-    expect(c.enemy.hp).toBe(8 - 3);
+    expect(c.enemy.hp).toBe(9 - 3);
     c.play(c.hand.find((h) => h.def.id === '001')!.uid);
-    expect(c.enemy.hp).toBe(5 - 4); // 2 + 1.5 Fury = 3.5, rounded up
+    expect(c.enemy.hp).toBe(6 - 4); // 2 + 1.5 Fury = 3.5, rounded up
     c.endTurn();
     expect(c.st(c.player, 'fury')).toBe(0);
   });
@@ -364,7 +364,7 @@ describe('house mechanics', () => {
     c.start();
     c.play(c.hand.find((h) => h.def.id === '401')!.uid);
     expect(c.player.hp).toBe(9);
-    expect(c.enemy.hp).toBe(8 - 3);
+    expect(c.enemy.hp).toBe(9 - 3);
   });
 
   it('mana goes up by 1 each turn', () => {
