@@ -62,7 +62,10 @@ export class EnemyView extends Container {
   private flashFilter = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
   private flashAmt = { v: 0 };
   private idle: gsap.core.Timeline | null = null;
-  private angry = false;
+  /** 0 calm, 1 angry, 2 the second phase's face. */
+  private mood = 0;
+  /** Painting name without its mood ending, e.g. enemy_bobby_star. */
+  private art: string;
   readonly anim: string;
   readonly size: number;
   readonly look: Look;
@@ -71,7 +74,7 @@ export class EnemyView extends Container {
   readonly artH: number;
   readonly hover: number;
 
-  /** `art`: a texture to show instead of the enemy's own (a house master's crest in a Duel). */
+  /** `art`: a texture to show instead of the enemy's own (a storyline's version, a house master's crest in a Duel). */
   constructor(id: string, anim: string, size: number, maxW = 370, art?: string) {
     super();
     this.id = id;
@@ -80,7 +83,8 @@ export class EnemyView extends Container {
     this.look = LOOKS[anim] ?? DEFAULT_LOOK;
     this.hover = this.look.hover ?? 0;
 
-    this.sprite = new Sprite(T(art ?? `enemy_${id}`));
+    this.art = art ?? `enemy_${id}`;
+    this.sprite = new Sprite(T(this.art));
     this.sprite.anchor.set(0.5, 1);
     const tex = this.sprite.texture;
     // keep the head clear of the intent badge: art plus hover tops out at 86% of the slot
@@ -128,11 +132,12 @@ export class EnemyView extends Container {
     gsap.to(this.flashAmt, { v: 0, duration: 0.22, ease: 'power2.out', onUpdate: () => this.setFlash(this.flashAmt.v) });
   }
 
-  /** Swap to the enemy's angry art (if it has one), e.g. at low HP. */
-  enrage(): void {
-    const name = `enemy_${this.id}_angry`;
-    if (this.angry || !has(name)) return;
-    this.angry = true;
+  /** Swap to the enemy's angry art (if it has one), e.g. at low HP; `mood` 2 is a boss's second phase. */
+  enrage(mood = 1): void {
+    if (mood <= this.mood) return;
+    const name = [`${this.art}_angry2`, `${this.art}_angry`].slice(mood >= 2 ? 0 : 1).find((n) => has(n));
+    this.mood = mood;
+    if (!name || this.sprite.texture === T(name)) return;
     const t: Texture = T(name);
     const s = (this.sprite.texture.height * this.sprite.scale.y) / t.height;
     this.flash('red');

@@ -203,6 +203,25 @@ export function drawRng(seed: number): () => number {
   };
 }
 
+/** How strongly a storyline's map painting covers the paper (the rest is a light wash, so paths and icons stay clear). */
+const MAP_WASH = 0.22;
+
+/** Cover-fits a painting on the sheet, from the top, then lightens it a little. */
+function drawPaint(x: CanvasRenderingContext2D, paint: Texture, cw: number, ch: number): void {
+  const img = paint.source.resource as CanvasImageSource | undefined;
+  if (!img) return;
+  const k = Math.max(cw / paint.source.pixelWidth, ch / paint.source.pixelHeight);
+  const w = paint.source.pixelWidth * k;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, (cw - w) / 2, 0, w, paint.source.pixelHeight * k);
+  // the wash is the painting's own paper tone, read from its top edge
+  const px = x.getImageData(Math.round(cw / 2), 4, 1, 1).data;
+  x.globalAlpha = MAP_WASH;
+  x.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`;
+  x.fillRect(0, 0, cw, ch);
+  x.globalAlpha = 1;
+}
+
 /**
  * A tall parchment sheet with stains, fibres and darker torn edges, painted on
  * a canvas once per map screen.
@@ -213,6 +232,8 @@ export function parchmentTexture(
   seed: number,
   res = 1.5,
   tint?: { color: string; strength: number } | null,
+  /** A storyline's own map, drawn over the paper tone (its colours replace the parchment's). */
+  paint?: Texture | null,
 ): Texture {
   const cw = Math.round(w * res);
   const ch = Math.round(h * res);
@@ -241,6 +262,7 @@ export function parchmentTexture(
   base.addColorStop(1, '#ddc79c');
   x.fillStyle = base;
   x.fillRect(0, 0, cw, ch);
+  if (paint) drawPaint(x, paint, cw, ch);
   // soft stains
   for (let i = 0; i < (cw * ch) / 9000; i++) {
     const px = r() * cw;

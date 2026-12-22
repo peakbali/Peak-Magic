@@ -28,7 +28,8 @@ import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScr
 import { CombatScene } from './ui/CombatScene';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_SIGN, FONT_STORY } from './ui/theme';
-import { SCREEN_BG, actBg, loadRunArt, type Ctx, type RunScreen } from './ui/run/kit';
+import { storyBg, storyEnemy } from './ui/storyArt';
+import { SCREEN_BG, loadRunArt, runBg, storyIdOf, type Ctx, type RunScreen } from './ui/run/kit';
 import { MapScene } from './ui/run/MapScene';
 import { ActEndScene, EndScene, RestScene, RewardScene, ShopScene } from './ui/run/NodeScenes';
 import { FamiliarScene } from './ui/run/FamiliarScene';
@@ -300,12 +301,17 @@ async function main(): Promise<void> {
     const quickSlots = Math.min(6, Math.max(1, Number(params.get('slots')) || 3));
     const seed = Number(params.get('seed')) || Date.now();
     playMusic(yearTrack(ENEMIES[only].act));
-    await Promise.all([loadEnemyArt([only]), loadBackgrounds(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier))]);
+    // &story=star|exam|ghosts shows that storyline's boss and hall
+    const onlyStory = params.get('story') ?? undefined;
+    const onlyArt = storyEnemy(only, onlyStory);
+    const [, onlyBg] = await Promise.all([loadEnemyArt([onlyArt]), loadFirstBackground(storyBg(combatBgChain(ENEMIES[only].act, ENEMIES[only].tier), ENEMIES[only].act, onlyStory))]);
     const fightOnce = (): void =>
       void show(() => {
         const c = ctx();
         const s = new CombatScene(c.W, c.H, c.top, c.ext, {
           enemyId: only,
+          enemyArt: onlyArt,
+          bgName: onlyBg,
           // ?deck=sp_inferno,sp_rot,... tests crafted spells in a quick fight
           deck: params.get('deck')?.split(',').filter((id) => !!cardDef(id)) ?? Combat.startingDeck(rng(seed)),
           // ?hp=3 starts the quick fight hurt (tests losing, and the ad revive with ?mockads=1)
@@ -654,11 +660,15 @@ async function main(): Promise<void> {
     }
   };
 
+  /** Bosses speak with their storyline face. */
+  const withStoryArt = (boxes: StoryBox[], r: RunState): StoryBox[] =>
+    boxes.map((b) => (b.enemy ? { ...b, enemy: storyEnemy(b.enemy, storyIdOf(r)) } : b));
+
   const playScene = async (host: Container, r: RunState, key: SceneKey): Promise<void> => {
     try {
       const story = ensureStory(r);
       if (story.seen.includes(key)) return;
-      const boxes = sceneBoxes(story, key, r);
+      const boxes = withStoryArt(sceneBoxes(story, key, r), r);
       await playBoxes(host, boxes);
       story.seen.push(key);
       if (run === r) persist();
@@ -702,8 +712,7 @@ async function main(): Promise<void> {
 
   /** While the map is up, download the paintings the next node may need. */
   const prefetchNext = (r: RunState): void => {
-    const act = actOf(r);
-    const first = (chain: string[]): string => actBg(chain, act)[0];
+    const first = (chain: string[]): string => runBg(chain, r)[0];
     const pool = actEvents(r);
     const fresh = pool.filter((e) => !r.seenEvents.includes(e.id));
     prefetchScreenArt(
@@ -735,7 +744,7 @@ async function main(): Promise<void> {
     };
     playMusic(tune());
     // each year has its own paintings (Year 1's stay as the fallback)
-    const bgOf = (chain: string[]): string[] => actBg(chain, act);
+    const bgOf = (chain: string[]): string[] => runBg(chain, r);
     // Corrupted: Everpeak in the dream stands behind the run's rooms
     const roomBg = (chain: string[]): string[] => (r.corrupted ? ['bg_corrupted', ...bgOf(chain)] : bgOf(chain));
     switch (s.kind) {
@@ -797,8 +806,10 @@ async function main(): Promise<void> {
         let ended = false;
         void show(async () => {
           // Corrupted: normal foes and elites fight in Everpeak's dream; bosses keep their arenas
-          const chain = combatBgChain(def.act, def.tier);
-          const [, bg] = await Promise.all([loadEnemyArt([id]), loadFirstBackground(r.corrupted && n.kind !== 'boss' ? ['bg_corrupted', ...chain] : chain)]);
+          const story = storyIdOf(r);
+          const art = storyEnemy(id, story);
+          const chain = storyBg(combatBgChain(def.act, def.tier), def.act, story);
+          const [, bg] = await Promise.all([loadEnemyArt([art]), loadFirstBackground(r.corrupted && n.kind !== 'boss' ? ['bg_corrupted', ...chain] : chain)]);
           used = bg ? [bg] : [];
           const c = ctx();
           const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
@@ -806,6 +817,7 @@ async function main(): Promise<void> {
             corrupted: r.corrupted,
             corruptedLevel: r.corruptedLevel,
             bgName: bg,
+            enemyArt: art,
             deck: battleDeck(r),
             hp: r.hp,
             maxHp: r.maxHp,
@@ -871,7 +883,7 @@ async function main(): Promise<void> {
             }
             let boxes: ReturnType<typeof afterFight> = [];
             try {
-              boxes = afterFight(id, def.name, ensureStory(r), r, r.seed + s.node * 7);
+              boxes = withStoryArt(afterFight(id, def.name, ensureStory(r), r, r.seed + s.node * 7), r);
             } catch (err) {
               logError('story lines failed', err);
             }
