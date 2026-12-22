@@ -12,7 +12,7 @@
 // (give or take 1). Elites: at most 1 on any single path (Year 1: both on step 10). Each act starts from exactly 2 points and every step holds
 // at most 3 nodes (2-3, except the step before the boss can narrow to 1).
 
-import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, GRAND_SPELLS, HOUSES, SPELLS, ORIGINS, QUIZ, RELIC_BY_ID, cardDef, originStartCards } from './data';
+import { ALL_HOUSE_STARTERS, CARD_BY_ID, CONFIG, ENEMIES, EVENTS, FAMILIARS, FAMILIAR_BY_ID, GRAND_SPELLS, HOUSES, SPELLS, ORIGINS, ORIGIN_ORDER, QUIZ, RELIC_BY_ID, cardDef, originCards, originStartCards } from './data';
 import { rng } from './engine';
 import { DAILY, dailySeed } from './daily';
 import { canHaveMastery, masteryId } from './mastery';
@@ -882,16 +882,28 @@ export function dailyOffers(day: string): string[][] {
 }
 
 /**
- * A Daily Challenge run (Khen 2026-12-18): Normal, Muggle, the starter wand,
- * the day's house (its rune, no house card), no title passive, and a short
- * map with no gathering or events. It opens on the spell draft.
+ * The Daily Challenge's character for a date (Khen 2026-12-22): a random origin
+ * and one of its portraits, the same for everyone that day, owned or not.
+ */
+export function dailyCharacter(day: string): { origin: string; face: string } {
+  const r = rng(hash(dailySeed(day), 67));
+  const origin = ORIGIN_ORDER[Math.floor(r() * ORIGIN_ORDER.length)];
+  const faces = ORIGINS[origin].faces;
+  return { origin, face: faces[Math.floor(r() * faces.length)] };
+}
+
+/**
+ * A Daily Challenge run (Khen 2026-12-18): Normal, the day's character, the
+ * starter wand, the day's house (its rune, no house card), no title passive,
+ * and a short map with no gathering or events. It opens on the spell draft.
  */
 export function newDailyRun(day: string): RunState {
   const seed = dailySeed(day);
-  const run = newRun(seed, STARTER_WAND, 'muggle');
+  const { origin, face } = dailyCharacter(day);
+  const run = newRun(seed, STARTER_WAND, origin, face);
   run.daily = day;
-  // the same deck for everyone: no origin cards
-  run.deck = [...CONFIG.starting_deck];
+  // 1 of each of the origin's 3 cards; the 5 drafted spells make it 8 (Khen 2026-12-22)
+  run.deck = originCards(origin).map((c) => c.id);
   run.tier = 'normal';
   run.house = dailyHouse(day);
   const rune = houseRune(run.house);

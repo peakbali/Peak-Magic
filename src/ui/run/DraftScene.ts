@@ -1,14 +1,16 @@
 // Daily Challenge draft (Khen 2026-12-18): before the map, 5 rounds of
 // "pick 1 of 3 spells" (rounds 1-3 spells, 4-5 Grand Spells). The offers come
-// from the date, so every player sees the same ones that day.
+// from the date, so every player sees the same ones that day. The day's random
+// character (origin + portrait) and its 3 starting cards sit on top.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { HOUSES } from '../../game/data';
+import { HOUSES, ORIGINS, originCards } from '../../game/data';
 import { DAILY } from '../../game/daily';
 import { type RunState } from '../../game/run';
 import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, RunScreen, SCREEN_BG, bgTexture, cardSprite, divider, kill, titleRibbon, type Ctx } from './kit';
+import { facePortrait } from './OriginScene';
 import { inspectCard } from './overlays';
 
 export class DraftScene extends RunScreen {
@@ -46,23 +48,54 @@ export class DraftScene extends RunScreen {
     pips.position.set(W / 2, y + 44);
     this.content.addChild(pips);
 
-    const house = run.house ? HOUSES[run.house]?.name : '';
-    const sub = bodyText(
-      `Round ${s.round + 1} of ${rounds}: pick 1 ${grand ? 'Grand Spell' : 'spell'}.\n${house ? `Today you are ${house}. ` : ''}No house card.`,
-      16, C.textDim, { align: 'center', wordWrap: true, wordWrapWidth: W - 50, lineHeight: 21 },
-    );
-    sub.anchor.set(0.5, 0);
-    sub.position.set(W / 2, y + 62);
-    this.content.addChild(sub);
+    // the day's character: portrait, name, origin and house on the left, the origin's 3 cards on the right
+    const o = ORIGINS[run.origin ?? ''];
+    const own = originCards(run.origin).map((c) => c.id).filter((id) => run.deck.includes(id));
+    const who = new Container();
+    who.label = 'draftWho';
+    const rowH = 84;
+    const pw = Math.min(W - 32, 420);
+    const cs = (rowH - 4) / CARD_SIZE.h;
+    const step = CARD_SIZE.w * cs + 6;
+    const cardsW = own.length * step;
+    if (run.face) {
+      const pic = facePortrait(run.face, 30, 3);
+      pic.eventMode = 'none';
+      pic.position.set(34, rowH / 2);
+      who.addChild(pic);
+    }
+    const names = new Container();
+    names.eventMode = 'none';
+    const nameW = pw - 74 - cardsW - 6;
+    const name = bodyText(o?.portraits?.[run.face ?? '']?.name ?? '', 17, C.goldLight, { fontWeight: '700', wordWrap: true, wordWrapWidth: nameW, lineHeight: 19 });
+    const from = bodyText([o?.name, run.house ? HOUSES[run.house]?.name : ''].filter(Boolean).join('\n'), 14, C.textDim, { lineHeight: 17 });
+    from.y = name.height + 1;
+    names.addChild(name, from);
+    names.position.set(74, (rowH - names.height) / 2);
+    who.addChild(names);
+    own.forEach((id, i) => {
+      const v = cardSprite(id, cs);
+      v.label = `draftOwn${i}`;
+      for (const ic of v.icons) ic.sprite.eventMode = 'none';
+      v.position.set(pw - cardsW + step * (i + 0.5), rowH / 2);
+      v.eventMode = 'static';
+      v.cursor = 'pointer';
+      v.on('pointertap', (e) => {
+        e.stopPropagation();
+        inspectCard(this, id);
+      });
+      who.addChild(v);
+    });
+    who.position.set((W - pw) / 2, y + 62);
+    this.content.addChild(who);
     const d = divider(W - 80);
-    d.position.set(W / 2, sub.y + sub.height + 8);
+    d.position.set(W / 2, who.y + rowH + 10);
     this.content.addChild(d);
 
     // the 3 offers in a row under one big card; tap a small one to look, the big one for the full close-up
     const ids = s.offers;
     const btnY = H - 50;
-    const picked = run.drafted ?? [];
-    const deckLine = bodyText(picked.length ? `Drafted: ${picked.length} of ${rounds}` : 'Your deck: the basic spells plus what you draft', 13, C.textDim, { fontStyle: 'italic' });
+    const deckLine = bodyText(`Deck: ${run.deck.length} of ${run.deck.length + rounds - s.round}`, 14, C.textDim);
     deckLine.anchor.set(0.5);
     deckLine.position.set(W / 2, btnY - 44);
     this.content.addChild(deckLine);

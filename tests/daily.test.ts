@@ -1,8 +1,8 @@
 // Daily Challenge (Khen 2026-12-18): shared seed, draft, short map, streak and COIN.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, liveStreak, monthGrid, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
-import { dailyMapProblems, dailyOffers, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
-import { GRAND_SPELLS, SPELLS } from '../src/game/data';
+import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, dayKey, liveStreak, monthGrid, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
+import { dailyCharacter, dailyMapProblems, dailyOffers, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
+import { GRAND_SPELLS, ORIGINS, ORIGIN_ORDER, SPELLS, originCards } from '../src/game/data';
 import { coinFor, dailyState, endRun, meta, resetMeta } from '../src/game/meta';
 
 const DAY = '2026-12-18';
@@ -35,13 +35,13 @@ describe('draft', () => {
     });
     expect(new Set(o.flat()).size).toBe(15);
   });
-  it('a daily run starts on the draft with the basics and no house card, then opens the map', () => {
+  it('a daily run starts on the draft with a random origin and its 3 cards, then opens the map with 8', () => {
     const run = newDailyRun(DAY);
     expect(run.daily).toBe(DAY);
     expect(run.tier).toBe('normal');
-    expect(run.origin).toBe('muggle');
+    expect({ origin: run.origin, face: run.face }).toEqual(dailyCharacter(DAY));
     expect(run.house).toBeTruthy();
-    expect(run.deck).toEqual(['000', '001', '002', '002']);
+    expect(run.deck).toEqual(originCards(run.origin).map((c) => c.id));
     expect(run.screen.kind).toBe('draft');
     for (let i = 0; i < 5; i++) {
       const s = run.screen as Extract<RunState['screen'], { kind: 'draft' }>;
@@ -50,10 +50,19 @@ describe('draft', () => {
       expect(pickDraft(run, s.offers[i % 3])).toBe(true);
     }
     expect(run.screen.kind).toBe('map');
-    expect(run.deck.length).toBe(9);
+    expect(run.deck.length).toBe(8);
     expect(run.drafted?.length).toBe(5);
     // the same date gives every player the same map
     expect(newDailyRun(DAY).map).toEqual(run.map);
+  });
+  it('the character is random by date: every origin and portrait comes up', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const { origin, face } = dailyCharacter(dayKey(new Date(2026, 0, 1 + i, 12)));
+      expect(ORIGINS[origin].faces).toContain(face);
+      seen.add(face);
+    }
+    expect(seen.size).toBe(ORIGIN_ORDER.length * 3);
   });
 });
 

@@ -205,8 +205,8 @@ function pages(): Page[] {
       title: 'Modes',
       blocks: [
         label('Draft'),
-        b("One run a day, the same for everyone: Normal, the day's house, no house card."),
-        b(`Draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells), on top of the basic spells. Short maps, no gathering, no events, no materials.`),
+        b("One run a day, the same for everyone: Normal, a random origin and house."),
+        b(`Start with the origin's 3 cards and draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells). Short maps, no gathering, no events, no materials.`),
         b(`A win pays ${DAILY.coin_mult}x COIN and locks it until tomorrow. Lost? Try again.`),
         b(`Streak: +${DAILY.streak_pct}% COIN per day in a row with a win (max +${DAILY.streak_max_pct}%). Only a day with no win breaks it.`),
         label('Duel'),

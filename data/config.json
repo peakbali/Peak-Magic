@@ -102,7 +102,7 @@
   "levels": [1, 1.2, 1.5]
  },
  "daily": {
-  "_notes": "Daily Challenge (Khen 2026-12-18). Same for everyone on a calendar date (the date is the seed): Normal, Muggle, starter wand, house picked by the date, no house card, no title passive. Draft before the map: one round per entry of draft (normal = 2-rune spell, grand = Grand Spell), pick 1 of offers. Each year's map has rows steps (boss included) and no gathering or events. A WIN pays coin_mult x the Normal COIN plus streak_pct % per streak day (today's win counted), up to streak_max_pct %; a loss pays plain Normal COIN. Retry after a loss; locked for the day after a win. Streak = daily wins on days in a row; a loss or a missed day resets it. Daily wins skip the Achievements grid, Portal and run-count milestones.",
+  "_notes": "Daily Challenge (Khen 2026-12-18). Same for everyone on a calendar date (the date is the seed): Normal, starter wand, origin + portrait and house picked by the date (Khen 2026-12-22), no house card, no title passive. Starting deck: 1 of each of the origin's 3 cards plus the drafted spells (8 cards). Draft before the map: one round per entry of draft (normal = 2-rune spell, grand = Grand Spell), pick 1 of offers. Each year's map has rows steps (boss included) and no gathering or events. A WIN pays coin_mult x the Normal COIN plus streak_pct % per streak day (today's win counted), up to streak_max_pct %; a loss pays plain Normal COIN. Retry after a loss; locked for the day after a win. Streak = daily wins on days in a row; a loss or a missed day resets it. Daily wins skip the Achievements grid, Portal and run-count milestones.",
   "draft": ["normal", "normal", "normal", "grand", "grand"],
   "offers": 3,
   "rows": 8,

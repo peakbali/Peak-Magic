@@ -85,7 +85,7 @@ describe('origin cards', () => {
     expect(originStartCards('muggle', 'muggle_1')).toEqual(['or_pocket_torch', 'or_patch_job', 'or_lucky_penny', 'or_lucky_penny', 'or_lucky_penny']);
   });
 
-  it('elites give no origin card; the Daily Challenge starts without them', () => {
+  it('elites give no origin card; the Draft starts with 1 of each', () => {
     const run = newRun(7, 'willow', 'emberkin', 'emberkin_1');
     run.house = 'griffindale';
     const elite = run.map.findIndex((n) => n.kind === 'elite');
@@ -95,6 +95,6 @@ describe('origin cards', () => {
     expect(run.screen.kind).toBe('reward');
     expect(run.deck.length).toBe(before);
     const daily = newDailyRun('2026-12-21');
-    expect(daily.deck.some((id) => CARD_BY_ID[id]?.origin)).toBe(false);
+    expect(daily.deck).toEqual(originCards(daily.origin).map((c) => c.id));
   });
 });
