@@ -7,6 +7,7 @@ import { T, artSprite, cardArtName, has, painted } from './assets';
 import { richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
+import { runeRing } from './trailView';
 import { masteryBar } from './masteryBar';
 
 /** A card's saved Mastery level (0 when it has none or the save can't be read). */
@@ -282,15 +283,19 @@ export class CardView extends Container {
     const runes = d.runes ?? (lead ? [lead] : []);
     if (runes.length) {
       const R = L.runes ?? { x: CARD_W - 52, y: 54, size: 70 };
-      runes.forEach((r, i) => {
+      // the leading rune last, so its border sits over its neighbour
+      for (let i = runes.length - 1; i >= 0; i--) {
         const x = R.x - (runes.length - 1 - i) * R.size * 0.8;
-        const s = new Sprite(T(`rune_${r}`));
+        const s = new Sprite(T(`rune_${runes[i]}`));
         s.anchor.set(0.5);
         s.width = s.height = R.size;
         s.position.set(x, R.y);
         this.addChild(s);
-        if (i === 0) this.addChild(new Graphics().circle(x, R.y, R.size / 2 + 1).stroke({ width: 5, color: 0xffd76a }));
-      });
+        if (i > 0) continue;
+        const ring = runeRing(R.size);
+        ring.position.set(x, R.y);
+        this.addChild(ring);
+      }
     }
 
     const title = new Text({
