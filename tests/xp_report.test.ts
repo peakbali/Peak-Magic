@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { endRun, familiarXp, masteryXp, resetMeta, winXp } from '../src/game/meta';
 import { fightOver, newRun, noteXp, runResult, type RunState } from '../src/game/run';
 import { masteryId } from '../src/game/mastery';
+import { xpGrid } from '../src/ui/run/xpGrid';
 
 beforeEach(() => resetMeta());
 
@@ -44,5 +45,19 @@ describe('XP counted per run', () => {
     fightOver(second, false, 0, { 0: 1 });
     expect(second.xp!.cards[masteryId(second.deck[0])]).toBe(3);
     expect(masteryXp(second.deck[0])).toBe(9);
+  });
+});
+
+describe('XP screen grid', () => {
+  it('always fits the space, on short and tall phones', () => {
+    for (const viewH of [500, 650])
+      for (let n = 1; n <= 80; n++) {
+        const { cols, cellH } = xpGrid(n, viewH);
+        expect(Math.ceil(n / cols) * cellH).toBeLessThanOrEqual(viewH + 0.001);
+      }
+  });
+
+  it('uses more columns only as the list grows', () => {
+    expect([5, 16, 30].map((n) => xpGrid(n, 500).cols)).toEqual([1, 2, 3]);
   });
 });
