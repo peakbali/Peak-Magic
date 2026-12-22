@@ -117,7 +117,7 @@ export class XpReportScene extends RunScreen {
 
     const left = 8 + PIC + 12;
     const right = w - 12;
-    const gain = numText(`+${r.gained}`, 24, C.goldLight);
+    const gain = numText(`+${r.gained}`, 18, C.goldLight);
     gain.anchor.set(1, 0.5);
     gain.position.set(right, 20);
     c.addChild(gain);
@@ -153,7 +153,7 @@ export class XpReportScene extends RunScreen {
     return c;
   }
 
-  /** The small box used in 2 or more columns: picture, name, "+XP", level and the bar along the bottom. */
+  /** The small box used in 2 or more columns: picture, name and level, "+XP" and "40/100" (XP so far / needed for the next level), the bar along the bottom. */
   private tile(r: XpRow, w: number, h: number, delay: number): Container {
     const c = new Container();
     const familiar = r.kind === 'familiar';
@@ -166,32 +166,38 @@ export class XpReportScene extends RunScreen {
     const left = 5 + size + 6;
     const right = w - 7;
     const font = Math.max(10, Math.min(16, h * 0.29));
+    // name and level from the left, the arrow at the right edge
+    const topY = h * 0.23;
+    let room = right - left;
+    if (r.ready) {
+      const up = upgradeArrow(font);
+      up.position.set(right - font / 2, topY);
+      c.addChild(up);
+      room -= font + 3;
+    }
+    const lv = r.level > 0 ? bodyText(`M${r.level}`, font * 0.8, C.gold, { fontWeight: '600' }) : null;
+    if (lv) room -= lv.width + 4;
     const name = bodyText(r.name, font, familiar ? stageColor(r.stage) : 0xfff4dc, { fontWeight: '600' });
     name.anchor.set(0, 0.5);
-    name.position.set(left, h * 0.23);
-    if (name.width > right - left) name.scale.set((right - left) / name.width);
+    name.position.set(left, topY);
+    if (name.width > room) name.scale.set(room / name.width);
     c.addChild(name);
-
-    const midY = h * 0.55;
-    const gain = numText(`+${r.gained}`, font * 1.1, C.goldLight);
-    gain.anchor.set(0, 0.5);
-    gain.position.set(left, midY);
-    c.addChild(gain);
-    // from the right edge: the arrow, then the level (or MAX)
-    let x = right;
-    if (r.ready) {
-      const up = upgradeArrow(font * 1.1);
-      up.position.set(x - font * 0.55, midY);
-      c.addChild(up);
-      x -= font * 1.1 + 4;
-    }
-    const tag = r.level > 0 ? `M${r.level}` : r.max ? 'MAX' : '';
-    if (tag) {
-      const lv = bodyText(tag, font * 0.85, C.gold, { fontWeight: '600' });
-      lv.anchor.set(1, 0.5);
-      lv.position.set(x, midY);
+    if (lv) {
+      lv.anchor.set(0, 0.5);
+      lv.position.set(left + name.width + 4, topY);
       c.addChild(lv);
     }
+
+    const midY = h * 0.56;
+    const small = font * 0.8;
+    const gain = numText(`+${r.gained}`, small, C.goldLight);
+    gain.anchor.set(0, 0.5);
+    gain.position.set(left, midY);
+    const total = bodyText(r.max ? 'MAX' : `${r.to.have}/${r.to.need}`, small, r.to.full ? XP_FULL : C.textDim, { fontWeight: '600' });
+    total.anchor.set(1, 0.5);
+    total.position.set(right, midY);
+    if (total.width > right - left - gain.width - 4) total.scale.set((right - left - gain.width - 4) / total.width);
+    c.addChild(gain, total);
     const barH = Math.max(5, h * 0.13);
     this.xpBar(c, r, left, h * 0.84 - barH / 2, right - left, barH, delay);
     c.eventMode = 'none';
