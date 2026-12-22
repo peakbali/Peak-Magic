@@ -212,7 +212,7 @@ describe('spells in battle', () => {
   it('Inferno deals damage and Burn', () => {
     const c = fight(['sp_inferno', '002', '002']);
     play(c, 'sp_inferno');
-    expect(c.enemy.hp).toBe(5);
+    expect(c.enemy.hp).toBe(c.enemy.maxHp - 3);
     expect(c.st(c.enemy, 'burn')).toBe(3);
   });
 
@@ -226,17 +226,17 @@ describe('spells in battle', () => {
   it('Righteous Strike hits harder on an Exposed enemy', () => {
     const c = fight(['sp_righteous_strike', 'sp_righteous_strike', '002']);
     play(c, 'sp_righteous_strike');
-    expect(c.enemy.hp).toBe(5);
+    expect(c.enemy.hp).toBe(c.enemy.maxHp - 3);
     // 5 damage, +1 from Exposed
     play(c, 'sp_righteous_strike');
-    expect(c.enemy.hp).toBe(0);
+    expect(c.enemy.hp).toBe(c.enemy.maxHp - 9);
   });
 
   it('Battle Cry makes the next attack hit +2, once', () => {
     const c = fight(['sp_battle_cry', '001', '001', '002', '002', '002']);
     play(c, 'sp_battle_cry');
     play(c, '001');
-    expect(c.enemy.hp).toBe(8 - 4);
+    expect(c.enemy.hp).toBe(c.enemy.maxHp - 4);
   });
 
   it('Bond calls the Hearth Spirit: half X damage and half X Block (rounded up) at the end of your turn, X = Bond', () => {
@@ -302,7 +302,7 @@ describe('spells in battle', () => {
     play(c, 'sp_blood_flame');
     expect(c.player.hp).toBe(9);
     expect(c.mana).toBe(m);
-    expect(c.enemy.hp).toBe(4);
+    expect(c.enemy.hp).toBe(c.enemy.maxHp - 4);
   });
 
   it('Tome Wall gives armor per card in hand, max 4', () => {
