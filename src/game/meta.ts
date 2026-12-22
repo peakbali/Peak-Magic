@@ -499,14 +499,34 @@ function cleanXp(v: unknown, mult = 1): Record<string, number> {
   return out;
 }
 
-/** The deck's Mastery XP after a won run: every distinct card (by Mastery id) gets the run's XP once. */
-function addMasteryXp(old: Record<string, number>, r: RunResult): Record<string, number> {
-  if (!r.won || !r.cards?.length) return old;
-  const add = masteryXpPerWin(r.tier ?? 'normal', !!r.corrupted);
-  if (add <= 0) return old;
-  const out = { ...old };
-  for (const id of new Set(r.cards.map(masteryId))) out[id] = (out[id] ?? 0) + add;
+/** XP given out: Mastery XP by card id (Mastery ids), familiar XP by familiar id. */
+export interface XpGain {
+  cards: Record<string, number>;
+  familiars: Record<string, number>;
+}
+
+/** Two sets of numbers added together, key by key. */
+export function addCounts(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const out = { ...a };
+  for (const [k, n] of Object.entries(b)) out[k] = (out[k] ?? 0) + n;
   return out;
+}
+
+/** The XP a won run gives at its end: every distinct card in the deck once, and the familiar you held. A loss gives none. */
+export function winXp(r: RunResult): XpGain {
+  const out: XpGain = { cards: {}, familiars: {} };
+  if (!r.won) return out;
+  const tier = r.tier ?? 'normal';
+  const card = masteryXpPerWin(tier, !!r.corrupted);
+  if (card > 0) for (const id of r.cards ?? []) out.cards[masteryId(id)] = card;
+  const fam = familiarXpPerWin(tier, !!r.corrupted);
+  if (fam > 0 && r.familiar) out.familiars[r.familiar] = fam;
+  return out;
+}
+
+/** The saved XP with `g` added. */
+function withXp(m: Meta, g: XpGain): Pick<Meta, 'masteryXp' | 'familiarXp'> {
+  return { masteryXp: addCounts(m.masteryXp, g.cards), familiarXp: addCounts(m.familiarXp ?? {}, g.familiars) };
 }
 
 /** Saved familiar evolution stages, 1 or 2 only. */
@@ -520,33 +540,22 @@ function cleanFamiliarEvo(v: unknown): Record<string, number> {
   return out;
 }
 
-/** The familiar's XP after a won run: the familiar you held gets the run's XP. */
-function addFamiliarXp(old: Record<string, number>, r: RunResult): Record<string, number> {
-  if (!r.won || !r.familiar) return old;
-  const add = familiarXpPerWin(r.tier ?? 'normal', !!r.corrupted);
-  if (add <= 0) return old;
-  return { ...old, [r.familiar]: (old[r.familiar] ?? 0) + add };
-}
-
 /**
  * XP from one fight (saved at once, won or lost): each card play gives its
  * card xp_per_use Mastery XP, and a won fight gives the familiar you hold
- * xp_per_fight. `cards` are Mastery ids with their play counts.
+ * xp_per_fight. `cards` are Mastery ids with their play counts. Returns what it gave.
  */
-export function gainFightXp(cards: Record<string, number>, familiar: string | undefined, won: boolean, tier: string = 'normal', corrupted = false): void {
-  const m = meta();
+export function gainFightXp(cards: Record<string, number>, familiar: string | undefined, won: boolean, tier: string = 'normal', corrupted = false): XpGain {
+  const g: XpGain = { cards: {}, familiars: {} };
   const use = masteryXpPerUse(tier, corrupted);
-  const masteryXp = { ...m.masteryXp };
-  let changed = false;
-  for (const [id, n] of Object.entries(cards)) {
-    if (n > 0 && use > 0) {
-      masteryXp[id] = (masteryXp[id] ?? 0) + n * use;
-      changed = true;
-    }
-  }
+  for (const [id, n] of Object.entries(cards)) if (n > 0 && use > 0) g.cards[id] = n * use;
   const fam = won && familiar ? familiarXpPerFight(tier, corrupted) : 0;
-  const familiarXp = fam > 0 ? { ...m.familiarXp, [familiar!]: (m.familiarXp?.[familiar!] ?? 0) + fam } : m.familiarXp;
-  if (changed || fam > 0) saveMeta({ ...m, masteryXp, familiarXp });
+  if (familiar && fam > 0) g.familiars[familiar] = fam;
+  if (Object.keys(g.cards).length || Object.keys(g.familiars).length) {
+    const m = meta();
+    saveMeta({ ...m, ...withXp(m, g) });
+  }
+  return g;
 }
 
 /** A saved Portal with every field sane. */
@@ -795,7 +804,7 @@ function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipe
     ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: 'normal' as Tier, act: r.act ?? rec.act, daily: day, ...(r.won ? { streak: daily.streak } : {}) }, ...m.history]
     : m.history;
   const houseCoin = rec?.house ? { ...m.stats.houseCoin, [rec.house]: (m.stats.houseCoin[rec.house] ?? 0) + coin } : m.stats.houseCoin;
-  saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, houseCoin }, masteryXp: addMasteryXp(m.masteryXp, r), familiarXp: addFamiliarXp(m.familiarXp ?? {}, r) });
+  saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, houseCoin }, ...withXp(m, winXp(r)) });
   return coin;
 }
 
@@ -906,7 +915,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
     if (!had.includes(tier)) wins = { ...wins, [k]: TIER_ORDER.filter((t) => t === tier || had.includes(t)) };
   }
   const portal = r.won && r.corrupted ? { ...m.portal, corruptedWins: m.portal.corruptedWins + 1 } : m.portal;
-  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal, masteryXp: addMasteryXp(m.masteryXp, r), familiarXp: addFamiliarXp(m.familiarXp ?? {}, r) });
+  saveMeta({ ...m, coin: m.coin + coin, cleared: r.won ? { ...m.cleared, [tier]: true } : m.cleared, history, wins, stats: runStats(m.stats, r, coin, rec), portal, ...withXp(m, winXp(r)) });
   return coin;
 }
 
