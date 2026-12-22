@@ -27,22 +27,32 @@
   "rarity": "starter",
   "cost": 1,
   "hp_cost": 0,
-  "text": "Deal 2 damage.",
+  "text": "Deal 2 damage. If the enemy has Paralyze, deal 2 more.",
   "keywords": [],
   "effects": [
    {
     "op": "damage",
     "amount": 2
+   },
+   {
+    "op": "damage",
+    "amount": 2,
+    "only": "foe_has:paralyze"
    }
   ],
   "art": "res://assets/art/cards/001.svg",
   "art_note": "Zig-zag bolt, \"ZAP!\" lettering",
   "upgrade": {
-   "text": "Deal 3 damage.",
+   "text": "Deal 3 damage. If the enemy has Paralyze, deal 2 more.",
    "effects": [
     {
      "op": "damage",
      "amount": 3
+    },
+    {
+     "op": "damage",
+     "amount": 2,
+     "only": "foe_has:paralyze"
     }
    ]
   },
