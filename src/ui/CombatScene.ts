@@ -40,6 +40,8 @@ export interface FightSetup {
   corruptedLevel?: number;
   /** A painting to fight in instead of the act's hall (loaded by the caller). */
   bgName?: string;
+  /** The run's storyline version of the enemy's painting, e.g. bobby_star (default: enemyId's own). */
+  enemyArt?: string;
   deck: string[];
   hp: number;
   maxHp: number;
@@ -139,6 +141,8 @@ export class CombatScene extends Container {
   private tipLayer = new Container();
 
   private enemy!: EnemyView;
+  /** Boss phases shown so far (each may bring its own face). */
+  private phasesShown = 0;
   private topBar!: TopBar;
   private intent!: IntentView;
   private tooltip!: Tooltip;
@@ -258,7 +262,7 @@ export class CombatScene extends Container {
     // enemy
     const def = this.combat.enemyDef;
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
-    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.setup.duel && !artHas(`enemy_${this.setup.enemyId}`) ? `crest_${this.setup.duel.house}` : undefined);
+    this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.enemyArt());
     this.enemy.position.set(W / 2, this.footY);
     // Corrupted: every foe is dream-twisted (purple), Cleverdore most of all
     if (this.setup.corrupted) this.enemy.tint = this.setup.enemyId === 'cleverdore' ? 0xb88cff : 0xd8c4ff;
@@ -1057,7 +1061,7 @@ export class CombatScene extends Container {
       }
       case 'phase':
         // a boss changes: angry art (if it has one), a red banner and its line
-        this.enemy.enrage();
+        this.enemy.enrage(++this.phasesShown);
         this.enemy.flash('red');
         sfx('boom');
         shake(this.world, 10, 0.35);
@@ -1753,6 +1757,13 @@ export class CombatScene extends Container {
     void this.cast(source);
   }
 
+  /** The enemy's painting: the run's storyline version, its own, or the house crest in a Duel. */
+  private enemyArt(): string {
+    const own = `enemy_${this.setup.enemyArt ?? this.setup.enemyId}`;
+    if (artHas(own)) return own;
+    return this.setup.duel ? `crest_${this.setup.duel.house}` : `enemy_${this.setup.enemyId}`;
+  }
+
   private showEnemyInfo(): void {
     if (this.inspecting || this.drag) return;
     const def = this.combat.enemyDef;
@@ -1761,7 +1772,7 @@ export class CombatScene extends Container {
     layer.addChild(dim);
     const pw = this.W - 48;
     const box = new Container();
-    const ghost = new Sprite(T(this.setup.duel && !artHas(`enemy_${this.setup.enemyId}`) ? `crest_${this.setup.duel.house}` : `enemy_${this.setup.enemyId}`));
+    const ghost = new Sprite(T(this.enemyArt()));
     ghost.anchor.set(0.5);
     ghost.scale.set(260 / Math.max(ghost.texture.width, ghost.texture.height));
     ghost.position.set(pw / 2, 120);

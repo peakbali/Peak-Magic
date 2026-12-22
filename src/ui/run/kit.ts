@@ -9,7 +9,9 @@ import { cardDef, familiarAt, RELIC_BY_ID } from '../../game/data';
 import type { FamiliarStage } from '../../game/types';
 import { familiarUnlocked } from '../../game/meta';
 import { familiarBadge } from '../familiarArt';
-import { potionSlots, type RunState } from '../../game/run';
+import { actOf, potionSlots, type RunState } from '../../game/run';
+import { ensureStory } from '../../game/story';
+import { storyBg } from '../storyArt';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionSlot } from '../potionArt';
 import { canCraftAnything } from '../../game/craft';
@@ -89,6 +91,21 @@ export function actBg(chain: string[], act: number): string[] {
     if (!out.includes(n)) out.push(n);
   }
   return out;
+}
+
+/** `actBg` for this run: its storyline's paintings for the year come first. */
+export function runBg(chain: string[], run: RunState): string[] {
+  const act = actOf(run);
+  return storyBg(actBg(chain, act), act, storyIdOf(run));
+}
+
+/** The run's storyline id (picked now if no scene has yet). */
+export function storyIdOf(run: RunState): string | undefined {
+  try {
+    return ensureStory(run).id;
+  } catch {
+    return undefined;
+  }
 }
 
 /** First background in the list that has art, else the drawn hall. */

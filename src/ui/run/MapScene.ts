@@ -14,12 +14,12 @@ import { popup } from './widgets';
 import { COLS, actDef, actOf, choices, currentNode, rowsOf, type MapNode, type NodeKind, type RunState } from '../../game/run';
 import { T as artT, faceTex, has as artHas, loadEnemyArt } from '../assets';
 import { C, FONT_BODY, FONT_HEAD, bodyText, headText } from '../theme';
-import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, kill, panel } from './kit';
+import { Btn, Ctx, RunBar, RunScreen, SCREEN_BG, TopTip, bgTexture, kill, panel, runBg, storyIdOf } from './kit';
 import { showDeck } from './overlays';
 import { openSpellbook } from './Spellbook';
 import { SPOTS, spotIn } from '../../game/craft';
-import { ensureStory } from '../../game/story';
-import { mapTint, spriteTint, type MapTint } from './storyTint';
+import { isStoryArt, storyEnemy } from '../storyArt';
+import { mapTint, spriteTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
 import { familiarShort } from '../../game/familiarText';
@@ -108,9 +108,12 @@ export class MapScene extends RunScreen {
     this.onMenu = onMenu;
     this.onChange = onChange;
     this.rows = rowsOf(run);
-    this.mapBg = actBg(SCREEN_BG.map, actOf(run));
+    this.mapBg = runBg(SCREEN_BG.map, run);
     const backdrop = this.paintBg(bgTexture(this.mapBg), 0.5);
-    const tint = storyMapTint(run);
+    // a storyline's own map is painted straight onto the sheet, in its own colours
+    const own = this.mapBg.find((n) => artHas(n));
+    const painted = own && isStoryArt(own) ? artT(own) : null;
+    const tint = painted ? null : mapTint(storyIdOf(run));
     if (tint && tint.bgStrength > 0) backdrop.tint = spriteTint(tint.color, tint.bgStrength);
     this.viewTop = this.top + BAR_H + RunBar.relicRow(run);
     this.viewH = this.H - this.viewTop;
@@ -120,10 +123,10 @@ export class MapScene extends RunScreen {
     this.content.addChild(this.sheet);
 
     // parchment with the painted map faintly showing through
-    this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed, 1.5, tint));
+    this.parchment = new Sprite(parchmentTexture(this.W, this.sheetH, run.seed, painted ? 2 : 1.5, tint, painted));
     this.sheet.addChild(this.parchment);
     const paint = bgTexture(this.mapBg);
-    if (paint !== artT('bg_placeholder')) {
+    if (!painted && paint !== artT('bg_placeholder')) {
       const ghost = new Sprite(paint);
       const k = Math.max((this.W - 24) / paint.width, this.sheetH / paint.height);
       ghost.scale.set(k);
@@ -318,7 +321,7 @@ export class MapScene extends RunScreen {
   /** The boss as a big ink silhouette (its painting, inked over), with its name. */
   private drawBoss(): void {
     const boss = this.run.map.find((n) => n.kind === 'boss')!;
-    const bossId = boss.enemy ?? actDef(this.run).boss;
+    const bossArt = storyEnemy(boss.enemy ?? actDef(this.run).boss, storyIdOf(this.run));
     const p = this.pos.get(boss.id)!;
     const v = new Container();
     v.position.set(p.x, p.y);
@@ -331,8 +334,8 @@ export class MapScene extends RunScreen {
     const fallback = mapIcon('boss', 96);
     holder.addChild(fallback);
     const ink = (): void => {
-      if (this.destroyed || !artHas(`enemy_${bossId}`)) return;
-      const s = new Sprite(artT(`enemy_${bossId}`));
+      if (this.destroyed || !artHas(`enemy_${bossArt}`)) return;
+      const s = new Sprite(artT(`enemy_${bossArt}`));
       s.anchor.set(0.5);
       const k = Math.min(150 / s.texture.width, 150 / s.texture.height);
       s.scale.set(k);
@@ -341,8 +344,8 @@ export class MapScene extends RunScreen {
       holder.removeChildren().forEach((c) => c.destroy({ children: true }));
       holder.addChild(s);
     };
-    if (artHas(`enemy_${bossId}`)) ink();
-    else void loadEnemyArt([bossId]).then(ink);
+    if (artHas(`enemy_${bossArt}`)) ink();
+    else void loadEnemyArt([bossArt]).then(ink);
     const name = this.inkText(`BOSS · ${actDef(this.run).bossShort.toUpperCase()}`, 26, INK.elite);
     name.y = -98;
     v.addChild(name);
@@ -831,18 +834,6 @@ export class MapScene extends RunScreen {
     const tex = this.parchment.texture;
     super.destroy(options);
     tex.destroy(true);
-  }
-}
-
-/**
- * The run's storyline map hue. Picks the storyline now if no story scene has
- * yet (the Year 1 scene plays over this map), so the very first map is tinted too.
- */
-function storyMapTint(run: RunState): MapTint | null {
-  try {
-    return mapTint(ensureStory(run).id);
-  } catch {
-    return null;
   }
 }
 

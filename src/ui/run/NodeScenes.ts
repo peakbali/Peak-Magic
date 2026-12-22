@@ -20,7 +20,7 @@ import { PORTAL, corruptedName } from '../../game/portalMath';
 import { POTION_BY_ID } from '../../game/potions';
 import { potionColor, potionIcon } from '../potionArt';
 import { C, bodyText, headText, hex, numText } from '../theme';
-import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, actBg, bgTexture, divider, kill, panel, vGrad } from './kit';
+import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, runBg, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
 import { ScrollBox } from './widgets';
 import { icon, matIcon, openSpellbook } from './Spellbook';
@@ -89,7 +89,7 @@ export class NodeScreen extends RunScreen {
     super(ctx);
     this.run = run;
     this.save = save;
-    this.paintBg(bgTexture(actBg(bg, actOf(run))), dim);
+    this.paintBg(bgTexture(runBg(bg, run)), dim);
     this.vignette(170, 200);
     this.tip = new TopTip(this.W);
     this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => this.changed()), (t, x, c) => this.tip.show(t, x, c), undefined, () => this.openBook());
@@ -848,7 +848,7 @@ export class EndScene extends RunScreen {
     super(ctx);
     this.onNext = onNext;
     const won = run.screen.kind === 'won';
-    this.paintBg(bgTexture(actBg(won ? SCREEN_BG.won : SCREEN_BG.lost, actOf(run))), 0.3);
+    this.paintBg(bgTexture(runBg(won ? SCREEN_BG.won : SCREEN_BG.lost, run)), 0.3);
     this.vignette(200, 300);
     if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x3a0000, alpha: 0.25 }));
     // the heading, story and stats sit in a block above the two buttons; on a
