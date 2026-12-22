@@ -211,6 +211,31 @@ describe('run flow', () => {
     }
   });
 
+  it('every shop sells 1 Starless Shard and 1 Hourglass Sand for 30 gold and 1 Moonsilver for 45', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const run = newRun(seed);
+      const shop = run.map.find((n) => n.kind === 'shop')!;
+      shop.row = 0;
+      enter(run, shop.id);
+      if (run.screen.kind !== 'shop') throw new Error('no shop');
+      const prices = (id: string): number[] => run.screen.kind === 'shop' ? run.screen.stock.filter((i) => i.id === id).map((i) => i.price) : [];
+      expect(prices('starless_shard')).toEqual([30]);
+      expect(prices('hourglass_sand')).toEqual([30]);
+      expect(prices('moonsilver')).toEqual([45]);
+    }
+  });
+
+  it('an event that promises Moonsilver gives Moonsilver', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = newRun(seed);
+      run.screen = { kind: 'event', node: 0, event: 'fairy_ring' };
+      chooseEvent(run, 0);
+      expect(run.mats.moonsilver).toBe(1);
+      expect(run.mats.hourglass_sand ?? 0).toBe(0);
+      expect(run.mats.starless_shard ?? 0).toBe(0);
+    }
+  });
+
   it('Woolly Scarf raises max HP', () => {
     const run = newRun(10);
     takeRelic(run, 'woolly_scarf');

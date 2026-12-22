@@ -236,6 +236,8 @@ export interface GameConfig {
     material: number;
     thread: number;
     moonsilver: number;
+    /** Hourglass Sand and Starless Shard. */
+    rare_material: number;
     rune: number;
     /** Another house's rune in the shop (3 always on offer). */
     house_rune: number;
