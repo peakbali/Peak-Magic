@@ -145,6 +145,8 @@ interface FrameLayout {
   plateInk?: { fill: number; stroke: number };
   /** The art window, when it is not the standard arch (ART): the painting covers it. */
   win?: { x: number; y: number; w: number; h: number };
+  /** Centre of the last rune in the top-right row, when the frame's corner is taken. */
+  runes?: { x: number; y: number; size: number };
   /** Ornament rows painted above the card body (gem, arch), in card units. */
   top?: number;
 }
@@ -160,18 +162,21 @@ const FRAME: Record<string, FrameLayout> = {
   evo2: {
     titleY: 67, titleW: 236, titleRight: 402, titleH: 40, top: 14,
     win: { x: 35, y: 106, w: 370, h: 261 },
+    runes: { x: 368, y: 144, size: 60 },
     box: { x: 45, y: 403, w: 350, h: 178 },
     plate: { y: 607, w: 180 }, plateInk: { fill: 0x24324a, stroke: 0xeef1f6 },
   },
   power: {
     titleY: 28, titleW: 236, titleRight: 362, titleH: 44, top: 17,
     win: { x: 45, y: 63, w: 350, h: 324 },
+    runes: { x: 352, y: 112, size: 60 },
     box: { x: 43, y: 428, w: 353, h: 161 },
     plate: { y: 611, w: 170 }, plateInk: { fill: 0xffe7b0, stroke: 0x3a0a10 },
   },
   flow: {
     titleY: 30, titleW: 236, titleRight: 344, titleH: 40, top: 8,
     win: { x: 66, y: 64, w: 308, h: 295 },
+    runes: { x: 338, y: 100, size: 60 },
     box: { x: 49, y: 423, w: 341, h: 158 },
     plate: { y: 607, w: 170 }, plateInk: { fill: 0xe4f4ff, stroke: 0x0c1f48 },
   },
@@ -196,7 +201,7 @@ export class CardView extends Container {
   readonly glow: Graphics;
   readonly dim: Graphics;
   private costText: Text;
-  /** The rune this card adds to the Rune Trail, under its cost (the edge that stays visible in a fanned hand). */
+  /** Hand cards: the rune this card adds to the Rune Trail, under its cost. */
   private lead: Container | null = null;
   private pulse: gsap.core.Tween | null = null;
   /** Status and keyword icons in the card text. */
@@ -217,8 +222,9 @@ export class CardView extends Container {
    * `mastery`: the Spell Mastery level shown as "M1".."M10" centred under the card
    * text (default: the saved level; battles pass the fight's own levels). 0 shows nothing.
    * `note`: a live value on its own line under the card text (see setNote).
+   * `inHand`: the battle hand's look, with only the lead rune (under the cost).
    */
-  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id), note = '') {
+  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id), note = '', inHand = false) {
     super();
     this.inst = inst;
     const d = inst.def;
@@ -394,29 +400,32 @@ export class CardView extends Container {
       this.costText = new Text({ text: '' });
     }
 
-    // the card's runes run down the left edge under its cost, the edge that stays
-    // visible in a fanned hand: first the one it adds to the Rune Trail, with a
-    // gold ring, then the rest of its recipe. Cards without a recipe show the one
-    // rune they stand for.
+    // In the hand a card shows only the rune it adds to the Rune Trail, gold ringed
+    // under its cost: the edge that stays visible in the fan. Everywhere else it
+    // shows its whole recipe in the top-right corner (inside the art window on the
+    // evolved frames); cards without one show the rune they stand for.
     const lead = trailRune(d);
-    if (lead) {
-      const rune = (id: string, size: number): Sprite => {
-        const s = new Sprite(T(`rune_${id}`));
-        s.anchor.set(0.5);
-        s.width = s.height = size;
-        return s;
-      };
-      (d.runes ?? []).slice(1).forEach((id, i) => {
-        const s = rune(id, 68);
-        s.position.set(40, 224 + i * 62);
-        this.addChild(s);
-      });
+    const rune = (id: string, size: number): Sprite => {
+      const s = new Sprite(T(`rune_${id}`));
+      s.anchor.set(0.5);
+      s.width = s.height = size;
+      return s;
+    };
+    if (inHand && lead) {
       const size = 84;
       this.lead = new Container();
       this.lead.eventMode = 'none';
       this.lead.position.set(40, 144);
       this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), rune(lead, size), runeRing(size));
       this.addChild(this.lead);
+    } else if (!inHand) {
+      const runes = d.runes ?? (lead ? [lead] : []);
+      const R = L.runes ?? { x: CARD_W - 52, y: 54, size: 70 };
+      runes.forEach((id, i) => {
+        const s = rune(id, R.size);
+        s.position.set(R.x - (runes.length - 1 - i) * R.size * 0.8, R.y);
+        this.addChild(s);
+      });
     }
 
     this.dim = new Graphics().roundRect(6, 6, CARD_W - 12, CARD_H - 12, 28).fill({ color: 0x000000, alpha: 0.45 });
