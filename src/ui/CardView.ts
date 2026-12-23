@@ -167,6 +167,12 @@ export function frameName(d: CardDef): string {
   return `frame_${d.grand ? 'grand_' : ''}${type}_${level}`;
 }
 
+/** A card's name colour: light yellow on the Power path (level 3 and 4), light blue on Flow, cream otherwise (Khen 2026-12-23). */
+export function nameColor(d: CardDef): number {
+  if ((d.evo?.stage ?? 1) < 3) return 0xfff4d8;
+  return d.evo?.branch === 'b' ? 0x8fdcff : 0xffe45c;
+}
+
 /** A card drawn at 440x632 "card units", pivot in the centre. Scale it to size. */
 export class CardView extends Container {
   readonly inst: CardInst;
@@ -228,7 +234,7 @@ export class CardView extends Container {
       style: {
         fontFamily: FONT_HEAD,
         fontSize: 50,
-        fill: 0xfff4d8,
+        fill: nameColor(d),
         stroke: { color: 0x1a0806, width: 6, join: 'round' },
         dropShadow: { color: 0x000000, alpha: 0.6, blur: 2, distance: 3, angle: Math.PI / 2 },
         letterSpacing: 1,
