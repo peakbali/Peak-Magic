@@ -25,12 +25,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art', 'ui')
 # Uploaded file (Gemini_Generated_Image_ prefix dropped) -> (name, kind, w, h[, crop box as fractions])
 # matched by looking at each image against design/ui-art-prompts.md.
 SOURCES = {
-    # card frames, cost gem, card back (game size 440 x 632, 120 x 120; x2)
-    'k4vf66k4vf66k4vf': ('card_frame_spell', 'fixed', 880, 1264),
-    'k4vf66k4vf66k4vf (1)': ('card_frame_ward', 'fixed', 880, 1264),
-    'k4vf66k4vf66k4vf (2)': ('card_frame_growth', 'fixed', 880, 1264),
-    'k4vf66k4vf66k4vf (3)': ('card_frame_jinx', 'fixed', 880, 1264),
-    'k4vf66k4vf66k4vf (4)': ('card_frame_grand', 'fixed', 880, 1264),
+    # cost gem, card back (game size 440 x 632, 120 x 120; x2)
     'k4vf66k4vf66k4vf (5)': ('cost_orb', 'fit', 240, 240),
     'k4vf66k4vf66k4vf (6)': ('card_back', 'fixed', 880, 1264),
     # battle screen
