@@ -148,8 +148,8 @@ const SLOTS = {
   cost: { x: 48, y: 48, scale: 0.95 },
   /** Hand only: the lead rune in its gold ring, under the cost. */
   lead: { x: 48, y: 152, size: 84 },
-  /** Everywhere else: the last rune of the row at the top right; the others go left of it. */
-  runes: { x: 392, y: 48, size: 68, step: 54 },
+  /** Everywhere else: the lead rune, top right; the others stack below it. */
+  runes: { x: 394, y: 48, size: 68, step: 66 },
 };
 
 /** What the frame paintings show around the card's body (ribbon ends, vines, bottom point), in card units. */
@@ -329,7 +329,7 @@ export class CardView extends Container {
 
     // In the hand a card shows only the rune it adds to the Rune Trail, gold ringed
     // under its cost: the edge that stays visible in the fan. Everywhere else it
-    // shows its whole recipe in the top-right corner; cards without one show the rune they stand for.
+    // shows its whole recipe stacked down the right side; cards without one show the rune they stand for.
     const lead = trailRune(d);
     const rune = (id: string, size: number): Sprite => {
       const s = new Sprite(T(`rune_${id}`));
@@ -348,7 +348,7 @@ export class CardView extends Container {
       const runes = d.runes ?? (lead ? [lead] : []);
       runes.forEach((id, i) => {
         const s = rune(id, runeSlot.size);
-        s.position.set(runeSlot.x - (runes.length - 1 - i) * runeSlot.step, runeSlot.y);
+        s.position.set(runeSlot.x, runeSlot.y + i * runeSlot.step);
         this.addChild(s);
       });
     }
