@@ -157,8 +157,10 @@ export class FamiliarScene extends NodeScreen {
     b.position.set(this.W / 2, y + 100);
     this.content.addChild(b);
     gsap.from(b.scale, { x: 0.4, y: 0.4, duration: 0.5, ease: 'back.out(2)' });
-    const t = richBody(f.text, 18, C.text, { wordWrapWidth: this.W - 60, align: 'center' });
-    t.position.set(this.W / 2 - t.width / 2, y + 192);
+    // richBody centres its lines inside the wrap width, so place it by that, not by t.width
+    const textW = this.W - 60;
+    const t = richBody(f.text, 18, C.text, { wordWrapWidth: textW, align: 'center' });
+    t.position.set((this.W - textW) / 2, y + 192);
     this.content.addChild(t);
     const go = new Btn('Continue', 240, 56, this.onDone, 'green');
     go.position.set(this.W / 2, this.H - 60);
