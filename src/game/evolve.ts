@@ -93,9 +93,12 @@ function addToMain(d: CardDef, k: number, name: Named): CardDef {
   if (i < 0) return { ...d, text: `${d.text} (+${k})` };
   const up = setNumber(d, i, Number(d.effects[i].amount) + k, name);
   const o = up.effects[i];
-  if (o.if !== 'brave' || o.alt === undefined) return up;
-  // "Brave: gain 6 instead" grows with the main number, so Brave always stays ahead
-  return { ...up, effects: up.effects.map((e, j) => (j === i ? { ...e, alt: o.alt! + k } : e)), text: braveText(up.text, k) };
+  if (!o.if || o.alt === undefined) return up;
+  // "Brave: gain 6 instead" grows with the main number, so meeting the condition always stays ahead
+  // ("deal 2 more" already says it right)
+  const alt = o.alt + k;
+  const text = up.text.replace(new RegExp(`\\b${o.alt}(?= instead| if )`), String(alt));
+  return { ...up, effects: up.effects.map((e, j) => (j === i ? { ...e, alt } : e)), text };
 }
 
 function drawMore(d: CardDef, name: Named): CardDef {
@@ -145,11 +148,9 @@ function stage4(d: CardDef, b: Branch, name: Named): CardDef {
   const o = d.effects[i];
   const half = Math.max(1, Math.ceil(Number(o.amount) / 2));
   const again: Op = { ...o, amount: half };
-  // the Brave number already counts in the first part; this part adds the same either way
-  if (again.if === 'brave') {
-    delete again.if;
-    delete again.alt;
-  }
+  // the "instead" number already counts in the first part; this part adds the same either way
+  delete again.if;
+  delete again.alt;
   const up = growBraveExtra(d, 1);
   return { ...up, effects: [...up.effects, again], text: `${up.text} ${againText(o, half, name)}` };
 }

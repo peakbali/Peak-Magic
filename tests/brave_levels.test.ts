@@ -35,6 +35,23 @@ describe('Brave grows with the card', () => {
       expect(min('4b')).toBe(min('2'));
     });
 
+  // "If the enemy is Bleeding, deal 6 instead", "Overflow 3: gain 2 mana instead" and the like
+  for (const c of [...HOUSE_CARDS, ...SPELLS, ...GRAND_SPELLS, ...ORIGIN_CARDS].filter((x) => x.effects.some((o) => o.if)))
+    it(`${c.name}: meeting the condition is always better, and the text says so`, () => {
+      const main = c.effects.findIndex((o) => o.if);
+      const gap = c.effects[main].alt! - Number(c.effects[main].amount);
+      for (const tag of ['', '2', '3a', '3b', '4a', '4b']) {
+        const d = at(c, tag);
+        const conds = d.effects.filter((o) => o.if);
+        expect(conds.length, d.id).toBe(1);
+        const o = conds[0];
+        expect(o.alt! - Number(o.amount), d.id).toBeGreaterThanOrEqual(Math.min(gap, 1));
+        const says = d.text.match(/(\d+)(?: \w+)? instead/);
+        if (says) expect(Number(says[1]), d.id).toBe(o.alt);
+        else expect(d.text, d.id).toContain(`${o.alt! - Number(o.amount)} more`);
+      }
+    });
+
   it('Lantern Light gives more Block in battle while Brave', () => {
     const block = (tag: string, hp: number): number => {
       const c = new Combat('jelly_wobbler', { seed: 7, deck: Array(6).fill(`or_lantern_light${tag}`) });
