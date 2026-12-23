@@ -164,6 +164,29 @@ describe('special cards', () => {
     expect(poor.canPlay(poor.hand[0])).toBe(false);
   });
 
+  it('Midas Hex: the damage shown on the card is the damage it deals', () => {
+    const cases: [Opts, Record<string, number>, Record<string, number>][] = [
+      [{ gold: 14 }, {}, {}],
+      [{ gold: 90 }, {}, {}],
+      [{ gold: 14 }, { power: 2, fury: 1, next_attack: 3 }, { exposed: 1 }],
+      [{ gold: 14, origin: 'muggle', relics: ['sun_medallion'] }, { weak: 2 }, {}],
+      [{ gold: 14, familiar: 'hummingbird' }, { double_damage: 1 }, {}],
+      [{ gold: 14 }, {}, { intangible: 1, ethereal: 1 }],
+    ];
+    for (const [opts, mine, foe] of cases) {
+      const c = hold(['gs_midas_hex'], opts);
+      Object.assign(c.player.status, mine);
+      Object.assign(c.enemy.status, foe);
+      const shown = c.goldDamage(c.hand[0].def);
+      expect(lost(c, () => play(c, 'gs_midas_hex')), JSON.stringify([opts, mine, foe])).toBe(shown);
+    }
+    const c = hold(['gs_midas_hex', 'gs_fools_gold'], { gold: 3 });
+    expect(c.goldDamage(c.hand[0].def)).toBe(3);
+    play(c, 'gs_fools_gold');
+    expect(c.goldDamage(c.hand[0].def)).toBe(18);
+    expect(c.goldDamage(cardDef('gs_fools_gold'))).toBeNull();
+  });
+
   it("Fool's Gold pays once per fight, even with Paradox and a second copy", () => {
     const c = hold(['gs_fools_gold', 'gs_fools_gold']);
     play(c, 'gs_fools_gold');

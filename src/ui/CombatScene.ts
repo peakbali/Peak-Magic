@@ -1211,7 +1211,7 @@ export class CombatScene extends Container {
     const cy = this.H * 0.47;
     const picked = new Set<number>();
     insts.forEach((inst, i) => {
-      const cv = new CardView(inst, false, undefined, this.combat.masteryOf(inst.def));
+      const cv = this.battleCard(inst);
       cv.scale.set(scale);
       cv.position.set(this.W / 2 + (i - (n - 1) / 2) * gap, cy);
       const mark = new Container();
@@ -1281,7 +1281,7 @@ export class CombatScene extends Container {
     const marks = new Map<number, Graphics>();
     let sync = (): void => undefined;
     insts.forEach((inst, i) => {
-      const cv = new CardView(inst, false, undefined, c.masteryOf(inst.def));
+      const cv = this.battleCard(inst);
       cv.scale.set(scale);
       cv.position.set((this.W - 16) / 2 + ((i % cols) - (cols - 1) / 2) * (cw + gap), 10 + ch / 2 + Math.floor(i / cols) * (ch + gap));
       const mark = new Graphics().roundRect(2, 2, CARD_W - 4, CARD_H - 4, 28).stroke({ width: 16, color: 0x9affd0 });
@@ -1635,6 +1635,7 @@ export class CombatScene extends Container {
     for (const cv of this.cards) {
       const ok = !this.busy && this.combat.canPlay(cv.inst);
       cv.setPlayable(ok);
+      cv.setNote(this.liveNote(cv.inst));
       any ||= ok;
     }
     gsap.killTweensOf(this.endGlow);
@@ -1670,9 +1671,20 @@ export class CombatScene extends Container {
     });
   }
 
+  /** The damage a gold card (Midas Hex) would deal right now, shown under its text. */
+  private liveNote(inst: CardInst): string {
+    const n = this.combat.goldDamage(inst.def);
+    return n === null ? '' : `(${n} damage)`;
+  }
+
+  /** A card as it stands in this fight: its Mastery level and live damage. */
+  private battleCard(inst: CardInst): CardView {
+    return new CardView(inst, false, undefined, this.combat.masteryOf(inst.def), this.liveNote(inst));
+  }
+
   /** A card view for the hand, ready to be picked up. */
   private handCard(inst: CardInst): CardView {
-    const cv = new CardView(inst, false, undefined, this.combat.masteryOf(inst.def));
+    const cv = this.battleCard(inst);
     cv.eventMode = 'static';
     cv.cursor = 'pointer';
     cv.on('pointerdown', (e) => this.onDown(cv, e));
@@ -1846,7 +1858,7 @@ export class CombatScene extends Container {
     const layer = new Container();
     const dim = new Graphics().rect(-this.ext - 10, -100, this.W + this.ext * 2 + 20, this.H + 200).fill({ color: 0x000000, alpha: 0.72 });
     layer.addChild(dim);
-    const view = new CardView(src.inst, false, undefined, this.combat.masteryOf(src.inst.def));
+    const view = this.battleCard(src.inst);
     view.position.set(src.x, src.y);
     view.scale.set(src.scale.x);
     view.rotation = src.rotation;

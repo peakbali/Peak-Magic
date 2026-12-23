@@ -2187,6 +2187,28 @@ export class Combat {
     return Math.max(0, Math.ceil(raw) * (this.st(from, 'double_damage') > 0 ? 2 : 1));
   }
 
+  /** Bonus damage your next attack card gets as the first attack of the turn (Sun Medallion) or of the fight (Muggle). */
+  private firstAttackBonus(): number {
+    return (this.attackedThisTurn ? 0 : this.mods.first_attack_turn_bonus ?? 0) + (this.firstAttackDone ? 0 : this.mods.first_attack_fight_bonus ?? 0);
+  }
+
+  /** What the enemy's Intangible and Ethereal leave of a hit. */
+  private softened(dmg: number): number {
+    // Weeping Book Ghost: each hit is smaller; Grey Lady: half damage while Ethereal
+    const left = Math.max(0, dmg - this.st(this.enemy, 'intangible'));
+    return this.st(this.enemy, 'ethereal') > 0 ? Math.ceil(left / 2) : left;
+  }
+
+  /** Damage a card that scales with your gold (Midas Hex) would deal if played now, before Block and Armor; null for other cards. */
+  goldDamage(d: CardDef): number | null {
+    const o = d.effects.find((e) => e.op === 'damage' && typeof e.amount === 'string' && e.amount.startsWith('gold'));
+    if (!o) return null;
+    // Hummingbird: the first card each turn gets more damage if it attacks
+    const bird = this.playedThisTurn === 0 && this.hook('first_card') ? this.famVal('n', 1) : 0;
+    const extra = this.st(this.player, 'next_attack') + bird + this.firstAttackBonus();
+    return this.softened(this.attackValue(this.player, this.enemy, this.num(o.amount), extra));
+  }
+
   private attack(from: Fighter, to: Fighter, base: number, source: 'card' | 'attack', pierce = false): void {
     // Phantom Step: the enemy's next attack misses
     if (((to === this.player && from === this.enemy) || (this.duel && to === this.enemy && from === this.player)) && this.st(to, 'evade') > 0) {
@@ -2213,17 +2235,13 @@ export class Combat {
       this.emit({ t: 'statusSync', target: this.side(from), all: { ...from.status } });
     }
     // Sun Medallion: the first attack you play each turn deals +1
-    let medal = 0;
-    if (from === this.player && source === 'card' && !this.attackedThisTurn) {
-      this.attackedThisTurn = true;
-      medal = this.mods.first_attack_turn_bonus ?? 0;
-    }
     // Muggle origin: the first attack you play each fight deals +1 (Emberkin: it also Burns)
+    let medal = 0;
     let firstBurn = 0;
-    if (from === this.player && source === 'card' && !this.firstAttackDone) {
-      this.firstAttackDone = true;
-      medal += this.mods.first_attack_fight_bonus ?? 0;
-      firstBurn = this.mods.first_attack_fight_burn ?? 0;
+    if (from === this.player && source === 'card') {
+      medal = this.firstAttackBonus();
+      if (!this.firstAttackDone) firstBurn = this.mods.first_attack_fight_burn ?? 0;
+      this.attackedThisTurn = this.firstAttackDone = true;
     }
     if (pierce) {
       // ignores Block: set it aside for this hit
@@ -2285,11 +2303,7 @@ export class Combat {
   }
 
   private hit(who: Fighter, dmg: number, source: HitSource, status?: string): void {
-    if (who === this.enemy && source !== 'status' && dmg > 0) {
-      // Weeping Book Ghost: each hit is smaller; Grey Lady: half damage while Ethereal
-      dmg = Math.max(0, dmg - this.st(who, 'intangible'));
-      if (this.st(who, 'ethereal') > 0) dmg = Math.ceil(dmg / 2);
-    }
+    if (who === this.enemy && source !== 'status' && dmg > 0) dmg = this.softened(dmg);
     let left = dmg;
     let blocked = 0;
     let armorHit = 0;

@@ -201,7 +201,10 @@ export class CardView extends Container {
   readonly dim: Graphics;
   private costText: Text;
   /** Status and keyword icons in the card text. */
-  readonly icons: IconHit[];
+  icons: IconHit[] = [];
+  private body: Container | null = null;
+  private note = '';
+  private drawBody: () => void;
   /** Where the hand layout wants this card (the card tweens toward it). */
   home = { x: 0, y: 0, rot: 0, scale: 0.3 };
 
@@ -214,8 +217,9 @@ export class CardView extends Container {
   /**
    * `mastery`: the Spell Mastery level shown as "M1".."M10" centred under the card
    * text (default: the saved level; battles pass the fight's own levels). 0 shows nothing.
+   * `note`: a live value on its own line under the card text (see setNote).
    */
-  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id)) {
+  constructor(inst: CardInst, iconTaps = true, textRes = TEXT_RES, mastery = savedMastery(inst.def.id), note = '') {
     super();
     this.inst = inst;
     const d = inst.def;
@@ -339,23 +343,33 @@ export class CardView extends Container {
     const mbH = 10;
     const mlH = mastery > 0 ? 24 + mbH + 4 : 0;
     const roomH = box.h - padY * 2 - mlH;
-    let body!: ReturnType<typeof richText>;
-    for (const size of [40, 37, 34, 31, 28, 26]) {
-      body = richText(
-        cardText(d),
-        wrapW,
-        { fontFamily: FONT_BODY, fontSize: size, fontWeight: '600', fill: 0x2a1a0c, lineHeight: Math.round(size * 1.1) },
-        textRes,
-        { tap: iconTaps },
-      );
-      if (body.height <= roomH) break;
-    }
-    const bh = body.height;
-    body.pivot.set(wrapW / 2, bh / 2);
-    body.position.set(box.x + box.w / 2, box.y + (box.h - mlH) / 2);
-    if (bh > roomH) body.scale.set(roomH / bh);
-    this.addChild(body);
-    this.icons = body.icons;
+    this.note = note;
+    this.drawBody = () => {
+      let body!: ReturnType<typeof richText>;
+      for (const size of [40, 37, 34, 31, 28, 26]) {
+        body?.destroy({ children: true });
+        body = richText(
+          this.note ? `${cardText(d)}\n${this.note}` : cardText(d),
+          wrapW,
+          { fontFamily: FONT_BODY, fontSize: size, fontWeight: '600', fill: 0x2a1a0c, lineHeight: Math.round(size * 1.1) },
+          textRes,
+          { tap: iconTaps },
+        );
+        if (body.height <= roomH) break;
+      }
+      const bh = body.height;
+      body.pivot.set(wrapW / 2, bh / 2);
+      body.position.set(box.x + box.w / 2, box.y + (box.h - mlH) / 2);
+      if (bh > roomH) body.scale.set(roomH / bh);
+      // redrawn text keeps its place under the dim
+      if (this.body) {
+        this.addChildAt(body, this.getChildIndex(this.body));
+        this.body.destroy({ children: true });
+      } else this.addChild(body);
+      this.body = body;
+      this.icons = body.icons;
+    };
+    this.drawBody();
 
     const type = new Text({
       text: (d.grand ? 'Grand Spell' : TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
@@ -407,6 +421,13 @@ export class CardView extends Container {
     this.dim = new Graphics().roundRect(6, 6, CARD_W - 12, CARD_H - 12, 28).fill({ color: 0x000000, alpha: 0.45 });
     this.dim.visible = false;
     this.addChild(this.dim);
+  }
+
+  /** Changes the live line under the card text ("(14 damage)"); empty removes it. */
+  setNote(note: string): void {
+    if (note === this.note) return;
+    this.note = note;
+    this.drawBody();
   }
 
   /** Playable cards glow cyan; unaffordable ones are dimmed and their cost turns red. */
