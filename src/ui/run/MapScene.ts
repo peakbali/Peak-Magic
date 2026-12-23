@@ -7,7 +7,7 @@ import { stageColor } from '../../game/familiarEvo';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
-import { ENEMIES, familiarAt } from '../../game/data';
+import { ENEMIES, ORIGINS, familiarAt } from '../../game/data';
 import type { FamiliarStage } from '../../game/types';
 import { familiarBadge } from '../familiarArt';
 import { popup } from './widgets';
@@ -24,6 +24,7 @@ import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './
 import { sfx } from '../../audio/audio';
 import { familiarShort } from '../../game/familiarText';
 import { WAND_BY_ID } from '../../game/meta';
+import { TITLE_BY_ID } from '../../game/titles';
 import { useWandSkill, wandActive, wandBlocked, wandCharged } from '../../game/wandSkill';
 import { wandIcon } from './WandShop';
 import { pickFromDeck } from './overlays';
@@ -62,6 +63,8 @@ const HEAD_H = 96;
 const BOSS_H = 250;
 const FOOT_H = 150;
 const BAR_H = 46;
+/** Your portrait on the map, across the ring: slightly bigger than the wand button (62). */
+const TOKEN_D = 70;
 
 /** The intro pan (boss down to the start) plays once per year of a run. */
 let pannedSeed = "";
@@ -147,6 +150,7 @@ export class MapScene extends RunScreen {
     this.drawNodes();
     this.drawStart();
     this.drawToken();
+    this.pickRing.eventMode = 'none';
     this.sheet.addChild(this.pickRing);
 
     this.tip = new TopTip(this.W);
@@ -404,7 +408,7 @@ export class MapScene extends RunScreen {
 
   /** A small ink "start" mark below the first row. */
   private drawStart(): void {
-    const y = this.rowY(0) + 86;
+    const y = this.rowY(0) + 88;
     const t = this.inkText('START', 20, INK.base);
     t.position.set(this.W / 2, y + 34);
     const g = new Graphics();
@@ -412,24 +416,86 @@ export class MapScene extends RunScreen {
     this.sheet.addChild(g, t);
   }
 
-  /** The player's portrait sits on the current node (or on the start mark). */
+  /** The player's portrait sits on the current node (or on the start mark). Tap it for your passive. */
   private drawToken(): void {
     const t = new Container();
     const face = new Sprite(faceTex(this.run.face));
     face.anchor.set(0.5);
-    face.width = face.height = 30;
-    const mask = new Graphics().circle(0, 0, 13.5).fill(0xffffff);
+    face.width = face.height = (TOKEN_D * 30) / 36;
+    const mask = new Graphics().circle(0, 0, (TOKEN_D * 13.5) / 36).fill(0xffffff);
     face.mask = mask;
     const ring = new Sprite(artT('ring_portrait'));
     ring.anchor.set(0.5);
-    ring.width = ring.height = 36;
+    ring.width = ring.height = TOKEN_D;
     t.addChild(face, mask, ring);
     const at = currentNode(this.run);
-    const p = at ? this.pos.get(at.id)! : { x: this.W / 2, y: this.rowY(0) + 92 };
-    t.position.set(p.x + (at ? 16 : 0), p.y - (at ? 16 : 0));
+    const p = at ? this.tokenSpot(at) : { x: this.W / 2, y: this.rowY(0) + 70 };
+    t.position.set(p.x, p.y);
+    t.eventMode = 'static';
+    t.interactiveChildren = false;
+    t.cursor = 'pointer';
+    t.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (TOKEN_D / 2) ** 2 };
+    t.label = 'mapPortrait';
+    t.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (this.moved || this.busy) return;
+      this.tip.hide();
+      this.hidePeek();
+      this.openPassive();
+    });
     this.token = t;
     this.sheet.addChild(t);
     gsap.to(t, { y: t.y - 3, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+
+  /** Where the portrait stands on a node: over it, kept on the sheet; at the foot of the boss emblem. */
+  private tokenSpot(n: MapNode): { x: number; y: number } {
+    const p = this.pos.get(n.id)!;
+    const edge = TOKEN_D / 2 + 4;
+    return { x: Math.max(edge, Math.min(this.W - edge, p.x)), y: p.y + (n.kind === 'boss' ? 46 : 0) };
+  }
+
+  /** Portrait tap: who you are and the passive you have (plus your title's, if you hold one). */
+  private openPassive(): void {
+    const o = ORIGINS[this.run.origin ?? ''];
+    if (!o) return;
+    const held = TITLE_BY_ID[this.run.title ?? ''];
+    popup(
+      this,
+      (box, w) => {
+        const face = new Sprite(faceTex(this.run.face));
+        face.anchor.set(0.5);
+        face.width = face.height = 54;
+        face.position.set(32, 32);
+        const mask = new Graphics().circle(32, 32, 24).fill(0xffffff);
+        face.mask = mask;
+        const ring = new Sprite(artT('ring_portrait'));
+        ring.anchor.set(0.5);
+        ring.width = ring.height = 64;
+        ring.position.set(32, 32);
+        const nm = headText(o.portraits?.[this.run.face ?? '']?.name ?? 'You', 26);
+        nm.anchor.set(0, 0.5);
+        nm.position.set(76, 18);
+        if (nm.width > w - 76) nm.scale.set((w - 76) / nm.width);
+        const sub = bodyText(o.name, 14, C.textDim, { fontWeight: '600' });
+        sub.anchor.set(0, 0.5);
+        sub.position.set(76, 46);
+        box.addChild(face, mask, ring, nm, sub);
+        let y = 78;
+        const line = (label: string, text: string): void => {
+          const tag = bodyText(label, 13, C.gold, { fontWeight: '600', letterSpacing: 2 });
+          tag.position.set(0, y);
+          const tx = richBody(text, 17, C.text, { wordWrapWidth: w });
+          tx.position.set(0, y + tag.height + 2);
+          box.addChild(tag, tx);
+          y += tag.height + 2 + tx.height + 10;
+        };
+        line('PASSIVE', o.passive_text);
+        if (held) line(`TITLE · ${held.name.toUpperCase()}`, held.text);
+        return y - 10;
+      },
+      [{ label: 'Close' }],
+    );
   }
 
   private drawFloorChip(): void {
@@ -572,7 +638,7 @@ export class MapScene extends RunScreen {
     g.roundRect(0, 0, w, h, 8).fill(0xe6d4ad).stroke({ width: 2.5, color: 0x5a3a1c });
     g.roundRect(4, 4, w - 8, h - 8, 6).stroke({ width: 1, color: 0x5a3a1c, alpha: 0.45 });
     c.addChild(g);
-    const title = this.inkText(this.legendOpen ? 'LEGEND' : 'LEGEND  ▴', this.legendOpen ? 24 : 19);
+    const title = this.inkText(this.legendOpen ? 'LEGEND  ▾' : 'LEGEND  ▴', this.legendOpen ? 24 : 19);
     title.position.set(w / 2, this.legendOpen ? 22 : h / 2 + 1);
     c.addChild(title);
     c.eventMode = 'static';
@@ -812,6 +878,7 @@ export class MapScene extends RunScreen {
     this.hidePeek();
     this.tip.hide();
     const p = this.pos.get(n.id)!;
+    const spot = this.tokenSpot(n);
     const v = this.nodeViews.get(n.id)!;
     for (const ch of v.children) gsap.killTweensOf((ch as Container).scale);
     gsap.killTweensOf(this.token);
@@ -824,7 +891,7 @@ export class MapScene extends RunScreen {
     if (Math.abs(want - this.sheet.y) > this.viewH * 0.3) gsap.to(this.sheet, { y: want, duration: 0.4, ease: 'power2.inOut' });
     gsap
       .timeline({ onComplete: () => this.onEnter(n.id) })
-      .to(this.token, { x: p.x + (n.kind === 'boss' ? 0 : 16), y: p.y - (n.kind === 'boss' ? 0 : 16), duration: 0.45, ease: 'power2.inOut' })
+      .to(this.token, { x: spot.x, y: spot.y, duration: 0.45, ease: 'power2.inOut' })
       .to(prog, { t: 1, duration: 0.4, ease: 'power1.inOut', onUpdate: () => drawInkRing(ring, r, prog.t, n.id * 97 + 13, INK.base, 2.2) }, '-=0.1')
       .to({}, { duration: 0.15 });
   }
