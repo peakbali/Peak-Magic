@@ -1123,7 +1123,7 @@ async function main(): Promise<void> {
     };
     const strike = (): Promise<void> =>
       new Promise((done) => {
-        const s = { hit: 1200, timeMult: 2, tierMult: 2, dmg: 4800, before: 3200, after: 0, scene: 'door_break' };
+        const s = { hit: 1200, tierMult: 2, dmg: 2400, before: 800, after: 0, scene: 'door_break' };
         const doors = portalStrikeArt(s);
         void showWithBg(['bg_title'], () => new PortalStrikeScene(ctx(), s, done), loadBackgrounds(doors).catch(() => undefined), doors);
       });

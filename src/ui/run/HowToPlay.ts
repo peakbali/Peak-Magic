@@ -325,8 +325,8 @@ function pages(): Page[] {
         tip(RTpic('hud_coin'), 'Spirit shop', `Start with ${RIVAL.start_spirit} Spirit. Buy cards (${RIVAL.prices.basic}-${RIVAL.prices.grand}), boosts, removals and upgrades. +${RIVAL.shop_per_win} cards per win.`),
         tip(status('power'), 'Climb', `Beat ${tiers.map((t) => t.name).join(', ')}. Wins pay up to ${Math.max(...tiers.map((t) => t.coin))} COIN. Both sides ${RIVAL.hp} HP and a Rune Trail.`),
         label('The Portal'),
-        tip(RTpic(has('portal_door_sealed_s') ? 'portal_door_sealed_s' : 'icon_debuff'), 'Crack the Door', `Something sleeps behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Every win hits it: your biggest hit x speed x difficulty.`),
-        tip(RTpic('hud_heart'), 'Speed matters', `Under ${PORTAL.time[0][0]} min is x${PORTAL.time[0][1]}, past ${PORTAL.time[PORTAL.time.length - 1][0]} min x${PORTAL.slow}. Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}. Draft counts.`),
+        tip(RTpic(has('portal_door_sealed_s') ? 'portal_door_sealed_s' : 'icon_debuff'), 'Crack the Door', `Something sleeps behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Every win hits it: your biggest hit x difficulty.`),
+        tip(status('power'), 'Harder hits harder', `Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}. Draft counts.`),
         tip(status('cursed'), 'Corrupted', `Break the Door and clear every Achievement. Far nastier foes, COIN x${CORRUPTED.coin}, then ${CORRUPTED_LEVELS > 2 ? 'II and III' : 'II'}.`),
         label('Main menu'),
         {

@@ -896,12 +896,12 @@ export class EndScene extends RunScreen {
       ['New recipes', String(run.discovered?.length ?? 0)],
       ['COIN earned', coinLine()],
     ];
-    // the Portal: this win's blow (biggest hit x time x difficulty) and what is left
+    // the Portal: this win's blow (biggest hit x difficulty) and what is left
     if (strike) {
       const x = (k: number): string => `x${k}`;
       stats.push(
         ['Biggest hit', String(strike.hit)],
-        ['Portal damage', `${strike.dmg.toLocaleString('en-US')}  (${strike.hit} ${x(strike.timeMult)} time ${x(strike.tierMult)} diff.)`],
+        ['Portal damage', `${strike.dmg.toLocaleString('en-US')}  (${strike.hit} ${x(strike.tierMult)} diff.)`],
         ['Portal', strike.after > 0 ? `${strike.after.toLocaleString('en-US')} / ${PORTAL.hp.toLocaleString('en-US')} HP` : 'BROKEN'],
       );
     }

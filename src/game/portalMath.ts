@@ -6,8 +6,6 @@ import type { Tier } from './meta';
 
 interface PortalConfig {
   hp: number;
-  time: [number, number][];
-  slow: number;
   tier: Record<Tier, number>;
   old_win_hit: number;
   hints: number[];
@@ -42,11 +40,9 @@ export function corruptedName(level: number | undefined): string {
 export interface PortalStrike {
   /** Biggest single damage dealt that run. */
   hit: number;
-  /** Run-time multiplier (x3 under 15 minutes ... x0.5 at 30 or more). */
-  timeMult: number;
   /** Difficulty multiplier (Easy 0.5 ... Nightmare 2). */
   tierMult: number;
-  /** Portal damage: hit x time x difficulty, rounded. */
+  /** Portal damage: hit x difficulty, rounded. */
   dmg: number;
   /** Portal HP before and after this win. */
   before: number;
@@ -55,22 +51,13 @@ export interface PortalStrike {
   scene?: string;
 }
 
-/** Time multiplier for a run's play time in ms. No time (an old record) counts as x1. */
-export function timeMult(ms: number | undefined): number {
-  if (!ms || ms <= 0) return 1;
-  const min = ms / 60000;
-  for (const [under, k] of PORTAL.time) if (min < under) return k;
-  return PORTAL.slow;
-}
-
 export function tierMult(tier: Tier | undefined): number {
   return PORTAL.tier[tier ?? 'normal'] ?? 1;
 }
 
-/** Portal damage of one win. */
-export function portalDamage(hit: number, tier: Tier | undefined, ms: number | undefined): { hit: number; timeMult: number; tierMult: number; dmg: number } {
+/** Portal damage of one win: biggest hit x difficulty (run time doesn't count, Khen 2026-12-23). */
+export function portalDamage(hit: number, tier: Tier | undefined): { hit: number; tierMult: number; dmg: number } {
   const h = Math.max(0, Math.round(hit || 0));
-  const t = timeMult(ms);
   const d = tierMult(tier);
-  return { hit: h, timeMult: t, tierMult: d, dmg: Math.round(h * t * d) };
+  return { hit: h, tierMult: d, dmg: Math.round(h * d) };
 }
