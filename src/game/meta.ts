@@ -581,13 +581,12 @@ function cleanPortal(p: Partial<PortalState>): PortalState {
 /**
  * A save from before the Portal (Khen 2026-12-14: past wins count). Old run
  * records never kept their biggest hit, so each stands in at config
- * portal.old_win_hit, scaled by its difficulty and its run time (x1 if the run
- * had no timer). No hints are marked as seen: the newest milestone already
- * passed plays after the next win.
+ * portal.old_win_hit, scaled by its difficulty. No hints are marked as seen:
+ * the newest milestone already passed plays after the next win.
  */
 export function portalFromHistory(history: RunRecord[]): PortalState {
   let dmg = 0;
-  for (const r of history) if (r.won && !r.corrupted && (!r.daily || r.portal)) dmg += r.portal ?? portalDamage(r.hit ?? PORTAL.old_win_hit, r.tier, r.time).dmg;
+  for (const r of history) if (r.won && !r.corrupted && (!r.daily || r.portal)) dmg += r.portal ?? portalDamage(r.hit ?? PORTAL.old_win_hit, r.tier).dmg;
   return { ...freshPortal(), hp: Math.max(0, PORTAL.hp - dmg) };
 }
 

@@ -2,26 +2,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ENEMIES, HOUSES, ORIGINS } from '../src/game/data';
 import { Combat } from '../src/game/engine';
 import { TIER_ORDER, endRun, meta, migrateMeta, resetMeta, updateMeta, type RunRecord } from '../src/game/meta';
-import { CORRUPTED, CORRUPTED_LEVELS, PORTAL, corruptedMult, corruptedName, cellsCleared, cellsTotal, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal, timeMult } from '../src/game/portal';
+import { CORRUPTED, CORRUPTED_LEVELS, PORTAL, corruptedMult, corruptedName, cellsCleared, cellsTotal, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal } from '../src/game/portal';
 import { HOUSE_IDS, afterFight, corruptedBoxes, ensureStory, portalBoxes, sceneBoxes, type SceneKey } from '../src/game/story';
 
 const MIN = 60000;
 
 describe('Portal damage', () => {
-  it('follows Khen\'s time and difficulty multipliers', () => {
-    // Khen's example: Normal, 24 minutes, biggest hit 10 = 10
-    expect(portalDamage(10, 'normal', 24 * MIN).dmg).toBe(10);
-    expect(timeMult(14.9 * MIN)).toBe(3);
-    expect(timeMult(15 * MIN)).toBe(2.5);
-    expect(timeMult(17 * MIN)).toBe(2.5);
-    expect(timeMult(19 * MIN)).toBe(2);
-    expect(timeMult(22 * MIN)).toBe(1.5);
-    expect(timeMult(24 * MIN)).toBe(1);
-    expect(timeMult(29 * MIN)).toBe(0.8);
-    expect(timeMult(30 * MIN)).toBe(0.5);
-    expect(timeMult(undefined)).toBe(1);
-    expect(portalDamage(20, 'easy', 40 * MIN).dmg).toBe(5);
-    expect(portalDamage(40, 'nightmare', 10 * MIN)).toMatchObject({ dmg: 240, timeMult: 3, tierMult: 2 });
+  it('is the biggest hit x difficulty, whatever the run time', () => {
+    expect(portalDamage(20, 'easy').dmg).toBe(10);
+    expect(portalDamage(10, 'normal').dmg).toBe(10);
+    expect(portalDamage(20, 'hard').dmg).toBe(30);
+    expect(portalDamage(40, 'nightmare')).toEqual({ hit: 40, tierMult: 2, dmg: 80 });
     expect(PORTAL.hp).toBe(1000);
   });
 
@@ -29,7 +20,7 @@ describe('Portal damage', () => {
     const old = (won: boolean, tier: RunRecord['tier'], time?: number): RunRecord => ({ at: 1, won, floors: 40, fights: 20, recipes: 0, coin: 100, relics: [], deck: 10, tier, time });
     const m = migrateMeta({ history: [old(true, 'normal'), old(true, 'nightmare', 12 * MIN), old(false, 'hard')] });
     const hit = PORTAL.old_win_hit;
-    expect(m.portal.hp).toBe(PORTAL.hp - hit - hit * 3 * 2);
+    expect(m.portal.hp).toBe(PORTAL.hp - hit - hit * 2);
     expect(m.portal.hints).toEqual([]);
     // a saved Portal at today's full HP is kept as it is
     expect(migrateMeta({ portal: { hp: 734, max: PORTAL.hp, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal.hp).toBe(734);
@@ -66,18 +57,18 @@ describe('Portal strikes and hints', () => {
   beforeEach(() => resetMeta());
 
   it('a win cracks it once and plays the first crack', () => {
-    const run = { maxHit: 25, tier: 'normal' as const, time: 24 * MIN };
+    const run = { maxHit: 25, tier: 'normal' as const };
     const s = strikePortal(run)!;
     expect(s).toMatchObject({ hit: 25, dmg: 25, before: 1000, after: 975, scene: 'first' });
     // the same run never strikes twice
     expect(strikePortal(run)).toBe(s);
     expect(meta().portal.hp).toBe(975);
     // the next small win plays nothing new
-    expect(strikePortal({ maxHit: 10, tier: 'normal', time: 24 * MIN })!.scene).toBeUndefined();
+    expect(strikePortal({ maxHit: 10, tier: 'normal' })!.scene).toBeUndefined();
   });
 
   it('a Draft win strikes it too, counted as Normal', () => {
-    const s = strikePortal({ maxHit: 30, tier: 'nightmare', time: 24 * MIN, daily: '2026-12-21' })!;
+    const s = strikePortal({ maxHit: 30, tier: 'nightmare', daily: '2026-12-21' })!;
     expect(s).toMatchObject({ hit: 30, tierMult: 1, dmg: 30, before: 1000, after: 970 });
     expect(meta().portal.hp).toBe(970);
   });
@@ -85,14 +76,14 @@ describe('Portal strikes and hints', () => {
   it('only the newest milestone crossed plays, and 0 breaks the Door', () => {
     updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 800, hints: ['first'] } }));
     // 800 -> 200 passes 75, 50 and 25: only 25 plays, the older ones are skipped
-    expect(strikePortal({ maxHit: 600, tier: 'nightmare', time: 40 * MIN })!.scene).toBe('25');
+    expect(strikePortal({ maxHit: 300, tier: 'nightmare' })!.scene).toBe('25');
     expect(meta().portal.hints).toEqual(expect.arrayContaining(['75', '50', '25']));
-    expect(strikePortal({ maxHit: 110, tier: 'normal', time: 24 * MIN })!.scene).toBe('10');
-    const last = strikePortal({ maxHit: 5000, tier: 'normal', time: 24 * MIN })!;
+    expect(strikePortal({ maxHit: 110, tier: 'normal' })!.scene).toBe('10');
+    const last = strikePortal({ maxHit: 5000, tier: 'normal' })!;
     expect(last).toMatchObject({ after: 0, scene: 'door_break' });
     expect(meta().portal.broken).toBe(true);
     // after the break, wins play nothing more
-    expect(strikePortal({ maxHit: 5, tier: 'normal', time: 24 * MIN })!.scene).toBeUndefined();
+    expect(strikePortal({ maxHit: 5, tier: 'normal' })!.scene).toBeUndefined();
     expect(doorArt(0)).toBe('open');
   });
 
