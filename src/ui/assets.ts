@@ -8,10 +8,6 @@ import { Assets, Rectangle, Sprite, Texture, type Container } from 'pixi.js';
 const BASE = `${import.meta.env.BASE_URL}art/`;
 
 const LIST: [string, number][] = [
-  ['card_frame_spell', 1.3],
-  ['card_frame_ward', 1.3],
-  ['card_frame_growth', 1.3],
-  ['card_frame_jinx', 1.3],
   ['card_back', 0.6],
   ['cost_orb', 1.2],
   // combat HUD (tools/art/combat_hud_art.py)
@@ -56,8 +52,11 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   // painted starter cards load with the craft art instead (loadCraftArt)
   const names = [...new Set([...LIST.map(([n]) => n), ...ui])].filter((n) => !REAL_PATH[n]?.includes('/cards/'));
   const svgRes = Object.fromEntries(LIST);
-  await Promise.all(
-    names.map(async (name) => {
+  // the small copy of every card frame stays in memory, so no card ever shows without its frame
+  const frames = Object.keys(REAL_BY_NAME).filter(isFrame);
+  await Promise.all([
+    ...frames.map((n) => loadLazy(n, true)),
+    ...names.map(async (name) => {
       const real = REAL_BY_NAME[name];
       try {
         tex[name] = await Assets.load<Texture>(
@@ -71,7 +70,7 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
       done++;
       onProgress?.(done / names.length);
     }),
-  );
+  ]);
 }
 
 /**
@@ -84,7 +83,7 @@ const ICON_RES = 4;
 /** Painted header icons (heart, coin, deck, book, pause, gear...) are 192 px, 32 units (tools/art/import_header_icons.py). */
 const HUD_RES = 6;
 const UI_RES: Record<string, number> = {
-  card_frame_spell: 2, card_frame_ward: 2, card_frame_growth: 2, card_frame_jinx: 2, card_frame_grand: 2, card_frame_evo2: 2, card_frame_power: 2, card_frame_flow: 2, card_back: 2, cost_orb: 2, dashboard: 2,
+  card_back: 2, cost_orb: 2, dashboard: 2,
   ring_portrait: 3, btn_end_turn: 3, hp_crest: 3,
   mana_medallion: 6, hp_shield: 6, pile_draw: 6, pile_discard: 6, btn_gear: 6,
 };
@@ -233,7 +232,7 @@ export function combatBg(act: number, tier: string): Texture {
 // (spells without art get a picture built from their two runes, see CardView).
 // (src/art/thumbs holds small copies of the spell and card paintings: see THUMB below)
 const REAL = import.meta.glob(['../art/**/*.{png,jpg,jpeg,webp}', '!../art/thumbs/**'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-/** 320 px copies of the spell and starter-card paintings (tools/art/make_art_thumbs.py), by name. */
+/** Small copies of the spell and starter-card paintings and the card frames (tools/art/make_art_thumbs.py), by name. */
 const THUMB: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob('../art/thumbs/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([path, url]) => [
     path.split('/').pop()!.replace(/\.\w+$/, ''),
@@ -443,13 +442,18 @@ export function releaseEventArt(keepLatest: boolean): void {
 // made phones run out of memory, which drops the game's graphics (a black
 // screen, or art vanishing while the buttons still work). Now each one loads
 // the first time a sprite showing it is actually on screen, and is freed once
-// a new screen opens without it.
+// a new screen opens without it. The 26 card frames (~5 MB each) work the same
+// way, except that their small copies are loaded at start-up and always kept.
 
 /** Every spell and starter-card painting is this size (tools/art/import_*.py). */
 const LAZY_W = 768;
 const LAZY_H = 643;
+/** Every card frame is this size (tools/art/import_card_frames.py). */
+const FRAME_W = 952;
+const FRAME_H = 1348;
 /** Width of their small copies in src/art/thumbs (tools/art/make_art_thumbs.py). */
 const THUMB_W = 320;
+const FRAME_THUMB_W = 432;
 /** Name suffix of a small copy's entry in `lazy`. */
 const SMALL = '#thumb';
 
@@ -482,15 +486,32 @@ let screenNo = 0;
 /** True for a painting that is only loaded while shown. */
 export function isLazy(name: string): boolean {
   const p = REAL_PATH[name];
-  return !!p && (p.includes('/spells/') || p.includes('/cards/'));
+  return !!p && (p.includes('/spells/') || p.includes('/cards/') || p.includes('/frames/'));
+}
+
+/** True for a card frame (src/art/frames). */
+function isFrame(name: string): boolean {
+  return !!REAL_PATH[name]?.includes('/frames/');
+}
+
+/** Pixel size of a lazy painting, and the width of its small copy. */
+function lazySize(name: string): { w: number; h: number; thumb: number } {
+  return isFrame(name) ? { w: FRAME_W, h: FRAME_H, thumb: FRAME_THUMB_W } : { w: LAZY_W, h: LAZY_H, thumb: THUMB_W };
+}
+
+/** Small copies of the card frames are never freed. */
+function pinned(key: string): boolean {
+  return key.endsWith(SMALL) && isFrame(key.slice(0, -SMALL.length));
 }
 
 function lazyEntry(key: string): Lazy {
   let e = lazy[key];
   if (!e) {
+    const small = key.endsWith(SMALL);
+    const { w, h, thumb } = lazySize(small ? key.slice(0, -SMALL.length) : key);
     // until it loads: a see-through pixel stretched to the painting's size
-    const tex = new Texture({ source: Texture.EMPTY.source, frame: new Rectangle(0, 0, 1, 1), orig: new Rectangle(0, 0, LAZY_W, LAZY_H), dynamic: true });
-    const weight = key.endsWith(SMALL) ? (THUMB_W / LAZY_W) ** 2 : 1;
+    const tex = new Texture({ source: Texture.EMPTY.source, frame: new Rectangle(0, 0, 1, 1), orig: new Rectangle(0, 0, w, h), dynamic: true });
+    const weight = ((w * h) / (LAZY_W * LAZY_H)) * (small ? (thumb / w) ** 2 : 1);
     e = lazy[key] = { tex, state: 'idle', used: screenNo, seen: performance.now(), weight };
   }
   e.used = screenNo;
@@ -518,7 +539,8 @@ export async function loadLazy(name: string, small = false): Promise<Texture> {
   try {
     // the small copy is loaded at a resolution that gives it the big one's size in
     // game units, so a sprite can swap between the two without changing its size
-    const data = key === name ? SMOOTH : { ...SMOOTH, resolution: THUMB_W / LAZY_W };
+    const { w, thumb } = lazySize(name);
+    const data = key === name ? SMOOTH : { ...SMOOTH, resolution: thumb / w };
     const t = await Assets.load<Texture>({ alias: key, src: key === name ? REAL_BY_NAME[name] : THUMB[name], data });
     showSource(e.tex, t.source, t.source.width, t.source.height);
     e.state = 'loaded';
@@ -552,13 +574,14 @@ export function artSprite(name: string): Sprite {
   if (!isLazy(name)) return new Sprite(T(name));
   const full = lazyEntry(name);
   const small = THUMB[name] ? lazyEntry(name + SMALL) : null;
-  const s = new Sprite(full.tex);
+  const { w, thumb } = lazySize(name);
+  const s = new Sprite(small?.state === 'loaded' ? small.tex : full.tex);
   s.onRender = () => {
     if (!onScreen(s)) return;
     const m = s.worldTransform;
     // screen pixels across the painting's width
-    const px = Math.hypot(m.a, m.b) * LAZY_W * RENDER_RES;
-    const want = small && px <= THUMB_W * 1.02 ? small : full;
+    const px = Math.hypot(m.a, m.b) * w * RENDER_RES;
+    const want = small && px <= thumb * 1.02 ? small : full;
     const other = want === full ? small : full;
     const now = performance.now();
     want.seen = now;
@@ -584,7 +607,7 @@ function unloadLazy(key: string, e: Lazy): void {
 
 /** Call once the old screen is destroyed: frees every lazy painting the new screen did not ask for. */
 export function releaseScreenArt(): void {
-  for (const [key, e] of Object.entries(lazy)) if (e.used < screenNo && e.state === 'loaded') unloadLazy(key, e);
+  for (const [key, e] of Object.entries(lazy)) if (e.used < screenNo && e.state === 'loaded' && !pinned(key)) unloadLazy(key, e);
 }
 
 /**
@@ -593,7 +616,7 @@ export function releaseScreenArt(): void {
  * it scrolls back.
  */
 function trimLazy(): void {
-  const loaded = Object.entries(lazy).filter(([, e]) => e.state === 'loaded');
+  const loaded = Object.entries(lazy).filter(([k, e]) => e.state === 'loaded' && !pinned(k));
   let total = loaded.reduce((n, [, e]) => n + e.weight, 0);
   if (total <= LAZY_MAX) return;
   const now = performance.now();

@@ -4,7 +4,7 @@ import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
 import { trailRune } from '../game/trail';
 import type { CardDef } from '../game/types';
-import { T, artSprite, cardArtName, has, painted } from './assets';
+import { T, artSprite, cardArtName, has } from './assets';
 import { cardText, richText, type IconHit } from './richText';
 import { C, FONT_BODY, FONT_HEAD, hex, numText } from './theme';
 import { masteryLevel } from '../game/meta';
@@ -20,7 +20,8 @@ function savedMastery(id: string): number {
   }
 }
 
-export const ART = { x: 36, y: 36, w: 368, h: 308 };
+/** Size card paintings are drawn at by cardArt. */
+export const ART = { w: 368, h: 308 };
 
 /** Mixes a #rrggbb colour toward black (k<0) or white (k>0). */
 function tone(color: string, k: number): string {
@@ -123,79 +124,48 @@ export const TEXT_RES = 2.2;
 const TYPE_LABEL: Record<string, string> = { spell: 'Spell', ward: 'Ward', growth: 'Growth', jinx: 'Jinx' };
 
 /**
- * Where text goes on each card frame, in card units (440 x 632), measured on the
- * painted frames in src/art/ui: the title plank's centre line and usable width,
- * the parchment box, and the type plate at the bottom (null: the frame has an
- * emblem there instead, so no type label).
+ * Where everything goes on a card, in card units (440 x 632). Every frame in
+ * src/art/frames is cut to this one layout (tools/art/import_card_frames.py), so
+ * moving something here moves it on every card.
  */
-interface FrameLayout {
-  titleY: number;
-  titleW: number;
-  /**
-   * Plank right inner edge, on frames whose plank runs under the cost gem: the
-   * title stays centred on the card while it fits clear of the gem (titleW is that
-   * centred width), and a longer one slides right up to this edge.
-   */
-  titleRight?: number;
-  /** Tallest the title may be (the plank's inner height); default: no limit. */
-  titleH?: number;
-  box: { x: number; y: number; w: number; h: number };
-  plate: { y: number; w: number } | null;
-  /** Type label colours where the frame has no dark plate (evolved frames: it sits on the bottom border). */
-  plateInk?: { fill: number; stroke: number };
-  /** The art window, when it is not the standard arch (ART): the painting covers it. */
-  win?: { x: number; y: number; w: number; h: number };
-  /** Centre of the socket painted for the cost orb in the top-left corner (default 40, 40: evolved frames have none). */
-  gem?: { x: number; y: number };
-  /** Centre and size of the last rune in the top-right row, on the frame's own socket or ornament where it has one. */
-  runes?: { x: number; y: number; size: number };
-  /** Ornament rows painted above the card body (gem, arch), in card units. */
-  top?: number;
-}
-const FRAME: Record<string, FrameLayout> = {
-  spell: { gem: { x: 59, y: 47 }, runes: { x: 387, y: 45, size: 64 }, titleY: 343, titleW: 370, box: { x: 52, y: 384, w: 340, h: 170 }, plate: { y: 573, w: 120 } },
-  ward: { gem: { x: 57, y: 63 }, titleY: 338, titleW: 300, box: { x: 46, y: 392, w: 350, h: 176 }, plate: null },
-  growth: { gem: { x: 57, y: 61 }, runes: { x: 385, y: 54, size: 70 }, titleY: 341, titleW: 330, box: { x: 56, y: 392, w: 330, h: 162 }, plate: { y: 575, w: 130 } },
-  jinx: { gem: { x: 53, y: 47 }, titleY: 334, titleW: 340, box: { x: 54, y: 396, w: 334, h: 162 }, plate: { y: 579, w: 84 } },
-  grand: { gem: { x: 65, y: 48 }, runes: { x: 392, y: 43, size: 70 }, titleY: 330, titleW: 310, box: { x: 54, y: 390, w: 334, h: 168 }, plate: { y: 586, w: 124 } },
-  // evolved spells (tools/art/import_evo_frames.py): the title plank is at the top,
-  // the art window is a rectangle and the type label sits on the bottom border.
-  // Titles sit right of the cost gem in the top-left corner.
-  evo2: {
-    titleY: 67, titleW: 236, titleRight: 402, titleH: 40, top: 14,
-    win: { x: 35, y: 106, w: 370, h: 261 },
-    runes: { x: 368, y: 144, size: 60 },
-    box: { x: 45, y: 403, w: 350, h: 178 },
-    plate: { y: 607, w: 180 }, plateInk: { fill: 0x24324a, stroke: 0xeef1f6 },
-  },
-  power: {
-    titleY: 28, titleW: 236, titleRight: 362, titleH: 44, top: 17,
-    win: { x: 45, y: 63, w: 350, h: 324 },
-    runes: { x: 352, y: 112, size: 60 },
-    box: { x: 43, y: 428, w: 353, h: 161 },
-    plate: { y: 611, w: 170 }, plateInk: { fill: 0xffe7b0, stroke: 0x3a0a10 },
-  },
-  flow: {
-    titleY: 30, titleW: 236, titleRight: 344, titleH: 40, top: 8,
-    win: { x: 66, y: 64, w: 308, h: 295 },
-    runes: { x: 338, y: 100, size: 60 },
-    box: { x: 49, y: 423, w: 341, h: 158 },
-    plate: { y: 607, w: 170 }, plateInk: { fill: 0xe4f4ff, stroke: 0x0c1f48 },
-  },
+const LAYOUT = {
+  /** The painting, behind the frame's arch window (same shape as ART). */
+  art: { x: 44, y: 27, w: 352 },
+  /** The title banner's centre line, usable width and tallest title. */
+  title: { y: 343, w: 304, h: 46 },
+  /** The parchment, down to the type plate. */
+  box: { x: 48, y: 406, w: 344, h: 166 },
+  /** The type plate at the bottom. */
+  plate: { y: 593, w: 128 },
 };
 
-/** Stage IV glow colour per evolution path (stage IV reuses its path's stage III frame). */
-const EVO_GLOW: Record<string, number> = { power: 0xffb347, flow: 0x5fd8ff };
+/**
+ * What the game draws on the frame's top corners (Khen 2026-12-23: the frames have
+ * no painted sockets, so these spots are the same on every card).
+ */
+const SLOTS = {
+  /** Mana cost, top left. `scale` is for the cost_orb image. */
+  cost: { x: 48, y: 48, scale: 0.95 },
+  /** Hand only: the lead rune in its gold ring, under the cost. */
+  lead: { x: 48, y: 152, size: 84 },
+  /** Everywhere else: the lead rune, top right; the others stack below it. */
+  runes: { x: 394, y: 48, size: 68, step: 66 },
+};
 
-/** The frame an evolved card wears: silver at stage II, then its path's frame. */
-function evoFrame(d: CardDef): string | null {
-  const e = d.evo;
-  if (!e || e.stage < 2 || d.grand) return null;
-  const key = e.stage === 2 ? 'evo2' : e.branch === 'b' ? 'flow' : 'power';
-  return has(`card_frame_${key}`) ? key : null;
+/** What the frame paintings show around the card's body (ribbon ends, vines, bottom point), in card units. */
+const FRAME_PAD = { x: 18, top: 22, bottom: 20 };
+
+/** Basic Attack, Zap and Ward wear the plain basic frame until they evolve. */
+const BASIC_CARDS = new Set(['000', '001', '002']);
+
+/** A card's frame: by type and evolution level (1 to 4), with a richer set for Grand Spells. */
+export function frameName(d: CardDef): string {
+  if (d.type === 'jinx') return 'frame_jinx';
+  const level = d.evo?.stage ?? 1;
+  if (level === 1 && BASIC_CARDS.has(d.id.replace(/\+$/, ''))) return 'frame_basic';
+  const type = d.type === 'ward' || d.type === 'growth' ? d.type : 'spell';
+  return `frame_${d.grand ? 'grand_' : ''}${type}_${level}`;
 }
-/** The plain drawn frames (no painted art): the original layout. */
-const DRAWN: FrameLayout = { titleY: 336, titleW: 370, box: { x: 70, y: 380, w: 300, h: 180 }, plate: { y: 589, w: 300 } };
 
 /** A card drawn at 440x632 "card units", pivot in the centre. Scale it to size. */
 export class CardView extends Container {
@@ -230,7 +200,6 @@ export class CardView extends Container {
     super();
     this.inst = inst;
     const d = inst.def;
-    const kind = TYPE_LABEL[d.type] ? d.type : 'spell';
     this.pivot.set(CARD_W / 2, CARD_H / 2);
 
     // soft outer glow made of stacked strokes (cheaper and crisper than a blur filter)
@@ -243,48 +212,16 @@ export class CardView extends Container {
     this.glow.alpha = 0;
     this.addChild(this.glow);
 
-    const evo = evoFrame(d);
-    const frameKey = evo ?? (d.grand && has('card_frame_grand') ? 'grand' : kind);
-    const L = painted(`card_frame_${frameKey}`) ? FRAME[frameKey] : DRAWN;
-
-    // stage IV: a steady aura in the path's colour behind the card
-    if (d.evo?.stage === 4 && evo) {
-      const aura = new Graphics();
-      for (let i = 0; i < 6; i++) {
-        const e = 4 + i * 5;
-        aura.roundRect(-e, -e - (L.top ?? 0) / 2, CARD_W + e * 2, CARD_H + e * 2 + (L.top ?? 0) / 2, 28 + e).stroke({ width: 6, color: EVO_GLOW[evo], alpha: 0.55 * (1 - i / 6) ** 1.4 });
-      }
-      this.addChild(aura);
-    }
-
     const art = cardArt(d);
-    if (L.win) {
-      // a rectangular window: the painting covers it, centred, and is clipped to it
-      const k = Math.max(L.win.w / ART.w, L.win.h / ART.h);
-      art.scale.set(k);
-      art.position.set(L.win.x + (L.win.w - ART.w * k) / 2, L.win.y + (L.win.h - ART.h * k) / 2);
-      const holder = new Container();
-      const clip = new Graphics().rect(L.win.x, L.win.y, L.win.w, L.win.h).fill(0xffffff);
-      holder.addChild(art, clip);
-      holder.mask = clip;
-      this.addChild(holder);
-    } else {
-      art.position.set(ART.x, ART.y);
-      this.addChild(art);
-    }
+    art.scale.set(LAYOUT.art.w / ART.w);
+    art.position.set(LAYOUT.art.x, LAYOUT.art.y);
+    this.addChild(art);
 
-    const frame = new Sprite(T(`card_frame_${frameKey}`));
-    frame.y = -(L.top ?? 0);
+    const frame = artSprite(frameName(d));
+    frame.position.set(-FRAME_PAD.x, -FRAME_PAD.top);
+    frame.width = CARD_W + FRAME_PAD.x * 2;
+    frame.height = CARD_H + FRAME_PAD.top + FRAME_PAD.bottom;
     this.addChild(frame);
-    if (d.evo?.stage === 4 && evo) {
-      // and a soft sheen on the frame itself
-      const sheen = new Sprite(T(`card_frame_${frameKey}`));
-      sheen.y = frame.y;
-      sheen.tint = EVO_GLOW[evo];
-      sheen.alpha = 0.22;
-      sheen.blendMode = 'add';
-      this.addChild(sheen);
-    }
 
     const title = new Text({
       text: d.name.toUpperCase(),
@@ -299,25 +236,15 @@ export class CardView extends Container {
       resolution: textRes,
     });
     title.anchor.set(0.5);
-    // fit the plank's height, then its width
-    const hk = Math.min(1, L.titleH ? L.titleH / (title.height * 0.8) : 1);
-    let tx = CARD_W / 2;
-    let tk = Math.min(hk, L.titleW / title.width);
-    if (L.titleRight && title.width * hk > L.titleW) {
-      // too long to centre clear of the cost gem: keep its left edge just past the
-      // gem and let it run right along the plank
-      const left = CARD_W / 2 - L.titleW / 2;
-      tk = Math.min(hk, (L.titleRight - left) / title.width);
-      tx = left + (title.width * tk) / 2;
-    }
-    title.position.set(tx, L.titleY);
-    title.scale.set(tk);
+    // fit the banner's height, then its width
+    title.position.set(CARD_W / 2, LAYOUT.title.y);
+    title.scale.set(Math.min(1, LAYOUT.title.h / (title.height * 0.8), LAYOUT.title.w / title.width));
     this.addChild(title);
 
     // statuses and keywords show as icons (tap them on the big card to read them).
     // The text wraps inside the parchment with a margin; long text steps the font
     // down (re-wrapping each time) before it would ever be squeezed.
-    const box = L.box;
+    const box = LAYOUT.box;
     const padX = 22;
     const padY = 16;
     const wrapW = box.w - padX * 2;
@@ -355,19 +282,16 @@ export class CardView extends Container {
     };
     this.drawBody();
 
+    const label = TYPE_LABEL[d.type] ?? d.type;
     const type = new Text({
-      text: (d.grand ? 'Grand Spell' : TYPE_LABEL[d.type] ?? d.type).toUpperCase(),
-      style: L.plateInk
-        ? { fontFamily: FONT_HEAD, fontSize: 22, fill: L.plateInk.fill, letterSpacing: 3, stroke: { color: L.plateInk.stroke, width: 5, join: 'round' } }
-        : { fontFamily: FONT_HEAD, fontSize: 22, fill: 0xd8d0c4, letterSpacing: 3 },
+      text: (d.grand ? `Grand ${label}` : label).toUpperCase(),
+      style: { fontFamily: FONT_HEAD, fontSize: 22, fill: 0xd8d0c4, letterSpacing: 3 },
       resolution: textRes,
     });
     type.anchor.set(0.5);
-    if (L.plate) {
-      type.position.set(CARD_W / 2, L.plate.y);
-      if (type.width > L.plate.w) type.scale.set(L.plate.w / type.width);
-      this.addChild(type);
-    }
+    type.position.set(CARD_W / 2, LAYOUT.plate.y);
+    type.scale.set(Math.min(1, LAYOUT.plate.w / type.width));
+    this.addChild(type);
 
     // Spell Mastery level (Khen 2026-12-17): "M3" centred under the card text, above
     // the type label, in the type label's font and size (dark ink on the parchment)
@@ -388,16 +312,16 @@ export class CardView extends Container {
       this.addChild(bar);
     }
 
-    const gem = L.gem ?? { x: 40, y: 40 };
+    const { cost, lead: leadSlot, runes: runeSlot } = SLOTS;
     if (d.cost >= 0) {
       const orb = new Sprite(T('cost_orb'));
       orb.anchor.set(0.5);
-      orb.position.set(gem.x, gem.y);
-      orb.scale.set(0.95);
+      orb.position.set(cost.x, cost.y);
+      orb.scale.set(cost.scale);
       this.addChild(orb);
       this.costText = numText(d.cost, 64);
       this.costText.resolution = textRes;
-      this.costText.position.set(gem.x, gem.y + 2);
+      this.costText.position.set(cost.x, cost.y + 2);
       this.addChild(this.costText);
     } else {
       this.costText = new Text({ text: '' });
@@ -405,8 +329,7 @@ export class CardView extends Container {
 
     // In the hand a card shows only the rune it adds to the Rune Trail, gold ringed
     // under its cost: the edge that stays visible in the fan. Everywhere else it
-    // shows its whole recipe in the top-right corner (inside the art window on the
-    // evolved frames); cards without one show the rune they stand for.
+    // shows its whole recipe stacked down the right side; cards without one show the rune they stand for.
     const lead = trailRune(d);
     const rune = (id: string, size: number): Sprite => {
       const s = new Sprite(T(`rune_${id}`));
@@ -415,18 +338,17 @@ export class CardView extends Container {
       return s;
     };
     if (inHand && lead) {
-      const size = 84;
+      const { size } = leadSlot;
       this.lead = new Container();
       this.lead.eventMode = 'none';
-      this.lead.position.set(gem.x, gem.y + 104);
+      this.lead.position.set(leadSlot.x, leadSlot.y);
       this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), rune(lead, size), runeRing(size));
       this.addChild(this.lead);
     } else if (!inHand) {
       const runes = d.runes ?? (lead ? [lead] : []);
-      const R = L.runes ?? { x: CARD_W - 52, y: 54, size: 70 };
       runes.forEach((id, i) => {
-        const s = rune(id, R.size);
-        s.position.set(R.x - (runes.length - 1 - i) * R.size * 0.8, R.y);
+        const s = rune(id, runeSlot.size);
+        s.position.set(runeSlot.x, runeSlot.y + i * runeSlot.step);
         this.addChild(s);
       });
     }

@@ -22,71 +22,9 @@ def arch(x0, y0, x1, y1):
     return f"M{x0},{y1} L{x0},{y0 + r * 0.55} Q{x0},{y0} {cx},{y0} Q{x1},{y0} {x1},{y0 + r * 0.55} L{x1},{y1} Z"
 
 
-def round_arch(x0, y0, x1, y1, k=0.42):
-    """Art window with a tall, rounded (half-ellipse) top, as on Dawncaster-style cards."""
-    cx = (x0 + x1) / 2
-    ry = (y1 - y0) * k
-    c = 0.5523  # cubic bezier circle constant
-    rx = (x1 - x0) / 2
-    yt = y0 + ry
-    return (f"M{x0},{y1} L{x0},{yt} C{x0},{yt - ry * c} {cx - rx * c},{y0} {cx},{y0} "
-            f"C{cx + rx * c},{y0} {x1},{yt - ry * c} {x1},{yt} L{x1},{y1} Z")
-
-
 def rrect(x0, y0, x1, y1, r):
     return (f"M{x0 + r},{y0} L{x1 - r},{y0} Q{x1},{y0} {x1},{y0 + r} L{x1},{y1 - r} Q{x1},{y1} {x1 - r},{y1} "
             f"L{x0 + r},{y1} Q{x0},{y1} {x0},{y1 - r} L{x0},{y0 + r} Q{x0},{y0} {x0 + r},{y0} Z")
-
-
-def card_frame(kind):
-    """Dark iron frame, arched art window with a steel rim, a coloured title
-    plank across the full width, a parchment text box with corner studs and a
-    type tab on the bottom edge that ends in a chevron (Dawncaster-style)."""
-    c1, c2, c3 = TYPE_COLORS[kind]
-    defs = "".join([
-        lin("metal", [(0, "#3a332e"), (0.5, "#24201c"), (1, "#151210")]),
-        lin("steel", [(0, "#d8dade"), (0.45, "#8a8e94"), (1, "#3a3c40")]),
-        lin("rib", [(0, c2), (0.55, c1), (1, c3)]),
-        lin("parch", [(0, "#f3e6c6"), (0.7, "#e6d3a8"), (1, "#d2b886")]),
-        rad("parchV", [(0.6, "#000", 0), (1, "#6a4a20", 0.35)]),
-        lin("tab", [(0, "#2a2420"), (1, "#110e0c")]),
-        grain("g", 0.16, 0.9, 2),
-    ])
-    body_bottom = 596
-    outer = rrect(10, 6, CW - 10, body_bottom, 16)
-    hole = round_arch(*ART)
-    b = []
-    # chevron under the card in the type colour (sits behind the tab)
-    b.append(f'<path d="M{CW / 2 - 64},{body_bottom - 10} L{CW / 2 + 64},{body_bottom - 10} L{CW / 2},{CH - 4} Z" '
-             f'fill="url(#rib)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
-    b.append(f'<path d="{outer} {hole}" fill-rule="evenodd" fill="url(#metal)" stroke="{INK}" stroke-width="6"/>')
-    b.append(f'<path d="{rrect(17, 13, CW - 17, body_bottom - 7, 11)}" fill="none" stroke="#5a5048" stroke-width="2" opacity="0.9"/>')
-    # steel rim around the art window
-    b.append(f'<path d="{hole}" fill="none" stroke="{INK}" stroke-width="13"/>')
-    b.append(f'<path d="{hole}" fill="none" stroke="url(#steel)" stroke-width="6"/>')
-    defs += f'<clipPath id="artClip"><path d="{hole}"/></clipPath>'
-    b.append(f'<path d="{hole}" fill="none" stroke="#000" stroke-width="26" opacity="0.4" transform="translate(0,8)" clip-path="url(#artClip)"/>')
-    # small diamond stud in the top right corner
-    b.append(f'<path d="{star(CW - 30, 28, 8, 4, 4)}" fill="#6a6460" stroke="{INK}" stroke-width="2"/>')
-    # parchment text box
-    px0, py0, px1, py1 = 34, 366, CW - 34, 580
-    b.append(f'<path d="{rrect(px0, py0, px1, py1, 4)}" fill="url(#parch)" stroke="{INK}" stroke-width="5"/>')
-    b.append(f'<path d="{rrect(px0, py0, px1, py1, 4)}" fill="url(#parchV)"/>')
-    for x, y in [(px0 + 14, py0 + 14), (px1 - 14, py0 + 14), (px0 + 14, py1 - 14), (px1 - 14, py1 - 14)]:
-        b.append(f'<path d="{star(x, y, 7, 3, 4)}" fill="#3a2a1a" opacity="0.75"/>')
-    # title plank across the full width, sticking out past the frame
-    ry0, ry1 = 300, 370
-    b.append(f'<rect x="2" y="{ry0}" width="{CW - 4}" height="{ry1 - ry0}" rx="4" fill="url(#rib)" stroke="{INK}" stroke-width="6"/>')
-    b.append(f'<rect x="8" y="{ry0 + 5}" width="{CW - 16}" height="4" fill="#fff" opacity="0.22"/>')
-    b.append(f'<rect x="8" y="{ry1 - 9}" width="{CW - 16}" height="4" fill="#000" opacity="0.3"/>')
-    b.append(f'<path d="M14,{ry0 + 4} L14,{ry1 - 4} M{CW - 14},{ry0 + 4} L{CW - 14},{ry1 - 4}" stroke="#000" stroke-width="3" opacity="0.35"/>')
-    # type tab on the bottom edge
-    ty = body_bottom - 8
-    b.append(f'<path d="M{CW / 2 - 76},{ty - 20} L{CW / 2 + 76},{ty - 20} L{CW / 2 + 92},{ty} L{CW / 2 + 76},{ty + 20} '
-             f'L{CW / 2 - 76},{ty + 20} L{CW / 2 - 92},{ty}Z" fill="url(#tab)" stroke="#6a6058" stroke-width="3"/>')
-    for x in (CW / 2 - 80, CW / 2 + 80):
-        b.append(f'<path d="{star(x, ty, 6, 3, 4)}" fill="#a8a098"/>')
-    write(f"card_frame_{kind}.svg", svg(CW, CH, f'<g filter="url(#g)">{"".join(b)}</g>', defs))
 
 
 def card_back():
@@ -279,8 +217,6 @@ def icons():
 
 
 def main():
-    for k in TYPE_COLORS:
-        card_frame(k)
     card_back()
     cost_orb()
     art_zap()
