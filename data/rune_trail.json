@@ -13,7 +13,7 @@
   "courage": {"small": [{"op": "gain", "status": "fury_next", "amount": 1}], "big": [{"op": "gain", "status": "fury_next", "amount": 3}]},
   "wisdom": {"small": [{"op": "gain", "status": "mana_next", "amount": 1}], "big": [{"op": "gain", "status": "mana_next", "amount": 3}]},
   "loyalty": {"small": [{"op": "gain", "status": "bond", "amount": 1}], "big": [{"op": "gain", "status": "bond", "amount": 3}]},
-  "ambition": {"small": [{"op": "apply", "status": "bleed", "amount": 1}], "big": [{"op": "apply", "status": "bleed", "amount": 3}]},
+  "ambition": {"small": [{"op": "apply", "status": "bleed", "amount": 1}], "big": [{"op": "apply", "status": "bleed", "amount": 2}]},
   "time": {"small": [{"op": "gain", "status": "discount_next", "amount": 1}], "big": [{"op": "apply", "status": "stun", "amount": 1}], "once_per_fight": "big"},
   "void": {"small": [{"op": "hit", "amount": 2}, {"op": "apply", "status": "paralyze", "amount": 1}], "big": [{"op": "hit", "amount": 10}, {"op": "apply", "status": "paralyze", "amount": 3}]}
  },

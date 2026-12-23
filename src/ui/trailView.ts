@@ -8,9 +8,12 @@ import runesJson from '../../data/runes.json';
 import { STATUSES } from '../game/data';
 import { TRAIL, trailOps, trailText, type TrailMatch, type TrailSize } from '../game/trail';
 import { T } from './assets';
-import { burst, flashAt } from './fx';
+import { burst, flashAt, floatText } from './fx';
 import { richBody } from './richText';
 import { C, headText, hex } from './theme';
+
+/** What the two match sizes are called on screen. */
+const SIZE_NAME: Record<TrailSize, string> = { small: 'Double', big: 'Triple' };
 
 const RUNES = runesJson as unknown as { id: string; name: string; color: string }[];
 const runeColor = (id: string): number => hex(RUNES.find((r) => r.id === id)?.color ?? '#ffffff');
@@ -149,9 +152,10 @@ export class TrailView extends Container {
     gsap.from(c.scale, { x: 0.5, y: 0.5, duration: 0.25, ease: 'back.out(2.5)' });
   }
 
-  /** The turn ended on a match: its runes flare before the effects play. */
+  /** The turn ended on a match: its runes flare and its name pops up before the effects play. */
   async fire(m: TrailMatch, fx: Container): Promise<void> {
     const col = runeColor(m.rune);
+    floatText(fx, this.x, this.y - (this.vertical ? 0 : this.r + 14), `${SIZE_NAME[m.size].toUpperCase()}!`, 0xffd27a, m.size === 'big' ? 40 : 30, 34);
     this.ids.forEach((id, i) => {
       if (id !== m.rune) return;
       const p = this.at(i);
@@ -164,13 +168,13 @@ export class TrailView extends Container {
   }
 }
 
-/** Every rune with its pair and three-of-a-kind effect, `w` wide. (0,0) is the top-left. */
+/** Every rune with its Double and Triple effect, `w` wide. (0,0) is the top-left. */
 export function trailChart(w: number, size = 15): Container & { chartH: number } {
   const box = new Container() as Container & { chartH: number };
   const x1 = 40;
   const col = (w - x1) / 2;
   const heads = (['small', 'big'] as TrailSize[]).map((k, i): Text => {
-    const t = headText(k === 'small' ? 'Pair' : 'Three', 17, { fill: C.gold });
+    const t = headText(SIZE_NAME[k], 17, { fill: C.gold });
     t.anchor.set(0, 0.5);
     t.position.set(x1 + i * col, 9);
     t.eventMode = 'none';
