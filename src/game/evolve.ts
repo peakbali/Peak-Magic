@@ -76,10 +76,26 @@ function setNumber(d: CardDef, i: number, n: number, name: Named): CardDef {
   return { ...d, effects, text };
 }
 
+/** Adds `n` to every number in the card's "Brave: ..." sentence. */
+function braveText(text: string, n: number): string {
+  return text.replace(/Brave: [^.]*/, (s) => s.replace(/\d+/g, (x) => String(Number(x) + n)));
+}
+
+/** Raises an extra the card only gives while Brave ("Brave: heal 3") by `n`. */
+function growBraveExtra(d: CardDef, n: number): CardDef {
+  const grows = (o: Op): boolean => o.only === 'brave' && typeof o.amount === 'number' && o.status !== 'double_damage';
+  if (!d.effects.some(grows)) return d;
+  return { ...d, effects: d.effects.map((o) => (grows(o) ? { ...o, amount: Number(o.amount) + n } : o)), text: braveText(d.text, n) };
+}
+
 function addToMain(d: CardDef, k: number, name: Named): CardDef {
   const i = mainIndex(d, name);
   if (i < 0) return { ...d, text: `${d.text} (+${k})` };
-  return setNumber(d, i, Number(d.effects[i].amount) + k, name);
+  const up = setNumber(d, i, Number(d.effects[i].amount) + k, name);
+  const o = up.effects[i];
+  if (o.if !== 'brave' || o.alt === undefined) return up;
+  // "Brave: gain 6 instead" grows with the main number, so Brave always stays ahead
+  return { ...up, effects: up.effects.map((e, j) => (j === i ? { ...e, alt: o.alt! + k } : e)), text: braveText(up.text, k) };
 }
 
 function drawMore(d: CardDef, name: Named): CardDef {
@@ -111,11 +127,11 @@ function againText(o: Op, n: number, name: Named): string {
 }
 
 function stage2(d: CardDef, name: Named): CardDef {
-  return d.cost === 0 && !d.hp_cost ? drawMore(d, name) : addToMain(d, 1, name);
+  return growBraveExtra(d.cost === 0 && !d.hp_cost ? drawMore(d, name) : addToMain(d, 1, name), 1);
 }
 
 function stage3(d: CardDef, b: Branch, name: Named): CardDef {
-  if (b === 'a') return addToMain(d, 2, name);
+  if (b === 'a') return growBraveExtra(addToMain(d, 2, name), 1);
   if (d.cost > 0) return { ...d, cost: d.cost - 1 };
   if (d.hp_cost) return { ...d, hp_cost: d.hp_cost - 1, keywords: d.hp_cost - 1 > 0 ? d.keywords : d.keywords.filter((k) => k !== 'ritual'), text: d.hp_cost - 1 > 0 ? d.text : d.text.replace(/^Ritual\.\s*/, '') };
   if (d.keywords.includes('vanish')) return { ...d, keywords: d.keywords.filter((k) => k !== 'vanish'), text: d.text.replace(/\s*Vanish\.?/, '') };
@@ -128,7 +144,14 @@ function stage4(d: CardDef, b: Branch, name: Named): CardDef {
   if (i < 0) return addToMain(d, 1, name);
   const o = d.effects[i];
   const half = Math.max(1, Math.ceil(Number(o.amount) / 2));
-  return { ...d, effects: [...d.effects, { ...o, amount: half }], text: `${d.text} ${againText(o, half, name)}` };
+  const again: Op = { ...o, amount: half };
+  // the Brave number already counts in the first part; this part adds the same either way
+  if (again.if === 'brave') {
+    delete again.if;
+    delete again.alt;
+  }
+  const up = growBraveExtra(d, 1);
+  return { ...up, effects: [...up.effects, again], text: `${up.text} ${againText(o, half, name)}` };
 }
 
 // ------------------------------------------------------------------ starter cards (6.3)
@@ -196,9 +219,9 @@ const doom = (n: number, max: number): Partial<CardDef> => ({
 });
 const goat = (n: number, draw: number): Partial<CardDef> => ({ text: `Vanish every Jinx in your hand. Deal ${n} damage for each. Draw ${cards(draw)}.`, effects: [{ op: 'purge_jinx', amount: n }, { op: 'draw', amount: draw }] });
 const hourglass = (mana: number): Partial<CardDef> => ({ text: `Next turn, gain ${mana} mana and draw 2 extra cards. Vanish.`, effects: [gain('mana_next', mana), gain('draw_next', 2)] });
-const ashes = (n: number): Partial<CardDef> => ({
-  text: `Phoenix ${n}: the next time you would drop to 0 HP this fight, heal to ${n} HP instead. Brave: heal 5. Vanish.`,
-  effects: [gain('phoenix', n), { op: 'heal', amount: 5, only: 'brave' }],
+const ashes = (n: number, heal: number): Partial<CardDef> => ({
+  text: `Phoenix ${n}: the next time you would drop to 0 HP this fight, heal to ${n} HP instead. Brave: heal ${heal}. Vanish.`,
+  effects: [gain('phoenix', n), { op: 'heal', amount: heal, only: 'brave' }],
 });
 const stone = (n: number, held: number): Partial<CardDef> => ({ text: `Gain ${n} armor. Channel: gain ${held} instead.`, effects: [{ op: 'armor', amount: n, if: 'channeled', alt: held }] });
 const swarm = (n: number): Partial<CardDef> => ({ text: `Add ${n} Fireflies to your hand (0 mana, deal 1 damage, Fleeting).`, effects: [{ op: 'firefly', amount: n }] });
@@ -233,8 +256,8 @@ const GRAND_TREES: Record<string, Tree> = {
   },
   gs_red_mist: {
     '2': mist(3, 0),
-    '3a': mist(3, 1),
-    '4a': mist(3, 2),
+    '3a': mist(4, 1),
+    '4a': mist(5, 2),
   },
   // already has Rebound
   gs_victory_lap: {
@@ -294,9 +317,9 @@ const GRAND_TREES: Record<string, Tree> = {
     '4a': { text: "Gain 7 Block. The enemy's next attack misses. Next turn, draw 3 extra cards.", effects: [blk(7), gain('evade', 1), gain('draw_next', 3)] },
   },
   gs_ashes_to_wings: {
-    '2': ashes(5),
-    '3a': ashes(7),
-    '4a': ashes(10),
+    '2': ashes(5, 5),
+    '3a': ashes(7, 6),
+    '4a': ashes(10, 7),
   },
   gs_patient_stone: {
     '2': stone(5, 8),
