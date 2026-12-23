@@ -299,6 +299,8 @@ export class CombatScene extends Container {
     this.hud.addChild(this.topBar);
     // starting Armor (Animated Armor, Rick) shows from the first turn
     this.topBar.setBlock(this.combat.enemy.block, this.combat.enemy.armor);
+    // some enemies start with a status (Intangible on the Weeping Book Ghost)
+    this.topBar.statuses.set({ ...this.combat.enemy.status });
     // Resist / Prone / Fast Recovery tags under the bar
     this.topBar.setTraits(enemyTraits(def), this.tip);
 
