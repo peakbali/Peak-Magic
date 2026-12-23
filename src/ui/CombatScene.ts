@@ -25,6 +25,7 @@ import { relicTex } from './run/kit';
 import { ScrollBox } from './run/widgets';
 import { relicColumn } from './relicColumn';
 import { familiarFigure } from './familiarArt';
+import { completesMatch, trailRune } from '../game/trail';
 import { TrailView, trailChart } from './trailView';
 import { castLine, dmgLine, hasActivity } from './battleLog';
 import { has as artHas } from './assets';
@@ -1632,11 +1633,18 @@ export class CombatScene extends Container {
     for (const cv of this.cards) cv.setPlayable(mine && this.combat.canPlay(cv.inst));
   }
 
+  /** Would playing this card now make a Double or Triple on your Rune Trail? */
+  private completesTrail(inst: CardInst): boolean {
+    const rune = trailRune(inst.def);
+    return !!rune && completesMatch(this.combat.trail.player, rune);
+  }
+
   private refreshPlayable(): void {
     let any = false;
     for (const cv of this.cards) {
       const ok = !this.busy && this.combat.canPlay(cv.inst);
       cv.setPlayable(ok);
+      cv.setLeadPulse(ok && this.completesTrail(cv.inst));
       cv.setNote(this.liveNote(cv.inst));
       any ||= ok;
     }
@@ -1866,6 +1874,7 @@ export class CombatScene extends Container {
     view.rotation = src.rotation;
     const playable = this.combat.canPlay(src.inst);
     view.setPlayable(playable);
+    view.setLeadPulse(playable && this.completesTrail(src.inst));
     layer.addChild(view);
     src.visible = false;
     // keyword and status explanations, Dawncaster-style, along the top; tapping

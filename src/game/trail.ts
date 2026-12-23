@@ -58,6 +58,13 @@ export function trailMatch(trail: string[]): TrailMatch | null {
   return best && { rune: best.rune, size: best.n >= 3 ? 'big' : 'small' };
 }
 
+/** True when `rune` played next would make a new match: a pair, or a pair into three. */
+export function completesMatch(trail: string[], rune: string): boolean {
+  const now = trailMatch(trail);
+  const next = trailMatch(pushRune(trail, rune));
+  return next?.rune === rune && (now?.rune !== rune || now.size !== next.size);
+}
+
 /** The match that really fires, once a used-up once-per-fight effect steps down (Time's Stun). */
 export function trailFires(trail: string[], used: ReadonlySet<string>): TrailMatch | null {
   const m = trailMatch(trail);

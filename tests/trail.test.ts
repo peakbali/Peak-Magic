@@ -5,7 +5,7 @@ import { CARD_BY_ID, ORIGIN_CARDS, STATUSES, cardDef } from '../src/game/data';
 import { canCombine, craftSpell, craftTriple } from '../src/game/craft';
 import { battleDeck, copiesOf, newRun, removeCard } from '../src/game/run';
 import { masteryId } from '../src/game/mastery';
-import { TRAIL, pushRune, trailFires, trailMatch, trailOps, trailRune, trailText } from '../src/game/trail';
+import { TRAIL, completesMatch, pushRune, trailFires, trailMatch, trailOps, trailRune, trailText } from '../src/game/trail';
 
 const RUNES = (runesJson as { id: string }[]).map((r) => r.id);
 
@@ -31,6 +31,19 @@ describe('trail rules', () => {
     let t: string[] = [];
     for (const r of ['fire', 'water', 'air', 'light']) t = pushRune(t, r);
     expect(t).toEqual(['water', 'air', 'light']);
+  });
+
+  it('spots the rune that would complete a Double or Triple', () => {
+    expect(completesMatch([], 'fire')).toBe(false);
+    expect(completesMatch(['fire'], 'fire')).toBe(true);
+    expect(completesMatch(['fire'], 'water')).toBe(false);
+    expect(completesMatch(['fire', 'fire'], 'fire')).toBe(true);
+    expect(completesMatch(['fire', 'fire'], 'water')).toBe(false);
+    // the oldest rune drops off first
+    expect(completesMatch(['fire', 'water', 'air'], 'fire')).toBe(false);
+    expect(completesMatch(['fire', 'water', 'air'], 'water')).toBe(true);
+    // already there: nothing new
+    expect(completesMatch(['fire', 'fire', 'fire'], 'fire')).toBe(false);
   });
 
   it('three of a kind is big, any pair small, no match nothing; the pair decides', () => {

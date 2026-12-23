@@ -1,4 +1,5 @@
-import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text, type DestroyOptions } from 'pixi.js';
+import gsap from 'gsap';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
 import { trailRune } from '../game/trail';
@@ -200,6 +201,9 @@ export class CardView extends Container {
   readonly glow: Graphics;
   readonly dim: Graphics;
   private costText: Text;
+  /** The rune this card adds to the Rune Trail, under its cost (the edge that stays visible in a fanned hand). */
+  private lead: Container | null = null;
+  private pulse: gsap.core.Tween | null = null;
   /** Status and keyword icons in the card text. */
   icons: IconHit[] = [];
   private body: Container | null = null;
@@ -418,6 +422,18 @@ export class CardView extends Container {
       this.costText = new Text({ text: '' });
     }
 
+    if (lead) {
+      const size = 84;
+      const s = new Sprite(T(`rune_${lead}`));
+      s.anchor.set(0.5);
+      s.width = s.height = size;
+      this.lead = new Container();
+      this.lead.eventMode = 'none';
+      this.lead.position.set(40, 144);
+      this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), s, runeRing(size));
+      this.addChild(this.lead);
+    }
+
     this.dim = new Graphics().roundRect(6, 6, CARD_W - 12, CARD_H - 12, 28).fill({ color: 0x000000, alpha: 0.45 });
     this.dim.visible = false;
     this.addChild(this.dim);
@@ -430,10 +446,26 @@ export class CardView extends Container {
     this.drawBody();
   }
 
+  /** Gently pulses the lead rune: playing this card now completes a Double or Triple. */
+  setLeadPulse(on: boolean): void {
+    if (!this.lead || on === !!this.pulse) return;
+    this.pulse?.kill();
+    this.pulse = null;
+    this.lead.scale.set(1);
+    if (on) this.pulse = gsap.to(this.lead.scale, { x: 1.2, y: 1.2, duration: 0.55, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+
+  override destroy(options?: DestroyOptions): void {
+    this.pulse?.kill();
+    this.pulse = null;
+    super.destroy(options);
+  }
+
   /** Playable cards glow cyan; unaffordable ones are dimmed and their cost turns red. */
   setPlayable(ok: boolean): void {
     this.glow.alpha = ok ? 0.85 : 0;
     this.dim.visible = !ok;
+    if (!ok) this.setLeadPulse(false);
     this.costText.style.fill = ok ? 0xffffff : 0xff6a6a;
   }
 }
