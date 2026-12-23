@@ -32,6 +32,12 @@ RIM = {
     'griffindale': (190, 45, 45),
     'huffleball': (220, 170, 50),
     'bad': (150, 50, 100),
+    # statuses (design/status-icon-prompts-batch2.md): a rim close to the painting's own colour
+    'mist': (120, 165, 205),
+    'veil': (140, 130, 195),
+    'gold': (190, 145, 60),
+    'ember': (185, 80, 45),
+    'wind': (90, 160, 160),
 }
 
 # keyword -> (source file, family). Names follow Khen's file names; the unnamed
@@ -52,8 +58,18 @@ SOURCES = {
     'brave': ('Gemini_Generated_Image_9hr97y9hr97y9hr9 (2).jpg', 'griffindale'),
     'overflow': ('Gemini_Generated_Image_9hr97y9hr97y9hr9 (3).jpg', 'ravencrest'),
     'unstable': ('Gemini_Generated_Image_9hr97y9hr97y9hr9.jpg', 'bad'),
+    # statuses that used to borrow another icon
+    'intangible': ('Gemini_Generated_Image_35935d1041c6dc1c.jpeg', 'mist'),
+    'ethereal': ('Gemini_Generated_Image_35935d1041c6dc1c(1).jpeg', 'veil'),
+    'guardian': ('Gemini_Generated_Image_35935d1041c6dc1c(2).jpeg', 'gold'),
+    'fury_next': ('Gemini_Generated_Image_35935d1041c6dc1c(3).jpeg', 'ember'),
+    'discount_next': ('Gemini_Generated_Image_35935d1041c6dc1c(4).jpeg', 'wind'),
 }
-DARK_BG = {'together', 'brave', 'overflow', 'unstable'}
+# painted on a dark background -> how much of the picture to keep (trims the empty edge)
+DARK_BG = {
+    'together': 0.86, 'brave': 0.86, 'overflow': 0.86, 'unstable': 0.86,
+    'intangible': 0.76, 'ethereal': 0.76, 'guardian': 0.76, 'fury_next': 0.76, 'discount_next': 0.76,
+}
 
 
 def cutout(path: str) -> Image.Image:
@@ -119,12 +135,12 @@ def tile(family: str) -> Image.Image:
     return im
 
 
-def on_face(path: str, family: str) -> Image.Image:
+def on_face(path: str, family: str, keep: float) -> Image.Image:
     """Emblem painted on a dark background: crop to the emblem and use the painting as the tile face."""
     t = tile(family)
     src = Image.open(path).convert('RGB')
     w, h = src.size
-    c = int(min(w, h) * 0.86)  # trim the empty vignette edge so the emblem fills the tile
+    c = int(min(w, h) * keep)  # trim the empty vignette edge so the emblem fills the tile
     src = src.crop(((w - c) // 2, (h - c) // 2, (w + c) // 2, (h + c) // 2))
     s = WORK
     inset = s // 64 + s // 26
@@ -156,7 +172,7 @@ def main() -> None:
     os.makedirs(out, exist_ok=True)
     for key, (fname, family) in SOURCES.items():
         path = os.path.join(src, fname)
-        im = on_face(path, family) if key in DARK_BG else compose(cutout(path), family)
+        im = on_face(path, family, DARK_BG[key]) if key in DARK_BG else compose(cutout(path), family)
         p = os.path.join(out, f'icon_{key}.webp')
         im.save(p, 'WEBP', quality=90)
         print(p)

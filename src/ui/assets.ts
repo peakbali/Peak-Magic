@@ -638,8 +638,8 @@ export function cardArtName(id: string, type: string): string {
   return has(`card_${id}`) ? `card_${id}` : tex[`card_generic_${type}`] ? `card_generic_${type}` : 'card_generic_spell';
 }
 
-/** Enemy statuses with no painting yet: Intangible (Book Ghost), Ethereal (Grey Lady). */
-const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade', guardian: 'together' };
+/** Statuses that mean the same as a card keyword show that keyword's painting. */
+const STATUS_ICON_ALIAS: Record<string, string> = { echo_next: 'echo', rebound_next: 'rebound' };
 
 /** status/keyword id, or an enemy intent name (intent_attack, ...) that falls back to the status icon. */
 export function iconFor(status: string): Texture {
@@ -647,7 +647,6 @@ export function iconFor(status: string): Texture {
   if (status === 'bond' && tex['spirit_hearth']) return tex['spirit_hearth'];
   if (status === 'intent_steal') return tex[status] ?? tex['hud_mana'] ?? tex['icon_debuff'];
   if (status.startsWith('intent_')) return tex[status] ?? tex[`icon_${status.slice(7)}`] ?? tex['icon_buff'];
-  // statuses still waiting for their own painting borrow a close one
   const alias = STATUS_ICON_ALIAS[status];
   return tex[`icon_${status}`] ?? (alias && tex[`icon_${alias}`]) ?? tex['icon_buff'];
 }
