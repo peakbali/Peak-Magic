@@ -25,18 +25,14 @@ QUALITY = 92
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'enemies')
 
 # Source file (as uploaded, prefix Gemini_Generated_Image_) for each enemy id in data/enemies.json.
-# Eleven more were repainted on hot pink: see import_fixed_enemies.py.
+# Eleven more were repainted on hot pink: see import_fixed_enemies.py. Four glowing ones are cut by recut_glowing_enemies.py.
 SOURCES = {
     'grumpy_muffin': '9yztkb9yztkb9yzt.jpg',
     'runaway_roast': 'mrjg1ymrjg1ymrjg(1).jpg',
     'jelly_wobbler': 'mrjg1ymrjg1ymrjg(2).jpg',
-    'cake_of_many_tiers': 'q9zb0gq9zb0gq9zb.jpg',
     'bobby': '1wvikl1wvikl1wvi.jpg',
     'bobby_angry': 'q0l3iuq0l3iuq0l3.jpg',
     'floating_inkpot': '1wvikl1wvikl1wvi(4).jpg',
-    'rick': 'qri4dgqri4dgqri4.jpg',
-    'acro': 'qri4dgqri4dgqri4(6).jpg',
-    'cleverdore': 'qri4dgqri4dgqri4(7).jpg',
 }
 
 # Per-image tuning: (hard threshold, soft band) in colour distance from the background.
