@@ -25,26 +25,16 @@ QUALITY = 92
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'enemies')
 
 # Source file (as uploaded, prefix Gemini_Generated_Image_) for each enemy id in data/enemies.json.
+# Eleven more were repainted on hot pink: see import_fixed_enemies.py.
 SOURCES = {
     'grumpy_muffin': '9yztkb9yztkb9yzt.jpg',
-    'sour_lemon_tart': 'mrjg1ymrjg1ymrjg.jpg',
     'runaway_roast': 'mrjg1ymrjg1ymrjg(1).jpg',
     'jelly_wobbler': 'mrjg1ymrjg1ymrjg(2).jpg',
-    'head_chef_golem': 'mrjg1ymrjg1ymrjg(3).jpg',
     'cake_of_many_tiers': 'q9zb0gq9zb0gq9zb.jpg',
     'bobby': '1wvikl1wvikl1wvi.jpg',
     'bobby_angry': 'q0l3iuq0l3iuq0l3.jpg',
-    'weeping_book_ghost': '1wvikl1wvikl1wvi(2).jpg',
     'floating_inkpot': '1wvikl1wvikl1wvi(4).jpg',
-    'prankster_poltergeist': '1wvikl1wvikl1wvi(3).jpg',
-    'grey_lady_of_the_stacks': 'co94emco94emco94.jpg',
-    'animated_armor': 'co94emco94emco94(1).jpg',
     'rick': 'qri4dgqri4dgqri4.jpg',
-    'thornback_boar': 'qri4dgqri4dgqri4(1).jpg',
-    'whisper_moth_swarm': 'qri4dgqri4dgqri4(2).jpg',
-    'mossy_grumblestump': 'qri4dgqri4dgqri4(3).jpg',
-    'moonhowl_wolf': 'qri4dgqri4dgqri4(4).jpg',
-    'thornqueen_spider': 'qri4dgqri4dgqri4(5).jpg',
     'acro': 'qri4dgqri4dgqri4(6).jpg',
     'cleverdore': 'qri4dgqri4dgqri4(7).jpg',
 }

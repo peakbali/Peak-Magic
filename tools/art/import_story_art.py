@@ -74,8 +74,11 @@ def story_name(name: str, story: str) -> str:
     return f'{name}_{story}'
 
 
-def cutout(path: str, peel_rim: bool = False) -> Image.Image:
-    """Un-mixes the figure from the hot pink canvas, so glows and soft edges keep their own colour."""
+def cutout(path: str, peel_rim: bool = False, solid: tuple[float, float, float, float] | None = None) -> Image.Image:
+    """Un-mixes the figure from the hot pink canvas, so glows and soft edges keep their own colour.
+
+    solid: a box (x0, y0, x1, y1, as shares of the canvas) where magenta, bluer than the canvas, is paint.
+    """
     f = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
     h, w, _ = f.shape
     bg = np.median(np.concatenate([f[:24].reshape(-1, 3), f[-24:].reshape(-1, 3)]), axis=0)
@@ -83,6 +86,9 @@ def cutout(path: str, peel_rim: bool = False) -> Image.Image:
     # share of canvas in each pixel: only pink has red far above green AND blue above green
     k = np.clip(np.minimum((r - g) / (bg[0] - bg[1]), (b - g) / (bg[2] - bg[1])), 0, 1)
     k = np.clip((k - 0.03) / 0.9, 0, 1)
+    if solid:
+        x0, y0, x1, y1 = (round(v * n) for v, n in zip(solid, (w, h, w, h)))
+        k[y0:y1, x0:x1][(b > 0.62 * r)[y0:y1, x0:x1]] = 0
     # paint far from any canvas is solid, whatever its colour (peppermints, purple magic)
     s = max(h, w) / 2048
     seed = cv2.morphologyEx((k > 0.5).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
