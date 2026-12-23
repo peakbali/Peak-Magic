@@ -145,8 +145,6 @@ interface FrameLayout {
   plateInk?: { fill: number; stroke: number };
   /** The art window, when it is not the standard arch (ART): the painting covers it. */
   win?: { x: number; y: number; w: number; h: number };
-  /** Centre of the right-hand rune badge, when the frame's top-right corner is taken. */
-  runes?: { x: number; y: number; size: number };
   /** Ornament rows painted above the card body (gem, arch), in card units. */
   top?: number;
 }
@@ -162,21 +160,18 @@ const FRAME: Record<string, FrameLayout> = {
   evo2: {
     titleY: 67, titleW: 236, titleRight: 402, titleH: 40, top: 14,
     win: { x: 35, y: 106, w: 370, h: 261 },
-    runes: { x: 368, y: 144, size: 60 },
     box: { x: 45, y: 403, w: 350, h: 178 },
     plate: { y: 607, w: 180 }, plateInk: { fill: 0x24324a, stroke: 0xeef1f6 },
   },
   power: {
     titleY: 28, titleW: 236, titleRight: 362, titleH: 44, top: 17,
     win: { x: 45, y: 63, w: 350, h: 324 },
-    runes: { x: 352, y: 112, size: 60 },
     box: { x: 43, y: 428, w: 353, h: 161 },
     plate: { y: 611, w: 170 }, plateInk: { fill: 0xffe7b0, stroke: 0x3a0a10 },
   },
   flow: {
     titleY: 30, titleW: 236, titleRight: 344, titleH: 40, top: 8,
     win: { x: 66, y: 64, w: 308, h: 295 },
-    runes: { x: 338, y: 100, size: 60 },
     box: { x: 49, y: 423, w: 341, h: 158 },
     plate: { y: 607, w: 170 }, plateInk: { fill: 0xe4f4ff, stroke: 0x0c1f48 },
   },
@@ -281,29 +276,6 @@ export class CardView extends Container {
       sheen.alpha = 0.22;
       sheen.blendMode = 'add';
       this.addChild(sheen);
-    }
-
-    // crafted spells show their runes in the top-right corner (inside the art
-    // window on the evolved frames, whose corner holds a gem); other cards show
-    // the one rune they stand for. A gold ring marks the rune the card adds to
-    // the Rune Trail (the left one).
-    const lead = trailRune(d);
-    const runes = d.runes ?? (lead ? [lead] : []);
-    if (runes.length) {
-      const R = L.runes ?? { x: CARD_W - 52, y: 54, size: 70 };
-      // the leading rune last, so its border sits over its neighbour
-      for (let i = runes.length - 1; i >= 0; i--) {
-        const x = R.x - (runes.length - 1 - i) * R.size * 0.8;
-        const s = new Sprite(T(`rune_${runes[i]}`));
-        s.anchor.set(0.5);
-        s.width = s.height = R.size;
-        s.position.set(x, R.y);
-        this.addChild(s);
-        if (i > 0) continue;
-        const ring = runeRing(R.size);
-        ring.position.set(x, R.y);
-        this.addChild(ring);
-      }
     }
 
     const title = new Text({
@@ -422,15 +394,28 @@ export class CardView extends Container {
       this.costText = new Text({ text: '' });
     }
 
+    // the card's runes run down the left edge under its cost, the edge that stays
+    // visible in a fanned hand: first the one it adds to the Rune Trail, with a
+    // gold ring, then the rest of its recipe. Cards without a recipe show the one
+    // rune they stand for.
+    const lead = trailRune(d);
     if (lead) {
+      const rune = (id: string, size: number): Sprite => {
+        const s = new Sprite(T(`rune_${id}`));
+        s.anchor.set(0.5);
+        s.width = s.height = size;
+        return s;
+      };
+      (d.runes ?? []).slice(1).forEach((id, i) => {
+        const s = rune(id, 68);
+        s.position.set(40, 224 + i * 62);
+        this.addChild(s);
+      });
       const size = 84;
-      const s = new Sprite(T(`rune_${lead}`));
-      s.anchor.set(0.5);
-      s.width = s.height = size;
       this.lead = new Container();
       this.lead.eventMode = 'none';
       this.lead.position.set(40, 144);
-      this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), s, runeRing(size));
+      this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), rune(lead, size), runeRing(size));
       this.addChild(this.lead);
     }
 
