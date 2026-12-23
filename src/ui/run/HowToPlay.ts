@@ -1,37 +1,40 @@
 // How to play: the (?) Help button in the title screen's top bar. A small
-// book of 5 chapters (The Run, Battle, Crafting, Upgrade, Modes): tabs on top,
-// swipe left/right or tap the arrows to turn the page. Short rules with the
-// game's own icons drawn inline, real map icons for the node legend, a
-// tappable icon grid for every status and card word, and Khen's signature on
-// the last page. Every number is read from the game's data so it stays true.
+// picture book of 5 chapters (The Run, Battle, Crafting, Upgrade, Modes):
+// tabs on top, swipe left/right or tap the arrows to turn the page. Each
+// chapter opens with a banner of game art and a playful line, then short tip
+// rows (a picture + a title + one line), little "recipes" drawn with the real
+// materials, runes and cards, stat tiles, a Rune Trail demo, and tap-to-read
+// icon grids. Khen's signature closes the book. Every number is read from the
+// game's data so it stays true when the data is tuned.
 
 import gsap from 'gsap';
-import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
+import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import runesJson from '../../../data/runes.json';
 import configJson from '../../../data/config.json';
 import { MASTERY } from '../../game/mastery';
-import { CONFIG, FAMILIARS, GRAND_SPELLS, ORIGINS, RELICS } from '../../game/data';
+import { CONFIG, FAMILIARS, GRAND_SPELLS, ORIGINS, RELICS, familiarAt } from '../../game/data';
 import { PORTAL, CORRUPTED, CORRUPTED_LEVELS } from '../../game/portalMath';
 import { RIVAL } from '../../game/rival';
 import { DAILY } from '../../game/daily';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
-import { FAMILIAR_EVO } from '../../game/familiarEvo';
-import { GATHER, RUNES, SPELL_TOTAL } from '../../game/craft';
+import { FAMILIAR_EVO, stageColor } from '../../game/familiarEvo';
+import { GATHER, SPELL_TOTAL, spellFor } from '../../game/craft';
 import { MILESTONES, TIER_COIN } from '../../game/milestones';
 import { TIERS, WANDS } from '../../game/meta';
 import { POTIONS } from '../../game/potions';
 import { FAMILIAR_EVENT_PICKS, OPENING_ROWS, ROWS, ROWS_Y1, SHOP_FAMILIARS, familiarPrice, type NodeKind } from '../../game/run';
 import { TRAIL } from '../../game/trail';
-import { iconFor } from '../assets';
-import { trailChart } from '../trailView';
+import { T, freeOneOff, has, iconFor, loadOneOff } from '../assets';
+import { familiarBadge } from '../familiarArt';
+import { runeRing, trailChart } from '../trailView';
 import { showGloss, glossOpen } from '../gloss';
 import { glossary } from '../richText';
 import { C, FONT_SIGN, bodyText, headText } from '../theme';
 import { mapIcon } from './mapIcons';
-import { Ctx, RT, SCREEN_BG, divider, panel } from './kit';
-import { PageScreen, ScrollBox, tabRow } from './widgets';
+import { Ctx, RT, SCREEN_BG, cardSprite, divider, panel, relicTex } from './kit';
+import { PageScreen, ScrollBox, popup, tabRow } from './widgets';
 
-/** Inline icon tokens: {mana}, {hand}, {block}, {coin}... Any status or card word id ({burn}) draws its icon too. */
+/** Inline icon tokens: {mana}, {hand}, {block}, {coin}... Some status ids ({burn}) draw their icon too. */
 const ICONS: Record<string, string> = {
   mana: 'hud_mana',
   hand: 'hud_deck',
@@ -44,11 +47,20 @@ const ICONS: Record<string, string> = {
 };
 const GLOSS_ICONS = new Set(['armor', 'bond', 'fury', 'burn', 'poison', 'bleed', 'ritual']);
 
+/** A picture drawn centred on (0, 0), about `size` across. */
+type Pic = (size: number) => Container;
+
 type Block =
-  | { kind: 'head' | 'text' | 'bullet' | 'label'; text: string }
-  | { kind: 'node'; node: NodeKind; text: string }
+  | { kind: 'banner'; pics: Pic[]; tag: string }
+  | { kind: 'label'; text: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'tip'; pic: Pic; title: string; text: string }
+  | { kind: 'grid'; items: { pic: Pic; text: string }[] }
+  | { kind: 'recipe'; items: Pic[]; ops: string[]; caption: string; cards?: number; pic?: number }
+  | { kind: 'stats'; items: { pic: Pic; value: string; caption: string }[] }
+  | { kind: 'chips'; items: { text: string; color: number }[]; caption?: string }
+  | { kind: 'trailDemo' }
   | { kind: 'icons'; keys: string[] }
-  | { kind: 'trail' }
   | { kind: 'sign' };
 
 interface Page {
@@ -62,17 +74,94 @@ const STATUS_KEYS = ['burn', 'poison', 'bleed', 'cursed', 'weak', 'exposed', 'fr
 const WORD_KEYS = ['ready', 'vanish', 'fleeting', 'echo', 'rebound', 'channel', 'foresight', 'ritual', 'first_cast', 'overflow', 'brave', 'together', 'unstable', 'jinx'];
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const DIFF_COLOR = { easy: 0x6ee07a, normal: 0x6ab4ff, hard: 0xffa040, nightmare: 0xff5a5a };
 
 /** The chapter last read, so the book opens where you left it. */
 let lastPage = 0;
 
-const b = (text: string): Block => ({ kind: 'bullet', text });
+// ------------------------------------------------------------------ pictures
+
+/** Any loaded texture by name (src/art, UI, icons), fitted into `size`. */
+const tex =
+  (name: string, k = 1): Pic =>
+  (size) => {
+    const c = new Container();
+    if (!has(name) && !RT(name)) return c;
+    const s = new Sprite(has(name) ? T(name) : RT(name));
+    s.anchor.set(0.5);
+    const t = s.texture;
+    s.scale.set(((size * k) / Math.max(t.width || 1, t.height || 1)) * (t === Texture.WHITE ? 0 : 1));
+    c.addChild(s);
+    return c;
+  };
+const rune = (id: string, ring = false): Pic => (size) => {
+  const c = tex(`rune_${id}`)(size);
+  if (ring) c.addChild(runeRing(size));
+  return c;
+};
+const mapPic = (kind: NodeKind): Pic => (size) => mapIcon(kind, size * 0.8);
+const status = (key: string): Pic => (size) => {
+  const c = new Container();
+  const s = new Sprite(iconFor(key));
+  s.anchor.set(0.5);
+  s.width = s.height = size;
+  c.addChild(s);
+  return c;
+};
+const relicPic = (id: string): Pic => (size) => {
+  const c = new Container();
+  const s = new Sprite(relicTex(id));
+  s.anchor.set(0.5);
+  s.width = s.height = size;
+  c.addChild(s);
+  return c;
+};
+/** A card, `size` tall. */
+const card = (id: string): Pic => (size) => {
+  const v = cardSprite(id, size / 632);
+  const c = new Container();
+  c.addChild(v);
+  return c;
+};
+const fam = (id: string, stage = 0): Pic => (size) => familiarBadge(id, size, stage as 0 | 1 | 2);
+/** An enemy cut-out, loaded for this page and freed with it. */
+const enemy = (id: string): Pic => (size) => {
+  const name = `enemy_${id}`;
+  const s = new Sprite(Texture.EMPTY);
+  s.anchor.set(0.5);
+  void loadOneOff(name).then((ok) => {
+    if (!ok || s.destroyed || !has(name)) return;
+    s.texture = T(name);
+    s.scale.set(size / Math.max(s.texture.width, s.texture.height));
+  });
+  s.on('destroyed', () => freeOneOff(name));
+  const c = new Container();
+  c.addChild(s);
+  return c;
+};
+/** A round portrait (src/art/players). */
+const face = (f: string): Pic => (size) => {
+  const c = new Container();
+  const name = `player_${f}`;
+  if (!has(name)) return c;
+  const s = new Sprite(T(name));
+  s.anchor.set(0.5, 0.42);
+  s.scale.set(size / Math.min(s.texture.width, s.texture.height));
+  const m = new Graphics().circle(0, 0, size / 2).fill(0xffffff);
+  s.mask = m;
+  const ring = new Graphics().circle(0, 0, size / 2).stroke({ width: 2, color: C.gold });
+  c.addChild(s, m, ring);
+  return c;
+};
+
+const tip = (pic: Pic, title: string, text: string): Block => ({ kind: 'tip', pic, title, text });
 const label = (text: string): Block => ({ kind: 'label', text });
-const node = (n: NodeKind, text: string): Block => ({ kind: 'node', node: n, text });
 
 function recipeOf(id: string): Record<string, unknown> {
   return ((runesJson as unknown as { id: string; recipe: Record<string, unknown> }[]).find((r) => r.id === id)?.recipe ?? {}) as Record<string, unknown>;
 }
+
+// ------------------------------------------------------------------ the book
 
 function pages(): Page[] {
   const c = CONFIG;
@@ -80,78 +169,96 @@ function pages(): Page[] {
   const P = c.prices;
   const ev = c.evolve_cost;
   const gr = c.evolve_grand_runes;
-  const T = TIERS;
   const houseRecipe = recipeOf('courage');
   const rareRecipe = recipeOf('time');
-  const baseCount = RUNES.filter((r) => r.group === 'base').length;
-  const houseCount = RUNES.filter((r) => r.group === 'house').length;
-  const rareCount = RUNES.filter((r) => r.group === 'rare').length;
   const baseRecipe = recipeOf('fire');
   const buyOrigins = Object.values(ORIGINS).filter((o) => (o as { price?: number }).price).length;
   const tiers = RIVAL.tiers;
+  const steam = spellFor('fire', 'water')?.id ?? 'sp_steam_burst';
+  const grand = GRAND_SPELLS.find((g) => g.id === 'gs_sunburst') ?? GRAND_SPELLS[0];
+  const gRunes = grand.runes ?? ['fire', 'air', 'light'];
+  const famId = FAMILIARS.some((f) => f.id === 'badger_pup') ? 'badger_pup' : FAMILIARS[0].id;
+  const famNames = [0, 1, 2].map((s) => familiarAt(famId, s as 0 | 1 | 2)?.name ?? '');
+  const evoId = 'sp_inferno';
   return [
     {
       tab: 'Run',
       title: 'The Run',
       blocks: [
-        { kind: 'head', text: 'Welcome to Peak Magic! Everpeak awaits, so does your destiny.' },
-        label('Goal'),
-        { kind: 'text', text: 'Survive Years 1, 2 and 3, then beat Cleverdore at Graduation.' },
-        label('Start a run'),
-        b('Pick an origin and a portrait, then a wand.'),
-        b('The Sorting quiz picks your house: you get its house card and house rune. Swap in a house card you bought, if you like.'),
-        b("Your deck: your house card and your origin's 3 cards, plus 2 more of your portrait's own card."),
-        b(`Pick a difficulty: Easy, Normal, Hard or Nightmare. A win opens the next one for that origin and house. COIN x${T.easy.coin} on Easy up to x${T.nightmare.coin} on Nightmare.`),
-        b(`Each origin has its own HP, passive and starting relic. Muggle is free, ${buyOrigins} more are sold in the Store, and Runewright and Starfallen are earned with Nightmare wins.`),
+        { kind: 'banner', pics: [face('muggle_1'), tex('wand_willow'), tex('crest_griffindale'), mapPic('boss')], tag: 'Three Years. One graduation. Zero easy days.' },
+        tip(tex('trophy_gold'), 'Your goal', 'Survive Years 1, 2 and 3, then beat Cleverdore at Graduation.'),
+        label('Getting ready'),
+        { kind: 'recipe', items: [face('pure_blood_2'), tex('wand_oak'), tex('crest_ravencrest'), status('power')], ops: ['›', '›', '›'], caption: 'Origin  ›  Wand  ›  House  ›  Difficulty' },
+        tip(face('stormborn_1'), 'Origin', `Your HP, passive and starting relic. Muggle is free, ${buyOrigins} wait in the Store, 2 are earned on Nightmare.`),
+        tip(tex('crest_huffleball'), 'Sorting', 'A quick quiz picks your house. Its card and rune are yours. Bought a fancier house card? Swap it in.'),
+        tip(RTpic('hud_deck'), 'Starting deck', "Your house card, your origin's 3 cards, plus 2 extra of your portrait's own card."),
+        { kind: 'chips', items: (['easy', 'normal', 'hard', 'nightmare'] as const).map((t) => ({ text: `${TIERS[t].name} x${TIERS[t].coin}`, color: DIFF_COLOR[t] })), caption: 'COIN per difficulty. Win one to open the next, per origin and house.' },
         label('The map'),
-        b(`Pick a path one step at a time. Year 1 has ${ROWS_Y1} steps, Years 2 and 3 have ${ROWS}, each ending with a boss. Graduation is a short climb to Cleverdore.`),
-        b(`Year 1 opens with ${OPENING_ROWS} steps of gathering and events.`),
-        node('fight', 'Battle: gold and materials.'),
-        node('elite', 'Elite: a tough foe. Drops a relic, a rare material and sometimes a potion.'),
-        node('rest', `Rest: heal ${c.rest_heal_pct}% of max HP, or craft a relic.`),
-        node('shop', 'Shop: spend your gold.'),
-        node('event', 'Event: a story with choices.'),
-        node('gather', 'Gathering: tap fast for materials.'),
-        node('familiar', 'Familiar Den: pick a familiar (Year 1).'),
-        node('boss', 'Boss: gold, a blessing and 1 of 3 relics.'),
-        b(`Blessing: +1 Mana, +1 Draw or +1 Hand Size, each up to ${x.boss_bonus_max} times a run. Each new Year starts at full HP.`),
-        label('Shop'),
-        b(`${SHOP_FAMILIARS} familiars (${familiarPrice()} gold), materials, House Thread, Hourglass Sand, Starless Shard, Moonsilver, sometimes a rune, the other 3 houses' runes (${P.house_rune} gold) and ${x.shop_potions} potions.`),
-        b(`Remove a card: ${P.remove} gold, +${P.remove_step} for every card removed this run.`),
-        label('Events'),
-        b('Cast a fitting spell from your deck for a better outcome: gold = Very useful, silver = Useful. The spell stays in your deck.'),
-        b('Some choices only show for your house or origin.'),
-        label('End of a run'),
-        b('COIN {coin} for steps climbed, fights, elites, new recipes and a win. Your run time is on the report.'),
-        b(`On Android, watch an ad to double your COIN, or once a run to revive at ${x.revive_hp_pct}% HP after you fall.`),
+        tip(RTpic('hud_map'), 'Pick a path', `Year 1 has ${ROWS_Y1} steps, Years 2 and 3 have ${ROWS}. Year 1 opens with ${OPENING_ROWS} steps of gathering and events.`),
+        {
+          kind: 'grid',
+          items: [
+            { pic: mapPic('fight'), text: 'Battle: gold + materials' },
+            { pic: mapPic('elite'), text: 'Elite: relic + rare loot' },
+            { pic: mapPic('rest'), text: `Rest: heal ${c.rest_heal_pct}% or craft a relic` },
+            { pic: mapPic('shop'), text: 'Shop: spend gold' },
+            { pic: mapPic('event'), text: 'Event: story + choices' },
+            { pic: mapPic('gather'), text: 'Gathering: tap for loot' },
+            { pic: mapPic('familiar'), text: 'Familiar Den (Year 1)' },
+            { pic: mapPic('boss'), text: 'Boss: the big one' },
+          ],
+        },
+        tip(face('tideborn_2'), 'Tap your portrait', 'On the map it shows your passive, and your title if you hold one.'),
+        tip(mapPic('boss'), 'Beat the boss', `Gold, 1 of 3 relics and a blessing: +1 Mana, Draw or Hand (max ${x.boss_bonus_max} each). Next Year starts at full HP.`),
+        tip(RTpic('hud_book'), 'Four storylines', 'Each run follows one story, some with their own maps and bosses.'),
+        label('Shops and events'),
+        tip(mapPic('shop'), 'Shop', `${SHOP_FAMILIARS} familiars (${familiarPrice()} gold), materials, rare materials, other houses' runes (${P.house_rune}) and ${x.shop_potions} potions.`),
+        tip(status('vanish'), 'Remove a card', `${P.remove} gold, then +${P.remove_step} every time this run.`),
+        tip(mapPic('event'), 'Events', 'Cast a spell that fits: gold = Very useful, silver = Useful. It stays in your deck. Some choices are just for your house or origin.'),
+        label('After the run'),
+        tip(RTpic('hud_coin'), 'COIN', 'Steps, fights, elites, new recipes and a win all pay. Your run time is on the report.'),
+        tip(RTpic('icon_upgrade'), 'XP report', 'See which cards and familiars grew, and what you can buy now.'),
+        tip(RTpic('hud_heart'), 'Android bonus', `Watch an ad to double your COIN, or once a run to get back up at ${x.revive_hp_pct}% HP.`),
       ],
     },
     {
       tab: 'Battle',
       title: 'Battle',
       blocks: [
+        { kind: 'banner', pics: [enemy('bobby'), RTpic('mana_medallion'), card('000'), enemy('jelly_wobbler')], tag: 'Cards out, wands up!' },
         label('Your turn'),
-        b(`Start with ${c.start_mana} {mana}, gain +${c.mana_per_turn} {mana} each turn. Unspent {mana} carries over.`),
-        b(`First {hand}: ${c.start_hand} cards. Then draw ${c.draw_per_turn} each turn, or up to ${c.draw_when_low} if you hold fewer than ${c.low_hand_threshold}.`),
-        b(`Max {hand}: ${c.max_hand} cards. Max ${c.max_plays_per_turn} cards played per turn (Fleeting and Echo's 2nd cast don't count).`),
-        b('Drag a card up to cast it, or tap it to zoom in and tap again. Tap any icon to read it.'),
+        {
+          kind: 'stats',
+          items: [
+            { pic: RTpic('hud_mana'), value: `${c.start_mana}`, caption: `mana, +${c.mana_per_turn} a turn` },
+            { pic: RTpic('hud_deck'), value: `${c.start_hand}`, caption: 'cards to start' },
+            { pic: RTpic('hud_deck'), value: `${c.max_hand}`, caption: 'max hand' },
+            { pic: status('first_cast'), value: `${c.max_plays_per_turn}`, caption: 'plays a turn' },
+          ],
+        },
+        tip(RTpic('hud_deck'), 'Drawing', `Draw ${c.draw_per_turn} a turn, or refill to ${c.draw_when_low} when you hold fewer than ${c.low_hand_threshold}.`),
+        tip(card('001'), 'Casting', 'Drag a card up, or tap to zoom in and tap again. Leftover mana carries over.'),
+        tip(status('echo'), 'Free extras', "Fleeting cards and Echo's second cast don't count toward the play limit."),
         label('Rune Trail'),
-        b(`Every card you play adds its left rune (gold ring) to the trail. Only the latest ${TRAIL.slots} stay.`),
-        b('When your turn ends the trail fires, then empties: two alike is a Double, three a Triple, no match does nothing.'),
-        b('Cards without runes stand for one too, shown in their corner. Tap the trail in battle for this chart.'),
-        { kind: 'trail' },
-        label('Defence'),
-        b('{block} soaks damage first and is gone at your next turn. {armor} soaks after Block and stays.'),
-        b('Poison, Burn and Bleed hit Block and Armor too. Only Ritual HP costs go straight to HP.'),
-        label('Enemies'),
-        b('Tap the intent to see its next move, its name for its info, and its body for the battle log.'),
-        b('Some foes Resist a status (half: half the stacks, or Bleed 1 per stack) or are Prone to one (double: twice the stacks, or Bleed 4 per stack). Tap the tags under their HP bar.'),
-        label('Help in battle'),
-        b(`Potions: a belt of ${x.potion_slots}. Free to use and not a card play. ${POTIONS.length} kinds, from elites, bosses, shops and events.`),
-        b('{relic} Relics sit on the right edge. Tap one to read it.'),
-        b('{bond} Bond: the Hearth Spirit hits for half your Bond and gives half as Block at the end of your turn, then Bond drops by 1.'),
-        b('Your familiar acts on its own.'),
+        { kind: 'trailDemo' },
+        tip(rune('fire', true), 'Leave a trail', `Every card drops its leading rune (gold ring). Only the last ${TRAIL.slots} stay.`),
+        tip(rune('water'), 'Turn ends, trail fires', '2 alike is a Double, 3 alike a Triple. Tap the trail in battle for every rune.'),
+        label('Stay alive'),
+        tip(RTpic('icon_block'), 'Block', 'Soaks hits first. Gone at your next turn.'),
+        tip(status('armor'), 'Armor', 'Soaks after Block, and stays.'),
+        tip(status('poison'), 'No sneaking past', 'Poison, Burn and Bleed hit Block and Armor too.'),
+        tip(status('ritual'), 'Ritual', 'Costs HP (the red number) instead of mana.'),
+        label('Know your foe'),
+        tip(RTpic('intent_attack'), 'Intent', 'Tap it to see the next move. Tap the name for info, the body for the battle log.'),
+        tip(status('weak'), 'Resist / Prone', 'Half or double a status. Check the tags under its HP bar.'),
+        tip(enemy('bobby_angry'), 'Bosses get angry', 'They change face when things get serious.'),
+        label('Helpers'),
+        tip(tex('potion_healing_draught'), 'Potions', `A belt of ${x.potion_slots}. Free to drink, not a play. ${POTIONS.length} kinds.`),
+        tip(RTpic('icon_relic'), 'Relics', 'Line the right edge. Tap one to read it.'),
+        tip(tex('spirit_hearth'), 'Hearth Spirit', 'With Bond, it hits and shields for half your Bond each turn end.'),
+        tip(fam(famId), 'Familiar', 'Does its own thing. Good pet.'),
         label('Statuses'),
+        { kind: 'text', text: 'Tap any icon to read it.' },
         { kind: 'icons', keys: STATUS_KEYS },
         label('Card words'),
         { kind: 'icons', keys: WORD_KEYS },
@@ -161,86 +268,95 @@ function pages(): Page[] {
       tab: 'Craft',
       title: 'Crafting',
       blocks: [
-        label('Materials, runes, spells'),
-        b('Get materials from battles, events, gathering and the shop.'),
-        b(`${baseCount} base runes: ${baseRecipe.count ?? 3} matching materials make one.`),
-        b(`${houseCount} house runes: ${houseRecipe.house_thread ?? 2} House Thread + ${houseRecipe.any_base ?? 1} base material. Other houses' runes come from the shop.`),
-        b(`${rareCount} rare runes, Time and Void: ${Object.values(rareRecipe)[0] ?? 2} of their rare material + 1 Moonsilver. Elites drop rare materials and shops sell them.`),
-        b(`2 runes make a spell, which joins your deck as a card (${SPELL_TOTAL} spells).`),
-        b('The first rune leads: it is the one the card adds to the Rune Trail. Tap the arrows between two runes to swap them.'),
-        b(`3 runes can make a Grand Spell (${GRAND_SPELLS.length} to find). A wrong mix is a dud: 2 runes are lost, 1 comes back, and the mix is remembered.`),
-        b('A "Once per run" Grand Spell leaves your deck after one cast.'),
-        b('Events give clues: a hint (1 rune), a riddle (all 3 traits) or the full recipe. Recipes are also sold in the Store.'),
-        label('What you keep'),
-        b('Materials, runes and spells reset every run.'),
-        b('Every recipe you find stays in your Spellbook forever.'),
-        b('Each run has a hidden season: some materials are plentiful, others scarce.'),
-        label('Spellbook'),
-        b('Tap {book} on the run bar to craft. Craft all makes every rune you can.'),
+        { kind: 'banner', pics: [rune('fire'), rune('water'), rune('light'), rune('void')], tag: 'Find it. Mix it. Cast it.' },
+        { kind: 'recipe', items: [tex('mat_ember_coal'), tex('mat_dragon_pepper'), tex('mat_ember_coal'), rune('fire')], ops: ['+', '+', '='], caption: `${baseRecipe.count ?? 3} materials make a rune` },
+        { kind: 'recipe', items: [rune('fire', true), rune('water'), card(steam)], ops: ['+', '='], caption: `2 runes make a spell (${SPELL_TOTAL} to find)`, cards: 1 },
+        { kind: 'recipe', items: [rune(gRunes[0]), rune(gRunes[1]), rune(gRunes[2]), card(grand.id)], ops: ['+', '+', '='], caption: `3 runes make a Grand Spell (${GRAND_SPELLS.length} to find)`, cards: 1 },
+        label('Good to know'),
+        tip(rune('fire', true), 'Leading rune', 'The first rune goes into the Rune Trail. Tap the arrows to swap.'),
+        tip(rune('courage'), 'House runes', `${houseRecipe.house_thread ?? 2} House Thread + ${houseRecipe.any_base ?? 1} material. Other houses' runes: the shop.`),
+        tip(rune('time'), 'Time and Void', `${Object.values(rareRecipe)[0] ?? 2} rare material + 1 Moonsilver. Elites drop them, shops sell them.`),
+        tip(status('jinx'), 'Dud!', 'A wrong 3-rune mix loses 2 runes, 1 comes back. The book remembers.'),
+        tip(RTpic('hud_book'), 'Clues', 'Events give a hint, a riddle or the full recipe. Or buy recipes in the Store.'),
+        tip(status('vanish'), 'Once per run', 'Some Grand Spells leave your deck after one cast.'),
+        tip(tex('mat_glow_crystal'), 'Seasons', 'Every run, some materials are plentiful and some scarce. Shh, it is a secret.'),
+        label('Kept forever'),
+        tip(RTpic('hud_book'), 'Spellbook', 'Materials, runes and spells reset each run. Every recipe you find stays. Craft all makes every rune you can.'),
         label('Gathering'),
-        b(`Tap fast for ${GATHER.seconds} seconds. Sparkles count x${GATHER.sparkle}. Half a bar gives +1 material, a full bar +2.`),
-        b(`Base haul: ${GATHER.base} in Year 1, ${GATHER.base + 1} in Year 2, ${GATHER.base + 2} in Year 3.`),
+        tip(mapPic('gather'), 'Tap tap tap!', `${GATHER.seconds} seconds. Sparkles count x${GATHER.sparkle}. Half a bar +1, full bar +2. Later Years give more.`),
       ],
     },
     {
       tab: 'Upgrade',
       title: 'Upgrade',
       blocks: [
+        { kind: 'banner', pics: [fam(famId, 2), tex('wand_sunwood'), card(`${evoId}@2`), relicPic('lucky_acorn')], tag: 'Everything grows. Even you.' },
         label('Evolution'),
-        b(`Each play or event cast is a use. After ${SPELL_STEPS.join(', ')} uses (house cards ${STARTER_STEPS.join(', ')}) a card is ready to evolve.`),
-        b(`Evolving costs gold: Lv 2 ${ev['2']}, Lv 3 ${ev['3']}, Lv 4 ${ev['4']}. At Lv 3 pick Power or Flow.`),
-        b(`Grand Spells also spend runes from their recipe: Lv 2 ${gr['2']}, Lv 3 ${gr['3']}, Lv 4 ${gr['4']}.`),
-        b('Short on gold or runes? The card stays ready: tap it in your deck later. Each copy levels on its own.'),
+        { kind: 'recipe', items: [card(evoId), card(`${evoId}@2`), card(`${evoId}@3a`)], ops: ['›', '›'], caption: `Lv 2 ${ev['2']} gold  ›  Lv 3 ${ev['3']}  ›  Lv 4 ${ev['4']}`, cards: 3 },
+        tip(RTpic('icon_upgrade'), 'Use it to grow it', `Ready after ${SPELL_STEPS.join(', ')} uses (house cards ${STARTER_STEPS.join(', ')}). At Lv 3 pick Power or Flow.`),
+        tip(rune(gRunes[0]), 'Grand Spells', `Also spend runes from their recipe: ${gr['2']}, ${gr['3']}, ${gr['4']}.`),
+        tip(RTpic('hud_coin'), 'Short on gold?', 'The card stays ready. Tap it in your deck later. Each copy levels on its own.'),
         label('Mastery'),
-        b(`A permanent level, M1 to M${MASTERY.max_level}, bought with COIN in the Library. It stays in every run.`),
-        b(`At the start of your turn, each mastered card in your {hand} has ${MASTERY.chance_per_level}% per level to fire its passive (M${MASTERY.max_level}: ${MASTERY.chance_per_level * MASTERY.max_level}%). Fire Burns, Water gives Block, Light heals...`),
-        b(`Stronger at M${MASTERY.band_b} and M${MASTERY.band_c}. Zoom in on a card to see it.`),
-        b(`XP: ${MASTERY.xp_per_use.normal} per play, ${MASTERY.xp_per_win.normal} for every deck card on a won run (Normal; harder gives more). Fill the bar to buy the next level.`),
+        tip(RTpic('bar_mastery_lit'), 'Forever levels', `M1 to M${MASTERY.max_level}, bought with COIN in the Library. They stay in every run.`),
+        tip(status('burn'), 'Surprise passives', `Each turn, a mastered card in hand has ${MASTERY.chance_per_level}% per level to fire (M${MASTERY.max_level}: ${MASTERY.chance_per_level * MASTERY.max_level}%). Fire Burns, Water Blocks...`),
+        tip(RTpic('icon_upgrade'), 'Mastery XP', `${MASTERY.xp_per_use.normal} per play, ${MASTERY.xp_per_win.normal} per won run (Normal). Fill the bar to buy the next level.`),
         label('Familiars'),
-        b(`Pick 1 of ${FAMILIAR_EVENT_PICKS} at a Familiar Den (3 in Year 1, one on every route), paying max HP, runes or a Grand Spell. Shops sell ${SHOP_FAMILIARS} for ${familiarPrice()} gold.`),
-        b(`One at a time, this run only. A new one replaces the old. ${FAMILIARS.length} to find.`),
-        b(`Each evolves twice into new forms. XP: ${FAMILIAR_EVO.xp_per_fight.normal} per fight won, ${FAMILIAR_EVO.xp_per_win.normal} per won run (Normal). At ${FAMILIAR_EVO.xp_total[0]} and ${FAMILIAR_EVO.xp_total[1]} XP unlock them in the Bestiary for ${FAMILIAR_EVO.cost[0]} and ${FAMILIAR_EVO.cost[1]} COIN.`),
-        b('A familiar joins in its 1st form and evolves once each new Year, up to what you unlocked. Name colour shows the form: yellow, blue, red.'),
-        label('Relics'),
-        b(`Elites drop one, Year bosses offer 1 of 3, some events give one. Craft one at a rest site from 6 different runes. Some origins start with one. ${RELICS.length} in all.`),
-        label('Wands'),
-        b(`${WANDS.length} wands, bought with COIN in the Store. Each has a passive and an active skill.`),
-        b('Tap the wand button on the map to use its skill: heal, gold, a potion, remove a card or a boost for your next fight. Once per Year.'),
-        label('Titles'),
-        b('Every milestone grants a title at Diamond, each with a small passive. Pick yours on the title screen, above Play.'),
+        { kind: 'recipe', items: [fam(famId, 0), fam(famId, 1), fam(famId, 2)], ops: ['›', '›'], caption: famNames.join('  ›  '), pic: 72 },
+        tip(mapPic('familiar'), 'Find one', `Pick 1 of ${FAMILIAR_EVENT_PICKS} at a Year 1 Den (pay HP, runes or a Grand Spell) or buy one in a shop. ${FAMILIARS.length} to meet.`),
+        tip(fam(famId, 1), 'Grow it', `XP: ${FAMILIAR_EVO.xp_per_fight.normal} a fight, ${FAMILIAR_EVO.xp_per_win.normal} a win. Unlock forms in the Bestiary (${FAMILIAR_EVO.cost[0]} / ${FAMILIAR_EVO.cost[1]} COIN). It evolves each new Year.`),
+        { kind: 'chips', items: [0, 1, 2].map((s) => ({ text: ['1st form', '2nd form', '3rd form'][s], color: stageColor(s) })), caption: 'The name colour shows its form. One familiar at a time, this run only.' },
+        label('Relics, wands, titles'),
+        tip(relicPic('lucky_acorn'), 'Relics', `Elites drop them, bosses offer 1 of 3, rest sites craft one from 6 different runes. ${RELICS.length} in all.`),
+        tip(tex('wand_holly'), 'Wands', `${WANDS.length} in the Store. Each has a passive and a map skill, once per Year.`),
+        tip(RTpic('trophy_gold'), 'Titles', 'Every Diamond milestone gives one, with a tiny passive. Pick it above Play.'),
       ],
     },
     {
       tab: 'Modes',
       title: 'Modes',
       blocks: [
+        { kind: 'banner', pics: [RTpic('side_daily'), RTpic('icon_spirit'), RTpic('side_cup'), RTpic('nav_library')], tag: 'More ways to play.' },
         label('Draft'),
-        b("One run a day, the same for everyone: Normal, a random origin and house."),
-        b(`Start with the origin's 3 cards and draft ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (${DAILY.draft.filter((k) => k === 'normal').length} spells, then ${DAILY.draft.filter((k) => k === 'grand').length} Grand Spells). Short maps, no gathering, no events, no materials.`),
-        b(`A win pays ${DAILY.coin_mult}x COIN and locks it until tomorrow. Lost? Try again.`),
-        b(`Streak: +${DAILY.streak_pct}% COIN per day in a row with a win (max +${DAILY.streak_max_pct}%). Only a day with no win breaks it.`),
+        tip(RTpic('side_daily'), 'One a day', "Same run for everyone: Normal, a random origin and house. Start with the origin's 3 cards."),
+        tip(card(steam), 'Draft your deck', `Pick ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (the last ${DAILY.draft.filter((k) => k === 'grand').length} are Grand). Short maps, no gathering or events.`),
+        tip(status('burn'), 'Streak', `A win pays ${DAILY.coin_mult}x COIN, +${DAILY.streak_pct}% per day in a row (max +${DAILY.streak_max_pct}%). Lost? Try again.`),
         label('Duel'),
-        b("A card duel against one house master, a new house each day. Start new, pick a character, and begin with 1 of each of that origin's 3 cards."),
-        b(`Spirit {spirit} is the Duel's money: start with ${RIVAL.start_spirit}. The Shop holds ${RIVAL.shop_size} cards (+${RIVAL.shop_per_win} per win): Grand ${RIVAL.prices.grand}, spell ${RIVAL.prices.spell}, house card ${RIVAL.prices.house}, basic ${RIVAL.prices.basic} Spirit.`),
-        b(`Shop extras: +1 Mana, +1 Draw, +1 Hand (${RIVAL.boosts.mana} each, once a run), remove a card (${RIVAL.remove}), upgrade a card (Lv2 ${RIVAL.upgrade['2']}, Lv3 ${RIVAL.upgrade['3']}, Lv4 ${RIVAL.upgrade['4']}).`),
-        b(`Beat ${tiers.map((t) => t.name).join(', ')} in order. Wins pay ${tiers.map((t) => `${t.spirit ? `${t.spirit} Spirit + ` : ''}${t.coin}`).join(' / ')} COIN, replays too. Nightmare ends the run.`),
-        b(`Both sides ${RIVAL.hp} HP, you go first: ${RIVAL.start_mana} mana, +${RIVAL.mana_per_turn} each turn. No relics, familiars, titles, wands or Mastery, but both have a Rune Trail. Any win marks the Duel calendar.`),
+        tip(RTpic('icon_spirit'), 'Card duel', "A house master waits, a new one each day. Pick a character and start with that origin's 3 cards."),
+        tip(RTpic('hud_coin'), 'Spirit shop', `Start with ${RIVAL.start_spirit} Spirit. Buy cards (${RIVAL.prices.basic}-${RIVAL.prices.grand}), boosts, removals and upgrades. +${RIVAL.shop_per_win} cards per win.`),
+        tip(status('power'), 'Climb', `Beat ${tiers.map((t) => t.name).join(', ')}. Wins pay up to ${Math.max(...tiers.map((t) => t.coin))} COIN. Both sides ${RIVAL.hp} HP and a Rune Trail.`),
         label('The Portal'),
-        b(`Something sleeps under Everpeak, behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Tap the Portal on the title screen.`),
-        b(`Every win cracks it: biggest single hit (Poison, Burn, Bleed count) x run time (x${PORTAL.time[0][1]} under ${PORTAL.time[0][0]} min, down to x${PORTAL.slow} past ${PORTAL.time[PORTAL.time.length - 1][0]}) x difficulty (Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}). Draft wins count as Normal.`),
-        label('Corrupted'),
-        b(`Break the Door and clear every Achievements cell to open Corrupted, beside Play. Far stronger foes, COIN x${CORRUPTED.coin}. A win opens ${CORRUPTED_LEVELS > 2 ? 'Corrupted II and III' : 'Corrupted II'}.`),
+        tip(RTpic(has('portal_door_sealed_s') ? 'portal_door_sealed_s' : 'icon_debuff'), 'Crack the Door', `Something sleeps behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Every win hits it: your biggest hit x speed x difficulty.`),
+        tip(RTpic('hud_heart'), 'Speed matters', `Under ${PORTAL.time[0][0]} min is x${PORTAL.time[0][1]}, past ${PORTAL.time[PORTAL.time.length - 1][0]} min x${PORTAL.slow}. Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}. Draft counts.`),
+        tip(status('cursed'), 'Corrupted', `Break the Door and clear every Achievement. Far nastier foes, COIN x${CORRUPTED.coin}, then ${CORRUPTED_LEVELS > 2 ? 'II and III' : 'II'}.`),
         label('Main menu'),
-        b('Store: wands, origins, house cards and Grand Spell recipes, for COIN.'),
-        b('Library: every material, rune, spell, relic and potion you found. Buy Mastery here.'),
-        b('Bestiary: foes met and beaten, familiars and their evolutions. Showcase a familiar on the home screen.'),
-        b(`History: your Runs, the Achievements grid (origin x house, best difficulty) and ${MILESTONES.length} Milestones (Bronze to Diamond, ${TIER_COIN.join('/')} COIN).`),
-        b('House Cup: the 4 houses ranked by wins on this device.'),
-        b('Gear: music and sound. Install or get the APK from the side buttons.'),
+        {
+          kind: 'grid',
+          items: [
+            { pic: RTpic('nav_store'), text: 'Store: wands, origins, cards, recipes' },
+            { pic: RTpic('nav_library'), text: 'Library: all you found + Mastery' },
+            { pic: RTpic('nav_bestiary'), text: 'Bestiary: foes + familiars' },
+            { pic: RTpic('nav_history'), text: `History: runs + ${MILESTONES.length} milestones` },
+            { pic: RTpic('side_cup'), text: 'House Cup: wins by house' },
+            { pic: RTpic('hud_gear'), text: 'Gear: music + sound' },
+          ],
+        },
+        { kind: 'text', text: `Milestones pay ${TIER_COIN.join(' / ')} COIN from Bronze to Diamond. Show off a familiar on the home screen from the Bestiary.` },
         { kind: 'sign' },
       ],
     },
   ];
+}
+
+function RTpic(name: string): Pic {
+  return (size) => {
+    const c = new Container();
+    const s = new Sprite(RT(name));
+    s.anchor.set(0.5);
+    const t = s.texture;
+    s.scale.set(size / Math.max(t.width || 1, t.height || 1));
+    c.addChild(s);
+    return c;
+  };
 }
 
 /**
@@ -335,9 +451,10 @@ function pageArrow(dir: -1 | 1, onTap: () => void): Container {
   });
   return c;
 }
-
 export class HowToPlayScene extends PageScreen {
   private book = pages();
+  /** Looping page animations (banner bob, Rune Trail demo), stopped when the book closes. */
+  private loops: (gsap.core.Timeline | gsap.core.Tween)[] = [];
   private at = Math.max(0, Math.min(lastPage, this.book.length - 1));
   private boxes = new Map<number, ScrollBox>();
   private tabs = new Container();
@@ -353,6 +470,12 @@ export class HowToPlayScene extends PageScreen {
   constructor(ctx: Ctx, onExit: () => void) {
     super(ctx, SCREEN_BG.help, onExit, 0.6);
     this.build();
+  }
+
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    for (const t of this.loops) t.kill();
+    this.loops = [];
+    super.destroy(options);
   }
 
   build(): void {
@@ -491,49 +614,41 @@ export class HowToPlayScene extends PageScreen {
     box.position.set(this.boxX, this.boxY);
     box.label = `helpPage${this.book.indexOf(pg)}`;
     this.sheet.addChildAt(box, 0);
-    const SIZE = 16;
+    const add = (o: Container, px: number, py: number): void => {
+      o.position.set(px, py);
+      o.eventMode = 'none';
+      box.inner.addChild(o);
+    };
     let y = 2;
+    let row = 0;
     for (const bl of pg.blocks) {
-      if (bl.kind === 'head') {
-        const f = flow(bl.text, iw, 17, C.goldLight, { center: true });
-        f.c.position.set(0, y);
-        box.inner.addChild(f.c);
-        y += f.h + 2;
+      if (bl.kind === 'banner') {
+        y += this.banner(box, bl.pics, bl.tag, y);
       } else if (bl.kind === 'label') {
         const t = headText(bl.text, 20);
         t.anchor.set(0, 0);
-        t.position.set(0, y + 8);
-        t.eventMode = 'none';
-        box.inner.addChild(t);
-        y += 34;
+        add(t, 0, y + 10);
+        // a short gold rule after the heading
+        const g = new Graphics().rect(0, 0, Math.max(0, iw - t.width - 12), 1.5).fill({ color: C.gold, alpha: 0.35 });
+        add(g, t.width + 10, y + 24);
+        y += 38;
+        row = 0;
       } else if (bl.kind === 'text') {
-        const f = flow(bl.text, iw, SIZE, C.text);
-        f.c.position.set(0, y);
-        box.inner.addChild(f.c);
-        y += f.h + 4;
-      } else if (bl.kind === 'bullet') {
-        const dot = new Graphics().circle(5, 11, 3.2).fill(C.gold);
-        dot.position.set(0, y);
-        dot.eventMode = 'none';
-        box.inner.addChild(dot);
-        const f = flow(bl.text, iw - 16, SIZE, C.text);
-        f.c.position.set(16, y);
-        box.inner.addChild(f.c);
-        y += f.h + 5;
-      } else if (bl.kind === 'trail') {
-        const chart = trailChart(iw);
-        chart.position.set(0, y + 2);
-        box.inner.addChild(chart);
-        y += chart.chartH + 6;
-      } else if (bl.kind === 'node') {
-        const ic = mapIcon(bl.node, 24);
-        ic.position.set(13, y + 12);
-        ic.eventMode = 'none';
-        box.inner.addChild(ic);
-        const f = flow(bl.text, iw - 34, SIZE, C.text);
-        f.c.position.set(34, y + Math.max(0, (24 - Math.round(SIZE * 1.35)) / 2));
-        box.inner.addChild(f.c);
-        y += Math.max(28, f.h + 6);
+        const f = flow(bl.text, iw, 14, C.textDim, { center: true });
+        add(f.c, 0, y);
+        y += f.h + 6;
+      } else if (bl.kind === 'tip') {
+        y += this.tipRow(box, bl.pic, bl.title, bl.text, y, row++);
+      } else if (bl.kind === 'grid') {
+        y += this.grid(box, bl.items, y);
+      } else if (bl.kind === 'recipe') {
+        y += this.recipe(box, bl.items, bl.ops, bl.caption, y, bl.cards ?? 0, bl.pic);
+      } else if (bl.kind === 'stats') {
+        y += this.stats(box, bl.items, y);
+      } else if (bl.kind === 'chips') {
+        y += this.chips(box, bl.items, bl.caption, y);
+      } else if (bl.kind === 'trailDemo') {
+        y += this.trailDemo(box, y);
       } else if (bl.kind === 'icons') {
         y += this.iconGrid(box, bl.keys, y);
       } else {
@@ -544,7 +659,243 @@ export class HowToPlayScene extends PageScreen {
     return box;
   }
 
-  /** A grid of status / card word icons with names; tap one to read it. Returns its height. */
+  /** A strip of game art with a playful line under it. Returns its height. */
+  private banner(box: ScrollBox, pics: Pic[], tag: string, y0: number): number {
+    const iw = this.iw;
+    const h = 104;
+    const c = new Container();
+    c.eventMode = 'none';
+    const bg = new Graphics()
+      .roundRect(0, 0, iw, h, 12)
+      .fill({ color: 0x000000, alpha: 0.32 })
+      .stroke({ width: 1.5, color: C.gold, alpha: 0.5 });
+    c.addChild(bg);
+    const n = pics.length;
+    const step = iw / n;
+    pics.forEach((p, i) => {
+      const o = p(62);
+      o.position.set(step * (i + 0.5), 42 + (i % 2 ? 4 : -2));
+      o.rotation = (i % 2 ? 1 : -1) * 0.06;
+      c.addChild(o);
+    });
+    const t = bodyText(tag, 16, C.goldLight, { fontWeight: '700', fontStyle: 'italic' });
+    t.anchor.set(0.5);
+    if (t.width > iw - 16) t.scale.set((iw - 16) / t.width);
+    t.position.set(iw / 2, h - 15);
+    c.addChild(t);
+    c.position.set(0, y0);
+    box.inner.addChild(c);
+    // a gentle bob, so the page feels alive (no particles)
+    c.children.slice(1, 1 + n).forEach((o, i) => this.loops.push(gsap.to(o, { y: o.y - 3, duration: 1.6 + i * 0.25, yoyo: true, repeat: -1, ease: 'sine.inOut' })));
+    return h + 8;
+  }
+
+  /** Picture on the left, a gold title and one short line. Returns its height. */
+  private tipRow(box: ScrollBox, pic: Pic, title: string, text: string, y0: number, n: number): number {
+    const iw = this.iw;
+    const c = new Container();
+    c.eventMode = 'none';
+    const tx = 52;
+    const tt = bodyText(title, 16, C.goldLight, { fontWeight: '700' });
+    tt.position.set(tx, 5);
+    const f = flow(text, iw - tx - 6, 14, C.text);
+    f.c.position.set(tx, 26);
+    const h = Math.max(50, 30 + f.h + 4);
+    if (n % 2 === 0) c.addChild(new Graphics().roundRect(0, 0, iw, h, 8).fill({ color: 0xffffff, alpha: 0.045 }));
+    const o = pic(36);
+    o.position.set(24, h / 2);
+    c.addChild(o, tt, f.c);
+    c.position.set(0, y0);
+    box.inner.addChild(c);
+    return h + 3;
+  }
+
+  /** Two columns of small pictures with a few words each. Returns its height. */
+  private grid(box: ScrollBox, items: { pic: Pic; text: string }[], y0: number): number {
+    const iw = this.iw;
+    const cw = iw / 2;
+    let y = y0;
+    for (let i = 0; i < items.length; i += 2) {
+      let rh = 34;
+      const cells = items.slice(i, i + 2).map((it, k) => {
+        const c = new Container();
+        c.eventMode = 'none';
+        const o = it.pic(28);
+        o.position.set(16, 0);
+        const f = flow(it.text, cw - 40, 13, C.text);
+        f.c.position.set(34, -f.h / 2);
+        c.addChild(o, f.c);
+        rh = Math.max(rh, f.h + 8);
+        c.x = k * cw;
+        return c;
+      });
+      for (const c of cells) {
+        c.y = y + rh / 2;
+        box.inner.addChild(c);
+      }
+      y += rh + 2;
+    }
+    return y - y0 + 4;
+  }
+
+  /** Pictures with + / = / › between them and a caption: a little recipe. Returns its height. */
+  private recipe(box: ScrollBox, items: Pic[], ops: string[], caption: string, y0: number, cards: number, pic?: number): number {
+    const iw = this.iw;
+    const c = new Container();
+    c.eventMode = 'none';
+    const n = items.length;
+    const opW = 20;
+    // trailing cards are drawn full height, the pictures before them smaller
+    const CARD = 96;
+    const sizes = items.map((_, i) => (i >= n - cards ? CARD : pic ?? (cards ? 50 : 46)));
+    const widths = sizes.map((sz, i) => (i >= n - cards ? sz * 0.7 : sz));
+    const size = Math.max(...sizes);
+    const total = widths.reduce((a, b) => a + b, 0) + ops.length * (opW + 6);
+    let x = (iw - total) / 2;
+    const h = size + 4;
+    items.forEach((p, i) => {
+      const o = p(sizes[i]);
+      o.position.set(x + widths[i] / 2, h / 2);
+      c.addChild(o);
+      x += widths[i] + 3;
+      if (i < ops.length) {
+        const t = headText(ops[i], 24, { fill: C.gold });
+        t.anchor.set(0.5);
+        t.position.set(x + opW / 2, h / 2);
+        c.addChild(t);
+        x += opW + 3;
+      }
+    });
+    const cap = bodyText(caption, 13, C.textDim, { fontStyle: 'italic' });
+    cap.anchor.set(0.5, 0);
+    if (cap.width > iw) cap.scale.set(iw / cap.width);
+    cap.position.set(iw / 2, h + 2);
+    c.addChild(cap);
+    c.position.set(0, y0 + 2);
+    box.inner.addChild(c);
+    return h + 26;
+  }
+
+  /** Big-number tiles (mana 2, hand 6...). Returns its height. */
+  private stats(box: ScrollBox, items: { pic: Pic; value: string; caption: string }[], y0: number): number {
+    const iw = this.iw;
+    const n = items.length;
+    const gap = 6;
+    const tw = (iw - gap * (n - 1)) / n;
+    const h = 84;
+    items.forEach((it, i) => {
+      const c = new Container();
+      c.eventMode = 'none';
+      c.addChild(new Graphics().roundRect(0, 0, tw, h, 10).fill({ color: 0x000000, alpha: 0.3 }).stroke({ width: 1.5, color: C.gold, alpha: 0.45 }));
+      const o = it.pic(26);
+      o.position.set(tw / 2 - 14, 22);
+      const v = headText(it.value, 28, { fill: C.goldLight });
+      v.anchor.set(0, 0.5);
+      v.position.set(tw / 2 + 2, 22);
+      const cap = flow(it.caption, tw - 8, 12, C.textDim, { center: true });
+      cap.c.position.set(4, 44);
+      c.addChild(o, v, cap.c);
+      c.position.set(i * (tw + gap), y0 + 2);
+      box.inner.addChild(c);
+    });
+    return h + 10;
+  }
+
+  /** Coloured pills in a row with an optional caption. Returns its height. */
+  private chips(box: ScrollBox, items: { text: string; color: number }[], caption: string | undefined, y0: number): number {
+    const iw = this.iw;
+    const gap = 5;
+    const cw = (iw - gap * (items.length - 1)) / items.length;
+    items.forEach((it, i) => {
+      const c = new Container();
+      c.eventMode = 'none';
+      c.addChild(new Graphics().roundRect(0, 0, cw, 28, 14).fill({ color: it.color, alpha: 0.18 }).stroke({ width: 1.5, color: it.color }));
+      const t = bodyText(it.text, 13, it.color, { fontWeight: '700' });
+      t.anchor.set(0.5);
+      if (t.width > cw - 8) t.scale.set((cw - 8) / t.width);
+      t.position.set(cw / 2, 14);
+      c.addChild(t);
+      c.position.set(i * (cw + gap), y0 + 4);
+      box.inner.addChild(c);
+    });
+    let h = 36;
+    if (caption) {
+      const f = flow(caption, iw, 13, C.textDim, { center: true });
+      f.c.position.set(0, y0 + h);
+      box.inner.addChild(f.c);
+      h += f.h + 4;
+    }
+    return h + 4;
+  }
+
+  /**
+   * The Rune Trail acted out: three cards drop Fire, Fire, Water into the
+   * slots, the two Fires pop as a "DOUBLE!", on a loop. Tap it for the chart
+   * of all 14 runes. Returns its height.
+   */
+  private trailDemo(box: ScrollBox, y0: number): number {
+    const iw = this.iw;
+    const h = 92;
+    const c = new Container();
+    c.position.set(0, y0 + 2);
+    c.addChild(new Graphics().roundRect(0, 0, iw, h, 12).fill({ color: 0x000000, alpha: 0.3 }).stroke({ width: 1.5, color: C.gold, alpha: 0.45 }));
+    const slot = 44;
+    const xs = [-1, 0, 1].map((k) => iw / 2 + k * (slot + 14));
+    for (const sx of xs) c.addChild(new Graphics().circle(sx, 38, slot / 2 + 3).fill({ color: 0x000000, alpha: 0.4 }).stroke({ width: 1.5, color: C.goldDark }));
+    const ids = ['fire', 'fire', 'water'];
+    const runes = ids.map((id, i) => {
+      const o = rune(id)(slot);
+      o.position.set(xs[i], 38);
+      o.alpha = 0;
+      c.addChild(o);
+      return o;
+    });
+    const word = headText('DOUBLE!', 30, { fill: 0xffd27a });
+    word.anchor.set(0.5);
+    word.position.set(iw / 2, 38);
+    word.alpha = 0;
+    c.addChild(word);
+    const hint = bodyText('Tap for all 14 runes', 12, C.textDim, { fontStyle: 'italic' });
+    hint.anchor.set(0.5);
+    hint.position.set(iw / 2, h - 10);
+    c.addChild(hint);
+    for (const ch of c.children) ch.eventMode = 'none';
+    const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.8 });
+    runes.forEach((o, i) => {
+      tl.fromTo(o, { alpha: 0, y: 6 }, { alpha: 1, y: 38, duration: 0.3, ease: 'back.out(2)' }, 0.2 + i * 0.5);
+    });
+    tl.to([runes[0], runes[1]], { x: iw / 2, duration: 0.3, ease: 'power2.in' }, 2);
+    tl.to([runes[0].scale, runes[1].scale], { x: 1.5, y: 1.5, duration: 0.2 }, 2.3);
+    tl.to([runes[0], runes[1]], { alpha: 0, duration: 0.15 }, 2.5);
+    tl.fromTo(word, { alpha: 0 }, { alpha: 1, duration: 0.15 }, 2.5);
+    tl.fromTo(word.scale, { x: 0.6, y: 0.6 }, { x: 1, y: 1, duration: 0.3, ease: 'back.out(3)' }, 2.5);
+    tl.to(runes[2], { alpha: 0.25, duration: 0.2 }, 2.4);
+    tl.to([word, runes[2]], { alpha: 0, duration: 0.3 }, 3.4);
+    tl.set([runes[0], runes[1]], { x: (_i: number, t: Container) => xs[runes.indexOf(t)] }, 3.8);
+    tl.set([runes[0].scale, runes[1].scale], { x: 1, y: 1 }, 3.8);
+    this.loops.push(tl);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = new Rectangle(0, 0, iw, h);
+    c.label = 'helpTrail';
+    c.on('pointertap', (e) => {
+      e.stopPropagation();
+      if (box.dragged()) return;
+      popup(this, (b, w) => {
+        const t = headText('Rune Trail', 24);
+        t.anchor.set(0.5, 0);
+        t.position.set(w / 2, 0);
+        b.addChild(t);
+        const ch = trailChart(w, 13);
+        ch.position.set(0, 34);
+        b.addChild(ch);
+        return ch.chartH + 34;
+      }, [{ label: 'Got it', tone: 'green' }]);
+    });
+    box.inner.addChild(c);
+    return h + 8;
+  }
+
   private iconGrid(box: ScrollBox, keys: string[], y0: number): number {
     const iw = this.iw;
     const cols = Math.max(4, Math.min(7, Math.floor(iw / 62)));
