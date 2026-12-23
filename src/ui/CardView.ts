@@ -145,17 +145,19 @@ interface FrameLayout {
   plateInk?: { fill: number; stroke: number };
   /** The art window, when it is not the standard arch (ART): the painting covers it. */
   win?: { x: number; y: number; w: number; h: number };
-  /** Centre of the last rune in the top-right row, when the frame's corner is taken. */
+  /** Centre of the socket painted for the cost orb in the top-left corner (default 40, 40: evolved frames have none). */
+  gem?: { x: number; y: number };
+  /** Centre and size of the last rune in the top-right row, on the frame's own socket or ornament where it has one. */
   runes?: { x: number; y: number; size: number };
   /** Ornament rows painted above the card body (gem, arch), in card units. */
   top?: number;
 }
 const FRAME: Record<string, FrameLayout> = {
-  spell: { titleY: 343, titleW: 370, box: { x: 52, y: 384, w: 340, h: 170 }, plate: { y: 573, w: 120 } },
-  ward: { titleY: 338, titleW: 300, box: { x: 46, y: 392, w: 350, h: 176 }, plate: null },
-  growth: { titleY: 341, titleW: 330, box: { x: 56, y: 392, w: 330, h: 162 }, plate: { y: 575, w: 130 } },
-  jinx: { titleY: 334, titleW: 340, box: { x: 54, y: 396, w: 334, h: 162 }, plate: { y: 579, w: 84 } },
-  grand: { titleY: 330, titleW: 310, box: { x: 54, y: 390, w: 334, h: 168 }, plate: { y: 586, w: 124 } },
+  spell: { gem: { x: 59, y: 47 }, runes: { x: 387, y: 45, size: 64 }, titleY: 343, titleW: 370, box: { x: 52, y: 384, w: 340, h: 170 }, plate: { y: 573, w: 120 } },
+  ward: { gem: { x: 57, y: 63 }, titleY: 338, titleW: 300, box: { x: 46, y: 392, w: 350, h: 176 }, plate: null },
+  growth: { gem: { x: 57, y: 61 }, runes: { x: 385, y: 54, size: 70 }, titleY: 341, titleW: 330, box: { x: 56, y: 392, w: 330, h: 162 }, plate: { y: 575, w: 130 } },
+  jinx: { gem: { x: 53, y: 47 }, titleY: 334, titleW: 340, box: { x: 54, y: 396, w: 334, h: 162 }, plate: { y: 579, w: 84 } },
+  grand: { gem: { x: 65, y: 48 }, runes: { x: 392, y: 43, size: 70 }, titleY: 330, titleW: 310, box: { x: 54, y: 390, w: 334, h: 168 }, plate: { y: 586, w: 124 } },
   // evolved spells (tools/art/import_evo_frames.py): the title plank is at the top,
   // the art window is a rectangle and the type label sits on the bottom border.
   // Titles sit right of the cost gem in the top-left corner.
@@ -386,15 +388,16 @@ export class CardView extends Container {
       this.addChild(bar);
     }
 
+    const gem = L.gem ?? { x: 40, y: 40 };
     if (d.cost >= 0) {
       const orb = new Sprite(T('cost_orb'));
       orb.anchor.set(0.5);
-      orb.position.set(40, 40);
+      orb.position.set(gem.x, gem.y);
       orb.scale.set(0.95);
       this.addChild(orb);
       this.costText = numText(d.cost, 64);
       this.costText.resolution = textRes;
-      this.costText.position.set(40, 42);
+      this.costText.position.set(gem.x, gem.y + 2);
       this.addChild(this.costText);
     } else {
       this.costText = new Text({ text: '' });
@@ -415,7 +418,7 @@ export class CardView extends Container {
       const size = 84;
       this.lead = new Container();
       this.lead.eventMode = 'none';
-      this.lead.position.set(40, 144);
+      this.lead.position.set(gem.x, gem.y + 104);
       this.lead.addChild(new Graphics().circle(0, 0, size * 0.53).fill({ color: 0x0a0706, alpha: 0.85 }), rune(lead, size), runeRing(size));
       this.addChild(this.lead);
     } else if (!inHand) {
