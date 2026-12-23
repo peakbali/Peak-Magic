@@ -8,7 +8,7 @@ import runesJson from '../../data/runes.json';
 import { STATUSES } from '../game/data';
 import { TRAIL, trailOps, trailText, type TrailMatch, type TrailSize } from '../game/trail';
 import { T } from './assets';
-import { burst, flashAt, floatText } from './fx';
+import { floatText } from './fx';
 import { richBody } from './richText';
 import { C, headText, hex } from './theme';
 
@@ -152,19 +152,41 @@ export class TrailView extends Container {
     gsap.from(c.scale, { x: 0.5, y: 0.5, duration: 0.25, ease: 'back.out(2.5)' });
   }
 
-  /** The turn ended on a match: its runes flare and its name pops up before the effects play. */
+  /** The turn ended on a match: its runes leave the trail, grow big side by side under the match's name, then pop. Resolves on the pop. */
   async fire(m: TrailMatch, fx: Container): Promise<void> {
     const col = runeColor(m.rune);
-    floatText(fx, this.x, this.y - (this.vertical ? 0 : this.r + 14), `${SIZE_NAME[m.size].toUpperCase()}!`, 0xffd27a, m.size === 'big' ? 40 : 30, 34);
-    this.ids.forEach((id, i) => {
-      if (id !== m.rune) return;
+    const hits = this.ids.map((id, i) => (id === m.rune ? i : -1)).filter((i) => i >= 0);
+    const size = m.size === 'big' ? 96 : 84;
+    const step = size * 1.24;
+    // the middle of the screen (390 units wide): over the hand for you, below the plan for the master
+    const cy = this.vertical ? this.y + 80 : this.y - 92;
+    const big = hits.map((i, n) => {
+      const c = new Container();
+      c.eventMode = 'none';
+      c.addChild(runeSprite(m.rune, size * 0.95), runeRing(size));
       const p = this.at(i);
-      flashAt(fx, this.x + p.x, this.y + p.y, col, m.size === 'big' ? 2 : 1.3);
-      burst(fx, this.x + p.x, this.y + p.y, col, m.size === 'big' ? 16 : 8, 80, 0.18);
-      const s = this.runes[i];
-      if (s) gsap.to(s.scale, { x: s.scale.x * 1.4, y: s.scale.y * 1.4, duration: 0.16, yoyo: true, repeat: 1, ease: 'sine.out' });
+      c.position.set(this.x + p.x, this.y + p.y);
+      c.scale.set((this.r * 2) / size);
+      fx.addChild(c);
+      if (this.runes[i]) this.runes[i].visible = false;
+      const to = { x: 195 + (n - (hits.length - 1) / 2) * step, y: cy };
+      gsap.to(c, { ...to, duration: 0.34, delay: n * 0.06, ease: 'power2.out' });
+      gsap.to(c.scale, { x: 1, y: 1, duration: 0.34, delay: n * 0.06, ease: 'back.out(1.8)' });
+      return c;
     });
-    await new Promise<void>((done) => gsap.delayedCall(0.4, done));
+    floatText(fx, 195, cy - size / 2 - 22, `${SIZE_NAME[m.size].toUpperCase()}!`, 0xffd27a, m.size === 'big' ? 48 : 40, 8);
+    await new Promise<void>((done) => gsap.delayedCall(0.8, done));
+    for (const c of big) {
+      if (c.destroyed) continue;
+      const ring = new Graphics().circle(0, 0, size / 2).stroke({ width: 5, color: col });
+      ring.eventMode = 'none';
+      ring.position.copyFrom(c.position);
+      fx.addChild(ring);
+      gsap.to(ring.scale, { x: 1.7, y: 1.7, duration: 0.28, ease: 'power2.out' });
+      gsap.to(ring, { alpha: 0, duration: 0.28, onComplete: () => kill(ring) });
+      gsap.to(c.scale, { x: 1.35, y: 1.35, duration: 0.14, ease: 'power2.out' });
+      gsap.to(c, { alpha: 0, duration: 0.14, onComplete: () => kill(c) });
+    }
   }
 }
 
