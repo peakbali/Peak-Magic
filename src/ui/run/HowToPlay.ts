@@ -137,7 +137,7 @@ function pages(): Page[] {
         b('Drag a card up to cast it, or tap it to zoom in and tap again. Tap any icon to read it.'),
         label('Rune Trail'),
         b(`Every card you play adds its left rune (gold ring) to the trail. Only the latest ${TRAIL.slots} stay.`),
-        b('When your turn ends the trail fires, then empties: a pair is small, three of a kind is big, no match does nothing.'),
+        b('When your turn ends the trail fires, then empties: two alike is a Double, three a Triple, no match does nothing.'),
         b('Cards without runes stand for one too, shown in their corner. Tap the trail in battle for this chart.'),
         { kind: 'trail' },
         label('Defence'),
