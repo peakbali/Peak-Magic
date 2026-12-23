@@ -1688,13 +1688,13 @@ export class CombatScene extends Container {
   }
 
   /** A card as it stands in this fight: its Mastery level and live damage. */
-  private battleCard(inst: CardInst): CardView {
-    return new CardView(inst, false, undefined, this.combat.masteryOf(inst.def), this.liveNote(inst));
+  private battleCard(inst: CardInst, inHand = false): CardView {
+    return new CardView(inst, false, undefined, this.combat.masteryOf(inst.def), this.liveNote(inst), inHand);
   }
 
   /** A card view for the hand, ready to be picked up. */
   private handCard(inst: CardInst): CardView {
-    const cv = this.battleCard(inst);
+    const cv = this.battleCard(inst, true);
     cv.eventMode = 'static';
     cv.cursor = 'pointer';
     cv.on('pointerdown', (e) => this.onDown(cv, e));
@@ -1874,7 +1874,6 @@ export class CombatScene extends Container {
     view.rotation = src.rotation;
     const playable = this.combat.canPlay(src.inst);
     view.setPlayable(playable);
-    view.setLeadPulse(playable && this.completesTrail(src.inst));
     layer.addChild(view);
     src.visible = false;
     // keyword and status explanations, Dawncaster-style, along the top; tapping
