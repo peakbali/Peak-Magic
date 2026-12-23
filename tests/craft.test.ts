@@ -280,12 +280,19 @@ describe('spells in battle', () => {
     expect(c.endTurn().some((e) => e.t === 'spirit')).toBe(false);
   });
 
-  it('Eureka makes your first spell next turn cost 1 less', () => {
+  it('Eureka gives 1 extra mana next turn', () => {
     const c = fight(['sp_eureka', '002', '002', '002', '002', '002']);
     play(c, 'sp_eureka');
-    const ward = c.hand.find((x) => x.def.id === '002')!;
+    const m = c.mana;
     c.endTurn();
-    expect(c.costOf(ward)).toBe(0);
+    expect(c.mana).toBe(m + 2);
+  });
+
+  it('Withering Hour applies 2 Cursed and draws 1 extra card next turn', () => {
+    const c = fight(['sp_withering_hour', '002', '002', '002', '002', '002']);
+    play(c, 'sp_withering_hour');
+    expect(c.st(c.enemy, 'cursed')).toBe(2);
+    expect(c.st(c.player, 'draw_next')).toBe(1);
   });
 
   it('Withering Curse lowers max HP (2 Cursed = 4 max HP)', () => {

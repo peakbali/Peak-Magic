@@ -638,8 +638,8 @@ export function cardArtName(id: string, type: string): string {
   return has(`card_${id}`) ? `card_${id}` : tex[`card_generic_${type}`] ? `card_generic_${type}` : 'card_generic_spell';
 }
 
-/** Statuses with no painting yet: Intangible (Book Ghost), Ethereal (Grey Lady), Loyal Guardian, Unbreakable Bond. */
-const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade', guardian: 'together', bond_lock: 'together' };
+/** Enemy statuses with no painting yet: Intangible (Book Ghost), Ethereal (Grey Lady). */
+const STATUS_ICON_ALIAS: Record<string, string> = { intangible: 'armor', ethereal: 'evade', guardian: 'together' };
 
 /** status/keyword id, or an enemy intent name (intent_attack, ...) that falls back to the status icon. */
 export function iconFor(status: string): Texture {

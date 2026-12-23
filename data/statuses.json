@@ -249,12 +249,5 @@
   "kind": "buff",
   "color": "#ffc21a",
   "text": "Your familiar takes the next hit for you, then drops one stage for the rest of the run. At its base form, you lose it."
- },
- "bond_lock": {
-  "name": "Unbreakable Bond",
-  "kind": "buff",
-  "color": "#ffc21a",
-  "text": "Your Bond does not go down for the rest of this fight.",
-  "houses": "Huffleball"
  }
 }
