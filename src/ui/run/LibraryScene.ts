@@ -11,12 +11,12 @@ import { MASTERY, MASTERY_BLUE, canHaveMastery, isMasteryHouseCard, masteryCost,
 import type { CardDef } from '../../game/types';
 import { sfx } from '../../audio/audio';
 import { T as artT } from '../assets';
-import { cardText, richBody } from '../richText';
+import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
 import { CARD_SIZE, SCREEN_BG, cardSprite, relicTex, type Ctx } from './kit';
 import { icon, matIcon } from './Spellbook';
 import { inspectCard } from './overlays';
-import { PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
+import { HScrollBox, PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
 import { paintedPanel } from '../uiArt';
 import { upgradeArrow } from '../upgradeArrow';
 import { POTIONS, POTION_BY_ID } from '../../game/potions';
@@ -579,36 +579,55 @@ export class LibraryScene extends PageScreen {
         top.position.set(x, 34);
         box.addChild(top);
         let y = CARD_SIZE.h * sc + 12;
-        // evolutions first: one short line per level, Power path then Flow path
-        const h = headText('Upgrades', 22);
-        h.anchor.set(0, 0);
-        h.position.set(0, y);
-        box.addChild(h);
-        y += 28;
-        const stages: [string, string][] = [
-          ['2', 'Lv II'],
-          ['3a', 'Lv III (P)'],
-          ['4a', 'Lv IV (P)'],
-          ['3b', 'Lv III (F)'],
-          ['4b', 'Lv IV (F)'],
-        ];
-        for (const [tag, label] of stages) {
-          const d = cardDef(`${id}@${tag}`);
-          if (!d) continue;
-          const lt = bodyText(`${label}:`, 14, C.gold, { fontWeight: '600' });
-          lt.position.set(0, y);
-          box.addChild(lt);
-          const lx = lt.width + 6;
-          const line = richBody(cardText(d), 14, C.text, { wordWrapWidth: w - lx, lineHeight: 18 });
-          line.position.set(lx, y);
-          box.addChild(line);
-          y += Math.max(lt.height, line.height) + 6;
-        }
+        // evolutions first: the real cards side by side, Power path then Flow path
+        y = this.upgradeStrip(box, w, id, y);
         y = this.masteryBlock(box, w, def, y + 10);
         return y;
       },
       this.masteryButtons(def),
     );
+  }
+
+  /** The card at every upgrade level, in a strip that scrolls sideways (Khen 2026-12-23). Tap one to see it big. */
+  private upgradeStrip(box: Container, w: number, id: string, y: number): number {
+    const stages = [
+      ['2', 'Lv II'],
+      ['3a', 'Lv III Power'],
+      ['4a', 'Lv IV Power'],
+      ['3b', 'Lv III Flow'],
+      ['4b', 'Lv IV Flow'],
+    ].filter(([tag]) => cardDef(`${id}@${tag}`));
+    if (!stages.length) return y;
+    const h = headText('Upgrades', 22);
+    h.anchor.set(0, 0);
+    h.position.set(0, y);
+    box.addChild(h);
+    y += 32;
+    // about two and a half cards across, so the cut one shows there is more to the side
+    const gap = 12;
+    const cw = Math.min(this.H < 640 ? 100 : this.H < 760 ? 118 : 136, (w - gap * 2) / 2.4);
+    const sc = cw / CARD_SIZE.w;
+    const ch = CARD_SIZE.h * sc;
+    const stripH = ch + 36;
+    const strip = new HScrollBox(w, stripH, 8);
+    strip.position.set(0, y);
+    stages.forEach(([tag, label], i) => {
+      const v = cardSprite(`${id}@${tag}`, sc);
+      v.position.set(i * (cw + gap) + cw / 2, ch / 2);
+      v.eventMode = 'static';
+      v.cursor = 'pointer';
+      v.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (!strip.dragged()) inspectCard(this, `${id}@${tag}`);
+      });
+      const t = bodyText(label, 14, C.gold, { fontWeight: '600' });
+      t.anchor.set(0.5, 0);
+      t.position.set(v.x, ch + 6);
+      strip.inner.addChild(v, t);
+    });
+    strip.setContentWidth(stages.length * (cw + gap) - gap);
+    box.addChild(strip);
+    return y + stripH;
   }
 
   /** Spell Mastery in the detail popup: level, pips, passive now, and what the next level gives. */

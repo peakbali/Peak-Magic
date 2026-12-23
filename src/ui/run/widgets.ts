@@ -137,6 +137,90 @@ export class ScrollBox extends Container {
   }
 }
 
+/**
+ * A strip that scrolls its `inner` container sideways by dragging (it glides on
+ * after a flick) or the mouse wheel. Call `setContentWidth` after filling.
+ * Items should check `dragged()` in their tap handler so a scroll is not a tap.
+ */
+export class HScrollBox extends Container {
+  readonly inner = new Container();
+  private bar = new Graphics();
+  private maxScroll = 0;
+  private drag: { x: number; s: number } | null = null;
+  private moved = false;
+  /** Finger speed (units per ms) and when it last moved, for the glide. */
+  private speed = 0;
+  private last = { x: 0, t: 0 };
+  private pos = { x: 0 };
+  private w: number;
+  private h: number;
+  /** `bleed`: how far past each side the content may still be seen. */
+  constructor(w: number, h: number, bleed = 0) {
+    super();
+    this.w = w;
+    this.h = h;
+    const maskG = new Graphics().rect(-bleed, -10, w + bleed * 2, h + 10).fill(0xffffff);
+    this.addChild(maskG, this.inner, this.bar);
+    this.inner.mask = maskG;
+    this.bar.eventMode = 'none';
+    this.eventMode = 'static';
+    this.hitArea = { contains: (x: number, y: number) => x > -bleed && x < w + bleed && y > -10 && y < h };
+    this.on('pointerdown', (e: FederatedPointerEvent) => {
+      gsap.killTweensOf(this.pos);
+      this.drag = { x: e.global.x, s: this.pos.x };
+      this.moved = false;
+      this.speed = 0;
+      this.last = { x: e.global.x, t: performance.now() };
+    });
+    this.on('globalpointermove', (e: FederatedPointerEvent) => {
+      if (!this.drag) return;
+      const k = this.worldTransform.a || 1;
+      const dx = (e.global.x - this.drag.x) / k;
+      if (Math.abs(dx) > 8) this.moved = true;
+      if (!this.moved) return;
+      const now = performance.now();
+      if (now > this.last.t) {
+        this.speed = (this.last.x - e.global.x) / k / (now - this.last.t);
+        this.last = { x: e.global.x, t: now };
+      }
+      this.setScroll(this.drag.s - dx);
+    });
+    const end = (): void => {
+      if (!this.drag) return;
+      this.drag = null;
+      // a finger that rested before lifting does not throw the strip
+      if (!this.moved || performance.now() - this.last.t > 80 || Math.abs(this.speed) < 0.1) return;
+      const to = Math.max(0, Math.min(this.maxScroll, this.pos.x + this.speed * 220));
+      gsap.to(this.pos, { x: to, duration: 0.5, ease: 'power3.out', onUpdate: () => this.setScroll(this.pos.x) });
+    };
+    this.on('pointerup', end);
+    this.on('pointerupoutside', end);
+    this.on('pointercancel', end);
+    this.on('wheel', (e) => {
+      gsap.killTweensOf(this.pos);
+      this.setScroll(this.pos.x + (e.deltaX || e.deltaY) * 0.6);
+    });
+    this.on('destroyed', () => gsap.killTweensOf(this.pos));
+  }
+  /** True right after a drag, so the tap that ends it is ignored. */
+  dragged(): boolean {
+    return this.moved;
+  }
+  setContentWidth(total: number): void {
+    this.maxScroll = Math.max(0, total - this.w);
+    this.setScroll(this.pos.x);
+  }
+  private setScroll(v: number): void {
+    this.pos.x = Math.max(0, Math.min(this.maxScroll, v));
+    this.inner.x = -this.pos.x;
+    // a thin gold bar underneath shows there is more to the side
+    this.bar.clear();
+    if (this.maxScroll <= 0) return;
+    const bw = Math.max(30, (this.w * this.w) / (this.w + this.maxScroll));
+    this.bar.roundRect((this.pos.x / this.maxScroll) * (this.w - bw), this.h - 4, bw, 4, 2).fill({ color: C.gold, alpha: 0.55 });
+  }
+}
+
 /** A row of painted tabs. `onPick` gets the tapped tab's index. */
 /** A small gold padlock, centred on (0, 0), about 16 x 20 at size 1. */
 export function padlock(size = 1, color = 0xc8b890): Graphics {
@@ -506,13 +590,16 @@ export function popup(
     btn.position.set(pw / 2, 20 + h + 34 + i * 60);
     box.addChild(btn);
   });
-  box.position.set(16, Math.max(s.top + 10, (s.H - ph) / 2));
+  // taller than a short screen: shrink the whole box so its buttons stay reachable
+  const fit = Math.min(1, (s.H - s.top - 16) / ph);
+  box.scale.set(fit);
+  box.position.set((s.W - pw * fit) / 2, Math.max(s.top + 10, (s.H - ph * fit) / 2));
   box.eventMode = 'static';
   layer.addChild(box);
   dim.on('pointertap', close);
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.18 });
-  gsap.from(box.scale, { x: 0.94, y: 0.94, duration: 0.22, ease: 'back.out(2)' });
+  gsap.from(box.scale, { x: fit * 0.94, y: fit * 0.94, duration: 0.22, ease: 'back.out(2)' });
   onBack(layer, close);
   return close;
 }
