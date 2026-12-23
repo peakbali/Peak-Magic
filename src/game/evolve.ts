@@ -137,8 +137,6 @@ type Tree = Record<string, Partial<CardDef>>;
 const dmg = (n: number, times?: number): Op => (times ? { op: 'damage', amount: n, times } : { op: 'damage', amount: n });
 const blk = (n: number): Op => ({ op: 'block', amount: n });
 
-const zap = (n: number): Partial<CardDef> => ({ text: `Deal ${n} damage. If the enemy has Paralyze, deal 2 more.`, effects: [dmg(n), { ...dmg(2), only: 'foe_has:paralyze' }] });
-
 const STARTER_TREES: Record<string, Tree> = {
   // Basic Attack
   '000': {
@@ -150,11 +148,11 @@ const STARTER_TREES: Record<string, Tree> = {
   },
   // Zap
   '001': {
-    '2': zap(3),
-    '3a': { name: 'Bolt', ...zap(5) },
-    '3b': { name: 'Spark', cost: 0, ...zap(2) },
-    '4a': { name: 'Bolt', text: `${zap(6).text} Apply 1 Exposed.`, effects: [...zap(6).effects!, { op: 'apply', status: 'exposed', amount: 1 }] },
-    '4b': { name: 'Spark', cost: 0, ...zap(3) },
+    '2': { text: 'Deal 3 damage.', effects: [dmg(3)] },
+    '3a': { name: 'Bolt', text: 'Deal 5 damage.', effects: [dmg(5)] },
+    '3b': { name: 'Spark', cost: 0, text: 'Deal 2 damage.', effects: [dmg(2)] },
+    '4a': { name: 'Bolt', text: 'Deal 6 damage. Apply 1 Exposed.', effects: [dmg(6), { op: 'apply', status: 'exposed', amount: 1 }] },
+    '4b': { name: 'Spark', cost: 0, text: 'Deal 3 damage.', effects: [dmg(3)] },
   },
   // Ward
   '002': {
@@ -205,25 +203,8 @@ const ashes = (n: number): Partial<CardDef> => ({
 const stone = (n: number, held: number): Partial<CardDef> => ({ text: `Gain ${n} armor. Channel: gain ${held} instead.`, effects: [{ op: 'armor', amount: n, if: 'channeled', alt: held }] });
 const swarm = (n: number): Partial<CardDef> => ({ text: `Add ${n} Fireflies to your hand (0 mana, deal 1 damage, Fleeting).`, effects: [{ op: 'firefly', amount: n }] });
 
-const storm = (n: number): Partial<CardDef> => ({ text: `Deal ${n} damage. Repeat for each other card you played this turn.`, effects: [{ op: 'damage', amount: n, times: 'played' }] });
-const bonfire = (burn: number, max: number): Partial<CardDef> => ({
-  text: `Apply ${burn} Burn. Deal damage equal to the enemy's Burn (max ${max}).`,
-  effects: [{ op: 'apply', status: 'burn', amount: burn }, { op: 'damage', amount: `foe:burn max ${max}` }],
-});
-
 /** Evolutions the default rules can't write. Stages left out follow the default rules from the stage before. */
-const SPELL_TREES: Record<string, Tree> = {
-  // Bonfire: its damage follows its Burn, so both grow a little
-  or_bonfire: {
-    '2': bonfire(4, 9),
-    '3a': bonfire(5, 11),
-    '4a': bonfire(6, 14),
-  },
-  gs_thunderstorm: {
-    '2': storm(3),
-    '3a': storm(4),
-    '4a': storm(5),
-  },
+const GRAND_TREES: Record<string, Tree> = {
   gs_perfect_recall: {
     '2': { text: 'Choose any card in your draw pile and draw it. Gain 2 Block.', effects: [{ op: 'recall', amount: 1 }, blk(2)] },
     '3a': { text: 'Choose any 2 cards in your draw pile and draw them. Gain 2 Block.', effects: [{ op: 'recall', amount: 2 }, blk(2)] },
@@ -333,7 +314,7 @@ const SPELL_TREES: Record<string, Tree> = {
 export function evolveCard(base: CardDef, tag: string, name: Named): CardDef {
   const e = parseTag(tag);
   const b = e.branch ?? 'a';
-  const tree = STARTER_TREES[base.id] ?? SPELL_TREES[base.id] ?? {};
+  const tree = STARTER_TREES[base.id] ?? GRAND_TREES[base.id] ?? {};
   let d: CardDef = tree['2'] ? { ...base, ...tree['2'] } : stage2(base, name);
   if (e.stage >= 3) d = tree[`3${b}`] ? { ...d, ...tree[`3${b}`] } : stage3(d, b, name);
   if (e.stage >= 4) d = tree[`4${b}`] ? { ...d, ...tree[`4${b}`] } : stage4(d, b, name);

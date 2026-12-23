@@ -14,7 +14,7 @@ describe('evolution', () => {
     expect(cardDef('sp_inferno@2').name).toBe('Inferno II');
     expect(cardDef('sp_inferno@3a').effects[0].amount).toBe(6);
     expect(cardDef('sp_inferno@3b').cost).toBe(1);
-    expect(cardDef('sp_tidal_wall@2').text).toBe('Gain 6 Block. Overflow 2: gain 2 more.');
+    expect(cardDef('sp_tidal_wall@2').text).toBe('Gain 6 Block.');
   });
 
   it('0-cost spells draw 1 at stage 2; stage 4B gains Rebound, 4A repeats at half strength', () => {

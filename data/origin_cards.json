@@ -376,17 +376,17 @@
    "rarity": "origin",
    "cost": 2,
    "hp_cost": 0,
-   "text": "Apply 3 Burn. Deal damage equal to the enemy's Burn (max 8).",
+   "text": "Deal 4 damage. Apply 3 Burn.",
    "keywords": [],
    "effects": [
+    {
+     "op": "damage",
+     "amount": 4
+    },
     {
      "op": "apply",
      "status": "burn",
      "amount": 3
-    },
-    {
-     "op": "damage",
-     "amount": "foe:burn max 8"
     }
    ],
    "upgrade": null,
