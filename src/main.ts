@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp, type Mode } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -48,7 +48,7 @@ import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
 import { DifficultyScene } from './ui/run/DifficultyScene';
 import { CelebrationScene } from './ui/run/Celebration';
-import { ModeUnlockScene } from './ui/run/ModeUnlock';
+import { UnlockScene, type Unlock } from './ui/run/Unlock';
 import { XpReportScene, xpRows } from './ui/run/XpReport';
 import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
@@ -989,7 +989,7 @@ async function main(): Promise<void> {
   const afterEnd = (r: RunState): void => {
     const s = r.portal;
     if (r.screen.kind === 'won' && (!r.daily || s)) playMusic(DOOR_TRACK);
-    if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house, r.newModes);
+    if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house, openedBy(r));
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {
       try {
@@ -997,27 +997,36 @@ async function main(): Promise<void> {
       } catch (err) {
         logError('portal scene failed', err);
       }
-      afterRun(r.house, r.newModes);
+      afterRun(r.house, openedBy(r));
     };
     const doors = portalStrikeArt(s);
     void showWithBg(['bg_title'], () => (sc = new PortalStrikeScene(ctx(), s, () => void next())), loadBackgrounds(doors).catch(() => undefined), doors);
   };
 
-  /** After the end report: each mode the win opened (Draft, Duel), the milestones reached (if any), then the House Cup. */
-  const afterRun = (house?: string, modes: Mode[] = []): void => {
+  /**
+   * After the end report: the milestones reached (if any), a screen for each
+   * thing the run opened (modes, Nightmare origins, titles), then the House Cup.
+   */
+  const afterRun = (house?: string, opened: Unlock[] = []): void => {
     playMusic('menu');
-    if (modes.length) {
-      const [mode, ...rest] = modes;
-      const art = mode === 'duel' ? loadEnemyArt([`rival_${dayHouse(rivalDay())}`]) : undefined;
-      void showWithBg(['bg_victory', 'bg_title'], () => new ModeUnlockScene(ctx(), mode, () => afterRun(house, rest)), art);
-      return;
-    }
     const cup = (): void =>
       void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => startRun(false), onTitle: title }));
+    const announce = (list: Unlock[]): void => {
+      const [u, ...rest] = list;
+      if (!u) return cup();
+      const art = u.kind === 'mode' && u.id === 'duel' ? loadEnemyArt([`rival_${dayHouse(rivalDay())}`]) : undefined;
+      void showWithBg(['bg_victory', 'bg_title'], () => new UnlockScene(ctx(), u, () => announce(rest)), art);
+    };
     const fresh = newTiers();
-    if (fresh.length) void showWithBg(['bg_victory', 'bg_title'], () => new CelebrationScene(ctx(), fresh, cup));
-    else cup();
+    const all: Unlock[] = [...opened, ...fresh.flatMap((n): Unlock[] => (n.title ? [{ kind: 'title', id: n.title.id }] : []))];
+    if (fresh.length) void showWithBg(['bg_victory', 'bg_title'], () => new CelebrationScene(ctx(), fresh, () => announce(all)));
+    else announce(all);
   };
+  /** The modes and origins a finished run's win opened. */
+  const openedBy = (r: RunState): Unlock[] => [
+    ...(r.newModes ?? []).map((id): Unlock => ({ kind: 'mode', id })),
+    ...(r.newOrigins ?? []).map((id): Unlock => ({ kind: 'origin', id })),
+  ];
   const houseCupPage = (): void => void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title));
 
   (window as unknown as { __route: () => void }).__route = route;
