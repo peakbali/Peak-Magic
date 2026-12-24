@@ -26,7 +26,7 @@ import type { RunStory } from './story';
 import type { PortalStrike } from './portalMath';
 import { copiesOf, newCopy } from './copies';
 import { evoTag, joinId, stepsFor, type Branch, type Evo } from './evolve';
-import { addCounts, HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, gainFightXp, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type RunResult, type RunTally, type Tier, type XpGain } from './meta';
+import { addCounts, HOUSE_CARD_BY_ID, STARTER_WAND, TIERS, familiarUnlocked, gainFightXp, meta, noteFamiliar, tallyOf, tierUnlocked, wandMod, type Mode, type RunResult, type RunTally, type Tier, type XpGain } from './meta';
 import { TITLE_BY_ID, titleMod } from './titles';
 import type { FightStats } from './engine';
 import { BASE_POTION_SLOTS, POTION_BY_ID, POTION_DROP, SHOP_POTIONS, potionPrice, rollPotion } from './potions';
@@ -373,6 +373,8 @@ export interface RunState {
   coin?: number;
   /** Origins this run's end opened (Nightmare goals), named on the end report. */
   newOrigins?: string[];
+  /** Modes this run's win opened (Draft, Duel), named on the end report. */
+  newModes?: Mode[];
   /** Player portrait id (src/art/players/player_<face>). */
   face?: string;
   /** Origin picked before the wand (data/origins.json). */

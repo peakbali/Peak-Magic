@@ -20,7 +20,7 @@ import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
 import { FAMILIAR_EVO, stageColor } from '../../game/familiarEvo';
 import { GATHER, SPELL_TOTAL, spellFor } from '../../game/craft';
 import { MILESTONES, TIER_COIN } from '../../game/milestones';
-import { TIERS, WANDS } from '../../game/meta';
+import { TIERS, WANDS, modeLockText } from '../../game/meta';
 import { POTIONS } from '../../game/potions';
 import { FAMILIAR_EVENT_PICKS, OPENING_ROWS, ROWS, ROWS_Y1, SHOP_FAMILIARS, familiarPrice, type NodeKind } from '../../game/run';
 import { TRAIL } from '../../game/trail';
@@ -317,11 +317,11 @@ function pages(): Page[] {
       blocks: [
         { kind: 'banner', pics: [RTpic('side_daily'), RTpic('icon_spirit'), RTpic('side_cup'), RTpic('nav_library')], tag: 'More ways to play.' },
         label('Draft'),
-        tip(RTpic('side_daily'), 'One a day', "Same run for everyone: Normal, a random origin and house. Start with the origin's 3 cards."),
+        tip(RTpic('side_daily'), 'One a day', `${modeLockText('draft')}. Same run for everyone: Normal, a random origin and house. Start with the origin's 3 cards.`),
         tip(card(steam), 'Draft your deck', `Pick ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (the last ${DAILY.draft.filter((k) => k === 'grand').length} are Grand). Short maps, no gathering or events.`),
         tip(status('burn'), 'Streak', `A win pays ${DAILY.coin_mult}x COIN, +${DAILY.streak_pct}% per day in a row (max +${DAILY.streak_max_pct}%). Lost? Try again.`),
         label('Duel'),
-        tip(RTpic('icon_spirit'), 'Card duel', "A house master waits, a new one each day. Pick a character and start with that origin's 3 cards."),
+        tip(RTpic('icon_spirit'), 'Card duel', `${modeLockText('duel')}. A house master waits, a new one each day. Pick a character and start with that origin's 3 cards.`),
         tip(RTpic('hud_coin'), 'Spirit shop', `Start with ${RIVAL.start_spirit} Spirit. Buy cards (${RIVAL.prices.basic}-${RIVAL.prices.grand}), boosts, removals and upgrades. +${RIVAL.shop_per_win} cards per win.`),
         tip(status('power'), 'Climb', `Beat ${tiers.map((t) => t.name).join(', ')}. Wins pay up to ${Math.max(...tiers.map((t) => t.coin))} COIN. Both sides ${RIVAL.hp} HP and a Rune Trail.`),
         label('The Portal'),
