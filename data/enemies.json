@@ -172,7 +172,7 @@
  },
  "witchcap_toadstool": {
   "name": "Witchcap Toadstool", "act": 3, "tier": "normal", "resist": "poison", "prone": "paralyze", "hp": 21, "anim": "tier_wobble",
-  "gimmick": "Poisons you, up to 3 Poison, and heals itself with Mend", "look": "Witch-hat toadstool",
+  "gimmick": "Poisons you and heals itself with Mend", "look": "Witch-hat toadstool",
   "pattern": [
    {"name": "Spore Puff", "ops": [{"op": "apply", "status": "poison", "amount": 1, "cap": 3}]},
    {"name": "Cap Bonk", "ops": [{"op": "attack", "amount": 3}]},

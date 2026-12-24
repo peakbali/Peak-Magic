@@ -355,7 +355,7 @@
    "upgrade": null,
    "price": 200,
    "tier": 1,
-   "why": "Sett Guard plus 1 Poison, which keeps ticking every turn until cleansed. Your defence chips away at them.",
+   "why": "Sett Guard plus 1 Poison, which hits every turn and drops by 1 each time. Your defence chips away at them.",
    "art_file": "card_351.png"
   },
   {
@@ -549,7 +549,7 @@
    "upgrade": null,
    "price": 250,
    "tier": 2,
-   "why": "Adds 2 Poison, which ticks every turn until cleansed. Best in long fights.",
+   "why": "Adds 2 Poison, which hits every turn and drops by 1 each time.",
    "art_file": "card_452.png"
   },
   {

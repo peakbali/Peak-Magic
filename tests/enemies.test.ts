@@ -75,16 +75,18 @@ describe('Year 2 and 3 enemy gimmicks', () => {
     expect(c.st(c.player, 'bleed')).toBe(1);
   });
 
-  it('Thornqueen Spider Poison stops at 6 and starts over once cleansed', () => {
+  it('Thornqueen Spider Poison stops at 6, fades by 1 a turn and starts over once cleansed', () => {
     const c = new Combat('thornqueen_spider', { seed: 1, deck: ['002', '002', '002', '002', '002'], playerHp: 99, playerMaxHp: 99 });
     c.start();
-    for (let i = 0; i < 9; i++) c.endTurn();
-    expect(c.st(c.player, 'poison')).toBe(6);
+    c.player.status.poison = 5;
+    const ev = c.endTurn(); // Thorn Fang: +2, capped at 6, then it hits you for 6 and drops to 5
+    expect(ev.find((e) => e.t === 'hit' && e.target === 'player' && e.status === 'poison')).toMatchObject({ dmg: 6 });
+    expect(c.st(c.player, 'poison')).toBe(5);
     // Healing Spring cleanses it
     const h = new Combat('thornqueen_spider', { seed: 1, deck: Array(6).fill('sp_healing_spring'), playerHp: 99, playerMaxHp: 99 });
     h.start();
     h.endTurn();
-    expect(h.st(h.player, 'poison')).toBe(2);
+    expect(h.st(h.player, 'poison')).toBe(1); // 2 applied, 1 gone after it hit
     h.play(h.hand[0].uid);
     expect(h.st(h.player, 'poison')).toBe(0);
   });
@@ -178,7 +180,7 @@ describe('boss phases', () => {
     expect(c.phase).toBe(1);
     expect(c.pattern().filter((a) => a.name === 'Venom Bite').length).toBe(3);
     for (let i = 0; i < 12; i++) c.endTurn();
-    expect(c.st(c.player, 'poison')).toBe(9);
+    expect(c.st(c.player, 'poison')).toBe(8); // capped at 9, then 1 gone after it hit
   });
 
   it('Every elite has 3 moves and every boss 4, and all enemy statuses are covered', () => {
