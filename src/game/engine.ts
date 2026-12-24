@@ -278,6 +278,8 @@ export class Combat {
   /** Your gold (Midas Hex, Fool's Gold); the run takes over the difference. */
   gold = 0;
   private goldStart = 0;
+  /** Card ids put on top of the first draw, in order. */
+  private readonly opening: string[];
   /** Max HP gained for the rest of the run this fight. */
   private maxHpGained = 0;
   /** "Once per run" cards cast this fight, by card id. */
@@ -351,6 +353,8 @@ export class Combat {
       buff?: Op[];
       /** Your gold when the fight starts. */
       gold?: number;
+      /** The first hand, by card id in draw order (the tutorial fight). Cards the deck lacks are passed over. */
+      opening?: string[];
     } = {},
   ) {
     this.seed = opts.seed ?? Date.now();
@@ -402,6 +406,7 @@ export class Combat {
     if (this.mods.start_paralyze) this.player.status.paralyze = this.mods.start_paralyze;
     this.deathSave = opts.deathSave ?? 0;
     this.gold = this.goldStart = opts.gold ?? 0;
+    this.opening = opts.opening ?? [];
     this.mastery = opts.mastery ?? {};
     if (opts.duel) {
       this.duel = { house: opts.duel.house };
@@ -448,6 +453,15 @@ export class Combat {
     if (!ready.length) return;
     const rest = pile.filter((c) => !ready.includes(c));
     pile.splice(0, pile.length, ...rest, ...ready);
+  }
+  /** Puts one copy of each of these cards (any level) on top of the draw pile, the first id on top. */
+  private openWith(ids: string[]): void {
+    const top: CardInst[] = [];
+    for (const id of ids) {
+      const i = this.draw.findIndex((c) => c.def.id.split('@')[0] === id);
+      if (i >= 0) top.unshift(...this.draw.splice(i, 1));
+    }
+    this.draw.push(...top);
   }
   private emit(e: FxEvent): void {
     this.events.push(e);
@@ -688,7 +702,10 @@ export class Combat {
       delete this.player.status.stun;
       this.emit({ t: 'statusSync', target: 'player', all: { ...this.player.status } });
     }
-    if (this.turn === 1) this.readyFirst(this.draw);
+    if (this.turn === 1) {
+      this.readyFirst(this.draw);
+      this.openWith(this.opening);
+    }
     if (this.turn === 1) this.drawCards((this.duel ? RIVAL.start_hand : CONFIG.start_hand) + (this.mods.extra_start_card ?? 0));
     else if (stunned) {
       /* stunned: no draw this turn */

@@ -34,6 +34,8 @@ import type { Op } from '../game/types';
 import { ads } from '../ads';
 import type { FamiliarStage } from '../game/types';
 import { familiarShort } from '../game/familiarText';
+import { TUTORIAL_HAND, nextTutorialStep, tutorialText, type TutorialStep } from '../game/tutorial';
+import { BattleCoach, type CoachStep, type Spot } from './BattleCoach';
 
 export interface FightSetup {
   enemyId: string;
@@ -89,6 +91,8 @@ export interface FightSetup {
   buff?: Op[];
   /** Settings shows a red "Abandon" button with this label (Khen 2026-12-19); runs after a confirm. */
   abandon?: { label: string; onConfirm: () => void };
+  /** The first battle's tutorial: a chosen first hand and the coach. onDone runs once it is finished or skipped. */
+  tutorial?: { onDone: () => void };
 }
 
 const HAND_SCALE = 0.27;
@@ -143,6 +147,10 @@ export class CombatScene extends Container {
   private dragLayer = new Container();
   private frontFx = new Container();
   private overlay = new Container();
+  /** The tutorial's coach (first battle only): what it has taught, and the card or button it waits for. */
+  private coach: BattleCoach | null = null;
+  private taught = new Set<TutorialStep>();
+  private coachOn: { step: TutorialStep; uid?: number } | null = null;
   private tipLayer = new Container();
 
   private enemy!: EnemyView;
@@ -203,9 +211,14 @@ export class CombatScene extends Container {
     this.top = safeTop;
     this.setup = setup;
     this.onDone = onDone;
-    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff, gold: setup.gold });
+    this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff, gold: setup.gold, opening: setup.tutorial ? TUTORIAL_HAND : undefined });
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
+    if (setup.tutorial) {
+      this.coach = new BattleCoach(W, H, this.ext, safeTop, () => this.coachNext(), () => this.endCoach());
+      this.coach.visible = false;
+      this.addChildAt(this.coach, this.getChildIndex(this.overlay));
+    }
     // The scene listens to every tap (hitArea covers the screen), which makes
     // Pixi hit-test everything inside it. Art and effects must not catch taps,
     // or a tap on the enemy lands on them instead (the invisible cast-zone hint
@@ -1437,6 +1450,7 @@ export class CombatScene extends Container {
 
   private async finish(win: boolean): Promise<void> {
     this.busy = true;
+    this.endCoach();
     this.intent.visible = false;
     if (win) {
       await wait(0.2);
@@ -1653,6 +1667,78 @@ export class CombatScene extends Container {
       this.endGlow.alpha = 0.9;
       gsap.to(this.endGlow, { alpha: 0.2, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     } else this.endGlow.alpha = 0;
+    this.refreshCoach();
+  }
+
+  // ================================================================ tutorial
+  /** Points at the next thing to learn, or hides while something plays out. */
+  private refreshCoach(): void {
+    const coach = this.coach;
+    if (!coach) return;
+    const c = this.combat;
+    this.coachOn = null;
+    coach.visible = false;
+    if (this.busy || c.over) return;
+    const next = nextTutorialStep(this.taught, { turn: c.turn, playable: c.hand.filter((k) => c.canPlay(k)), trail: c.trail.player });
+    if (!next) return this.endCoach();
+    this.coachOn = next;
+    const card = this.cards.find((v) => v.inst.uid === next.uid);
+    const def = card?.inst.def;
+    const damage = c.intentParts().reduce((n, p) => n + (p.kind === 'attack' ? (p.value ?? 0) * (p.times ?? 1) : 0), 0);
+    const text = tutorialText(next.step, { damage, card: def?.name ?? '', cost: def?.cost ?? 0, foe: this.enemyName, double: !!c.trailMatchOf('player', c.trail.player) });
+    coach.show({ text, ...this.coachSpots(next.step, card) });
+    this.showCoach();
+  }
+
+  private coachSpots(step: TutorialStep, card?: CardView): Omit<CoachStep, 'text'> {
+    const trail = this.trails.player!;
+    // with a match, its effect stands right of the runes: light that too
+    const match = !!this.combat.trailMatchOf('player', this.combat.trail.player);
+    const trailSpot: Spot = { x: trail.x + (match ? 26 : 0), y: trail.y, w: match ? 188 : 136, h: 48 };
+    const manaSpot: Spot = { x: this.manaGem.x, y: this.manaGem.y, w: 58, h: 58 };
+    const home = card?.home;
+    const cards: Spot[] = home ? [{ x: home.x, y: home.y, w: CARD_W * home.scale + 8, h: CARD_H * home.scale + 8, rot: home.rot }] : [];
+    switch (step) {
+      case 'intent':
+        return { spots: [{ x: this.intent.x, y: this.intent.y + 12, w: 130, h: 88 }], tap: true };
+      case 'attack':
+      case 'match':
+        return { spots: cards, tap: false, drag: true };
+      case 'ward':
+        return { spots: [...cards, manaSpot], tap: false, drag: true };
+      case 'trail':
+        return { spots: [trailSpot], tap: true };
+      case 'end':
+        return { spots: [{ x: this.endBtn.x, y: this.endBtn.y, w: 96, h: 96 }, trailSpot], tap: false };
+      case 'mana':
+        return { spots: [manaSpot], tap: true };
+      case 'finish': {
+        const h = CARD_H * HAND_SCALE + 24;
+        return { spots: [{ x: this.W / 2, y: this.handY + 4, w: this.W - 6, h }], tap: true };
+      }
+    }
+  }
+
+  /** The coach steps aside while a card is dragged or read. */
+  private showCoach(): void {
+    if (this.coach) this.coach.visible = !!this.coachOn && !this.drag && !this.inspecting;
+  }
+
+  /** The current step is learned: on to the next one. */
+  private coachNext(): void {
+    if (!this.coachOn) return;
+    this.taught.add(this.coachOn.step);
+    this.refreshCoach();
+  }
+
+  /** Finished, skipped, or the fight is over. */
+  private endCoach(): void {
+    if (!this.coach) return;
+    this.coach.clear();
+    this.coach.destroy({ children: true });
+    this.coach = null;
+    this.coachOn = null;
+    this.setup.tutorial?.onDone();
   }
 
   // ================================================================ hand
@@ -1749,6 +1835,7 @@ export class CombatScene extends Container {
     // only a live card still in your hand can be picked up: a card that was just
     // played or discarded can linger on screen for a moment while it flies away
     if (this.busy || this.inspecting || cv.destroyed || !this.cards.includes(cv)) return;
+    if (this.coachOn && this.coachOn.uid !== cv.inst.uid) return;
     const p = this.local(e);
     this.drag = { card: cv, start: p, off: { x: p.x - cv.x, y: p.y - cv.y }, moved: false, hist: [{ y: p.y, t: performance.now() }] };
   }
@@ -1759,6 +1846,7 @@ export class CombatScene extends Container {
     const p = this.local(e);
     if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) > 10) {
       d.moved = true;
+      this.showCoach();
       gsap.killTweensOf(d.card);
       gsap.killTweensOf(d.card.scale);
       this.dragLayer.addChild(d.card);
@@ -1783,6 +1871,7 @@ export class CombatScene extends Container {
     d.card.glow.tint = 0x7af6ff;
     if (!d.moved) {
       if (!this.busy && !d.card.destroyed && this.cards.includes(d.card)) this.inspect(d.card);
+      this.showCoach();
       return;
     }
     const p = this.local(e);
@@ -1799,6 +1888,7 @@ export class CombatScene extends Container {
     }
     this.handLayer.addChild(d.card);
     this.layoutHand(true);
+    this.showCoach();
   }
 
   private denied(cv: CardView): void {
@@ -1819,6 +1909,7 @@ export class CombatScene extends Container {
 
   private async cast(cv: CardView): Promise<void> {
     this.busy = true;
+    if (this.coachOn) this.taught.add(this.coachOn.step);
     // the played card can no longer be tapped while it flies off
     cv.eventMode = 'none';
     this.refreshPlayable();
@@ -1950,6 +2041,7 @@ export class CombatScene extends Container {
     const ins = this.inspecting;
     if (!ins) return;
     this.inspecting = null;
+    this.showCoach();
     const { view, source, layer } = ins;
     layer.eventMode = 'none';
     if (source.destroyed) {
