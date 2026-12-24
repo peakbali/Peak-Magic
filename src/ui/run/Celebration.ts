@@ -46,7 +46,7 @@ function gem(tier: number, s: number): Graphics {
 }
 
 /** Confetti falling over the screen until it is destroyed. */
-function confetti(layer: Container, w: number, h: number, colors: number[]): () => void {
+export function confetti(layer: Container, w: number, h: number, colors: number[]): () => void {
   const bits: { g: Graphics; vx: number; vy: number; spin: number; wob: number }[] = [];
   for (let i = 0; i < 70; i++) {
     const g = new Graphics().rect(-4, -2.5, 8, 5).fill(colors[i % colors.length]);
