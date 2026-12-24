@@ -119,6 +119,18 @@ describe('status damage vs Block and Armor', () => {
     expect(c.enemy.hp).toBe(50);
   });
 
+  it('Poison, Burn and Bleed each drop by 1 after they hit, on both sides', () => {
+    for (const s of ['poison', 'burn', 'bleed'] as const) {
+      expect(tick(s).c.st(tick(s).c.enemy, s), s).toBe(2);
+      const c = new Combat('grumpy_muffin', { seed: 9, deck: ['002', '002', '002', '002', '002'], playerHp: 50, playerMaxHp: 50 });
+      c.start();
+      c.player.status[s] = 1;
+      const ev = c.endTurn();
+      expect(ev.some((e) => e.t === 'hit' && e.target === 'player' && e.status === s), s).toBe(true);
+      expect(c.st(c.player, s), s).toBe(0);
+    }
+  });
+
   it('Burn is soaked by Armor before HP', () => {
     const { c, hit } = tick('burn');
     expect(hit).toMatchObject({ armorHit: 3, hpLoss: 0 });

@@ -224,10 +224,10 @@ describe('familiars in battle', () => {
     expect(c.familiarIn()).toBe(1);
     nextTurn(c);
     expect(c.st(c.enemy, 'poison')).toBe(1);
+    nextTurn(c); // the Poison hit once and is gone
+    expect(c.st(c.enemy, 'poison')).toBe(0);
     nextTurn(c);
     expect(c.st(c.enemy, 'poison')).toBe(1);
-    nextTurn(c);
-    expect(c.st(c.enemy, 'poison')).toBe(2);
   });
 
   it('Thunder Hare stuns on turn 4', () => {

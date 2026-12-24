@@ -10,7 +10,7 @@
   "name": "Poison",
   "kind": "debuff",
   "color": "#7bd64a",
-  "text": "Takes 1 damage at start of turn per stack, does not go down until cleansed.",
+  "text": "Takes 1 damage at start of turn per stack, reduce stack by 1 each turn",
   "houses": "Huffleball"
  },
  "bleed": {

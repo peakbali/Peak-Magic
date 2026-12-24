@@ -1412,7 +1412,15 @@ export class Combat {
 
   private startOfTurnStatus(who: Fighter): void {
     const poison = this.st(who, 'poison');
-    if (poison > 0) this.hit(who, poison, 'status', 'poison');
+    if (poison > 0) {
+      this.hit(who, poison, 'status', 'poison');
+      // Poison drops by 1 once it has hit; Cleverdore's Fast Recovery takes its own share at the end of his turn
+      if (!(who === this.enemy && this.enemyDef.fast_recovery)) {
+        who.status.poison -= 1;
+        if (who.status.poison <= 0) delete who.status.poison;
+        this.emit({ t: 'statusSync', target: this.side(who), all: { ...who.status } });
+      }
+    }
     const mend = this.st(who, 'mend');
     if (mend > 0) {
     this.heal(who, mend);
