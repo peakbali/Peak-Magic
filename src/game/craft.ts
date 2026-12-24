@@ -425,9 +425,20 @@ export interface Book {
 
 let memoryBook: Book = { spells: [], clues: {}, duds: [] };
 
+/** Practice (the ?craft test page): an empty spellbook kept in memory, so the player's own is neither read nor changed. */
+let practice = false;
+export function practiceBook(): void {
+  practice = true;
+  memoryBook = { spells: [], clues: {}, duds: [] };
+}
+
+export function practicing(): boolean {
+  return practice;
+}
+
 export function book(): Book {
   try {
-    const raw = localStorage.getItem(BOOK_KEY);
+    const raw = practice ? null : localStorage.getItem(BOOK_KEY);
     if (raw) {
       const b = JSON.parse(raw) as Partial<Book>;
       if (Array.isArray(b.spells)) return { spells: b.spells, clues: b.clues ?? {}, duds: liveDuds(b.duds ?? []) };
@@ -449,6 +460,7 @@ function liveDuds(duds: string[]): string[] {
 
 function saveBook(b: Book): void {
   memoryBook = b;
+  if (practice) return;
   try {
     localStorage.setItem(BOOK_KEY, JSON.stringify(b));
   } catch {

@@ -12,7 +12,7 @@ import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError,
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
-import { MATERIALS, RUNES, SPOTS } from './game/craft';
+import { BASE_RUNES, MATERIALS, RUNES, SPOTS, addMaterials, materialsOf, practiceBook } from './game/craft';
 import { abandonDaily, dropOldDuel, endRival, endRun, meta, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
@@ -22,7 +22,7 @@ import { dayKey, staleDraft } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
 import { heldTitle, initCelebrated, newTiers } from './game/milestones';
 import { clockPause, clockResume, clockRunning, clockTick } from './game/clock';
-import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newDailyRun, newRun, nextAct, noteXp, pickDraft, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, tierOf, toTierPick, type RunState } from './game/run';
+import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods, deathSaveOf, enter, fightOver, load, newDailyRun, newRun, nextAct, noteXp, pickDraft, potionSlots, potionsOf, removePotion, rowsOf, runResult, save, saveTime, sortInto, tierOf, toTierPick, type RunState } from './game/run';
 import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
@@ -1199,6 +1199,25 @@ async function main(): Promise<void> {
   };
   if (params.has('story')) {
     storyTest(params.get('story') ?? '');
+    return;
+  }
+
+  // ?craft plays the first craft guide on a throwaway run, any number of times:
+  // an empty practice spellbook, nothing saved. &seed=<n> &origin=<id> pick the run.
+  if (params.has('craft')) {
+    const o = params.get('origin') ?? '';
+    const practise = (): void => {
+      practiceBook();
+      const r = newRun(Number(params.get('seed')) || Date.now() % 1e9, undefined, ORIGINS[o] ? o : 'muggle');
+      sortInto(r, Object.keys(HOUSES)[0]);
+      const first = r.map.find((n) => n.row === 0)!;
+      r.path = [first.id];
+      r.screen = { kind: 'map' };
+      const kind = materialsOf(BASE_RUNES[r.seed % BASE_RUNES.length].id)[0].id;
+      addMaterials(r, [kind, kind, kind]);
+      void showWithBg(runBg(SCREEN_BG.map, r), () => new MapScene(ctx(), r, practise, practise));
+    };
+    practise();
     return;
   }
 

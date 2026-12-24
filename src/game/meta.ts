@@ -259,6 +259,8 @@ export interface Meta {
   title?: string;
   /** The first battle's tutorial was finished or skipped. */
   tutorialDone?: boolean;
+  /** The first craft guide was finished or skipped. */
+  craftGuideDone?: boolean;
   /**
    * Milestone tiers already shown on the end-of-run celebration, by milestone
    * id. Missing on saves from before it: set to what is reached at start-up.
@@ -488,7 +490,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
-  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.tutorialDone ? { tutorialDone: true } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}), ...(m.duelDays && typeof m.duelDays === 'object' ? { duelDays: cleanDaily(m.duelDays) } : {}) };
+  return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.tutorialDone ? { tutorialDone: true } : {}), ...(m.craftGuideDone ? { craftGuideDone: true } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}), ...(m.duelDays && typeof m.duelDays === 'object' ? { duelDays: cleanDaily(m.duelDays) } : {}) };
 }
 
 const GRAND_IDS = new Set((grandJson as unknown as { id: string }[]).map((g) => g.id));

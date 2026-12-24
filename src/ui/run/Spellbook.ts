@@ -12,11 +12,13 @@ import {
   grandFor, houseRune, isDiscovered, knowsRecipe, isKnownDud, materialsOf, reachableGrands, runRunes, runeMaterialCount,
   spareMaterial, spellFor, spellbook, type RuneDef,
 } from '../../game/craft';
+import { craftGuideText, finishCraftGuide, needsCraftGuide, nextCraftStep } from '../../game/craftGuide';
 import type { CardDef } from '../../game/types';
 import type { RunState } from '../../game/run';
 import { T, artSprite, has } from '../assets';
 import { meta } from '../../game/meta';
 import { CARD_H, CARD_W } from '../CardView';
+import { BattleCoach, type Spot } from '../BattleCoach';
 import { burst, flashAt, wait } from '../fx';
 import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, RunScreen, TopTip, cardSprite, kill, panel, vGrad } from './kit';
@@ -95,6 +97,14 @@ export class Spellbook extends Container {
   /** The rune grid's scroll box (it scrolls once borrowed runes add a 5th row) and how far down it sits. */
   private runeBox: ScrollBox | null = null;
   private runeScroll = 0;
+  /** The first craft guide (new players only), and what it lights: the Combine button and the Spells tab. */
+  private guide: BattleCoach | null = null;
+  private guideRune: string | null = null;
+  private guideMade = false;
+  private tileSize = { w: 0, h: 0 };
+  private combineY = 0;
+  private closeX = new Container();
+  private spellsTab: Spot = { x: 0, y: 0, w: 0, h: 0 };
 
   constructor(s: RunScreen, run: RunState, onChange: () => void, tab: Tab = 'craft') {
     super();
@@ -120,6 +130,7 @@ export class Spellbook extends Container {
     // once faded in, the screen underneath (fully covered) stops being drawn
     gsap.from(this, { alpha: 0, duration: 0.2, onComplete: () => this.coverScreen(true) });
     onBack(this, () => this.close());
+    if (needsCraftGuide(run, meta())) this.guide = new BattleCoach(W, H, ext, s.top, () => this.endGuide(), () => this.endGuide());
     this.build();
   }
 
@@ -166,6 +177,7 @@ export class Spellbook extends Container {
       this.close();
     });
     this.body.addChild(x);
+    this.closeX = x;
     // tabs
     const tw = (W - 40) / 3;
     const known = spellbook().filter((id) => id.startsWith('sp_')).length;
@@ -204,10 +216,65 @@ export class Spellbook extends Container {
         this.build();
       });
       this.body.addChild(t);
+      if (id === 'book') this.spellsTab = { x: 20 + (i + 0.5) * tw, y: top + 85, w: tw, h: 46 };
     });
     if (this.tab === 'craft') this.buildCraft(top + 118);
     else if (this.tab === 'book') this.buildBook(top + 118);
     else this.buildGrand(top + 118);
+    this.refreshGuide();
+  }
+
+  // ================================================================ first craft guide
+
+  /** Points at the next step of the first craft, or hides while something plays out. */
+  private refreshGuide(): void {
+    const coach = this.guide;
+    if (!coach) return;
+    coach.clear();
+    this.guideRune = null;
+    const next = this.busy || this.tab !== 'craft' ? null : nextCraftStep(this.run, this.filled(), this.guideMade);
+    if (!next) return;
+    // Skip stands in its place
+    this.closeX.visible = false;
+    this.guideRune = next.rune ?? null;
+    const { W, H } = this.s;
+    const { w, h } = this.tileSize;
+    // the Craft tab on a ready rune's top edge is part of the spot
+    const tile = (id: string): Spot => {
+      const at = this.toLocal(this.tileViews.get(id)!.getGlobalPosition());
+      return { x: at.x + w / 2, y: at.y + h / 2 - 3, w: w + 8, h: h + 16 };
+    };
+    // the first two Combine slots, lit together
+    const [s1, s2] = this.slotPos;
+    const slots: Spot = { x: (s1.x + s2.x) / 2, y: s1.y, w: s2.x - s1.x + 76, h: 76, show: true };
+    const text = craftGuideText(next.step, { rune: next.rune, known: spellbook().filter((id) => id.startsWith('sp_')).length });
+    this.addChild(coach);
+    switch (next.step) {
+      case 'rune':
+        coach.show({ text, spots: [tile(next.rune!), { x: W / 2, y: this.pouchY, w: W - 18, h: 68, show: true }], tap: false });
+        break;
+      case 'first':
+      case 'second': {
+        const free = runRunes(this.run).filter((r) => (this.run.runes[r.id] ?? 0) > this.slots.filter((x) => x === r.id).length);
+        coach.show({ text, spots: [...free.map((r) => tile(r.id)), slots], tap: false, boxY: Math.min(H - 104, this.combineY + 8) });
+        break;
+      }
+      case 'combine':
+        coach.show({ text, spots: [{ x: W / 2, y: this.combineY, w: 230, h: 54 }, slots], tap: false });
+        break;
+      case 'finish':
+        coach.show({ text, spots: [this.spellsTab], tap: true });
+    }
+  }
+
+  /** Finished or skipped. */
+  private endGuide(): void {
+    this.guide?.clear();
+    this.guide?.destroy({ children: true });
+    this.guide = null;
+    this.guideRune = null;
+    this.closeX.visible = true;
+    finishCraftGuide();
   }
 
   // ================================================================ craft tab
@@ -240,6 +307,7 @@ export class Spellbook extends Container {
     // 4 rows show at once; borrowed house runes past that scroll into view
     const shown = Math.min(rowsN, 4);
     const th = Math.min(104, (H - y0 - 400) / shown);
+    this.tileSize = { w: tw, h: th };
     // room above the first row and below the last so glows and Craft tabs aren't clipped
     // (less below, so the next row's glow doesn't peek in under a full grid)
     const pad = 10;
@@ -344,7 +412,9 @@ export class Spellbook extends Container {
     t.on('pointertap', (e) => {
       e.stopPropagation();
       if (this.busy || this.runeBox?.dragged()) return;
-      if (free > 0) this.addToSlot(r.id);
+      // the guide asks for this rune: a tap anywhere on it crafts it
+      if (this.guideRune === r.id) void this.doCraftRune(r);
+      else if (free > 0) this.addToSlot(r.id);
       else this.runeTip(r);
     });
     return t;
@@ -436,6 +506,7 @@ export class Spellbook extends Container {
     const used = craftRune(this.run, r.id);
     if (!used) return;
     this.busy = true;
+    this.guide?.clear();
     this.onChange();
     const tile = this.tileViews.get(r.id)!;
     // the tile may sit in the scrolled rune box, so aim at where it shows now
@@ -628,7 +699,8 @@ export class Spellbook extends Container {
       this.body.addChild(t);
     }
     const btn = new Btn(label, 220, 44, () => void this.doCombine(), f.length === 3 ? 'gold' : 'green');
-    btn.position.set(W / 2, y + 14 + panelH - 2);
+    this.combineY = y + 14 + panelH - 2;
+    btn.position.set(W / 2, this.combineY);
     btn.setEnabled(ok);
     this.body.addChild(btn);
   }
@@ -687,6 +759,8 @@ export class Spellbook extends Container {
     }
     if (!res && !dudBack) return;
     this.busy = true;
+    this.guide?.clear();
+    this.guideMade = !!res;
     this.onChange();
     const slotOf = f.map((id) => this.slotPos[this.slots.indexOf(id)]);
     const { W, H } = this.s;

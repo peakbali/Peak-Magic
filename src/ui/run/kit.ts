@@ -447,6 +447,10 @@ export class RunBar extends Container {
     this.tipFn = tip;
     this.refresh();
   }
+  /** The spellbook button, for the first craft guide to light. */
+  get bookSpot(): { x: number; y: number; w: number; h: number } {
+    return { x: this.W - 118, y: 22, w: 48, h: 44 };
+  }
   /** Height of the relic row under the main strip. Screens push their content down by it. It is
    *  always there, so a relic picked up mid-screen never shifts the layout. */
   static relicRow(_run?: RunState): number {
@@ -548,7 +552,7 @@ export class RunBar extends Container {
         ex.position.set(13, -10);
         book.addChild(dot, ex);
       }
-      book.position.set(W - 118, 22);
+      book.position.set(this.bookSpot.x, this.bookSpot.y);
       this.tap(book, 40, this.onBook);
     }
     // deck
