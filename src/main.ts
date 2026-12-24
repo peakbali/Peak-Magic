@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, winXp } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -26,6 +26,7 @@ import { FINAL_ACT, actDef, actEvents, actOf, backToMap, battleDeck, combatMods,
 import { POTION_BY_ID } from './game/potions';
 import { RENDER_RES, lazyLoadedCount, lazySmallCount, beginScreenArt, releaseScreenArt, combatBgChain, loadArt, loadCraftArt, loadBackgrounds, loadEventArt, releaseEventArt, loadEnemyArt, loadFirstBackground, releaseBackgrounds, prefetchScreenArt, pausePrefetch } from './ui/assets';
 import { CombatScene } from './ui/CombatScene';
+import { TUTORIAL_ENEMY, isTutorialFight } from './game/tutorial';
 import { ENEMY_ORDER, GalleryScene } from './ui/GalleryScene';
 import { FONT_BODY, FONT_HEAD, FONT_SIGN, FONT_STORY } from './ui/theme';
 import { storyBg, storyEnemy } from './ui/storyArt';
@@ -295,7 +296,8 @@ async function main(): Promise<void> {
   }
 
   // ?enemy=<id> is a quick single fight (testing any of the 20 enemies)
-  const only = params.get('enemy');
+  // ?tutorial plays the first battle's tutorial, any number of times
+  const only = params.has('tutorial') ? TUTORIAL_ENEMY : params.get('enemy');
   if (only && ENEMIES[only]) {
     const quickOrigin = ORIGINS[params.get('origin') ?? ''] ? (params.get('origin') as string) : undefined;
     const quickSlots = Math.min(6, Math.max(1, Number(params.get('slots')) || 3));
@@ -340,6 +342,7 @@ async function main(): Promise<void> {
           familiarStage: (Math.max(0, Math.min(2, Number(params.get('famstage')) || 0)) as 0 | 1 | 2),
           // ?mastery=10 tests Spell Mastery: every card in the deck at that level
           ...(params.get('mastery') ? { mastery: Object.fromEntries((params.get('deck')?.split(',') ?? Combat.startingDeck(rng(seed))).map((id) => [masteryId(id), Math.min(10, Number(params.get('mastery')) || 0)])) } : {}),
+          tutorial: params.has('tutorial') ? { onDone: () => undefined } : undefined,
         }, () => fightOnce());
         void s.start();
         return s;
@@ -801,6 +804,12 @@ async function main(): Promise<void> {
         break;
       case 'fight': {
         const n = r.map[s.node];
+        // a new player's first battle: the gentlest foe, with a coach
+        const tutorial = isTutorialFight(r, s.node, meta());
+        if (tutorial && n.enemy !== TUTORIAL_ENEMY) {
+          n.enemy = TUTORIAL_ENEMY;
+          persist();
+        }
         const id = n.enemy!;
         const def = ENEMIES[id];
         noteEnemy(id);
@@ -857,6 +866,7 @@ async function main(): Promise<void> {
               removePotion(r, slot);
               persist();
             },
+            tutorial: tutorial ? { onDone: () => void updateMeta((m) => ({ ...m, tutorialDone: true })) } : undefined,
             banner: n.kind === 'boss' ? 'BOSS FIGHT' : n.kind === 'elite' ? 'ELITE FOE' : `FLOOR ${r.path.length}`,
             result: {
               winText: n.kind === 'boss' ? `${def.name} is beaten!` : `The ${def.name} is beaten. Collect your spoils.`,
