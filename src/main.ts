@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { MATERIALS, RUNES, SPOTS } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, winXp } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -930,6 +930,7 @@ async function main(): Promise<void> {
         clockPause(r);
         if (r.coin === undefined) {
           const before = openOrigins();
+          const modesBefore = openModes();
           const result = runResult(r, s.kind === 'won');
           noteXp(r, winXp(result));
           r.coin = endRun(result, {
@@ -949,6 +950,8 @@ async function main(): Promise<void> {
           });
           const opened = openOrigins().filter((id) => !before.includes(id));
           if (opened.length) r.newOrigins = opened;
+          const modes = openModes().filter((x) => !modesBefore.includes(x));
+          if (modes.length) r.newModes = modes;
         }
         save(null);
         showWithBg(bgOf(s.kind === 'won' ? SCREEN_BG.won : SCREEN_BG.lost), () =>

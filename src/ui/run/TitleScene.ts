@@ -6,12 +6,13 @@ import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, 
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, panel, vGrad, type Tone } from './kit';
 import { onBack } from '../back';
-import { dailyState, duelDays, meta, showcase } from '../../game/meta';
+import { dailyState, duelDays, meta, modeLockText, modeOpen, showcase, type Mode } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { dayHouse, rivalDay } from '../../game/rival';
 import { crest } from './QuizScene';
 import { familiarFigure } from '../familiarArt';
+import { padlock } from './widgets';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
@@ -373,13 +374,14 @@ export class TitleScene extends RunScreen {
     const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
     portal.position.set(this.W - 20 - SIDE_R, y0);
     // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
-    const daily = sideButton(deco(dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()))), 'Draft', () => void this.openDaily(), !has('side_daily'));
+    const draftFace = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
+    const daily = this.modeButton('draft', draftFace, 'Draft', () => void this.openDaily(), !has('side_daily'));
     daily.label = 'daily';
     daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
     this.content.addChild(cup, portal, daily);
     // Duel under the Hollow Door: today's master's crest on two crossed wands
     if (this.nav.rival) {
-      const rival = sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()), liveStreak(duelDays(), rivalDay()))), 'Duel', this.nav.rival);
+      const rival = this.modeButton('duel', rivalIcon(SIDE_R, dayHouse(rivalDay()), liveStreak(duelDays(), rivalDay())), 'Duel', this.nav.rival);
       rival.label = 'rival';
       rival.position.set(this.W - 20 - SIDE_R, y0 + SIDE_R * 2 + 30);
       this.content.addChild(rival);
@@ -388,6 +390,15 @@ export class TitleScene extends RunScreen {
     gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
     gsap.from(daily, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.38 });
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
+  }
+
+  /** A side button for a mode won open (Draft, Duel): until then it is dark with a padlock, and a tap says how to open it. */
+  private modeButton(mode: Mode, face: Container, label: string, onTap: () => void, ring = true): Container {
+    if (modeOpen(mode)) return sideButton(deco(face), label, onTap, ring);
+    face.tint = 0x5a5a66;
+    const icon = deco(new Container());
+    icon.addChild(face, padlock(1.3, C.goldLight));
+    return sideButton(icon, label, () => this.toast(modeLockText(mode)), ring);
   }
 
   /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */

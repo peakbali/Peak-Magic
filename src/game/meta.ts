@@ -77,6 +77,28 @@ export function topTier(origin: string | undefined, house: string | undefined, m
   return best;
 }
 
+/** Extra modes on the title screen, opened by winning a run. */
+export type Mode = 'draft' | 'duel';
+/** The difficulty that opens each mode (Khen, 2026-12-24): Draft = a Hard win, Duel = a Nightmare win. */
+export const MODE_UNLOCK: Record<Mode, Tier> = { draft: 'hard', duel: 'nightmare' };
+export const MODE_NAME: Record<Mode, string> = { draft: 'Draft', duel: 'Duel' };
+
+/** A mode is open: its difficulty, or a harder one, was won with any origin and house (wins from older saves count). */
+export function modeOpen(mode: Mode, m: Pick<Meta, 'cleared' | 'wins'> = meta()): boolean {
+  const enough = TIER_ORDER.slice(TIER_ORDER.indexOf(MODE_UNLOCK[mode]));
+  return enough.some((t) => m.cleared[t] || Object.values(m.wins).some((w) => w.includes(t)));
+}
+
+/** Every mode open now. */
+export function openModes(m: Pick<Meta, 'cleared' | 'wins'> = meta()): Mode[] {
+  return (Object.keys(MODE_UNLOCK) as Mode[]).filter((x) => modeOpen(x, m));
+}
+
+/** Short lock line for a mode. */
+export function modeLockText(mode: Mode): string {
+  return `Win on ${TIERS[MODE_UNLOCK[mode]].name} to unlock`;
+}
+
 export interface WandDef {
   id: string;
   name: string;
