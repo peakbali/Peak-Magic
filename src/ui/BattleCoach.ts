@@ -1,6 +1,6 @@
-// The coach of the first battle: dims the screen except for the one thing it
+// The coach of the first battle and the first craft: dims the screen except for the one thing it
 // talks about, with a speech box and a bouncing arrow. The rules and texts are
-// in src/game/tutorial.ts.
+// in src/game/tutorial.ts and src/game/craftGuide.ts.
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
@@ -15,6 +15,8 @@ export interface Spot {
   w: number;
   h: number;
   rot?: number;
+  /** Lit to look at only: taps on it do nothing. */
+  show?: boolean;
 }
 
 export interface CoachStep {
@@ -25,6 +27,8 @@ export interface CoachStep {
   tap: boolean;
   /** The arrow slides up from the spot (drag this card) instead of pointing down at it. */
   drag?: boolean;
+  /** Top of the speech box, for when it would cover what is lit. The arrow then points down at the spot. */
+  boxY?: number;
 }
 
 function killTree(o: Container): void {
@@ -74,7 +78,7 @@ export class BattleCoach extends Container {
       dim.poly(pts).cut();
       rims.poly(pts).stroke({ width: 3, color: C.goldLight });
     }
-    const lit = (x: number, y: number): boolean => s.spots.some((p) => Math.abs(x - p.x) < p.w / 2 && Math.abs(y - p.y) < p.h / 2);
+    const lit = (x: number, y: number): boolean => s.spots.some((p) => !p.show && Math.abs(x - p.x) < p.w / 2 && Math.abs(y - p.y) < p.h / 2);
     dim.eventMode = 'static';
     dim.hitArea = { contains: (x: number, y: number) => s.tap || !lit(x, y) };
     dim.on('pointertap', (e) => {
@@ -88,7 +92,7 @@ export class BattleCoach extends Container {
 
     // speech box: under a spot in the upper half, else over it, with room for the arrow between
     const first = s.spots[0];
-    const upper = first.y < this.H * 0.45;
+    const upper = s.boxY === undefined && first.y < this.H * 0.45;
     const edge = upper ? first.y + first.h / 2 : Math.min(...s.spots.map((p) => p.y - p.h / 2));
     const gap = 56;
     const w = Math.min(320, this.W - 40);
@@ -110,7 +114,7 @@ export class BattleCoach extends Container {
       h += 14;
     }
     talk.addChildAt(panel(w, h, 12, 0.98), 0);
-    const ty = upper ? edge + gap : edge - gap - h;
+    const ty = s.boxY ?? (upper ? edge + gap : edge - gap - h);
     talk.position.set((this.W - w) / 2, ty);
     this.box.addChild(talk);
     gsap.from(talk, { alpha: 0, y: ty + 14, duration: 0.25, ease: 'power2.out' });

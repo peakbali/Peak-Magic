@@ -23,8 +23,10 @@ import { mapTint, spriteTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
 import { familiarShort } from '../../game/familiarText';
-import { WAND_BY_ID } from '../../game/meta';
+import { WAND_BY_ID, meta } from '../../game/meta';
 import { TITLE_BY_ID } from '../../game/titles';
+import { canMakeFirstSpell, craftGuideText, finishCraftGuide, needsCraftGuide } from '../../game/craftGuide';
+import { BattleCoach } from '../BattleCoach';
 import { useWandSkill, wandActive, wandBlocked, wandCharged } from '../../game/wandSkill';
 import { wandIcon } from './WandShop';
 import { pickFromDeck } from './overlays';
@@ -157,6 +159,7 @@ export class MapScene extends RunScreen {
     this.bar = new RunBar(this.W, run, () => showDeck(this, run, () => { this.onChange(); this.bar.refresh(); }), (t, x, c) => this.showTip(t, x, c), () => this.onMenu(), () => {
       this.hidePeek();
       this.tip.hide();
+      this.endGuide();
       openSpellbook(this, run, () => {
         this.onChange();
         this.bar.refresh();
@@ -181,6 +184,32 @@ export class MapScene extends RunScreen {
       this.hidePeek();
     });
     this.focus();
+    this.startGuide();
+  }
+
+  /** The first craft guide's coach over the book button (new players only). */
+  private guide: BattleCoach | null = null;
+
+  /** Points a new player at the Spellbook once their materials can make a first spell. */
+  private startGuide(): void {
+    if (!currentNode(this.run) || !needsCraftGuide(this.run, meta()) || !canMakeFirstSpell(this.run)) return;
+    const coach = new BattleCoach(this.W, this.H, this.ext, this.top, () => undefined, () => {
+      finishCraftGuide();
+      this.endGuide();
+    });
+    // a press on the dimmed map must not start a scroll
+    coach.eventMode = 'static';
+    coach.on('pointerdown', (e) => e.stopPropagation());
+    const b = this.bar.bookSpot;
+    coach.show({ text: craftGuideText('open'), spots: [{ ...b, y: this.top + b.y }], tap: false });
+    this.guide = coach;
+    this.overlay.addChild(coach);
+  }
+
+  private endGuide(): void {
+    this.guide?.clear();
+    this.guide?.destroy({ children: true });
+    this.guide = null;
   }
 
   // ---------------------------------------------------------------- layout
