@@ -1,37 +1,29 @@
 import { Container, Graphics } from 'pixi.js';
 import type { CardDef } from '../game/types';
-import { MASTERY, MASTERY_BLUE, masteryCardText, masteryPips, masteryXpBar, masteryXpNeed } from '../game/mastery';
+import { MASTERY, MASTERY_BLUE, canHaveMastery, masteryText, masteryXpBar, masteryXpNeed } from '../game/mastery';
 import { bodyText } from './theme';
 import { richBody } from './richText';
 import { familiarXpBar } from '../game/familiarEvo';
 import { C } from './theme';
 
 /**
- * The Mastery box under a zoomed-in card: "Mastery M3 ●●●○○…" then the passive
- * in the Library's blue wording ("M3 - 15% chance to …", or "Next: M1 - …" at M0),
- * on a dark plate. Centred on x = 0, top at y = 0. Ignores taps.
+ * The Mastery box under a zoomed-in card: only the current level and what it
+ * does ("M3 - 15% chance to …"), on a dark plate. Null at M0, where there is
+ * nothing to show yet; the next level and the XP bar live in the Library.
+ * Centred on x = 0, top at y = 0. Ignores taps.
  */
-export function masteryBox(def: CardDef, level: number, width: number, xp?: number): Container {
+export function masteryBox(def: CardDef, level: number, width: number): Container | null {
+  if (level <= 0 || !canHaveMastery(def)) return null;
   const box = new Container();
   box.eventMode = 'none';
-  const head = richBody(`Mastery M${level}  ${masteryPips(level)}`, 15, C.text, { wordWrapWidth: width, align: 'center', lineHeight: 20 });
-  head.pivot.x = width / 2;
-  const line = richBody(masteryCardText(def, level), 15, MASTERY_BLUE, { wordWrapWidth: width, align: 'center', lineHeight: 20 });
+  const line = richBody(masteryText(def, level), 15, MASTERY_BLUE, { wordWrapWidth: width, align: 'center', lineHeight: 20 });
   line.pivot.x = width / 2;
-  line.y = head.height + 2;
-  let bottom = line.y + line.height;
-  const bar = xp === undefined || level >= MASTERY.max_level ? null : masteryXpBarView(xp, level, Math.min(width, 360));
-  if (bar) {
-    bar.y = bottom + 8;
-    bottom = bar.y + bar.height;
-  }
-  // a dark plate so the lines read over the hand behind them
+  // a dark plate so the line reads over the hand behind it
   const plate = new Graphics()
-    .roundRect(-width / 2 - 10, -6, width + 20, bottom + 12, 10)
+    .roundRect(-width / 2 - 10, -6, width + 20, line.height + 12, 10)
     .fill({ color: 0x120c08, alpha: 0.9 })
     .stroke({ width: 1.5, color: C.gold, alpha: 0.6 });
-  box.addChild(plate, head, line);
-  if (bar) box.addChild(bar);
+  box.addChild(plate, line);
   return box;
 }
 

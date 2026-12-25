@@ -8,9 +8,8 @@ import { CardView } from '../CardView';
 import { showGloss } from '../gloss';
 import { glossPanel } from '../hud';
 import { cardKeys } from '../richText';
-import { canHaveMastery } from '../../game/mastery';
 import { masteryBox } from '../masteryBox';
-import { masteryLevel, masteryXp } from '../../game/meta';
+import { masteryLevel } from '../../game/meta';
 import { battleDeck, canPayEvo, readyEvolutions, type RunState } from '../../game/run';
 import { showEvolutions } from './EvolveOverlay';
 import { C, bodyText, headText } from '../theme';
@@ -69,10 +68,9 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
     panels[k] = p;
     y += p.height + 6;
   }
-  // Spell Mastery: shown only on the zoomed-in card, under it
-  const showMastery = !extra && canHaveMastery(def);
-  const mb = showMastery ? masteryBox(def, masteryLevel(def.id), s.W - 60, masteryXp(def.id)) : null;
-  // room below the card: Mastery box (its real height, XP bar included) + the close hint
+  // Spell Mastery: the current level's passive, under the card (nothing at M0)
+  const mb = extra ? null : masteryBox(def, masteryLevel(def.id), s.W - 60);
+  // room below the card: Mastery box (its real height) + the close hint
   const hintH = 30;
   const bottom = extra ? s.H * 0.8 : s.H - hintH - 12 - (mb ? mb.height + 18 : 0);
   const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
@@ -99,7 +97,7 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
   else {
     const hint = bodyText(v.icons.length ? 'Tap an icon to find it above. Tap anywhere to close' : 'Tap anywhere to close', 15, C.textDim);
     hint.anchor.set(0.5);
-    // under the Mastery box (never over its XP bar), else near the bottom
+    // under the Mastery box (never over it), else near the bottom
     hint.position.set(s.W / 2, mb ? Math.min(s.H - 20, mb.y + mb.height + 4 + hintH / 2) : s.H - 40);
     layer.addChild(hint);
     layer.on('pointertap', () => close(layer));

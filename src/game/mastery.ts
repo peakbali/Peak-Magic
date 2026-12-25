@@ -203,11 +203,6 @@ export function masteryNextText(def: CardDef, level: number): string {
   return `Next: ${line}${jump}`;
 }
 
-/** The zoomed card's passive line: the current level's wording, or the next level (like the Library) at M0. */
-export function masteryCardText(def: CardDef, level: number): string {
-  return level > 0 ? masteryText(def, level) : masteryNextText(def, 1);
-}
-
 /** Blue used for Mastery passive lines (Library and zoomed cards). */
 export const MASTERY_BLUE = 0x9ad0ff;
 
