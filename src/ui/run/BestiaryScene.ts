@@ -18,6 +18,7 @@ import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
 import { T, has } from '../assets';
 import { C, bodyText, headText } from '../theme';
+import { showFamiliarEvolve } from './FamiliarEvolve';
 import { SCREEN_BG, type Ctx } from './kit';
 import { ENEMY_ORDER } from '../GalleryScene';
 import { PageScreen, ScrollBox, fitSprite, popup } from './widgets';
@@ -411,7 +412,7 @@ export class BestiaryScene extends PageScreen {
           if (buyFamiliarEvo(id)) {
             sfx('coin');
             this.build();
-            this.familiar(id, true);
+            void showFamiliarEvolve(this, id, next as FamiliarStage, () => this.familiar(id, true));
           }
         },
       },
