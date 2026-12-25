@@ -334,6 +334,11 @@ const GRAND_TREES: Record<string, Tree> = {
   },
 };
 
+/** Cards that gain Block when played are always Wards (Khen 2026-12-25). Lasting Growth powers that give Block later stay Growth. */
+export function gainsBlock(d: CardDef): boolean {
+  return d.effects.some((e) => e.op === 'block');
+}
+
 /** The card at an evolution stage. `name` turns a status id into its display name. */
 export function evolveCard(base: CardDef, tag: string, name: Named): CardDef {
   const e = parseTag(tag);
@@ -342,7 +347,9 @@ export function evolveCard(base: CardDef, tag: string, name: Named): CardDef {
   let d: CardDef = tree['2'] ? { ...base, ...tree['2'] } : stage2(base, name);
   if (e.stage >= 3) d = tree[`3${b}`] ? { ...d, ...tree[`3${b}`] } : stage3(d, b, name);
   if (e.stage >= 4) d = tree[`4${b}`] ? { ...d, ...tree[`4${b}`] } : stage4(d, b, name);
-  return { ...d, id: `${base.id}@${tag}`, name: `${d.name} ${ROMAN[e.stage]}`, evo: { stage: e.stage, branch: e.branch } };
+  // a card can learn to gain Block as it evolves (Perfect Recall)
+  const type = gainsBlock(d) ? 'ward' : d.type;
+  return { ...d, type, id: `${base.id}@${tag}`, name: `${d.name} ${ROMAN[e.stage]}`, evo: { stage: e.stage, branch: e.branch } };
 }
 
 /** Uses needed per stage for this card, or null if it never evolves. */

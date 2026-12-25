@@ -509,7 +509,7 @@
    "air"
   ],
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Gain 2 Block. Draw 1 card.",
@@ -563,7 +563,7 @@
    "shadow"
   ],
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Apply 2 Weak. Gain 1 Block.",
@@ -615,7 +615,7 @@
    "mind"
   ],
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Gain 3 Block. Foresight 2.",
@@ -1475,7 +1475,7 @@
    "water"
   ],
   "house": "griffindale",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Deal 1 damage. Gain 3 Block. Fury.",
@@ -2343,7 +2343,7 @@
    "water"
   ],
   "house": "slytherwyn",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Apply 2 Bleed. Gain 2 Block.",
@@ -2713,7 +2713,7 @@
    "ambition"
   ],
   "house": "huffleball",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Gain 4 Block. Apply 2 Bleed.",
