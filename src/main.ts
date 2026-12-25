@@ -11,7 +11,7 @@ import { Application, Container, Graphics, Text, Ticker } from 'pixi.js';
 import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, toast } from './crash';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
-import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
+import { CONFIG, ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { BASE_RUNES, MATERIALS, RUNES, SPOTS, addMaterials, materialsOf, practiceBook } from './game/craft';
 import { abandonDaily, dropOldDuel, endRival, endRun, meta, modeOpen, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
@@ -43,6 +43,7 @@ import { StoreScene, type StoreTab } from './ui/run/StoreScene';
 import { LibraryScene } from './ui/run/LibraryScene';
 import { openSpellbook } from './ui/run/Spellbook';
 import { BestiaryScene } from './ui/run/BestiaryScene';
+import { showFamiliarEvolve } from './ui/run/FamiliarEvolve';
 import { HowToPlayScene } from './ui/run/HowToPlay';
 import { WandPickScene } from './ui/run/WandPickScene';
 import { OriginScene } from './ui/run/OriginScene';
@@ -1218,6 +1219,20 @@ async function main(): Promise<void> {
       void showWithBg(runBg(SCREEN_BG.map, r), () => new MapScene(ctx(), r, practise, practise));
     };
     practise();
+    return;
+  }
+
+  // ?evolve=<familiar id> plays its evolution scene again and again, nothing
+  // bought or saved. &stage=2 shows the last form.
+  if (params.has('evolve')) {
+    const id = FAMILIAR_BY_ID[params.get('evolve') ?? ''] ? (params.get('evolve') as string) : 'teacup_dragon';
+    const stage = params.get('stage') === '2' ? 2 : 1;
+    void showWithBg(SCREEN_BG.bestiary, () => {
+      const b = new BestiaryScene(ctx(), () => title());
+      const play = (): void => void showFamiliarEvolve(b, id, stage, play);
+      play();
+      return b;
+    });
     return;
   }
 

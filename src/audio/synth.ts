@@ -379,6 +379,27 @@ export const SOUNDS: Record<string, { label: string; group: string; play: Recipe
       bell(v, N.D5 * 2, 0.12, 0.4, 0.05);
     },
   },
+  evolvePulse: {
+    label: 'Familiar changing shape',
+    group: 'Menus',
+    // p climbs with every swap, so the pitch does too
+    play: (v) => {
+      const f = N.C5 * 2 ** (v.p * 1.5);
+      tone(v, { f, f2: f * 1.3, dur: 0.16, vol: 0.06, type: 'triangle' });
+      bell(v, f * 2, 0, 0.18, 0.025);
+    },
+  },
+  evolved: {
+    label: 'Familiar evolved',
+    group: 'Menus',
+    play: (v) => {
+      noise(v, { dur: 0.6, vol: 0.09, filter: 'bandpass', f: 3000, f2: 500 });
+      [N.G4, N.C5, N.E5, N.G5].forEach((f, i) => tone(v, { f, at: 0.1 + i * 0.09, dur: 0.14, vol: 0.08, type: 'square', lp: 2600 }));
+      tone(v, { f: N.C6, at: 0.5, dur: 1, vol: 0.08, type: 'square', lp: 2600, vib: [6, 6] });
+      [N.C5, N.E5, N.G5, N.C6].forEach((f) => bell(v, f, 0.5, 1.2, 0.05));
+      sparkles(v, 0.6, 6, 0.7, 0.03);
+    },
+  },
   victory: {
     label: 'Victory',
     group: 'Battle',
