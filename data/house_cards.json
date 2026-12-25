@@ -36,7 +36,7 @@
    "id": "152",
    "name": "Crest Bash",
    "house": "griffindale",
-   "type": "spell",
+   "type": "ward",
    "rarity": "starter",
    "cost": 1,
    "hp_cost": 0,

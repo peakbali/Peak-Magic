@@ -166,7 +166,7 @@
   "id": "006",
   "name": "Sticky Jam",
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "rarity": "common",
   "cost": 1,
   "hp_cost": 0,
