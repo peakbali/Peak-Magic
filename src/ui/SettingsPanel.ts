@@ -8,6 +8,7 @@ import { buzz, canVibrate, setVibration, vibrationOn } from '../haptics';
 import { C, bodyText, headText } from './theme';
 import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
+import { confirmBox } from './confirm';
 import { logText, readLog } from '../crash';
 import { PRIVACY_URL, openExternal } from '../pwa';
 
@@ -209,35 +210,16 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   // the confirm: a second small panel over the first
   const confirmAbandon = (): void => {
     if (!abandon) return;
-    const cl = new Container();
-    cl.eventMode = 'static';
-    const cw = W - 60;
-    const chh = 200;
-    const shade = new Graphics().rect(-ext - 2, -100, W + ext * 2 + 4, H + 200).fill({ color: 0x000000, alpha: 0.5 });
-    shade.eventMode = 'static';
-    const box2 = new Container();
-    box2.position.set(30, (H - chh) / 2);
-    box2.addChild(panel(cw, chh, 12, 0.98));
-    const q = headText(`${abandon.label}?`, 30);
-    q.position.set(cw / 2, 40);
-    box2.addChild(q);
-    const shut = (): void => kill(cl);
-    const yes = new Btn('Abandon', cw - 50, 48, () => {
-      kill(cl);
-      close();
-      abandon.onConfirm();
-    }, 'red');
-    yes.label = 'settingsAbandonYes';
-    yes.position.set(cw / 2, 100);
-    const no = new Btn('Keep playing', cw - 50, 48, shut, 'dark');
-    no.position.set(cw / 2, 158);
-    box2.addChild(yes, no);
-    box2.eventMode = 'static';
-    cl.addChild(shade, box2);
-    onBack(cl, shut);
-    shade.on('pointertap', shut);
-    layer.addChild(cl);
-    gsap.from(box2.scale, { x: 0.92, y: 0.92, duration: 0.2, ease: 'back.out(2)' });
+    confirmBox(layer, box, {
+      title: `${abandon.label}?`,
+      yes: 'Abandon',
+      no: 'Keep playing',
+      label: 'settingsAbandonYes',
+      onYes: () => {
+        close();
+        abandon.onConfirm();
+      },
+    });
   };
 
   const done = new Btn('Done', pw - 60, 48, close, 'green');

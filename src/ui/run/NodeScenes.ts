@@ -13,7 +13,7 @@ import { ads, adsEnabled } from '../../ads';
 import {
   ACTS, BONUSES, FINAL_ACT, RELIC_RUNES, actDef, actOf, bonusChoices, buy, buyRemove, canCraftRelic, craftRelic, enemyName, floorsClimbed,
   heldRuneKinds, pickBonus, pickBossRelic, pickCraftedRelic, removePrice, rest, restHealAmount, rowsOf, takeRelic, tierOf, type BonusId, type RunState,
-  type ShopItem, beltFull, potionsOf, takeOfferedPotion,
+  type ShopItem, beltFull, potionsOf, takeOfferedPotion, uncollected,
 } from '../../game/run';
 import { formatPlayTime } from '../../game/clock';
 import { PORTAL, corruptedName } from '../../game/portalMath';
@@ -23,6 +23,7 @@ import { C, bodyText, headText, hex, numText } from '../theme';
 import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture, divider, kill, panel, runBg, vGrad } from './kit';
 import { pickFromDeck, showDeck } from './overlays';
 import { ScrollBox } from './widgets';
+import { confirmBox } from '../confirm';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 import { sfx } from '../../audio/audio';
@@ -114,7 +115,10 @@ export class NodeScreen extends RunScreen {
     let ok = takeOfferedPotion(this.run);
     if (!ok) {
       const slot = await askPotionSwap(this, this.run, id);
-      if (slot === null) return false;
+      if (slot === null) {
+        this.leftPotion = true;
+        return false;
+      }
       ok = takeOfferedPotion(this.run, slot);
     }
     if (!ok) return false;
@@ -122,6 +126,23 @@ export class NodeScreen extends RunScreen {
     sfx('uncork');
     this.toast(`${POTION_BY_ID[id].name} on your belt`);
     return true;
+  }
+  /** The potion the player chose to leave when asked to swap: no second question about it. */
+  private leftPotion = false;
+  /** Leaves the screen, asking first when a relic or potion is still uncollected (Khen 2026-12-25). */
+  protected leaveRewards(onDone: () => void): void {
+    const left = uncollected(this.run.screen).filter((r) => r.kind !== 'potion' || !this.leftPotion);
+    if (!left.length) return onDone();
+    const names = left.map((r) => (r.kind === 'relic' ? RELIC_BY_ID[r.id] : POTION_BY_ID[r.id]).name);
+    confirmBox(this.overlay, this, {
+      title: left.length > 1 ? 'Leave them behind?' : 'Leave it behind?',
+      body: `Not collected: ${names.join(' and ')}`,
+      yes: left.length > 1 ? 'Leave them' : 'Leave it',
+      no: 'Go back',
+      warn: true,
+      label: 'leaveRewardsYes',
+      onYes: onDone,
+    });
   }
   protected openBook(): void {
     this.tip.hide();
@@ -304,7 +325,7 @@ export class RewardScene extends NodeScreen {
       this.content.addChild(craft);
       gsap.to(craft.scale, { x: 1.04, y: 1.04, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
-    const go = new Btn('Continue', sideBySide ? half : 240, 56, onDone, 'green');
+    const go = new Btn('Continue', sideBySide ? half : 240, 56, () => this.leaveRewards(onDone), 'green');
     go.position.set(sideBySide ? this.W - 16 - half / 2 : this.W / 2, this.H - 60);
     this.content.addChild(go);
     // spells that evolved in this fight glow up on top of the spoils
@@ -790,7 +811,7 @@ export class ActEndScene extends NodeScreen {
     const ready = (!!s.bonus || !bonusChoices(run).length) && (!!s.relic || !s.relics.length);
     const label = next ? (next.act >= FINAL_ACT ? 'On to Graduation' : `Begin ${next.name}`) : 'Continue';
     const go = new Btn(label, 260, 56, () => {
-      if (ready) this.onNext();
+      if (ready) this.leaveRewards(this.onNext);
       else this.toast(s.bonus ? 'Choose a relic first' : 'Choose a blessing first');
     }, ready ? 'green' : 'dark', ready ? 'Full heal over the summer' : undefined);
     go.position.set(this.W / 2, this.H - 56);

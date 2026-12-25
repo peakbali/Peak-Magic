@@ -16,6 +16,7 @@ import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } 
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
 import { C, FONT_HEAD, bodyText, headText, hex, numText } from './theme';
 import { onBack } from './back';
+import { confirmBox } from './confirm';
 import { sfx } from '../audio/audio';
 import { statusSound } from '../audio/synth';
 import { openSettings } from './SettingsPanel';
@@ -447,7 +448,7 @@ export class CombatScene extends Container {
     this.deckChip.position.set(slotX(0.68), H - 32);
 
     // end turn: hourglass in a bronze and teal ring (bottom right)
-    this.endBtn = roundButton('btn_end_turn', D, () => this.endTurn(), 'endTurn');
+    this.endBtn = roundButton('btn_end_turn', D, () => this.tapEndTurn(), 'endTurn');
     this.endGlow = new Graphics().circle(0, 0, D / 2 + 2).stroke({ width: 8, color: 0x9affd0, alpha: 0.8 });
     this.endGlow.alpha = 0;
     this.endBtn.addChildAt(this.endGlow, 0);
@@ -1939,6 +1940,24 @@ export class CombatScene extends Container {
       this.refreshIntent();
       this.refreshPlayable();
     }
+  }
+
+  /** The End Turn button: asks first while a card in hand can still be played (Khen 2026-12-25). */
+  private tapEndTurn(): void {
+    if (this.busy || this.combat.over) return;
+    const left = this.combat.hand.filter((c) => this.combat.canPlay(c)).length;
+    // the tutorial's coach is pointing at this very button
+    if (!left || this.coachOn?.step === 'end') return void this.endTurn();
+    this.closeInspect();
+    confirmBox(this.overlay, { W: this.W, H: this.H, ext: this.ext }, {
+      title: 'End turn?',
+      body: left === 1 ? 'You still have a card to play.' : 'You still have cards to play.',
+      yes: 'End turn',
+      no: 'Keep playing',
+      warn: true,
+      label: 'endTurnYes',
+      onYes: () => void this.endTurn(),
+    });
   }
 
   private async endTurn(): Promise<void> {

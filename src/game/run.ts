@@ -973,6 +973,14 @@ export function removePotion(run: RunState, slot: number): string | undefined {
   return belt.splice(slot, 1)[0];
 }
 
+/** The offered relic and potion still lying on a spoils screen (a boss relic pick has its own check). */
+export function uncollected(s: RunState['screen']): { kind: 'relic' | 'potion'; id: string }[] {
+  const out: { kind: 'relic' | 'potion'; id: string }[] = [];
+  if (s.kind === 'reward' && s.relic && !s.relicTaken) out.push({ kind: 'relic', id: s.relic });
+  if ((s.kind === 'reward' || s.kind === 'actEnd') && s.potion && !s.potionTaken && POTION_BY_ID[s.potion]) out.push({ kind: 'potion', id: s.potion });
+  return out;
+}
+
 /** Takes the potion a reward, event or boss offered (`replace`: a slot to swap out when the belt is full). */
 export function takeOfferedPotion(run: RunState, replace?: number): boolean {
   const s = run.screen;
