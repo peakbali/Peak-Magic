@@ -19,6 +19,7 @@ import { onBack } from './back';
 import { sfx } from '../audio/audio';
 import { statusSound } from '../audio/synth';
 import { openSettings } from './SettingsPanel';
+import { buzz, isBigHit } from '../haptics';
 import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
@@ -1429,7 +1430,7 @@ export class CombatScene extends Container {
     await wait(e.target === 'enemy' ? 0.28 : 0.45);
   }
 
-  /** Thump for a hit: blocked clink, a status tick, or a hit sized by the damage. */
+  /** Thump for a hit: blocked clink, a status tick, or a hit sized by the damage. Big ones also buzz the phone. */
   private hitSound(e: Extract<FxEvent, { t: 'hit' }>): void {
     const size = Math.min(1, e.hpLoss / 12);
     if (e.hpLoss === 0 && (e.blocked > 0 || e.armorHit > 0)) sfx('blocked');
@@ -1437,6 +1438,7 @@ export class CombatScene extends Container {
       sfx(statusSound(e.status, 'debuff'), 0.5, 0.6);
       sfx(e.target === 'player' ? 'hurt' : 'hit', 0, 0.5);
     } else sfx(e.target === 'player' ? 'hurt' : 'hit', size);
+    if (isBigHit(e.hpLoss, this.combat[e.target].maxHp)) buzz(e.target === 'player' ? 'hurt' : 'hit');
   }
 
   private screenFlash(color: number, alpha: number): void {

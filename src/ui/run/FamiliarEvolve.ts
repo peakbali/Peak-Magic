@@ -10,6 +10,7 @@ import { familiarAt } from '../../game/data';
 import { stageColor } from '../../game/familiarEvo';
 import type { FamiliarStage } from '../../game/types';
 import { sfx } from '../../audio/audio';
+import { buzz } from '../../haptics';
 import { loadFamiliarArt } from '../assets';
 import { onBack } from '../back';
 import { familiarBadge } from '../familiarArt';
@@ -103,6 +104,7 @@ export async function showFamiliarEvolve(s: RunScreen, id: string, stage: Famili
     next.view.visible = true;
     next.view.scale.set(1);
     sfx('evolved');
+    buzz('evolve');
     flashAt(fx, cx, cy, 0xffffff, 6);
     burst(fx, cx, cy, hue, 30, size * 0.8);
     // the white drains out of the new form as it lands

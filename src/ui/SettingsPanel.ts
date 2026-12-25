@@ -1,9 +1,10 @@
-// Settings popup: music and sound-effect volume, each with a mute switch, the problem log and the privacy policy link.
+// Settings popup: music and sound-effect volume, each with a mute switch, vibration on/off, the problem log and the privacy policy link.
 // Opened from the title screen's cog, the map's pause menu and the battle cog.
 
 import { Container, FederatedPointerEvent, Graphics, Rectangle } from 'pixi.js';
 import gsap from 'gsap';
 import { audioSettings, setAudio, sfx } from '../audio/audio';
+import { buzz, canVibrate, setVibration, vibrationOn } from '../haptics';
 import { C, bodyText, headText } from './theme';
 import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
@@ -64,6 +65,39 @@ function slider(w: number, value: number, onChange: (v: number) => void, onEnd: 
   return c;
 }
 
+/** An on/off switch, centred on its position; `onChange` fires on each tap. */
+function toggle(value: boolean, onChange: (on: boolean) => void): Container {
+  const w = 74;
+  const h = 34;
+  const c = new Container();
+  const track = new Graphics();
+  const knob = new Graphics().circle(0, 0, 13).fill(0xf0d9a0).stroke({ width: 3, color: 0x5a3a14 });
+  const word = bodyText('', 16, C.text, { fontWeight: '600' });
+  word.anchor.set(0.5);
+  c.addChild(track, word, knob);
+  let on = value;
+  const draw = (): void => {
+    track.clear().roundRect(-w / 2, -h / 2, w, h, h / 2).fill(on ? 0x3f7a35 : 0x1a120c).stroke({ width: 2, color: 0x6a4a2a });
+    word.text = on ? 'On' : 'Off';
+    word.x = on ? -12 : 12;
+    word.style.fill = on ? C.text : C.textDim;
+  };
+  const side = (): number => (on ? 1 : -1) * (w / 2 - h / 2);
+  draw();
+  knob.x = side();
+  c.eventMode = 'static';
+  c.cursor = 'pointer';
+  c.hitArea = new Rectangle(-w / 2 - 10, -26, w + 20, 52);
+  c.on('pointertap', () => {
+    on = !on;
+    draw();
+    gsap.to(knob, { x: side(), duration: 0.15, overwrite: true });
+    sfx('tap');
+    onChange(on);
+  });
+  return c;
+}
+
 /** A red "Abandon run" button at the bottom (battle Settings, Khen 2026-12-19); `onConfirm` runs after a confirm. */
 export interface AbandonOpt {
   label: string;
@@ -79,7 +113,9 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   layer.addChild(dim);
 
   const pw = W - 40;
-  const ph = abandon ? 470 : 410;
+  // phones that cannot vibrate (iPhone) get no switch for it
+  const vib = canVibrate() ? 52 : 0;
+  const ph = (abandon ? 470 : 410) + vib;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
   card.addChild(panel(pw, ph, 12, 0.97));
@@ -137,24 +173,37 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   row(92, 'Music', 'music', 'musicOn');
   row(182, 'Sound effects', 'sfx', 'sfxOn');
 
+  if (vib) {
+    const name = bodyText('Vibration', 20, C.text, { fontWeight: '600' });
+    name.anchor.set(0, 0.5);
+    name.position.set(26, 266);
+    const sw = toggle(vibrationOn(), (on) => {
+      setVibration(on);
+      buzz('hit');
+    });
+    sw.label = 'settingsVibration';
+    sw.position.set(pw - 56, 266);
+    card.addChild(name, sw);
+  }
+
   // testers send this to the developer when the screen went black or froze
   const n = readLog().length;
   const logBtn = new Btn(n ? `Copy problem log (${n})` : 'No problems logged', pw - 60, 40, () => {
     if (!readLog().length) return;
     void copyText(logText()).then((ok) => logBtn.setLabel(ok ? 'Copied! Paste it in a message' : 'Could not copy'));
   }, 'dark');
-  logBtn.position.set(pw / 2, 262);
+  logBtn.position.set(pw / 2, 262 + vib);
   card.addChild(logBtn);
 
   // Google Play requires the privacy policy to be reachable from inside the app
   const privacy = new Btn('Privacy policy', pw - 60, 40, () => void openExternal(PRIVACY_URL), 'dark');
-  privacy.position.set(pw / 2, 310);
+  privacy.position.set(pw / 2, 310 + vib);
   card.addChild(privacy);
 
   if (abandon) {
     const ab = new Btn(abandon.label, pw - 60, 48, () => confirmAbandon(), 'red');
     ab.label = 'settingsAbandon';
-    ab.position.set(pw / 2, 370);
+    ab.position.set(pw / 2, 370 + vib);
     card.addChild(ab);
   }
   // the confirm: a second small panel over the first
@@ -192,7 +241,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   };
 
   const done = new Btn('Done', pw - 60, 48, close, 'green');
-  done.position.set(pw / 2, abandon ? 430 : 370);
+  done.position.set(pw / 2, (abandon ? 430 : 370) + vib);
   card.addChild(done);
   card.eventMode = 'static';
   layer.addChild(card);
