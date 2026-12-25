@@ -6,6 +6,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { FAMILIAR_BY_ID } from '../game/data';
 import gsap from 'gsap';
+import { stageColor } from '../game/familiarEvo';
 import { T, familiarHasArt, has, loadFamiliarArt } from './assets';
 import { hex } from './theme';
 
@@ -45,6 +46,22 @@ export function familiarBadge(id: string, size: number, stage = 0): Container {
   for (const [x, y] of [[-3.6, -2.6], [-1.2, -4.4], [1.2, -4.4], [3.6, -2.6]]) p.circle(x * k, y * k, 1.15 * k).fill(0x15100c);
   p.position.set(r * 0.72, r * 0.72);
   c.addChild(p);
+  return c;
+}
+
+/** The painted emblem of an evolution stage (gold, blue, red; src/art/ui/evo_<stage>), `size` px, centred on 0,0. Never takes taps. */
+export function stageSymbol(stage: number, size: number): Container {
+  const c = new Container();
+  c.eventMode = 'none';
+  const name = `evo_${Math.max(0, Math.min(2, stage))}`;
+  if (has(name)) {
+    const s = new Sprite(T(name));
+    s.anchor.set(0.5);
+    s.width = s.height = size;
+    c.addChild(s);
+  } else {
+    c.addChild(new Graphics().circle(0, 0, size * 0.35).fill(stageColor(stage)).stroke({ width: 2, color: 0x120c08 }));
+  }
   return c;
 }
 

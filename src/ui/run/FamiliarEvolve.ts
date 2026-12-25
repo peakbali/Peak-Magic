@@ -13,7 +13,7 @@ import { sfx } from '../../audio/audio';
 import { buzz } from '../../haptics';
 import { loadFamiliarArt } from '../assets';
 import { onBack } from '../back';
-import { familiarBadge } from '../familiarArt';
+import { familiarBadge, stageSymbol } from '../familiarArt';
 import { burst, flashAt } from '../fx';
 import { headText } from '../theme';
 import { Btn, kill, type RunScreen } from './kit';
@@ -115,6 +115,16 @@ export async function showFamiliarEvolve(s: RunScreen, id: string, stage: Famili
     const a = line(`${from.name} evolved into`, 24, textY - 8);
     const b = line(to.name, 44, textY + 34, hue);
     gsap.from([a, b], { alpha: 0, duration: 0.35, delay: 0.35 });
+    // the new form's emblem lands under its name, where the screen has room
+    const symTop = textY + 62;
+    const symSize = Math.min(84, H - 58 - 34 - symTop);
+    if (symSize >= 32) {
+      const sym = stageSymbol(stage, symSize);
+      sym.position.set(cx, symTop + symSize / 2);
+      layer.addChild(sym);
+      gsap.from(sym, { alpha: 0, duration: 0.25, delay: 0.55 });
+      gsap.from(sym.scale, { x: 2, y: 2, duration: 0.45, delay: 0.55, ease: 'back.out(1.8)' });
+    }
     const go = new Btn('Continue', 260, 52, close, 'green');
     go.label = 'evolveNext';
     go.position.set(cx, H - 58);

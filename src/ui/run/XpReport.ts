@@ -13,7 +13,7 @@ import type { RunState } from '../../game/run';
 import type { FamiliarStage } from '../../game/types';
 import { sfx } from '../../audio/audio';
 import { ART, cardArt } from '../CardView';
-import { familiarBadge } from '../familiarArt';
+import { familiarBadge, stageSymbol } from '../familiarArt';
 import { C, bodyText, headText, numText } from '../theme';
 import { upgradeArrow } from '../upgradeArrow';
 import { Btn, RunScreen, bgTexture, type Ctx } from './kit';
@@ -114,6 +114,11 @@ export class XpReportScene extends RunScreen {
     const pic = familiar ? familiarBadge(r.id, PIC + 4, r.stage) : cardPic(r.id, PIC);
     pic.position.set(8 + PIC / 2, h / 2);
     c.addChild(pic);
+    if (familiar) {
+      const sym = stageSymbol(r.stage, 22);
+      sym.position.set(8 + PIC - 5, h - 14);
+      c.addChild(sym);
+    }
 
     const left = 8 + PIC + 12;
     const right = w - 12;
@@ -162,6 +167,11 @@ export class XpReportScene extends RunScreen {
     const pic = familiar ? familiarBadge(r.id, size, r.stage) : cardPic(r.id, size);
     pic.position.set(5 + size / 2, h / 2);
     c.addChild(pic);
+    if (familiar) {
+      const sym = stageSymbol(r.stage, Math.max(12, size * 0.42));
+      sym.position.set(5 + size * 0.86, h / 2 + size * 0.34);
+      c.addChild(sym);
+    }
 
     const left = 5 + size + 6;
     const right = w - 7;
