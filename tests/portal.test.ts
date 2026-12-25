@@ -13,7 +13,7 @@ describe('Portal damage', () => {
     expect(portalDamage(10, 'normal').dmg).toBe(10);
     expect(portalDamage(20, 'hard').dmg).toBe(30);
     expect(portalDamage(40, 'nightmare')).toEqual({ hit: 40, tierMult: 2, dmg: 80 });
-    expect(PORTAL.hp).toBe(1000);
+    expect(PORTAL.hp).toBe(500);
   });
 
   it('counts wins from before the Portal at the stand-in biggest hit', () => {
@@ -23,62 +23,82 @@ describe('Portal damage', () => {
     expect(m.portal.hp).toBe(PORTAL.hp - hit - hit * 2);
     expect(m.portal.hints).toEqual([]);
     // a saved Portal at today's full HP is kept as it is
-    expect(migrateMeta({ portal: { hp: 734, max: PORTAL.hp, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal.hp).toBe(734);
+    expect(migrateMeta({ portal: { hp: 434, max: PORTAL.hp, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal.hp).toBe(434);
   });
 
   it('keeps the damage already dealt when the full HP changed from 10,000', () => {
     const save = (hp: number) => migrateMeta({ portal: { hp, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal;
-    // 10,000-HP saves (no max): 9,800 left = 200 dealt -> 800 of 1,000
-    expect(save(9800)).toMatchObject({ hp: 800, max: 1000 });
-    // more than 1,000 already dealt -> the Door is at 0
-    expect(save(9000).hp).toBe(0);
-    expect(save(1234).hp).toBe(0);
-    expect(save(10000).hp).toBe(1000);
+    // 10,000-HP saves (no max): 9,800 left = 200 dealt -> 300 of 500
+    expect(save(9800)).toMatchObject({ hp: 300, max: 500 });
+    // more than 500 already dealt -> 1 HP left, so the next win breaks it with its scene
+    expect(save(9000).hp).toBe(1);
+    expect(save(1234).hp).toBe(1);
+    expect(save(0).hp).toBe(0);
+    expect(save(10000).hp).toBe(500);
   });
 
   it('keeps the damage already dealt when the full HP changed from 5,000', () => {
     const save = (hp: number) => migrateMeta({ portal: { hp, max: 5000, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal;
-    expect(save(4200)).toMatchObject({ hp: 200, max: 1000 });
-    expect(save(3000).hp).toBe(0);
-    expect(save(5000).hp).toBe(1000);
+    expect(save(4700)).toMatchObject({ hp: 200, max: 500 });
+    expect(save(3000).hp).toBe(1);
+    expect(save(5000).hp).toBe(500);
   });
 
   it('keeps the damage already dealt when the full HP changed from 2,000', () => {
     const save = (hp: number) => migrateMeta({ portal: { hp, max: 2000, hints: ['first'], broken: false, intro: false, corruptedWins: 0 } }).portal;
-    expect(save(1700)).toMatchObject({ hp: 700, max: 1000 });
-    // 1,000 or more already dealt -> the Door is at 0 (broken)
-    expect(save(1000).hp).toBe(0);
-    expect(save(200).hp).toBe(0);
-    expect(save(2000).hp).toBe(1000);
+    expect(save(1700)).toMatchObject({ hp: 200, max: 500 });
+    expect(save(1000).hp).toBe(1);
+    expect(save(2000).hp).toBe(500);
+  });
+
+  it('keeps the damage already dealt when the full HP changed from 1,000, and a broken Door stays broken', () => {
+    const save = (hp: number, broken = false) => migrateMeta({ portal: { hp, max: 1000, hints: ['first'], broken, intro: false, corruptedWins: 0 } }).portal;
+    expect(save(900)).toMatchObject({ hp: 400, max: 500 });
+    expect(save(300).hp).toBe(1);
+    expect(save(0, true).hp).toBe(0);
   });
 });
 
 describe('Portal strikes and hints', () => {
-  beforeEach(() => resetMeta());
+  // the Door is open once Nightmare is won
+  beforeEach(() => {
+    resetMeta();
+    updateMeta((m) => ({ ...m, cleared: { nightmare: true } }));
+  });
+
+  it('is locked until a Nightmare win: earlier wins, and the one that opens it, do not hit it', () => {
+    resetMeta();
+    updateMeta((m) => ({ ...m, cleared: { easy: true, normal: true, hard: true } }));
+    expect(strikePortal({ maxHit: 50, tier: 'hard' })).toBeUndefined();
+    expect(strikePortal({ maxHit: 50, tier: 'nightmare' })).toBeUndefined();
+    endRun({ floors: 40, fights: 20, elites: 3, recipes: 0, won: true, tier: 'nightmare' });
+    expect(meta().portal.hp).toBe(500);
+    expect(strikePortal({ maxHit: 50, tier: 'nightmare' })).toMatchObject({ dmg: 100, after: 400 });
+  });
 
   it('a win cracks it once and plays the first crack', () => {
     const run = { maxHit: 25, tier: 'normal' as const };
     const s = strikePortal(run)!;
-    expect(s).toMatchObject({ hit: 25, dmg: 25, before: 1000, after: 975, scene: 'first' });
+    expect(s).toMatchObject({ hit: 25, dmg: 25, before: 500, after: 475, scene: 'first' });
     // the same run never strikes twice
     expect(strikePortal(run)).toBe(s);
-    expect(meta().portal.hp).toBe(975);
+    expect(meta().portal.hp).toBe(475);
     // the next small win plays nothing new
     expect(strikePortal({ maxHit: 10, tier: 'normal' })!.scene).toBeUndefined();
   });
 
   it('a Draft win strikes it too, counted as Normal', () => {
     const s = strikePortal({ maxHit: 30, tier: 'nightmare', daily: '2026-12-21' })!;
-    expect(s).toMatchObject({ hit: 30, tierMult: 1, dmg: 30, before: 1000, after: 970 });
-    expect(meta().portal.hp).toBe(970);
+    expect(s).toMatchObject({ hit: 30, tierMult: 1, dmg: 30, before: 500, after: 470 });
+    expect(meta().portal.hp).toBe(470);
   });
 
   it('only the newest milestone crossed plays, and 0 breaks the Door', () => {
-    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 800, hints: ['first'] } }));
-    // 800 -> 200 passes 75, 50 and 25: only 25 plays, the older ones are skipped
-    expect(strikePortal({ maxHit: 300, tier: 'nightmare' })!.scene).toBe('25');
+    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 400, hints: ['first'] } }));
+    // 400 -> 100 passes 75, 50 and 25: only 25 plays, the older ones are skipped
+    expect(strikePortal({ maxHit: 150, tier: 'nightmare' })!.scene).toBe('25');
     expect(meta().portal.hints).toEqual(expect.arrayContaining(['75', '50', '25']));
-    expect(strikePortal({ maxHit: 110, tier: 'normal' })!.scene).toBe('10');
+    expect(strikePortal({ maxHit: 55, tier: 'normal' })!.scene).toBe('10');
     const last = strikePortal({ maxHit: 5000, tier: 'normal' })!;
     expect(last).toMatchObject({ after: 0, scene: 'door_break' });
     expect(meta().portal.broken).toBe(true);
@@ -88,7 +108,7 @@ describe('Portal strikes and hints', () => {
   });
 
   it('a save already past milestones plays the newest one after the next win', () => {
-    expect(dueScene({ hp: 400, hints: [], broken: false, intro: false, corruptedWins: 0 }).scene).toBe('50');
+    expect(dueScene({ hp: 200, hints: [], broken: false, intro: false, corruptedWins: 0 }).scene).toBe('50');
   });
 
   it('Corrupted runs leave the Portal alone; Corrupted needs the Door broken and all 128 cells', () => {

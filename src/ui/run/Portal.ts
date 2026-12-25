@@ -32,7 +32,7 @@ export function portalBar(w: number, h: number, hp: number, tone: number = PURPL
 }
 
 /** The Door as it looks now, in a circle (small 256 px copy). */
-function doorDisc(size: number, hp: number, tone: number = PURPLE, rim = true): Container {
+export function doorDisc(size: number, hp: number, tone: number = PURPLE, rim = true): Container {
   const c = new Container();
   const name = `portal_door_${doorArt(hp)}_s`;
   c.addChild(new Graphics().circle(0, 0, size / 2 + 2).fill({ color: 0x0b0612 }));
@@ -109,7 +109,7 @@ function portalText(): string {
   const m = meta();
   const p = m.portal;
   if (p.hp > 0) {
-    if (!m.history.some((r) => r.won)) return "Something sleeps under Everpeak's oldest tower, behind a sealed door.";
+    if (p.hp >= PORTAL.hp) return "Something sleeps under Everpeak's oldest tower, behind a sealed door.";
     return 'Far below the oldest tower, the Hollow Door is cracking.';
   }
   const cells = cellsCleared(m);

@@ -82,8 +82,8 @@
   "xp_per_win": { "easy": 40, "normal": 80, "hard": 120, "nightmare": 160, "corrupted": 240 }
  },
  "portal": {
-  "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x difficulty multiplier (run time no longer counts, Khen 2026-12-23). old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint. hp was 10000, then 5000 (2026-12-16), then 2000 (2026-12-17), then Khen set 1000 (2026-12-21). Draft wins strike it too, counted as Normal (Khen 2026-12-21); saves keep the damage already dealt.",
-  "hp": 1000,
+  "_notes": "Hollow Door (story/hollow-door doc, Khen 2026-12-14). One Portal per device. Each WIN does: biggest single hit of the run x difficulty multiplier (run time no longer counts, Khen 2026-12-23). old_win_hit stands in for the biggest hit of wins from before the Portal (their records never kept it). hints: % of Portal HP left where Cleverdore drops a hint. hp was 10000, then 5000 (2026-12-16), then 2000 (2026-12-17), then Khen set 1000 (2026-12-21), then 500 (2026-12-25). Locked until a Nightmare win (MODE_UNLOCK in src/game/meta.ts): wins before that do not hit it. Draft wins strike it too, counted as Normal (Khen 2026-12-21); saves keep the damage already dealt.",
+  "hp": 500,
   "tier": {"easy": 0.5, "normal": 1, "hard": 1.5, "nightmare": 2},
   "old_win_hit": 22,
   "hints": [75, 50, 25, 10]

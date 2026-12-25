@@ -13,7 +13,7 @@ import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
 import { BASE_RUNES, MATERIALS, RUNES, SPOTS, addMaterials, materialsOf, practiceBook } from './game/craft';
-import { abandonDaily, dropOldDuel, endRival, endRun, meta, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
+import { abandonDaily, dropOldDuel, endRival, endRun, meta, modeOpen, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
 import { masterDeck, masterName } from './game/rivalDecks';
@@ -743,7 +743,7 @@ async function main(): Promise<void> {
     // (picked by the run's seed); the Hollow Door's tune after Graduation; the Draft tune all Draft run
     const tune = (): string => {
       if (s.kind === 'lost' || (s.kind === 'won' && r.daily)) return 'menu';
-      if (s.kind === 'won') return DOOR_TRACK;
+      if (s.kind === 'won') return r.portal || r.corrupted ? DOOR_TRACK : 'menu';
       if (r.daily) return yearTrack(act, r.seed, { draft: true });
       if (s.kind === 'quiz' || s.kind === 'tier' || s.kind === 'draft') return 'menu';
       return yearTrack(act, r.seed, { corrupted: !!r.corrupted });
@@ -890,7 +890,7 @@ async function main(): Promise<void> {
               // the Portal counts this fight's biggest hit too
               r.maxHit = Math.max(r.maxHit ?? 0, stats?.maxHit ?? 0);
               // the Hollow Door's tune from Cleverdore's fall to the Door's story
-              if (!r.daily) playMusic(DOOR_TRACK);
+              if (!r.daily && (r.corrupted || modeOpen('door'))) playMusic(DOOR_TRACK);
               return void playScene(scene, r, 'finale_after')
                 .then(() => graduationCoda(scene, r))
                 .then(finish, finish);
@@ -988,7 +988,7 @@ async function main(): Promise<void> {
    */
   const afterEnd = (r: RunState): void => {
     const s = r.portal;
-    if (r.screen.kind === 'won' && (!r.daily || s)) playMusic(DOOR_TRACK);
+    if (r.screen.kind === 'won' && s) playMusic(DOOR_TRACK);
     if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house, openedBy(r));
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {

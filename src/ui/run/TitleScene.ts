@@ -22,11 +22,11 @@ import { T, has } from '../assets';
 import { centreLine } from '../uiArt';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { DRAFT_TRACK, playMusic, sfx } from '../../audio/audio';
-import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
+import { CORRUPTED_LEVELS, PORTAL, corruptedName, corruptedOpen } from '../../game/portal';
 
 /** Corrupted level buttons: easier to harder. */
 const LEVEL_TONE: Tone[] = ['green', 'gold', 'red'];
-import { openPortal, portalButton } from './Portal';
+import { doorDisc, openPortal, portalButton } from './Portal';
 import { streakCalendar, streakFlame, type Month } from './calendar';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
@@ -371,7 +371,8 @@ export class TitleScene extends RunScreen {
     const cup = sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup'));
     cup.label = 'houseCup';
     cup.position.set(20 + SIDE_R, y0);
-    const portal = portalButton(SIDE_R * 2 - 2, () => openPortal(this));
+    const portal = modeOpen('door') ? portalButton(SIDE_R * 2 - 2, () => openPortal(this)) : this.modeButton('door', doorDisc(SIDE_R * 2 - 2, PORTAL.hp, C.gold), '', () => undefined, false);
+    portal.label = 'portal';
     portal.position.set(this.W - 20 - SIDE_R, y0);
     // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
     const draftFace = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
@@ -392,7 +393,7 @@ export class TitleScene extends RunScreen {
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
   }
 
-  /** A side button for a mode won open (Draft, Duel): until then it is dark with a padlock, and a tap says how to open it. */
+  /** A side button for a mode won open (Draft, Duel, the Hollow Door): until then it is dark with a padlock, and a tap says how to open it. */
   private modeButton(mode: Mode, face: Container, label: string, onTap: () => void, ring = true): Container {
     if (modeOpen(mode)) return sideButton(deco(face), label, onTap, ring);
     face.tint = 0x5a5a66;
