@@ -16,6 +16,10 @@ describe('levels a card can still reach', () => {
   it('keeps the growth of a growing card', () => {
     expect(tags('gs_living_spell@3a^2')).toEqual(['4a^2']);
   });
+  it('keeps the lead rune of a crafted copy', () => {
+    expect(tags('sp_steam_burst~water')[0]).toBe('2~water');
+    expect(tags('sp_steam_burst@3b~water')).toEqual(['4b~water']);
+  });
   it('is empty for cards without levels', () => {
     const once = GRAND_SPELLS.find((s) => s.keywords.includes('once_per_run'))!;
     expect(levelsAhead(once.id)).toEqual([]);

@@ -115,7 +115,9 @@ export function nextLevelId(id: string): string | null {
 
 /** Every level still ahead of a deck id, Power path then Flow path: [deck id, label]. A Lv III card only has its own path's Lv IV. */
 export function levelsAhead(id: string): [string, string][] {
-  const p = splitId(id);
+  // a crafted copy keeps its lead rune ("~water") at every level
+  const [plain, lead] = id.split('~');
+  const p = splitId(plain);
   const base = CARD_BY_ID[p.base];
   if (!base || !stepsFor(base, ALL_HOUSE_STARTERS)) return [];
   const all: [string, string][] = [
@@ -126,7 +128,7 @@ export function levelsAhead(id: string): [string, string][] {
     ['4b', 'Lv IV Flow'],
   ];
   const stage = Number(p.tag[0] ?? 1);
-  return all.filter(([t]) => Number(t[0]) > stage && (stage < 3 || t[1] === p.tag[1])).map(([t, label]) => [joinId(p.base, t, p.grow), label]);
+  return all.filter(([t]) => Number(t[0]) > stage && (stage < 3 || t[1] === p.tag[1])).map(([t, label]) => [joinId(p.base, t, p.grow) + (lead ? `~${lead}` : ''), label]);
 }
 
 export function canUpgrade(id: string): boolean {
