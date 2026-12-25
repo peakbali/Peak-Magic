@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import names from '../data/story_art.json';
-import { enemyFaces, storyBg, storyEnemy } from '../src/ui/storyArt';
+import { enemyFaces, enemyLooks, storyBg, storyEnemy } from '../src/ui/storyArt';
 
 const FILES = Object.keys(import.meta.glob(['../public/art/enemies/*.webp', '../public/art/backgrounds/*.webp'])).map((p) => p.split('/').pop()!.replace('.webp', ''));
 
@@ -32,5 +32,15 @@ describe('storyline art', () => {
     expect(storyBg(['bg_map_act2', 'bg_map_act1'], 2, 'exam')[0]).toBe('bg_map_act2');
     // shared rooms keep their painting
     expect(storyBg(['bg_rest', 'bg_act1'], 1, 'exam')[0]).toBe('bg_rest');
+  });
+
+  it('lists every painting of a boss for its Bestiary page, original first', () => {
+    expect(enemyLooks('rick').map((l) => l.art)).toEqual(['rick', 'rick_exam', 'rick_exam_angry', 'rick_star', 'rick_ghosts', 'rick_ghosts_angry']);
+    expect(enemyLooks('bobby').slice(0, 2)).toEqual([{ art: 'bobby' }, { art: 'bobby_angry' }]);
+    expect(enemyLooks('bobby').find((l) => l.art === 'bobby_star')?.story).toBe('The Missing Star');
+    expect(enemyLooks('grumpy_muffin')).toEqual([{ art: 'grumpy_muffin' }]);
+    // no enemy painting is left out
+    const shown = ['bobby', 'rick', 'acro', 'cleverdore'].flatMap((id) => enemyLooks(id).map((l) => `enemy_${l.art}`));
+    expect([...names].filter((n) => n.startsWith('enemy_') && !shown.includes(n))).toEqual([]);
   });
 });

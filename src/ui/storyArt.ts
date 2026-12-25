@@ -3,8 +3,12 @@
 // (written by tools/art/import_story_art.py); anything else, like all of The
 // Stolen Crests, keeps the original painting.
 import names from '../../data/story_art.json';
+import storyJson from '../../data/story.json';
 
 const HAVE = new Set<string>(names as string[]);
+/** Changed faces of the original paintings (the storylines' own are in story_art.json). */
+const BASE_FACES: Record<string, string[]> = { bobby: ['bobby_angry'] };
+const STORIES = (storyJson as unknown as { storylines: { id: string; title: string }[] }).storylines;
 
 /** `bobby` -> `bobby_star` when that storyline painted the enemy, else the id itself. */
 export function storyEnemy(id: string, story?: string): string {
@@ -13,7 +17,21 @@ export function storyEnemy(id: string, story?: string): string {
 
 /** The changed faces an enemy painting has: `_angry` (half HP or the first phase), `_angry2` (the second phase). */
 export function enemyFaces(art: string): string[] {
-  return ['_angry', '_angry2'].map((v) => art + v).filter((n) => HAVE.has(`enemy_${n}`));
+  return BASE_FACES[art] ?? ['_angry', '_angry2'].map((v) => art + v).filter((n) => HAVE.has(`enemy_${n}`));
+}
+
+/**
+ * Every painting an enemy has, for its Bestiary page: the original first, then
+ * each storyline's, each followed by its changed faces. `story` is the
+ * storyline's title, missing for the originals.
+ */
+export function enemyLooks(id: string): { art: string; story?: string }[] {
+  const out: { art: string; story?: string }[] = [id, ...enemyFaces(id)].map((art) => ({ art }));
+  for (const s of STORIES) {
+    const own = storyEnemy(id, s.id);
+    if (own !== id) out.push(...[own, ...enemyFaces(own)].map((art) => ({ art, story: s.title })));
+  }
+  return out;
 }
 
 /** Whether a painting belongs to a storyline (these carry their own colours). */
