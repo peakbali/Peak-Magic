@@ -1,6 +1,6 @@
 // Meta progression between runs (design doc 10): COIN earned at the end of
 // each run buys wands in the upgrade shop on the title screen. You carry one
-// wand into a run. Willow is free; the strongest need a difficulty cleared.
+// wand into a run. Willow is free; the Store's Wands page opens with an Easy win.
 // Pure logic plus localStorage, no drawing.
 
 import wandsJson from '../../data/wands.json';
@@ -77,11 +77,11 @@ export function topTier(origin: string | undefined, house: string | undefined, m
   return best;
 }
 
-/** Extra modes on the title screen, opened by winning a run. */
-export type Mode = 'draft' | 'duel' | 'door';
-/** The difficulty that opens each one (Khen, 2026-12-25): Draft = a Normal win, Duel = Hard, the Hollow Door = Nightmare. */
-export const MODE_UNLOCK: Record<Mode, Tier> = { draft: 'normal', duel: 'hard', door: 'nightmare' };
-export const MODE_NAME: Record<Mode, string> = { draft: 'Draft', duel: 'Duel', door: 'The Hollow Door' };
+/** Things opened by winning a run: the Store's Wands page, and the extra modes on the title screen. */
+export type Mode = 'wands' | 'draft' | 'duel' | 'door';
+/** The difficulty that opens each one (Khen, 2026-12-25): the Wands page = an Easy win, Draft = a Normal win, Duel = Hard, the Hollow Door = Nightmare. */
+export const MODE_UNLOCK: Record<Mode, Tier> = { wands: 'easy', draft: 'normal', duel: 'hard', door: 'nightmare' };
+export const MODE_NAME: Record<Mode, string> = { wands: 'Wand store', draft: 'Draft', duel: 'Duel', door: 'The Hollow Door' };
 
 /** A mode is open: its difficulty, or a harder one, was won with any origin and house (wins from older saves count). */
 export function modeOpen(mode: Mode, m: Pick<Meta, 'cleared' | 'wins'> = meta()): boolean {
@@ -104,8 +104,6 @@ export interface WandDef {
   name: string;
   text: string;
   price: number;
-  /** Difficulty that must be cleared before it can be bought. */
-  needs?: Tier;
   /** Set while the wand's feature isn't in the game yet (it can't be bought). */
   soon?: string;
   /** Placeholder colours (wood, tip glow) until wand art is in src/art/wands/wand_<id>.png. */
@@ -210,7 +208,7 @@ export interface Meta {
   wands: string[];
   wand: string;
   /**
-   * Tiers won with ANY origin and house. Only wand unlocks (WandDef.needs) and
+   * Tiers won with ANY origin and house. Only win unlocks (modeOpen) and
    * the "hardest win" line read it; difficulty unlocks use wins per pairing.
    */
   cleared: Partial<Record<Tier, boolean>>;
@@ -756,7 +754,7 @@ export function wandState(id: string, m: Meta = meta()): WandState {
   const w = WAND_BY_ID[id];
   if (m.wands.includes(id)) return 'owned';
   if (!w || w.soon) return 'soon';
-  if (w.needs && !m.cleared[w.needs]) return 'locked';
+  if (!modeOpen('wands', m)) return 'locked';
   return m.coin >= w.price ? 'buy' : 'poor';
 }
 

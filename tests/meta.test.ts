@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Combat } from '../src/game/engine';
 import { RUNES, RUNE_BY_ID, addClue, buyGrandRecipe, craftRune, craftTriple, discover, grandRecipeState, knownSpells, knowsRecipe, resetSpellbook, runRunes, canCraftRune } from '../src/game/craft';
 import {
-  HOUSE_CARDS, RECIPE_PRICE, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState,
+  HOUSE_CARDS, RECIPE_PRICE, WANDS, WAND_BY_ID, buyHouseCard, buyRecipe, buyWand, coinFor, endRun, meta, migrateMeta, noteEnemy, noteFound, ownedHouseCards, resetMeta, selectWand, wandState, updateMeta,
 } from '../src/game/meta';
 import { castInEvent, chooseStarter, enter, evoSteps, newRun, relicOffers, removePrice, runResult, sortInto, spellFit, starterOf } from '../src/game/run';
 import { EVENTS, GRAND_SPELLS, SPELLS, cardDef, isSupported } from '../src/game/data';
@@ -78,7 +78,7 @@ describe('wands and COIN', () => {
   });
 
   it('earns COIN at the end of a run and buys a wand with it', () => {
-    expect(wandState('holly')).toBe('poor');
+    expect(wandState('holly')).toBe('locked');
     const got = endRun(loss(13));
     expect(meta().coin).toBe(got);
     expect(meta().cleared.normal).toBeUndefined();
@@ -93,24 +93,25 @@ describe('wands and COIN', () => {
     expect(selectWand('pine')).toBe(false);
   });
 
-  it('keeps strong wands locked until a difficulty is cleared', () => {
+  it('keeps the Wands page locked until an Easy win, then every wand is for sale (Khen, 2026-12-25)', () => {
     endRun(loss(13));
     endRun(loss(13));
     endRun(loss(13));
-    expect(wandState('oak')).toBe('locked');
-    expect(wandState('sunwood')).toBe('locked');
-    // Birch Wand (potions) is on sale now that potions are in
-    expect(wandState('birch')).not.toBe('soon');
-    endRun(win);
-    expect(wandState('oak')).toBe('buy');
-    expect(wandState('sunwood')).toBe('locked');
+    const others = WANDS.filter((w) => w.id !== 'willow');
+    for (const w of others) expect(wandState(w.id)).toBe('locked');
+    expect(wandState('willow')).toBe('owned');
+    updateMeta((m) => ({ ...m, coin: 1000 }));
+    expect(buyWand('pine')).toBe(false);
+    endRun({ ...win, tier: 'easy' }, { at: 1, origin: 'muggle', house: 'huffleball', relics: [], deck: 5 });
+    for (const w of others) expect(wandState(w.id)).toBe('buy');
+    expect(buyWand('ebony')).toBe(true);
   });
 
-  it('opens a tier-locked wand when ANY origin and house clears that tier', () => {
-    const need = Object.values(WAND_BY_ID).find((w) => w.needs && !w.soon)!;
-    expect(wandState(need.id)).toBe('locked');
-    endRun({ ...win, tier: need.needs }, { at: 1, origin: 'muggle', house: 'huffleball', relics: [], deck: 5 });
-    expect(wandState(need.id)).not.toBe('locked');
+  it('a harder win opens the Wands page too, and wands already owned stay owned', () => {
+    updateMeta((m) => ({ ...m, wands: ['willow', 'pine'] }));
+    expect(wandState('pine')).toBe('owned');
+    endRun({ ...win, tier: 'normal' });
+    expect(wandState('ebony')).not.toBe('locked');
   });
 
   it('counts elites beaten but not an elite that ended the run', () => {

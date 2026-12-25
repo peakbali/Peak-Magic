@@ -6,7 +6,7 @@ import { T as artT } from '../assets';
 import { CONFIG, HOUSES, GRAND_SPELLS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, cardDef } from '../../game/data';
 import { RUNE_BY_ID, buyGrandRecipe, clueFor, clueText, grandRecipeState } from '../../game/craft';
 import {
-  HOUSE_CARDS, ORIGIN_PRICE, ORIGIN_UNLOCK, RECIPE_PRICE, unlockProgress, unlockText, buyHouseCard, buyOrigin, houseCardState, meta, originState, type BuyState,
+  HOUSE_CARDS, ORIGIN_PRICE, ORIGIN_UNLOCK, RECIPE_PRICE, unlockProgress, unlockText, buyHouseCard, buyOrigin, houseCardState, meta, modeLockText, modeOpen, originState, type BuyState,
 } from '../../game/meta';
 import { cardText, richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
@@ -35,7 +35,8 @@ export class StoreScene extends PageScreen {
   private house: string;
   private recipeScroll = 0;
 
-  constructor(ctx: Ctx, onExit: () => void, tab: Tab = 'wands') {
+  /** Lands on the Wands page once it is open (an Easy win), else on Origins. */
+  constructor(ctx: Ctx, onExit: () => void, tab: Tab = modeOpen('wands') ? 'wands' : 'origins') {
     super(ctx, SCREEN_BG.store, onExit, 0.55);
     this.tab = tab;
     // the house of your last run first
@@ -93,12 +94,21 @@ export class StoreScene extends PageScreen {
         this.tab = TABS[i][0];
         this.show();
       },
+      TABS.map(([t]) => t === 'wands' && !modeOpen('wands')),
     );
     row.position.set(12, this.tabsY);
     c.addChild(row);
   }
 
   private wands(c: Container): void {
+    if (!modeOpen('wands')) {
+      const lock = padlock(3, C.goldLight);
+      lock.position.set(this.W / 2, this.y0 + 130);
+      const t = headText(modeLockText('wands'), 28, { fill: C.goldLight });
+      t.position.set(this.W / 2, this.y0 + 200);
+      c.addChild(lock, t);
+      return;
+    }
     wandTab(this, c, this.y0, this.wandSel, () => {
       // picking a wand only redraws this tab; buying one changes COIN too
       if (meta().coin !== this.coinAtBuild) return this.build();

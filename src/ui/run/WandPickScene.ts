@@ -3,7 +3,7 @@
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { WANDS, WAND_BY_ID, meta, selectWand } from '../../game/meta';
+import { WANDS, WAND_BY_ID, meta, modeLockText, modeOpen, selectWand } from '../../game/meta';
 import { richBody } from '../richText';
 import { C, bodyText, headText } from '../theme';
 import { Btn, SCREEN_BG, type Ctx } from './kit';
@@ -74,11 +74,12 @@ export class WandPickScene extends PageScreen {
     fitName();
     this.body.addChild(name);
     const more = WANDS.length - owned.length;
-    const hint = bodyText(more ? `${owned.length} owned · ${more} more in the Store` : 'You own every wand', 14, C.textDim, { fontWeight: '600', letterSpacing: 1 });
+    const open = modeOpen('wands');
+    const hint = bodyText(more && !open ? `Wand store: ${modeLockText('wands')}` : more ? `${owned.length} owned · ${more} more in the Store` : 'You own every wand', 14, C.textDim, { fontWeight: '600', letterSpacing: 1 });
     hint.anchor.set(0.5);
     hint.position.set(this.W / 2, name.y + 28);
     this.body.addChild(hint);
-    if (more) {
+    if (more && open) {
       hint.eventMode = 'static';
       hint.cursor = 'pointer';
       hint.on('pointertap', onStore);

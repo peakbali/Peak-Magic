@@ -6,24 +6,24 @@ beforeEach(() => resetMeta());
 const run = { floors: 41, fights: 19, elites: 3, recipes: 15 } as const;
 const rec = (tier: Tier, won = true, extra = {}) => ({ at: 1, won, tier, floors: 41, fights: 19, recipes: 0, coin: 10, relics: [], deck: 6, origin: 'muggle', house: 'griffindale', ...extra });
 
-describe('Draft, Duel and the Hollow Door are opened by winning (Khen, 2026-12-25)', () => {
-  it('a new save has all locked, and an Easy win opens none', () => {
+describe('the Wands page, Draft, Duel and the Hollow Door are opened by winning (Khen, 2026-12-25)', () => {
+  it('a new save has all locked, and an Easy win opens the Wands page', () => {
     expect(openModes()).toEqual([]);
     endRun({ ...run, won: true, tier: 'easy' });
-    expect(openModes()).toEqual([]);
+    expect(openModes()).toEqual(['wands']);
   });
 
   it('Normal opens Draft, Hard opens Duel, Nightmare opens the Hollow Door', () => {
     endRun({ ...run, won: false, tier: 'normal' });
     expect(openModes()).toEqual([]);
     endRun({ ...run, won: true, tier: 'normal' });
-    expect(openModes()).toEqual(['draft']);
+    expect(openModes()).toEqual(['wands', 'draft']);
     endRun({ ...run, won: false, tier: 'hard' });
-    expect(openModes()).toEqual(['draft']);
+    expect(openModes()).toEqual(['wands', 'draft']);
     endRun({ ...run, won: true, tier: 'hard' });
-    expect(openModes()).toEqual(['draft', 'duel']);
+    expect(openModes()).toEqual(['wands', 'draft', 'duel']);
     endRun({ ...run, won: true, tier: 'nightmare' });
-    expect(openModes()).toEqual(['draft', 'duel', 'door']);
+    expect(openModes()).toEqual(['wands', 'draft', 'duel', 'door']);
   });
 
   it('winning a Draft run or a Nightmare duel does not count', () => {
@@ -34,10 +34,10 @@ describe('Draft, Duel and the Hollow Door are opened by winning (Khen, 2026-12-2
   });
 
   it('wins already on the device count, from any origin and house', () => {
-    expect(openModes(migrateMeta({ history: [rec('normal')] }))).toEqual(['draft']);
+    expect(openModes(migrateMeta({ history: [rec('normal')] }))).toEqual(['wands', 'draft']);
     expect(openModes(migrateMeta({ history: [rec('nightmare', false)] }))).toEqual([]);
-    expect(openModes(migrateMeta({ wins: { 'tideborn:ravencrest': ['nightmare'] } }))).toEqual(['draft', 'duel', 'door']);
-    expect(openModes(migrateMeta({ cleared: { hard: true } }))).toEqual(['draft', 'duel']);
+    expect(openModes(migrateMeta({ wins: { 'tideborn:ravencrest': ['nightmare'] } }))).toEqual(['wands', 'draft', 'duel', 'door']);
+    expect(openModes(migrateMeta({ cleared: { hard: true } }))).toEqual(['wands', 'draft', 'duel']);
   });
 
   it('lock lines', () => {

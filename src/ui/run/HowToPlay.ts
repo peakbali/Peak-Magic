@@ -307,7 +307,7 @@ function pages(): Page[] {
         { kind: 'chips', items: [0, 1, 2].map((s) => ({ text: ['1st form', '2nd form', '3rd form'][s], color: stageColor(s) })), caption: 'The name colour shows its form. One familiar at a time, this run only.' },
         label('Relics, wands, titles'),
         tip(relicPic('lucky_acorn'), 'Relics', `Elites drop them, bosses offer 1 of 3, rest sites craft one from 6 different runes. ${RELICS.length} in all.`),
-        tip(tex('wand_holly'), 'Wands', `${WANDS.length} in the Store. Each has a passive and a map skill, once per Year.`),
+        tip(tex('wand_holly'), 'Wands', `${WANDS.length} in the Store. ${modeLockText('wands')}. Each has a passive and a map skill, once per Year.`),
         tip(RTpic('trophy_gold'), 'Titles', 'Every Diamond milestone gives one, with a tiny passive. Pick it above Play.'),
       ],
     },

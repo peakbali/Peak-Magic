@@ -11,8 +11,6 @@ import { Btn, RunScreen, panel } from './kit';
 import { paintedPanel } from '../uiArt';
 import { sfx } from '../../audio/audio';
 
-const NEEDS: Record<string, string> = { easy: 'Win a run on Easy to unlock', normal: 'Win a run on Normal to unlock', hard: 'Win a run on Hard to unlock', nightmare: 'Win a run on Nightmare to unlock' };
-
 /** The wand's picture: real art if it is in src/art/wands, else a drawn stick with a glowing tip. */
 export function wandIcon(w: WandDef, size: number): Container {
   if (has(`wand_${w.id}`)) {
@@ -71,14 +69,14 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
     const k = th / 96;
     const pic = wandIcon(w, 46 * k);
     pic.position.set(tw / 2, 32 * k);
-    // locked wands stay clearly visible (a faint picture read as art that failed
+    // wands still to come stay clearly visible (a faint picture read as art that failed
     // to load): darkened a little, with a padlock in the corner
-    if (st === 'locked' || st === 'soon') {
+    if (st === 'soon') {
       for (const o of [pic, ...pic.children]) if ('tint' in o) (o as Sprite).tint = 0x9a9088;
       pic.alpha = 0.8;
     }
     t.addChild(pic);
-    if (st === 'locked' || st === 'soon') {
+    if (st === 'soon') {
       const lock = new Graphics()
         .roundRect(-6, -9, 12, 12, 6)
         .stroke({ width: 2.4, color: 0xc8b890 })
@@ -102,7 +100,7 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
           : ['OWNED', C.textDim]
         : st === 'buy' || st === 'poor'
           ? [`${w.price} COIN`, st === 'buy' ? C.goldLight : 0x8a7a68]
-          : [st === 'soon' ? 'SOON' : 'LOCKED', 0x8a7a68];
+          : ['SOON', 0x8a7a68];
     const tg = bodyText(tag[0] as string, 12, tag[1] as number, { fontWeight: '600', letterSpacing: 1 });
     tg.anchor.set(0.5, 0);
     tg.position.set(tw / 2, th - 27);
@@ -143,7 +141,7 @@ export function wandTab(s: RunScreen, body: Container, y0: number, sel: { id: st
     ty = ac.y + ac.height;
   }
   const why =
-    st === 'soon' ? w.soon ?? 'Coming in a later update.' : st === 'locked' ? NEEDS[w.needs ?? 'normal'] : st === 'poor' ? `You need ${w.price - m.coin} more COIN.` : '';
+    st === 'soon' ? w.soon ?? 'Coming in a later update.' : st === 'poor' ? `You need ${w.price - m.coin} more COIN.` : '';
   if (why) {
     const wy = bodyText(why, 14, 0xc8a070, { wordWrap: true, wordWrapWidth: pw - 104 });
     wy.position.set(86, ty + 4);

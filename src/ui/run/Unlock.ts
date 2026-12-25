@@ -5,7 +5,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { ORIGINS } from '../../game/data';
-import { MODE_NAME, type Mode } from '../../game/meta';
+import { MODE_NAME, WAND_BY_ID, type Mode } from '../../game/meta';
 import { PORTAL } from '../../game/portalMath';
 import { MILESTONE_BY_ID } from '../../game/milestones';
 import { dayHouse, rivalDay } from '../../game/rival';
@@ -20,6 +20,7 @@ import { doorDisc } from './Portal';
 import { TIER_HUE } from './Milestones';
 import { facePortrait } from './OriginScene';
 import { crest } from './QuizScene';
+import { wandIcon } from './WandShop';
 
 /** Something a run opened. */
 export type Unlock = { kind: 'mode'; id: Mode } | { kind: 'origin' | 'title'; id: string };
@@ -29,11 +30,12 @@ const ICE = TIER_HUE[3];
 
 /** What each mode is, in one short line. */
 const MODE_LINE: Record<Mode, string> = {
+  wands: 'New wands to buy with COIN.',
   draft: 'Draft a deck of spells and take on a short run.\nA new one every day.',
   duel: 'Face a house master, card against card.\nA new one every day.',
   door: 'Something sleeps behind it.\nEvery win from now on cracks it.',
 };
-const MODE_GLOW: Record<Mode, number> = { draft: 0xffd070, duel: 0xb48cff, door: 0xa070ff };
+const MODE_GLOW: Record<Mode, number> = { wands: 0xffd070, draft: 0xffd070, duel: 0xb48cff, door: 0xa070ff };
 
 export class UnlockScene extends RunScreen {
   private onNext: () => void;
@@ -115,6 +117,7 @@ export class UnlockScene extends RunScreen {
 /** Draft: the painted calendar of its title button. Duel: today's house master (their crest until the art is in). Centred on (0, 0). */
 function modePicture(mode: Mode): Container {
   if (mode === 'door') return doorDisc(240, PORTAL.hp);
+  if (mode === 'wands') return wandTrio();
   const c = new Container();
   const art = mode === 'draft' ? 'side_daily' : `enemy_rival_${dayHouse(rivalDay())}`;
   if (has(art)) {
@@ -123,6 +126,18 @@ function modePicture(mode: Mode): Container {
     s.scale.set((mode === 'draft' ? 190 : 290) / Math.max(s.texture.width, s.texture.height));
     c.addChild(s);
   } else if (mode === 'duel') c.addChild(crest(dayHouse(rivalDay()), 90));
+  return c;
+}
+
+/** Three of the Store's wands, side by side. Centred on (0, 0). */
+function wandTrio(): Container {
+  const c = new Container();
+  // the paintings lie on a diagonal, so stepping across it lines them up
+  ['maple', 'sunwood', 'driftwood'].forEach((id, i) => {
+    const icon = wandIcon(WAND_BY_ID[id], 200);
+    icon.position.set((i - 1) * 52, (i - 1) * 62);
+    c.addChild(icon);
+  });
   return c;
 }
 
@@ -147,7 +162,7 @@ function titlePicture(t: TitleDef): Container {
 
 /** What the screen shows for one unlock. */
 function look(u: Unlock): { tag: string; name: string; line: string; glow: number; picture: Container } {
-  if (u.kind === 'mode') return { tag: 'NEW MODE UNLOCKED', name: MODE_NAME[u.id], line: MODE_LINE[u.id], glow: MODE_GLOW[u.id], picture: modePicture(u.id) };
+  if (u.kind === 'mode') return { tag: u.id === 'wands' ? 'NEW STORE PAGE UNLOCKED' : 'NEW MODE UNLOCKED', name: MODE_NAME[u.id], line: MODE_LINE[u.id], glow: MODE_GLOW[u.id], picture: modePicture(u.id) };
   if (u.kind === 'origin') {
     const o = ORIGINS[u.id];
     return { tag: 'NEW ORIGIN UNLOCKED', name: o.name, line: o.concept, glow: 0xffd070, picture: facePortrait(o.faces?.[0] ?? `${u.id}_1`, 122, 5) };
