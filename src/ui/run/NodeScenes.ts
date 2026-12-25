@@ -133,13 +133,8 @@ export class NodeScreen extends RunScreen {
   protected leaveRewards(onDone: () => void): void {
     const left = uncollected(this.run.screen).filter((r) => r.kind !== 'potion' || !this.leftPotion);
     if (!left.length) return onDone();
-    const names = left.map((r) => (r.kind === 'relic' ? RELIC_BY_ID[r.id] : POTION_BY_ID[r.id]).name);
     confirmBox(this.overlay, this, {
-      title: left.length > 1 ? 'Leave them behind?' : 'Leave it behind?',
-      body: `Not collected: ${names.join(' and ')}`,
-      yes: left.length > 1 ? 'Leave them' : 'Leave it',
-      no: 'Go back',
-      warn: true,
+      text: 'Leave rewards behind?',
       label: 'leaveRewardsYes',
       onYes: onDone,
     });

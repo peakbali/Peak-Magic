@@ -1945,16 +1945,12 @@ export class CombatScene extends Container {
   /** The End Turn button: asks first while a card in hand can still be played (Khen 2026-12-25). */
   private tapEndTurn(): void {
     if (this.busy || this.combat.over) return;
-    const left = this.combat.hand.filter((c) => this.combat.canPlay(c)).length;
+    const left = this.combat.hand.some((c) => this.combat.canPlay(c));
     // the tutorial's coach is pointing at this very button
     if (!left || this.coachOn?.step === 'end') return void this.endTurn();
     this.closeInspect();
     confirmBox(this.overlay, { W: this.W, H: this.H, ext: this.ext }, {
-      title: 'End turn?',
-      body: left === 1 ? 'You still have a card to play.' : 'You still have cards to play.',
-      yes: 'End turn',
-      no: 'Keep playing',
-      warn: true,
+      text: 'Cards left to play. End turn?',
       label: 'endTurnYes',
       onYes: () => void this.endTurn(),
     });

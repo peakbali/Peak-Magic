@@ -211,9 +211,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   const confirmAbandon = (): void => {
     if (!abandon) return;
     confirmBox(layer, box, {
-      title: `${abandon.label}?`,
-      yes: 'Abandon',
-      no: 'Keep playing',
+      text: `${abandon.label}?`,
       label: 'settingsAbandonYes',
       onYes: () => {
         close();
