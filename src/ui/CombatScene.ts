@@ -2,8 +2,7 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } f
 import gsap from 'gsap';
 import { stageColor } from '../game/familiarEvo';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
-import { masteryXp, meta, type Tier } from '../game/meta';
-import { canHaveMastery } from '../game/mastery';
+import { meta, type Tier } from '../game/meta';
 import { masteryBox } from './masteryBox';
 import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef, familiarAt } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
@@ -2023,9 +2022,9 @@ export class CombatScene extends Container {
     hint.anchor.set(0.5);
     hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);
-    // Spell Mastery: only the zoomed-in card shows the level and its passive
-    if (canHaveMastery(src.inst.def)) {
-      const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60, masteryXp(src.inst.def.id));
+    // Spell Mastery: the current level's passive under the card (nothing at M0)
+    const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
+    if (mb) {
       mb.position.set(this.W / 2, hint.y + 18);
       layer.addChild(mb);
     }
