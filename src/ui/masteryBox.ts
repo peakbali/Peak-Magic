@@ -7,10 +7,10 @@ import { familiarXpBar } from '../game/familiarEvo';
 import { C } from './theme';
 
 /**
- * The Mastery box under a zoomed-in card: only the current level and what it
- * does ("M3 - 15% chance to …"), on a dark plate. Null at M0, where there is
- * nothing to show yet; the next level and the XP bar live in the Library.
- * Centred on x = 0, top at y = 0. Ignores taps.
+ * The Mastery box under a zoomed-in card: only what the current level does
+ * ("Start of turn: 15% chance to …"; the card itself shows "M3"), on a dark
+ * plate. Null at M0, where there is nothing to show yet; the next level and the
+ * XP bar live in the Library. Centred on x = 0, top at y = 0. Ignores taps.
  */
 export function masteryBox(def: CardDef, level: number, width: number): Container | null {
   if (level <= 0 || !canHaveMastery(def)) return null;

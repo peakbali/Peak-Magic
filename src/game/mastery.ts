@@ -184,7 +184,7 @@ export function passiveWords(p: MasteryPassive, level: number): string {
   }
 }
 
-/** A level's passive in the Library's wording, e.g. "M3 - 15% chance to apply 1 Burn or apply 1 Bleed each turn it starts in your hand." */
+/** A level's passive in words (Khen 2026-12-26), e.g. "Start of turn: 15% chance to apply 1 Burn or gain 1 Armor." */
 export function masteryText(def: CardDef, level: number): string {
   const ps = masteryPassives(def);
   if (!ps.length) return '';
@@ -192,15 +192,15 @@ export function masteryText(def: CardDef, level: number): string {
   const words = ps.map((p) => passiveWords(p, level));
   const resonance = def.grand && level >= MASTERY.band_c;
   const what = resonance ? `${words.join(', ')} (all at once)` : words.join(' or ');
-  return `M${level} - ${pct}% chance to ${what} each turn it starts in your hand.`;
+  return `Start of turn: ${pct}% chance to ${what}.`;
 }
 
-/** The Library's next-level line, e.g. "Next: M1 - 5% chance to apply 1 Burn or heal 1 each turn it starts in your hand." */
+/** The Library's next-level line, e.g. "Next M1 - Start of turn: 5% chance to apply 1 Burn or heal 1." */
 export function masteryNextText(def: CardDef, level: number): string {
   const line = masteryText(def, level);
   if (!line) return '';
   const jump = level === MASTERY.band_b || level === MASTERY.band_c ? ' Power jump!' : '';
-  return `Next: ${line}${jump}`;
+  return `Next M${level} - ${line}${jump}`;
 }
 
 /** Blue used for Mastery passive lines (Library and zoomed cards). */
