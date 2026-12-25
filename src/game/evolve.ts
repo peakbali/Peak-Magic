@@ -334,9 +334,9 @@ const GRAND_TREES: Record<string, Tree> = {
   },
 };
 
-/** Cards that gain Block or Armor, now or through a lasting power, are always Wards (Khen 2026-12-25). */
-export function gainsGuard(ops: Op[]): boolean {
-  return ops.some((e) => e.op === 'block' || e.op === 'armor' || gainsGuard((e.ops as Op[] | undefined) ?? []));
+/** Cards that gain Block or Armor when played are always Wards. Lasting powers that give Block later stay Growth (Khen 2026-12-25). */
+export function gainsGuard(d: CardDef): boolean {
+  return d.effects.some((e) => e.op === 'block' || e.op === 'armor');
 }
 
 /** The card at an evolution stage. `name` turns a status id into its display name. */
@@ -348,7 +348,7 @@ export function evolveCard(base: CardDef, tag: string, name: Named): CardDef {
   if (e.stage >= 3) d = tree[`3${b}`] ? { ...d, ...tree[`3${b}`] } : stage3(d, b, name);
   if (e.stage >= 4) d = tree[`4${b}`] ? { ...d, ...tree[`4${b}`] } : stage4(d, b, name);
   // a card can learn to gain Block or Armor as it evolves (Perfect Recall)
-  const type = gainsGuard(d.effects) ? 'ward' : d.type;
+  const type = gainsGuard(d) ? 'ward' : d.type;
   return { ...d, type, id: `${base.id}@${tag}`, name: `${d.name} ${ROMAN[e.stage]}`, evo: { stage: e.stage, branch: e.branch } };
 }
 
