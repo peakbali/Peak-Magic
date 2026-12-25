@@ -28,8 +28,9 @@ export const FAMILIAR_MAX_STAGE: FamiliarStage = 2;
 
 /**
  * Stage colours (Khen 2026-12-21): Base yellow, PRO blue, MAX red. Each form has its
- * own name (data/familiars.json pro.name / max.name) and the stage shows ONLY as the
- * colour of that name: no "PRO" / "MAX" labels, no stars.
+ * own name (data/familiars.json pro.name / max.name) and the stage shows as the
+ * colour of that name plus its painted emblem (stageSymbol in ui/familiarArt.ts,
+ * Khen 2026-12-25): no "PRO" / "MAX" labels, no stars.
  */
 export const STAGE_COLOR = [0xffd447, 0x5cb8ff, 0xff5c4d] as const;
 

@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { cardDef, familiarAt, RELIC_BY_ID } from '../../game/data';
 import type { FamiliarStage } from '../../game/types';
 import { familiarUnlocked } from '../../game/meta';
-import { familiarBadge } from '../familiarArt';
+import { familiarBadge, stageSymbol } from '../familiarArt';
 import { actOf, potionSlots, type RunState } from '../../game/run';
 import { ensureStory } from '../../game/story';
 import { storyBg } from '../storyArt';
@@ -500,6 +500,9 @@ export class RunBar extends Container {
       const stage = fam.stage ?? 0;
       const fb = familiarBadge(fam.id, 30, stage);
       fb.position.set(W - 22, 46 + RELIC_ROW_H / 2);
+      const sym = stageSymbol(stage, 17);
+      sym.position.set(12, 10);
+      fb.addChild(sym);
       const next = stage < 2 && stage < familiarUnlocked(fam.id) ? ` It evolves into ${familiarAt(fam.id, (stage + 1) as FamiliarStage)!.name} at the next Year.` : '';
       this.tap(fb, 32, () =>
         this.tipFn(`Familiar: ${fam.name}`, `${familiarShort(fam.text)} It acts at the start of your turn, costs no mana and can't be hit. A new familiar replaces it.${next}`, stageColor(stage)),

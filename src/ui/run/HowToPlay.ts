@@ -17,7 +17,7 @@ import { PORTAL, CORRUPTED, CORRUPTED_LEVELS } from '../../game/portalMath';
 import { RIVAL } from '../../game/rival';
 import { DAILY } from '../../game/daily';
 import { SPELL_STEPS, STARTER_STEPS } from '../../game/evolve';
-import { FAMILIAR_EVO, stageColor } from '../../game/familiarEvo';
+import { FAMILIAR_EVO } from '../../game/familiarEvo';
 import { GATHER, SPELL_TOTAL, spellFor } from '../../game/craft';
 import { MILESTONES, TIER_COIN } from '../../game/milestones';
 import { TIERS, WANDS, modeLockText } from '../../game/meta';
@@ -25,7 +25,7 @@ import { POTIONS } from '../../game/potions';
 import { FAMILIAR_EVENT_PICKS, OPENING_ROWS, ROWS, ROWS_Y1, SHOP_FAMILIARS, familiarPrice, type NodeKind } from '../../game/run';
 import { TRAIL } from '../../game/trail';
 import { T, freeOneOff, has, iconFor, loadOneOff } from '../assets';
-import { familiarBadge } from '../familiarArt';
+import { familiarBadge, stageSymbol } from '../familiarArt';
 import { runeRing, trailChart } from '../trailView';
 import { showGloss, glossOpen } from '../gloss';
 import { glossary } from '../richText';
@@ -304,7 +304,7 @@ function pages(): Page[] {
         { kind: 'recipe', items: [fam(famId, 0), fam(famId, 1), fam(famId, 2)], ops: ['›', '›'], caption: famNames.join('  ›  '), pic: 72 },
         tip(mapPic('familiar'), 'Find one', `Pick 1 of ${FAMILIAR_EVENT_PICKS} at a Year 1 Den (pay HP, runes or a Grand Spell) or buy one in a shop. ${FAMILIARS.length} to meet.`),
         tip(fam(famId, 1), 'Grow it', `XP: ${FAMILIAR_EVO.xp_per_fight.normal} a fight, ${FAMILIAR_EVO.xp_per_win.normal} a win. Unlock forms in the Bestiary (${FAMILIAR_EVO.cost[0]} / ${FAMILIAR_EVO.cost[1]} COIN). It evolves each new Year.`),
-        { kind: 'chips', items: [0, 1, 2].map((s) => ({ text: ['1st form', '2nd form', '3rd form'][s], color: stageColor(s) })), caption: 'The name colour shows its form. One familiar at a time, this run only.' },
+        { kind: 'recipe', items: [0, 1, 2].map((s): Pic => (size) => stageSymbol(s, size)), ops: ['›', '›'], caption: 'The symbol shows its form. One familiar at a time, this run only.', pic: 52 },
         label('Relics, wands, titles'),
         tip(relicPic('lucky_acorn'), 'Relics', `Elites drop them, bosses offer 1 of 3, rest sites craft one from 6 different runes. ${RELICS.length} in all.`),
         tip(tex('wand_holly'), 'Wands', `${WANDS.length} in the Store. ${modeLockText('wands')}. Each has a passive and a map skill, once per Year.`),

@@ -11,7 +11,7 @@ import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, STATUSES, familiarAt } from '../../
 import { enemyTraits } from '../../game/traits';
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
-import { familiarBadge, everyText } from '../familiarArt';
+import { familiarBadge, everyText, stageSymbol } from '../familiarArt';
 import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageColor } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
@@ -227,7 +227,12 @@ export class BestiaryScene extends PageScreen {
         a.position.set(tw - 15, 15);
         t.addChild(a);
       }
-      // the highest form unlocked shows only as the name's colour (yellow / blue / red)
+      // the highest form unlocked: its emblem, and the name's colour (yellow / blue / red)
+      if (had) {
+        const sym = stageSymbol(evo, 30);
+        sym.position.set(20, 20);
+        t.addChild(sym);
+      }
       const name = bodyText(had ? familiarAt(f.id, evo)!.name : '???', 14, had ? stageColor(evo) : 0x8a7a68, { fontWeight: '700' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 92);
@@ -272,8 +277,16 @@ export class BestiaryScene extends PageScreen {
         let y = 160;
         const n = headText(had ? familiarAt(id, evo)!.name : 'Unknown familiar', 30, had ? { fill: stageColor(evo) } : {});
         n.position.set(w / 2, y);
-        if (n.width > w) n.scale.set(w / n.width);
+        const symW = had ? 40 : 0;
+        if (n.width > w - symW) n.scale.set((w - symW) / n.width);
         box.addChild(n);
+        if (had) {
+          // the form's emblem, then its name, centred together
+          n.x += symW / 2;
+          const sym = stageSymbol(evo, 36);
+          sym.position.set(n.x - n.width / 2 - 22, y);
+          box.addChild(sym);
+        }
         y += 22;
         const when = had ? everyText(f.every) : '';
         const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${timesPicked(id) ? ` · picked x${timesPicked(id)}` : had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
@@ -310,6 +323,10 @@ export class BestiaryScene extends PageScreen {
           if (!open) pic.tint = 0x000000;
           pic.position.set(TH / 2, top + TH / 2);
           box.addChild(pic);
+          const sym = stageSymbol(st, 24);
+          sym.alpha = open ? 1 : 0.5;
+          sym.position.set(TH - 8, top + TH - 9);
+          box.addChild(sym);
           const head = bodyText(`${d.name.toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
           head.position.set(tx, y);
           box.addChild(head);
@@ -376,9 +393,9 @@ export class BestiaryScene extends PageScreen {
       strip.addChild(toggle);
       for (const st of [0, 1, 2] as const) {
         const open = st <= evo;
-        // the stage shows only as its colour (yellow / blue / red), no stars
-        const dot = new Graphics().circle(cw / 2, H / 2, 9).fill(stageColor(st)).stroke({ width: 2, color: 0x120c08 });
-        const c = chip(cw, H, slot?.stage === st, undefined, dot);
+        const sym = stageSymbol(st, 30);
+        sym.position.set(cw / 2, H / 2);
+        const c = chip(cw, H, slot?.stage === st, undefined, sym);
         c.label = `showcase-stage-${st}`;
         c.x = sw + gap + st * (cw + gap);
         if (!open) {
