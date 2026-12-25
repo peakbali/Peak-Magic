@@ -78,10 +78,10 @@ export function topTier(origin: string | undefined, house: string | undefined, m
 }
 
 /** Extra modes on the title screen, opened by winning a run. */
-export type Mode = 'draft' | 'duel';
-/** The difficulty that opens each mode (Khen, 2026-12-24): Draft = a Hard win, Duel = a Nightmare win. */
-export const MODE_UNLOCK: Record<Mode, Tier> = { draft: 'hard', duel: 'nightmare' };
-export const MODE_NAME: Record<Mode, string> = { draft: 'Draft', duel: 'Duel' };
+export type Mode = 'draft' | 'duel' | 'door';
+/** The difficulty that opens each one (Khen, 2026-12-25): Draft = a Normal win, Duel = Hard, the Hollow Door = Nightmare. */
+export const MODE_UNLOCK: Record<Mode, Tier> = { draft: 'normal', duel: 'hard', door: 'nightmare' };
+export const MODE_NAME: Record<Mode, string> = { draft: 'Draft', duel: 'Duel', door: 'The Hollow Door' };
 
 /** A mode is open: its difficulty, or a harder one, was won with any origin and house (wins from older saves count). */
 export function modeOpen(mode: Mode, m: Pick<Meta, 'cleared' | 'wins'> = meta()): boolean {
@@ -590,11 +590,13 @@ const OLD_PORTAL_HP = 10000;
 
 function cleanPortal(p: Partial<PortalState>): PortalState {
   const hp = Number(p.hp);
-  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000 Khen 2026-12-16, -> 2,000 Khen 2026-12-17, -> 1,000 Khen 2026-12-21).
+  // Keep the damage already dealt when the Portal's full HP changes (10,000 -> 5,000 Khen 2026-12-16, -> 2,000 Khen 2026-12-17, -> 1,000 Khen 2026-12-21, -> 500 Khen 2026-12-25).
   const max = Number(p.max) > 0 ? Number(p.max) : OLD_PORTAL_HP;
   const dealt = Number.isFinite(hp) ? Math.max(0, max - hp) : 0;
+  // a Door still standing keeps 1 HP, so the next win breaks it with its story scene
+  const least = hp > 0 && !p.broken ? 1 : 0;
   return {
-    hp: Math.max(0, Math.min(PORTAL.hp, Math.round(PORTAL.hp - dealt))),
+    hp: Math.max(least, Math.min(PORTAL.hp, Math.round(PORTAL.hp - dealt))),
     max: PORTAL.hp,
     hints: strs(p.hints),
     broken: !!p.broken,

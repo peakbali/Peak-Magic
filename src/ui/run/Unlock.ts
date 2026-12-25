@@ -1,11 +1,12 @@
 // "New ... unlocked" (Khen, 2026-12-24): at the end of the run that opened it,
-// after the report and the milestones, each new mode (Draft, Duel), origin
+// after the report and the milestones, each new mode (Draft, Duel, the Hollow Door), origin
 // (the Nightmare ones) and title gets a screen: its picture, name and one line.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { ORIGINS } from '../../game/data';
 import { MODE_NAME, type Mode } from '../../game/meta';
+import { PORTAL } from '../../game/portalMath';
 import { MILESTONE_BY_ID } from '../../game/milestones';
 import { dayHouse, rivalDay } from '../../game/rival';
 import { TITLE_BY_ID, type TitleDef } from '../../game/titles';
@@ -15,6 +16,7 @@ import { burst, flashAt } from '../fx';
 import { C, bodyText, headText } from '../theme';
 import { Btn, RunScreen, bgTexture, type Ctx } from './kit';
 import { confetti } from './Celebration';
+import { doorDisc } from './Portal';
 import { TIER_HUE } from './Milestones';
 import { facePortrait } from './OriginScene';
 import { crest } from './QuizScene';
@@ -29,8 +31,9 @@ const ICE = TIER_HUE[3];
 const MODE_LINE: Record<Mode, string> = {
   draft: 'Draft a deck of spells and take on a short run.\nA new one every day.',
   duel: 'Face a house master, card against card.\nA new one every day.',
+  door: 'Something sleeps behind it.\nEvery win from now on cracks it.',
 };
-const MODE_GLOW: Record<Mode, number> = { draft: 0xffd070, duel: 0xb48cff };
+const MODE_GLOW: Record<Mode, number> = { draft: 0xffd070, duel: 0xb48cff, door: 0xa070ff };
 
 export class UnlockScene extends RunScreen {
   private onNext: () => void;
@@ -111,6 +114,7 @@ export class UnlockScene extends RunScreen {
 
 /** Draft: the painted calendar of its title button. Duel: today's house master (their crest until the art is in). Centred on (0, 0). */
 function modePicture(mode: Mode): Container {
+  if (mode === 'door') return doorDisc(240, PORTAL.hp);
   const c = new Container();
   const art = mode === 'draft' ? 'side_daily' : `enemy_rival_${dayHouse(rivalDay())}`;
   if (has(art)) {

@@ -1,11 +1,12 @@
 // The Portal: the Hollow Door under Everpeak (story doc
-// design/peak-magic-story-hollow-door-v1.docx). One per device, 1,000 HP (config portal.hp).
-// Every winning run (Cleverdore beaten, Draft too, as Normal) cracks it by its biggest hit x
+// design/peak-magic-story-hollow-door-v1.docx). One per device, 500 HP (config portal.hp).
+// Locked until a Nightmare win (Khen 2026-12-25): the wins after that one hit it.
+// Every such winning run (Cleverdore beaten, Draft too, as Normal) cracks it by its biggest hit x
 // difficulty. At 0 it breaks, and once every Achievements cell is
 // cleared too, Corrupted mode opens. Logic only, no drawing.
 
 import { HOUSES, ORIGINS } from './data';
-import { TIER_ORDER, meta, updateMeta, type Meta, type PortalState, type Tier } from './meta';
+import { TIER_ORDER, meta, modeOpen, updateMeta, type Meta, type PortalState, type Tier } from './meta';
 import { PORTAL, portalDamage, type PortalStrike } from './portalMath';
 
 export { PORTAL, CORRUPTED, CORRUPTED_LEVELS, corruptedLevel, corruptedMult, corruptedName, portalDamage, tierMult, type PortalStrike } from './portalMath';
@@ -41,12 +42,14 @@ export function dueScene(p: PortalState): { scene?: string; seen: string[] } {
 /**
  * A normal win cracks the Portal (once per run: a second call returns the
  * same blow). Saves the new HP and the hints it plays. Corrupted runs don't
- * touch it.
+ * touch it, and nothing does while it is locked (the win that opens it doesn't
+ * hit it either: this runs before that win is saved).
  */
 export function strikePortal(run: PortalRun): PortalStrike | undefined {
   if (run.corrupted) return undefined;
   if (run.portal) return run.portal;
   const m = meta();
+  if (!modeOpen('door', m)) return undefined;
   // a Draft win counts as Normal (Khen 2026-12-21)
   const d = portalDamage(run.maxHit ?? 0, run.daily ? 'normal' : run.tier);
   const before = m.portal.hp;
