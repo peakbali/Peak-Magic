@@ -92,12 +92,10 @@ const UI_RES: Record<string, number> = {
  * Enemy illustrations are WebP cut-outs in public/art/enemies (made by
  * tools/art/cutout_enemies.py). They are loaded on demand, one fight at a time,
  * together with an optional enemy_<id>_angry variant (shown at low HP).
+ * `ids` are painting names: an enemy id, or a storyline's version of it (storyArt.ts).
  */
-const ENEMY_VARIANTS: Record<string, string[]> = { bobby: ['bobby_angry'] };
-/** `ids` are painting names: an enemy id, or a storyline's version of it (storyArt.ts). */
-
 export async function loadEnemyArt(ids: string[]): Promise<void> {
-  const names = ids.flatMap((id) => [id, ...(ENEMY_VARIANTS[id] ?? enemyFaces(id))]).map((id) => `enemy_${id}`);
+  const names = ids.flatMap((id) => [id, ...enemyFaces(id)]).map((id) => `enemy_${id}`);
   await Promise.all(
     names
       .filter((n) => !tex[n])

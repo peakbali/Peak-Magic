@@ -1,10 +1,10 @@
 // The Bestiary (title screen): a landing page with two big buttons, Enemies
 // and Familiars, each opening its own list. Enemies: every monster and boss,
 // by year; a foe's page opens once you meet it in a fight, and its battle tip
-// once you beat it. Familiars: all of them, marked once taken in a run.
+// once you beat it. A boss's page also shows its storyline looks. Familiars: all of them, marked once taken in a run.
 // Back from a list returns to the landing page, back from there to the title.
 
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import bestiaryJson from '../../../data/bestiary.json';
 import configJson from '../../../data/config.json';
 import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, STATUSES, familiarAt } from '../../game/data';
@@ -16,7 +16,8 @@ import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase,
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageColor } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
-import { T, has } from '../assets';
+import { T, freeOneOff, has, loadOneOff } from '../assets';
+import { enemyLooks } from '../storyArt';
 import { C, bodyText, headText } from '../theme';
 import { showFamiliarEvolve } from './FamiliarEvolve';
 import { SCREEN_BG, type Ctx } from './kit';
@@ -420,6 +421,66 @@ export class BestiaryScene extends PageScreen {
     ];
   }
 
+  /**
+   * Small pictures of all a foe's paintings (storyline versions, angry faces);
+   * a tap puts one in the big picture. They are loaded for this page only.
+   */
+  private looksRow(looks: { art: string; story?: string }[], pic: Sprite, w: number): Container {
+    const row = new Container();
+    const gap = 6;
+    const cols = looks.length <= 5 ? looks.length : Math.ceil(looks.length / 2);
+    const size = Math.min(56, (w - gap * (cols - 1)) / cols);
+    const caption = bodyText('', 14, C.goldLight, { fontWeight: '600', letterSpacing: 1 });
+    caption.anchor.set(0.5, 0);
+    caption.x = w / 2;
+    const frames: Graphics[] = [];
+    let picked = 0;
+    const draw = (): void => {
+      frames.forEach((f, i) => {
+        const on = i === picked;
+        f.clear().roundRect(0, 0, size, size, 8).fill(0x1a1410).stroke({ width: on ? 3 : 1.5, color: on ? C.gold : 0x5a4a3a });
+      });
+      caption.text = looks[picked].story ?? 'Original';
+      const name = `enemy_${looks[picked].art}`;
+      if (!has(name)) return; // still loading: shown when it arrives
+      pic.texture = T(name);
+      pic.scale.set(150 / Math.max(pic.texture.width, pic.texture.height));
+    };
+    looks.forEach(({ art }, i) => {
+      const name = `enemy_${art}`;
+      const line = Math.floor(i / cols);
+      const inLine = Math.min(cols, looks.length - line * cols);
+      const t = new Container();
+      t.label = `look-${art}`;
+      t.position.set((w - inLine * size - (inLine - 1) * gap) / 2 + (i % cols) * (size + gap), line * (size + gap));
+      const frame = new Graphics();
+      frames.push(frame);
+      const s = new Sprite(Texture.EMPTY);
+      s.anchor.set(0.5);
+      s.position.set(size / 2, size / 2);
+      t.addChild(frame, s);
+      void loadOneOff(name).then((ok) => {
+        if (!ok || s.destroyed || !has(name)) return;
+        s.texture = T(name);
+        s.scale.set((size - 8) / Math.max(s.texture.width, s.texture.height));
+        if (i === picked) draw();
+      });
+      s.on('destroyed', () => freeOneOff(name));
+      t.eventMode = 'static';
+      t.cursor = 'pointer';
+      t.on('pointertap', () => {
+        sfx('tap');
+        picked = i;
+        draw();
+      });
+      row.addChild(t);
+    });
+    caption.y = Math.ceil(looks.length / cols) * (size + gap);
+    row.addChild(caption);
+    draw();
+    return row;
+  }
+
   private detail(id: string, met: boolean, wins: number): void {
     const won = wins > 0;
     const e = ENEMIES[id];
@@ -429,10 +490,11 @@ export class BestiaryScene extends PageScreen {
       this,
       (box, w) => {
         let y = 0;
+        let pic: Sprite | undefined;
         if (met && has(`enemy_${id}`)) {
-          const s = fitSprite(T(`enemy_${id}`), 150);
-          s.position.set(w / 2, 75);
-          box.addChild(s);
+          pic = fitSprite(T(`enemy_${id}`), 150);
+          pic.position.set(w / 2, 75);
+          box.addChild(pic);
         } else {
           const q = headText('?', 90, { fill: 0x5a4a3a });
           q.position.set(w / 2, 75);
@@ -450,6 +512,13 @@ export class BestiaryScene extends PageScreen {
         if (sub.width > w) sub.scale.set(w / sub.width);
         box.addChild(sub);
         y += 26;
+        const looks = pic ? enemyLooks(id) : [];
+        if (pic && looks.length > 1) {
+          const row = this.looksRow(looks, pic, w);
+          row.position.set(0, y);
+          box.addChild(row);
+          y += row.height + 12;
+        }
         // Resist / Prone / Fast Recovery, with the status icons inline
         const traits = met ? enemyTraits(e) : [];
         if (traits.length) {
