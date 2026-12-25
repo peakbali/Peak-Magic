@@ -12,7 +12,7 @@ import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { dayHouse, rivalDay } from '../../game/rival';
 import { crest } from './QuizScene';
 import { familiarFigure } from '../familiarArt';
-import { padlock } from './widgets';
+import { silhouette } from './widgets';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
@@ -393,13 +393,16 @@ export class TitleScene extends RunScreen {
     gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
   }
 
-  /** A side button for a mode won open (Draft, Duel, the Hollow Door): until then it is dark with a padlock, and a tap says how to open it. */
+  /**
+   * A side button for a mode won open (Draft, Duel, the Hollow Door). Until then
+   * it is a plain black shape, no label or padlock (Khen 2026-12-25); a tap says
+   * how to open it.
+   */
   private modeButton(mode: Mode, face: Container, label: string, onTap: () => void, ring = true): Container {
     if (modeOpen(mode)) return sideButton(deco(face), label, onTap, ring);
-    face.tint = 0x5a5a66;
-    const icon = deco(new Container());
-    icon.addChild(face, padlock(1.3, C.goldLight));
-    return sideButton(icon, label, () => this.toast(modeLockText(mode)), ring);
+    const b = silhouette(sideButton(deco(face), '', () => this.toast(modeLockText(mode)), ring));
+    b.alpha = 1;
+    return b;
   }
 
   /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */
