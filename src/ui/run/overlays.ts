@@ -3,7 +3,8 @@
 
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { canUpgrade, cardDef } from '../../game/data';
+import { canUpgrade, cardDef, levelsAhead } from '../../game/data';
+import { evoDock, evoPanelsEnd, evoStrip } from '../evoStrip';
 import { CardView } from '../CardView';
 import { showGloss } from '../gloss';
 import { glossPanel } from '../hud';
@@ -56,30 +57,41 @@ function title(layer: Container, s: RunScreen, text: string, sub?: string): numb
 /**
  * One card shown large, with every status and keyword on it explained above
  * it (tap an icon on the card to bring its explanation forward). Tap anywhere
- * else to close.
+ * else to close. `ahead` adds the levels the card can still reach along the
+ * bottom, as in battle (Khen 2026-12-26).
  */
-export function inspectCard(s: CardHost, id: string, extra?: (layer: Container, bottom: number) => void, mastery?: number): Container {
+export function inspectCard(s: CardHost, id: string, extra?: (layer: Container, bottom: number) => void, mastery?: number, ahead = false): Container {
   const layer = layerFor(s, 0.86);
   const def = cardDef(id);
   const panels: Record<string, Container> = {};
   let y = s.top + 10;
+  // Spell Mastery: the current level's passive, under the card (nothing at M0)
+  const mb = extra ? null : masteryBox(def, mastery ?? masteryLevel(def.id), s.W - 60);
+  const hintH = 30;
+  const levels = ahead ? levelsAhead(id) : [];
+  const dockUnder = 12 + hintH + (mb ? mb.height + 8 : 0);
+  let hidden = false;
   for (const k of cardKeys(def).slice(0, 4)) {
     const p = glossPanel(k, s.W - 24, false);
+    if (levels.length && y > s.top + 10 && y + p.height > evoPanelsEnd(s.H, dockUnder)) {
+      p.destroy({ children: true });
+      hidden = true;
+      break;
+    }
     p.position.set(12, y);
     p.eventMode = 'none';
     layer.addChild(p);
     panels[k] = p;
     y += p.height + 6;
   }
-  // Spell Mastery: the current level's passive, under the card (nothing at M0)
-  const mb = extra ? null : masteryBox(def, mastery ?? masteryLevel(def.id), s.W - 60);
   // room below the card: Mastery box (its real height) + the close hint
-  const hintH = 30;
   const bottom = extra ? s.H * 0.8 : s.H - hintH - 12 - (mb ? mb.height + 18 : 0);
-  const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
+  const most = Math.min((s.W - 60) / CARD_SIZE.w, (s.H * 0.62) / CARD_SIZE.h);
+  const dock = levels.length ? evoDock(s.H, y + 10, dockUnder, most) : null;
+  const scale = dock?.scale ?? Math.min(most, (bottom - y - 10) / CARD_SIZE.h);
   const v = new CardView({ uid: -1, def }, false, undefined, mastery);
   v.scale.set(scale);
-  v.position.set(s.W / 2, Math.max(y + 10 + (CARD_SIZE.h * scale) / 2, Math.min(s.H * 0.44, bottom - (CARD_SIZE.h * scale) / 2)));
+  v.position.set(s.W / 2, dock?.y ?? Math.max(y + 10 + (CARD_SIZE.h * scale) / 2, Math.min(s.H * 0.44, bottom - (CARD_SIZE.h * scale) / 2)));
   layer.addChild(v);
   gsap.from(v.scale, { x: scale * 0.6, y: scale * 0.6, duration: 0.25, ease: 'back.out(1.8)' });
   for (const { key, sprite } of v.icons) {
@@ -98,12 +110,23 @@ export function inspectCard(s: CardHost, id: string, extra?: (layer: Container, 
   }
   if (extra) extra(layer, v.y + (CARD_SIZE.h * scale) / 2);
   else {
-    const hint = bodyText(v.icons.length ? 'Tap an icon to find it above. Tap anywhere to close' : 'Tap anywhere to close', 15, C.textDim);
+    const hint = bodyText(v.icons.length ? `Tap an icon to ${hidden ? 'read it' : 'find it above'}. Tap anywhere to close` : 'Tap anywhere to close', 15, C.textDim);
     hint.anchor.set(0.5);
     // under the Mastery box (never over it), else near the bottom
-    hint.position.set(s.W / 2, mb ? Math.min(s.H - 20, mb.y + mb.height + 4 + hintH / 2) : s.H - 40);
+    const under = mb ? mb.y + mb.height + 4 + hintH / 2 : v.y + (CARD_SIZE.h * scale) / 2 + 20;
+    hint.position.set(s.W / 2, dock ? under : mb ? Math.min(s.H - 20, under) : s.H - 40);
     layer.addChild(hint);
     layer.on('pointertap', () => close(layer));
+  }
+  if (dock) {
+    // built once the card has landed, so the zoom stays smooth
+    gsap.delayedCall(0.25, () => {
+      if (layer.destroyed || layer.eventMode === 'none') return;
+      const strip = evoStrip(levels, s.W - 24, dock.cw, (at) => inspectCard(s, at, undefined, mastery), { mastery, center: true });
+      strip.position.set(12, dock.stripY);
+      layer.addChild(strip);
+      gsap.from(strip, { alpha: 0, duration: 0.18 });
+    });
   }
   onBack(layer, () => close(layer));
   return layer;
@@ -124,7 +147,7 @@ export function showDeck(s: RunScreen, run: RunState, onChange?: () => void): vo
   const readyOf = (i: number) => ready.find((r) => r.at === i);
   const grid = new CardGrid(deck, s.W - 32, gridH, (i) => {
     const r = readyOf(i);
-    if (!r || !onChange) return void inspectCard(s, deck[i]);
+    if (!r || !onChange) return void inspectCard(s, deck[i], undefined, undefined, true);
     close(layer);
     void showEvolutions(s, run, onChange, r.at).then(() => showDeck(s, run, onChange));
   });

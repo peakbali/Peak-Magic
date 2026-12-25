@@ -26,7 +26,7 @@ import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { ScrollBox } from './run/widgets';
 import { inspectCard } from './run/overlays';
-import { evoStrip, evoStripHeight } from './evoStrip';
+import { evoDock, evoPanelsEnd, evoStrip } from './evoStrip';
 import { relicColumn } from './relicColumn';
 import { familiarFigure, stageSymbol } from './familiarArt';
 import { completesMatch, trailRune } from '../game/trail';
@@ -1997,6 +1997,12 @@ export class CombatScene extends Container {
       const g = glossary(k);
       t.show(g.name, g.text, g.kind.toUpperCase(), g.kind === 'debuff' ? 0xff7a6a : g.kind === 'buff' ? 0x8ae08a : C.gold, k);
     };
+    // Spell Mastery: the current level's passive under the card (nothing at M0)
+    const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
+    // the levels this card can still reach, along the bottom (Khen 2026-12-25)
+    const lead = src.inst.def.runes?.[0];
+    const levels = levelsAhead(src.inst.def.id).map(([id, label]): [string, string] => [lead ? `${id}~${lead}` : id, label]);
+    const dockUnder = 30 + (mb ? mb.height + 8 : 0);
     let ty = this.top + 10;
     const panels: Record<string, Tooltip> = {};
     for (const k of keys.slice(0, 4)) {
@@ -2004,6 +2010,10 @@ export class CombatScene extends Container {
       t.x = 12;
       t.baseY = ty;
       tipFor(k, t);
+      if (levels.length && ty > this.top + 10 && ty + t.height > evoPanelsEnd(this.H, dockUnder)) {
+        t.destroy({ children: true });
+        break;
+      }
       layer.addChild(t);
       panels[k] = t;
       ty += t.height + 6;
@@ -2025,24 +2035,14 @@ export class CombatScene extends Container {
     const hint = bodyText(playable ? 'Tap the card to cast it. Tap an icon to read it' : src.inst.def.cost < 0 ? 'This card cannot be played' : this.combat.limitReached(src.inst) ? `You already played ${this.combat.playLimit()} cards this turn` : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
     hint.anchor.set(0.5);
     layer.addChild(hint);
-    // Spell Mastery: the current level's passive under the card (nothing at M0)
-    const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
     if (mb) layer.addChild(mb);
     let targetY = Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360);
     let scale = INSPECT_SCALE;
-    // the levels this card can still reach, along the bottom (Khen 2026-12-25)
-    const lead = src.inst.def.runes?.[0];
-    const levels = levelsAhead(src.inst.def.id).map(([id, label]): [string, string] => [lead ? `${id}~${lead}` : id, label]);
     if (levels.length) {
-      // the big card gets what is left between the explanations and the strip;
-      // on a short screen the strip's cards shrink first, then the big one
-      const under = 30 + (mb ? mb.height + 8 : 0);
-      const room = (cw: number): number => this.H - 8 - evoStripHeight(cw) - under - (ty + 14);
-      const cw = [128, 104, 90].find((w) => room(w) >= CARD_H * 0.5) ?? 90;
-      scale = Math.max(0.36, Math.min(INSPECT_SCALE, room(cw) / CARD_H));
-      const stripY = this.H - 8 - evoStripHeight(cw);
-      const half = (CARD_H * scale) / 2;
-      targetY = Math.min(Math.max(ty + 14 + half, this.H * 0.4), stripY - under - half);
+      const dock = evoDock(this.H, ty + 14, dockUnder, INSPECT_SCALE);
+      const { cw, stripY } = dock;
+      scale = dock.scale;
+      targetY = dock.y;
       // a dark shelf, so the level names read over the HUD behind them
       const shelf = new Graphics().rect(-this.ext - 10, stripY - 6, this.W + this.ext * 2 + 20, this.H - stripY + 106).fill({ color: 0x0a0706, alpha: 0.82 });
       shelf.eventMode = 'none';
