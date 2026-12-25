@@ -75,7 +75,7 @@ export function enemyTraits(def: TraitDef): EnemyTrait[] {
         def.prone === 'bleed'
           ? 'Prone = twice damage. Bleed on it deals 4 per stack instead of 2.'
           : def.prone === 'cursed'
-            ? 'Prone = twice damage. Cursed lands on him at double the stacks: 4 max HP per Cursed instead of 2.'
+            ? 'Prone = twice damage. Cursed lands on him at double the stacks: 4 HP and max HP per Cursed instead of 2.'
             : `Prone = twice damage. ${n} lands on it at double the stacks.`,
     });
   }

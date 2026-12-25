@@ -129,7 +129,7 @@
    "id": "hex_newt",
    "name": "Hex Newt",
    "look": "A purple newt with a glowing curse mark on its back",
-   "text": "Every 3rd turn: apply 1 Cursed (the enemy loses 2 max HP).",
+   "text": "Every 3rd turn: apply 1 Cursed (the enemy loses 2 HP and max HP).",
    "every": 3,
    "effects": [
     {
@@ -145,7 +145,7 @@
    "color": "#7b2fbf",
    "pro": {
     "name": "Rune Newt",
-    "text": "Every 3rd turn: apply 2 Cursed (the enemy loses 2 max HP per stack).",
+    "text": "Every 3rd turn: apply 2 Cursed (the enemy loses 2 HP and max HP per stack).",
     "effects": [
      {
       "op": "apply",
@@ -156,7 +156,7 @@
    },
    "max": {
     "name": "Hex Salamander",
-    "text": "Every 3rd turn: apply 3 Cursed (the enemy loses 2 max HP per stack).",
+    "text": "Every 3rd turn: apply 3 Cursed (the enemy loses 2 HP and max HP per stack).",
     "effects": [
      {
       "op": "apply",

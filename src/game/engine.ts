@@ -118,7 +118,7 @@ export type HitSource = 'card' | 'attack' | 'status' | 'thorns' | 'spirit' | 'po
 
 /**
  * Where damage came from, for the battle history: 'spell' (your cards),
- * 'attack' (the enemy's moves), a status ('poison', 'burn', 'bleed'),
+ * 'attack' (the enemy's moves), a status ('poison', 'burn', 'bleed', 'cursed'),
  * 'ritual' (HP paid for a card), 'spirit', 'thorns' or 'potion'.
  */
 export type DmgKind = string;
@@ -696,6 +696,7 @@ export class Combat {
       this.runOps(p.ops ?? [], this.player, null);
       this.turnStartPeek = false;
     }
+    if (this.over) return; // Serpent Eye's Cursed can finish the enemy
     // Stun on you (Cleverdore's Pop Quiz, Detention): this turn's draw is skipped
     const stunned = this.turn > 1 && this.st(this.player, 'stun') > 0;
     if (this.st(this.player, 'stun') > 0) {
@@ -2305,12 +2306,15 @@ export class Combat {
     if (s === 'stun' || s === 'guardian') who.status[s] = 1;
     if (s === 'paralyze') who.status[s] = Math.min(PARALYZE_MAX, who.status[s]);
     if (s === 'spirit_burn' || s === 'spirit_mend') who.status[s] = 1;
-    // Cursed: lose 2 max HP per stack (comes back after the fight)
-    if (s === 'cursed') {
-      who.maxHp = Math.max(1, who.maxHp - 2 * n);
-      if (who.hp > who.maxHp) who.hp = who.maxHp;
+    // Cursed: 2 max HP per stack (yours comes back after the fight)
+    const curse = s === 'cursed' ? 2 * n : 0;
+    if (curse) {
+      who.maxHp = Math.max(1, who.maxHp - curse);
+      if (who === this.player && who.hp > who.maxHp) who.hp = who.maxHp;
     }
     this.emit({ t: 'status', target: this.side(who), status: s, amount: n, all: { ...who.status } });
+    // On an enemy it takes the same off its HP right away, past Block and Armor (Khen 2026-12-25)
+    if (curse && who === this.enemy && !this.over) this.hit(who, curse, 'status', 'cursed');
     if (who === this.player) {
       // Roaring Medal: each Fury also gives Block
       if (s === 'fury' && this.mods.fury_block) this.gainBlock(who, n * this.mods.fury_block);
@@ -2332,8 +2336,8 @@ export class Combat {
     let left = dmg;
     let blocked = 0;
     let armorHit = 0;
-    // Every hit, including Poison, Burn and Bleed, goes through Block, then Armor. Only HP costs (Ritual) go straight to HP.
-    if (status !== 'ritual') {
+    // Every hit, including Poison, Burn and Bleed, goes through Block, then Armor. Only HP costs (Ritual) and Cursed go straight to HP.
+    if (status !== 'ritual' && status !== 'cursed') {
       blocked = Math.min(who.block, left);
       who.block -= blocked;
       left -= blocked;
