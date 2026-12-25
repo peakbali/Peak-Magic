@@ -115,10 +115,8 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   layer.addChild(dim);
 
   const pw = W - 40;
-  // phones that cannot vibrate (iPhone) get no switch for it
-  const vib = canVibrate() ? 52 : 0;
   // the switch rows push the buttons down
-  const rows = vib + 52;
+  const rows = 104;
   const ph = (abandon ? 470 : 410) + rows;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
@@ -177,22 +175,34 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   row(92, 'Music', 'music', 'musicOn');
   row(182, 'Sound effects', 'sfx', 'sfxOn');
 
-  const switchRow = (y: number, text: string, label: string, value: boolean, onChange: (on: boolean) => void): void => {
+  /** A name with a switch, or with a dim note in its place when the device lacks the feature. */
+  const switchRow = (y: number, text: string, right: Container): void => {
     const name = bodyText(text, 20, C.text, { fontWeight: '600' });
     name.anchor.set(0, 0.5);
     name.position.set(26, y);
-    const sw = toggle(value, onChange);
-    sw.label = label;
-    sw.position.set(pw - 56, y);
-    card.addChild(name, sw);
+    right.y = y;
+    card.addChild(name, right);
   };
-  if (vib) {
-    switchRow(266, 'Vibration', 'settingsVibration', vibrationOn(), (on) => {
+  // iPhones and Firefox cannot vibrate: say so, a missing row looked like a bug (Khen 2026-12-25)
+  if (canVibrate()) {
+    const sw = toggle(vibrationOn(), (on) => {
       setVibration(on);
       buzz('hit');
     });
+    sw.label = 'settingsVibration';
+    sw.x = pw - 56;
+    switchRow(266, 'Vibration', sw);
+  } else {
+    const note = bodyText('Not on this browser', 16, C.textDim);
+    note.label = 'settingsNoVibration';
+    note.anchor.set(1, 0.5);
+    note.x = pw - 26;
+    switchRow(266, 'Vibration', note);
   }
-  switchRow(266 + vib, 'Warnings', 'settingsWarnings', warningsOn(), setWarnings);
+  const warn = toggle(warningsOn(), setWarnings);
+  warn.label = 'settingsWarnings';
+  warn.x = pw - 56;
+  switchRow(318, 'Warnings', warn);
 
   // testers send this to the developer when the screen went black or froze
   const n = readLog().length;
