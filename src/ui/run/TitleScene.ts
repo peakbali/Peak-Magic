@@ -6,13 +6,12 @@ import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, 
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, panel, vGrad, type Tone } from './kit';
 import { onBack } from '../back';
-import { dailyState, duelDays, meta, modeLockText, modeOpen, showcase, type Mode } from '../../game/meta';
+import { dailyState, duelDays, meta, modeOpen, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { dayHouse, rivalDay } from '../../game/rival';
 import { crest } from './QuizScene';
 import { familiarFigure } from '../familiarArt';
-import { silhouette } from './widgets';
 import { heldTitle, unclaimed, unlockedTitles } from '../../game/milestones';
 import { openRunHistory } from './RunHistory';
 import { trophy } from './HouseCup';
@@ -22,11 +21,11 @@ import { T, has } from '../assets';
 import { centreLine } from '../uiArt';
 import { NAV, artOr, hudIcon, navBar, type NavKey } from './navBar';
 import { DRAFT_TRACK, playMusic, sfx } from '../../audio/audio';
-import { CORRUPTED_LEVELS, PORTAL, corruptedName, corruptedOpen } from '../../game/portal';
+import { CORRUPTED_LEVELS, corruptedName, corruptedOpen } from '../../game/portal';
 
 /** Corrupted level buttons: easier to harder. */
 const LEVEL_TONE: Tone[] = ['green', 'gold', 'red'];
-import { doorDisc, openPortal, portalButton } from './Portal';
+import { openPortal, portalButton } from './Portal';
 import { streakCalendar, streakFlame, type Month } from './calendar';
 
 /** The title's ways into the Store, Library and Bestiary pages. */
@@ -365,44 +364,34 @@ export class TitleScene extends RunScreen {
     this.content.addChild(coin);
   }
 
-  /** Left: the House Cup. Right: the Portal (the Hollow Door) with its HP. */
+  /**
+   * Left: the House Cup, Draft. Right: the Portal (the Hollow Door) with its HP,
+   * Duel. Draft, Duel and the Portal only show once won open (Khen 2026-12-26);
+   * Duel takes the top spot until the Portal is there.
+   */
   private sideButtons(): void {
     const y0 = this.top + BAR + 20 + SIDE_R;
-    const cup = sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup'));
-    cup.label = 'houseCup';
-    cup.position.set(20 + SIDE_R, y0);
-    const portal = modeOpen('door') ? portalButton(SIDE_R * 2 - 2, () => openPortal(this)) : this.modeButton('door', doorDisc(SIDE_R * 2 - 2, PORTAL.hp, C.gold), '', () => undefined, false);
-    portal.label = 'portal';
-    portal.position.set(this.W - 20 - SIDE_R, y0);
+    const y1 = y0 + SIDE_R * 2 + 30;
+    const left = 20 + SIDE_R;
+    const right = this.W - 20 - SIDE_R;
+    const put = (b: Container, label: string, x: number, y: number): void => {
+      b.label = label;
+      b.position.set(x, y);
+      this.content.addChild(b);
+      gsap.from(b, { alpha: 0, x: x === left ? '-=20' : '+=20', duration: 0.4, delay: y === y0 ? 0.3 : 0.38 });
+    };
+    put(sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup')), 'houseCup', left, y0);
     // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
-    const draftFace = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
-    const daily = this.modeButton('draft', draftFace, 'Draft', () => void this.openDaily(), !has('side_daily'));
-    daily.label = 'daily';
-    daily.position.set(20 + SIDE_R, y0 + SIDE_R * 2 + 30);
-    this.content.addChild(cup, portal, daily);
-    // Duel under the Hollow Door: today's master's crest on two crossed wands
-    if (this.nav.rival) {
-      const rival = this.modeButton('duel', rivalIcon(SIDE_R, dayHouse(rivalDay()), liveStreak(duelDays(), rivalDay())), 'Duel', this.nav.rival);
-      rival.label = 'rival';
-      rival.position.set(this.W - 20 - SIDE_R, y0 + SIDE_R * 2 + 30);
-      this.content.addChild(rival);
-      gsap.from(rival, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.38 });
+    if (modeOpen('draft')) {
+      const face = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
+      put(sideButton(deco(face), 'Draft', () => void this.openDaily(), !has('side_daily')), 'daily', left, y1);
     }
-    gsap.from(cup, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.3 });
-    gsap.from(daily, { alpha: 0, x: '-=20', duration: 0.4, delay: 0.38 });
-    gsap.from(portal, { alpha: 0, x: '+=20', duration: 0.4, delay: 0.3 });
-  }
-
-  /**
-   * A side button for a mode won open (Draft, Duel, the Hollow Door). Until then
-   * it is a plain black shape, no label or padlock (Khen 2026-12-25); a tap says
-   * how to open it.
-   */
-  private modeButton(mode: Mode, face: Container, label: string, onTap: () => void, ring = true): Container {
-    if (modeOpen(mode)) return sideButton(deco(face), label, onTap, ring);
-    const b = silhouette(sideButton(deco(face), '', () => this.toast(modeLockText(mode)), ring));
-    b.alpha = 1;
-    return b;
+    const door = modeOpen('door');
+    if (door) put(portalButton(SIDE_R * 2 - 2, () => openPortal(this)), 'portal', right, y0);
+    // Duel under the Hollow Door: today's master's crest on two crossed wands
+    if (this.nav.rival && modeOpen('duel')) {
+      put(sideButton(deco(rivalIcon(SIDE_R, dayHouse(rivalDay()), liveStreak(duelDays(), rivalDay()))), 'Duel', this.nav.rival), 'rival', right, door ? y1 : y0);
+    }
   }
 
   /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */
