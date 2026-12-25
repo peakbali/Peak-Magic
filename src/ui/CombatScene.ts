@@ -4,7 +4,7 @@ import { stageColor } from '../game/familiarEvo';
 import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from '../game/engine';
 import { meta, type Tier } from '../game/meta';
 import { masteryBox } from './masteryBox';
-import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef, familiarAt } from '../game/data';
+import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef, familiarAt, levelsAhead } from '../game/data';
 import { combatBg, faceTex, iconFor, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_H, CARD_W, CardView } from './CardView';
@@ -25,6 +25,8 @@ import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
 import { ScrollBox } from './run/widgets';
+import { inspectCard } from './run/overlays';
+import { evoStrip, evoStripHeight } from './evoStrip';
 import { relicColumn } from './relicColumn';
 import { familiarFigure } from './familiarArt';
 import { completesMatch, trailRune } from '../game/trail';
@@ -132,7 +134,7 @@ function masteryIcon(op: string, status?: string) {
 export class CombatScene extends Container {
   readonly W: number;
   readonly H: number;
-  private top: number;
+  readonly top: number;
   private combat: Combat;
   private setup: FightSetup;
   private onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void;
@@ -148,7 +150,7 @@ export class CombatScene extends Container {
   /** A dragged or cast card is lifted above the dashboard. */
   private dragLayer = new Container();
   private frontFx = new Container();
-  private overlay = new Container();
+  readonly overlay = new Container();
   /** The tutorial's coach (first battle only): what it has taught, and the card or button it waits for. */
   private coach: BattleCoach | null = null;
   private taught = new Set<TutorialStep>();
@@ -203,7 +205,7 @@ export class CombatScene extends Container {
   private shown = { pHp: 0, pMax: 0, mana: 0 };
 
   /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
-  private ext: number;
+  readonly ext: number;
 
   constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void) {
     super();
@@ -2020,18 +2022,45 @@ export class CombatScene extends Container {
     }
     const hint = bodyText(playable ? 'Tap the card to cast it. Tap an icon to read it' : src.inst.def.cost < 0 ? 'This card cannot be played' : this.combat.limitReached(src.inst) ? `You already played ${this.combat.playLimit()} cards this turn` : 'Not enough mana', 17, playable ? 0xd8f8ff : 0xff9a8a);
     hint.anchor.set(0.5);
-    hint.position.set(this.W / 2, Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360) + 205);
     layer.addChild(hint);
     // Spell Mastery: the current level's passive under the card (nothing at M0)
     const mb = masteryBox(src.inst.def, this.combat.masteryOf(src.inst.def), this.W - 60);
-    if (mb) {
-      mb.position.set(this.W / 2, hint.y + 18);
-      layer.addChild(mb);
+    if (mb) layer.addChild(mb);
+    let targetY = Math.min(Math.max(ty + 200, this.H * 0.47), this.H - 360);
+    let scale = INSPECT_SCALE;
+    // the levels this card can still reach, along the bottom (Khen 2026-12-25)
+    const lead = src.inst.def.runes?.[0];
+    const levels = levelsAhead(src.inst.def.id).map(([id, label]): [string, string] => [lead ? `${id}~${lead}` : id, label]);
+    if (levels.length) {
+      // the big card gets what is left between the explanations and the strip;
+      // on a short screen the strip's cards shrink first, then the big one
+      const under = 30 + (mb ? mb.height + 8 : 0);
+      const room = (cw: number): number => this.H - 8 - evoStripHeight(cw) - under - (ty + 14);
+      const cw = [128, 104, 90].find((w) => room(w) >= CARD_H * 0.5) ?? 90;
+      scale = Math.max(0.36, Math.min(INSPECT_SCALE, room(cw) / CARD_H));
+      const stripY = this.H - 8 - evoStripHeight(cw);
+      const half = (CARD_H * scale) / 2;
+      targetY = Math.min(Math.max(ty + 14 + half, this.H * 0.4), stripY - under - half);
+      // a dark shelf, so the level names read over the HUD behind them
+      const shelf = new Graphics().rect(-this.ext - 10, stripY - 6, this.W + this.ext * 2 + 20, this.H - stripY + 106).fill({ color: 0x0a0706, alpha: 0.82 });
+      shelf.eventMode = 'none';
+      layer.addChildAt(shelf, 1);
+      gsap.from(shelf, { alpha: 0, duration: 0.2 });
+      // built once the card has landed, so the zoom stays smooth
+      gsap.delayedCall(0.3, () => {
+        if (layer.destroyed || this.inspecting?.layer !== layer) return;
+        const mastery = this.combat.masteryOf(src.inst.def);
+        const strip = evoStrip(levels, this.W - 24, cw, (id) => inspectCard(this, id, undefined, mastery), { mastery, center: true });
+        strip.position.set(12, stripY);
+        layer.addChild(strip);
+        gsap.from(strip, { alpha: 0, duration: 0.18 });
+      });
     }
+    hint.position.set(this.W / 2, targetY + (CARD_H * scale) / 2 + 16);
+    mb?.position.set(this.W / 2, hint.y + 18);
     this.overlay.addChild(layer);
-    const targetY = Math.max(ty + 200, this.H * 0.47);
-    gsap.to(view, { x: this.W / 2, y: Math.min(targetY, this.H - 360), rotation: 0, duration: 0.3, ease: 'back.out(1.4)' });
-    gsap.to(view.scale, { x: INSPECT_SCALE, y: INSPECT_SCALE, duration: 0.3, ease: 'back.out(1.4)' });
+    gsap.to(view, { x: this.W / 2, y: targetY, rotation: 0, duration: 0.3, ease: 'back.out(1.4)' });
+    gsap.to(view.scale, { x: scale, y: scale, duration: 0.3, ease: 'back.out(1.4)' });
     dim.alpha = 0;
     gsap.to(dim, { alpha: 1, duration: 0.2 });
     this.inspecting = { view, source: src, layer };

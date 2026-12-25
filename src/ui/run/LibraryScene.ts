@@ -2,7 +2,7 @@
 // found in any run, with what it does. Ones not found yet are silhouettes.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, originCards } from '../../game/data';
+import { CONFIG, GRAND_SPELLS, HOUSES, HOUSE_CARDS, ORIGINS, ORIGIN_ORDER, RELIC_BY_ID, SPELLS, cardDef, levelsAhead, originCards } from '../../game/data';
 import { MATERIALS, RUNES, RUNE_BY_ID, MAT_BY_ID, knownSpells, spellbook, type RuneDef } from '../../game/craft';
 import { findableRelics } from '../../game/milestones';
 import { buyMastery, masteryLevel, masteryState, masteryXp, meta, originOpen } from '../../game/meta';
@@ -16,8 +16,9 @@ import { C, bodyText, headText } from '../theme';
 import { CARD_SIZE, SCREEN_BG, cardSprite, relicTex, type Ctx } from './kit';
 import { icon, matIcon } from './Spellbook';
 import { inspectCard } from './overlays';
-import { HScrollBox, PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
+import { PageScreen, ScrollBox, popup, silhouette, tabRow } from './widgets';
 import { paintedPanel } from '../uiArt';
+import { evoStrip, evoStripHeight } from '../evoStrip';
 import { upgradeArrow } from '../upgradeArrow';
 import { POTIONS, POTION_BY_ID } from '../../game/potions';
 import { potionIcon } from '../potionArt';
@@ -590,14 +591,8 @@ export class LibraryScene extends PageScreen {
 
   /** The card at every upgrade level, in a strip that scrolls sideways (Khen 2026-12-23). Tap one to see it big. */
   private upgradeStrip(box: Container, w: number, id: string, y: number): number {
-    const stages = [
-      ['2', 'Lv II'],
-      ['3a', 'Lv III Power'],
-      ['4a', 'Lv IV Power'],
-      ['3b', 'Lv III Flow'],
-      ['4b', 'Lv IV Flow'],
-    ].filter(([tag]) => cardDef(`${id}@${tag}`));
-    if (!stages.length) return y;
+    const levels = levelsAhead(id);
+    if (!levels.length) return y;
     const h = headText('Upgrades', 22);
     h.anchor.set(0, 0);
     h.position.set(0, y);
@@ -606,28 +601,10 @@ export class LibraryScene extends PageScreen {
     // about two and a half cards across, so the cut one shows there is more to the side
     const gap = 12;
     const cw = Math.min(this.H < 640 ? 100 : this.H < 760 ? 118 : 136, (w - gap * 2) / 2.4);
-    const sc = cw / CARD_SIZE.w;
-    const ch = CARD_SIZE.h * sc;
-    const stripH = ch + 36;
-    const strip = new HScrollBox(w, stripH, 8);
+    const strip = evoStrip(levels, w, cw, (at) => inspectCard(this, at));
     strip.position.set(0, y);
-    stages.forEach(([tag, label], i) => {
-      const v = cardSprite(`${id}@${tag}`, sc);
-      v.position.set(i * (cw + gap) + cw / 2, ch / 2);
-      v.eventMode = 'static';
-      v.cursor = 'pointer';
-      v.on('pointertap', (e) => {
-        e.stopPropagation();
-        if (!strip.dragged()) inspectCard(this, `${id}@${tag}`);
-      });
-      const t = bodyText(label, 14, C.gold, { fontWeight: '600' });
-      t.anchor.set(0.5, 0);
-      t.position.set(v.x, ch + 6);
-      strip.inner.addChild(v, t);
-    });
-    strip.setContentWidth(stages.length * (cw + gap) - gap);
     box.addChild(strip);
-    return y + stripH;
+    return y + evoStripHeight(cw);
   }
 
   /** Spell Mastery in the detail popup: level, pips, passive now, and what the next level gives. */

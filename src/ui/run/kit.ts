@@ -298,11 +298,11 @@ function stat(icon: Texture, value: string, color: number): Container {
 }
 
 /** A card for display outside combat. */
-export function cardSprite(id: string, scale: number): CardView {
+export function cardSprite(id: string, scale: number, mastery?: number): CardView {
   // text only as sharp as this card is drawn (1.5x headroom for bigger screens),
   // never more than a close-up's: a 105-card grid then makes ~1/10 of the text pixels
   const textRes = Math.min(TEXT_RES, Math.max(0.6, scale * RENDER_RES * 1.5));
-  const v = new CardView({ uid: -1, def: cardDef(id) }, true, textRes);
+  const v = new CardView({ uid: -1, def: cardDef(id) }, true, textRes, mastery);
   v.scale.set(scale);
   return v;
 }
