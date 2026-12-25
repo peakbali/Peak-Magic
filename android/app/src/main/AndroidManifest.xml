@@ -44,4 +44,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- navigator.vibrate in the WebView (src/haptics.ts) does nothing without it -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

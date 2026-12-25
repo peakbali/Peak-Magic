@@ -27,6 +27,7 @@ import { inspectCard } from './overlays';
 import { onBack } from '../back';
 import { ScrollBox } from './widgets';
 import { sfx } from '../../audio/audio';
+import { buzz } from '../../haptics';
 
 type Tab = 'craft' | 'book' | 'grand';
 
@@ -814,6 +815,7 @@ export class Spellbook extends Container {
     layer.addChild(card);
     card.scale.set(0.01, sc);
     sfx('spell');
+    buzz(res.spell.grand ? 'grand' : 'spell');
     await new Promise<void>((res2) => gsap.to(card.scale, { x: sc, duration: 0.35, ease: 'back.out(2)', onComplete: res2 }));
     const grand = !!res.spell.grand;
     const head = headText(

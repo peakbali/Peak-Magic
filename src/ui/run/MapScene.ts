@@ -22,6 +22,7 @@ import { isStoryArt, storyEnemy } from '../storyArt';
 import { mapTint, spriteTint } from './storyTint';
 import { INK, drawInkRing, drawRng, inkFor, mapIcon, parchmentTexture } from './mapIcons';
 import { sfx } from '../../audio/audio';
+import { buzz } from '../../haptics';
 import { familiarShort } from '../../game/familiarText';
 import { WAND_BY_ID, meta } from '../../game/meta';
 import { TITLE_BY_ID } from '../../game/titles';
@@ -875,6 +876,7 @@ export class MapScene extends RunScreen {
     delete this.run.familiarEvolved;
     this.onChange();
     sfx('coin');
+    buzz('evolve');
     popup(
       this,
       (box, w) => {

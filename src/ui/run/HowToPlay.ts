@@ -337,7 +337,7 @@ function pages(): Page[] {
             { pic: RTpic('nav_bestiary'), text: 'Bestiary: foes + familiars' },
             { pic: RTpic('nav_history'), text: `History: runs + ${MILESTONES.length} milestones` },
             { pic: RTpic('side_cup'), text: 'House Cup: wins by house' },
-            { pic: RTpic('hud_gear'), text: 'Gear: music + sound' },
+            { pic: RTpic('hud_gear'), text: 'Gear: music, sound + vibration' },
           ],
         },
         { kind: 'text', text: `Milestones pay ${TIER_COIN.join(' / ')} COIN from Bronze to Diamond. Show off a familiar on the home screen from the Bestiary.` },
