@@ -5,6 +5,7 @@ import { Container, FederatedPointerEvent, Graphics, Rectangle } from 'pixi.js';
 import gsap from 'gsap';
 import { audioSettings, setAudio, sfx } from '../audio/audio';
 import { buzz, canVibrate, setVibration, vibrationOn } from '../haptics';
+import { setWarnings, warningsOn } from '../warnings';
 import { C, bodyText, headText } from './theme';
 import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
@@ -116,7 +117,9 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   const pw = W - 40;
   // phones that cannot vibrate (iPhone) get no switch for it
   const vib = canVibrate() ? 52 : 0;
-  const ph = (abandon ? 470 : 410) + vib;
+  // the switch rows push the buttons down
+  const rows = vib + 52;
+  const ph = (abandon ? 470 : 410) + rows;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
   card.addChild(panel(pw, ph, 12, 0.97));
@@ -174,18 +177,22 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   row(92, 'Music', 'music', 'musicOn');
   row(182, 'Sound effects', 'sfx', 'sfxOn');
 
-  if (vib) {
-    const name = bodyText('Vibration', 20, C.text, { fontWeight: '600' });
+  const switchRow = (y: number, text: string, label: string, value: boolean, onChange: (on: boolean) => void): void => {
+    const name = bodyText(text, 20, C.text, { fontWeight: '600' });
     name.anchor.set(0, 0.5);
-    name.position.set(26, 266);
-    const sw = toggle(vibrationOn(), (on) => {
+    name.position.set(26, y);
+    const sw = toggle(value, onChange);
+    sw.label = label;
+    sw.position.set(pw - 56, y);
+    card.addChild(name, sw);
+  };
+  if (vib) {
+    switchRow(266, 'Vibration', 'settingsVibration', vibrationOn(), (on) => {
       setVibration(on);
       buzz('hit');
     });
-    sw.label = 'settingsVibration';
-    sw.position.set(pw - 56, 266);
-    card.addChild(name, sw);
   }
+  switchRow(266 + vib, 'Warnings', 'settingsWarnings', warningsOn(), setWarnings);
 
   // testers send this to the developer when the screen went black or froze
   const n = readLog().length;
@@ -193,18 +200,18 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
     if (!readLog().length) return;
     void copyText(logText()).then((ok) => logBtn.setLabel(ok ? 'Copied! Paste it in a message' : 'Could not copy'));
   }, 'dark');
-  logBtn.position.set(pw / 2, 262 + vib);
+  logBtn.position.set(pw / 2, 262 + rows);
   card.addChild(logBtn);
 
   // Google Play requires the privacy policy to be reachable from inside the app
   const privacy = new Btn('Privacy policy', pw - 60, 40, () => void openExternal(PRIVACY_URL), 'dark');
-  privacy.position.set(pw / 2, 310 + vib);
+  privacy.position.set(pw / 2, 310 + rows);
   card.addChild(privacy);
 
   if (abandon) {
     const ab = new Btn(abandon.label, pw - 60, 48, () => confirmAbandon(), 'red');
     ab.label = 'settingsAbandon';
-    ab.position.set(pw / 2, 370 + vib);
+    ab.position.set(pw / 2, 370 + rows);
     card.addChild(ab);
   }
   // the confirm: a second small panel over the first
@@ -221,7 +228,7 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   };
 
   const done = new Btn('Done', pw - 60, 48, close, 'green');
-  done.position.set(pw / 2, (abandon ? 430 : 370) + vib);
+  done.position.set(pw / 2, (abandon ? 430 : 370) + rows);
   card.addChild(done);
   card.eventMode = 'static';
   layer.addChild(card);

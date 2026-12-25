@@ -21,6 +21,7 @@ import { sfx } from '../audio/audio';
 import { statusSound } from '../audio/synth';
 import { openSettings } from './SettingsPanel';
 import { buzz, isBigHit } from '../haptics';
+import { warningsOn } from '../warnings';
 import { POTION_BY_ID } from '../game/potions';
 import { potionColor, potionIcon, potionSlot } from './potionArt';
 import { relicTex } from './run/kit';
@@ -1947,7 +1948,7 @@ export class CombatScene extends Container {
     if (this.busy || this.combat.over) return;
     const left = this.combat.hand.some((c) => this.combat.canPlay(c));
     // the tutorial's coach is pointing at this very button
-    if (!left || this.coachOn?.step === 'end') return void this.endTurn();
+    if (!left || !warningsOn() || this.coachOn?.step === 'end') return void this.endTurn();
     this.closeInspect();
     confirmBox(this.overlay, { W: this.W, H: this.H, ext: this.ext }, {
       text: 'Cards left to play. End turn?',

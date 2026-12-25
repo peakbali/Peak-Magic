@@ -24,6 +24,7 @@ import { Btn, Ctx, RT, RunBar, relicTex, RunScreen, SCREEN_BG, TopTip, bgTexture
 import { pickFromDeck, showDeck } from './overlays';
 import { ScrollBox } from './widgets';
 import { confirmBox } from '../confirm';
+import { warningsOn } from '../../warnings';
 import { icon, matIcon, openSpellbook } from './Spellbook';
 import { hasEvolutions, showEvolutions } from './EvolveOverlay';
 import { sfx } from '../../audio/audio';
@@ -132,7 +133,7 @@ export class NodeScreen extends RunScreen {
   /** Leaves the screen, asking first when a relic or potion is still uncollected (Khen 2026-12-25). */
   protected leaveRewards(onDone: () => void): void {
     const left = uncollected(this.run.screen).filter((r) => r.kind !== 'potion' || !this.leftPotion);
-    if (!left.length) return onDone();
+    if (!left.length || !warningsOn()) return onDone();
     confirmBox(this.overlay, this, {
       text: 'Leave rewards behind?',
       label: 'leaveRewardsYes',
