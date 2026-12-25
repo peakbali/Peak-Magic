@@ -1952,6 +1952,8 @@ export class CombatScene extends Container {
     confirmBox(this.overlay, { W: this.W, H: this.H, ext: this.ext }, {
       text: 'Cards left to play. End turn?',
       label: 'endTurnYes',
+      // just above the mana, card and hand size box (Khen 2026-12-25)
+      bottom: this.H - 116,
       onYes: () => void this.endTurn(),
     });
   }

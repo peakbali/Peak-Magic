@@ -14,6 +14,8 @@ export interface ConfirmOpt {
   onYes: () => void;
   /** Label of the Yes button, for tests (Cancel gets the same + "No"). */
   label: string;
+  /** Where the window's bottom edge sits (default: the window is centred). */
+  bottom?: number;
 }
 
 const BW = 104;
@@ -62,7 +64,7 @@ export function confirmBox(host: Container, size: { W: number; H: number; ext: n
   yes.label = o.label;
   yes.position.set(w - PAD - BW / 2, 48 + BH / 2);
   box.addChild(q, no, yes);
-  box.position.set((W - w) / 2, (H - h) / 2);
+  box.position.set((W - w) / 2, o.bottom === undefined ? (H - h) / 2 : o.bottom - h);
   box.eventMode = 'static';
   layer.addChild(shade, box);
   onBack(layer, shut);
