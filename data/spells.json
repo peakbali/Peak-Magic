@@ -276,7 +276,7 @@
    "earth"
   ],
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "cost": 2,
   "hp_cost": 0,
   "text": "Deal 5 damage. Gain 2 armor.",
@@ -801,7 +801,7 @@
    "mind"
   ],
   "house": "neutral",
-  "type": "spell",
+  "type": "ward",
   "cost": 1,
   "hp_cost": 0,
   "text": "Gain 2 armor. Foresight 1.",
@@ -1502,7 +1502,7 @@
    "earth"
   ],
   "house": "griffindale",
-  "type": "spell",
+  "type": "ward",
   "cost": 2,
   "hp_cost": 0,
   "text": "Deal 3 damage. Gain 3 armor. Fury.",
