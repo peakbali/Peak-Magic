@@ -7,8 +7,12 @@ import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
 import '@fontsource/great-vibes/latin-400.css';
+// Pixi normally downloads its browser parts as separate files while it starts: one
+// failed download then stopped the game. Imported here they are in the main file.
+// (Its WebGL renderer is in the main file because crash.ts uses it.)
+import 'pixi.js/browser';
 import { Application, Container, Graphics, Text, Ticker } from 'pixi.js';
-import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, toast } from './crash';
+import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, startFailed, started, toast } from './crash';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
@@ -1248,4 +1252,4 @@ async function main(): Promise<void> {
   else title();
 }
 
-main().catch(fatal);
+main().then(started, startFailed);

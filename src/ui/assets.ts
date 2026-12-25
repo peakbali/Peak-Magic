@@ -40,13 +40,30 @@ const tex: Record<string, Texture> = {};
 /** Big paintings are drawn smaller than their pixel size: mipmaps keep them smooth, not grainy. */
 const SMOOTH = { autoGenerateMipmaps: true, scaleMode: 'linear' as const };
 
+/** A plain dark picture, for when even the fallback background failed to load. */
+function darkTexture(): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 4;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#1a120c';
+  g.fillRect(0, 0, 4, 4);
+  return Texture.from(c);
+}
+
 export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
   // the old drawn hall stays as the fallback for any screen without painted art yet
-  const placeholder = Assets.load<Texture>({ alias: 'bg_placeholder', src: `${BASE}bg_act1.svg`, data: { resolution: 1.6 } }).then((t) => {
-    tex['bg_placeholder'] = t;
-  });
-  await placeholder;
+  const placeholder = Assets.load<Texture>(
+    { alias: 'bg_placeholder', src: `${BASE}bg_act1.svg`, data: { resolution: 1.6 } },
+    { strategy: 'retry', retryCount: 2, retryDelay: 400 },
+  )
+    .catch((err) => {
+      console.warn('missing art', 'bg_placeholder', err);
+      return darkTexture();
+    })
+    .then((t) => {
+      tex['bg_placeholder'] = t;
+    });
   // painted UI (src/art/ui) replaces the drawn SVG of the same name
   const ui = Object.keys(REAL_BY_NAME).filter((n) => REAL_PATH[n].includes('/ui/'));
   // painted starter cards load with the craft art instead (loadCraftArt)
@@ -55,6 +72,7 @@ export async function loadArt(onProgress?: (p: number) => void): Promise<void> {
   // the small copy of every card frame stays in memory, so no card ever shows without its frame
   const frames = Object.keys(REAL_BY_NAME).filter(isFrame);
   await Promise.all([
+    placeholder,
     ...frames.map((n) => loadLazy(n, true)),
     ...names.map(async (name) => {
       const real = REAL_BY_NAME[name];

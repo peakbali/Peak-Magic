@@ -11,8 +11,10 @@
 // - Lost graphics (the phone takes back the GPU memory, often after the app
 //   sat in the background): if the browser does not hand it back within a few
 //   seconds, the page reloads. The run is saved after every step.
+// - A start that fails (usually a dropped download) reloads the page once by
+//   itself before showing the error screen.
 
-import type { Application, Ticker } from 'pixi.js';
+import { WebGLRenderer, type Application, type Ticker } from 'pixi.js';
 import gsap from 'gsap';
 
 declare const __BUILD__: string;
@@ -179,8 +181,7 @@ export function guardContext(app: Application, beforeReload: () => void, onResto
   document.addEventListener('visibilitychange', arm);
   // back/forward cache: a page shown again may have lost its graphics meanwhile
   window.addEventListener('pageshow', (e) => {
-    const gl = (app.renderer as unknown as { gl?: WebGLRenderingContext }).gl;
-    if (e.persisted && gl?.isContextLost()) {
+    if (e.persisted && app.renderer instanceof WebGLRenderer && app.renderer.gl.isContextLost()) {
       lost = true;
       arm();
     }
@@ -198,6 +199,49 @@ export function toast(text: string): void {
   document.body.appendChild(d);
   setTimeout(() => (d.style.opacity = '0'), 3200);
   setTimeout(() => d.remove(), 3700);
+}
+
+/** Set while the page is on its one automatic reload after a failed start. */
+const RETRY_KEY = 'peakMagic.startRetry';
+
+/** The game started: a later failed start may reload by itself again. */
+export function started(): void {
+  try {
+    sessionStorage.removeItem(RETRY_KEY);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** True when the game's site answers. Not cached and not answered by the service worker, which only handles GET. */
+async function siteAnswers(): Promise<boolean> {
+  try {
+    const res = await fetch(location.href, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The game failed to start. The first time, the page reloads by itself, which
+ * also picks up a new version. The error screen shows if that fails too, or
+ * when the site can't be reached (a reload could then lose even this page).
+ */
+export async function startFailed(err: unknown): Promise<void> {
+  try {
+    if (!sessionStorage.getItem(RETRY_KEY) && (await siteAnswers())) {
+      // written before the reload: without it there is no reload, so it can never loop
+      sessionStorage.setItem(RETRY_KEY, '1');
+      logError('start failed, reloading once', err);
+      location.reload();
+      return;
+    }
+  } catch {
+    /* storage blocked: no automatic reload */
+  }
+  started();
+  fatal(err);
 }
 
 /** Shown when the game cannot start at all: a message and a reload button. */
