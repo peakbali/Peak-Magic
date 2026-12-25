@@ -113,6 +113,22 @@ export function nextLevelId(id: string): string | null {
   return base && tag && stepsFor(base, ALL_HOUSE_STARTERS) ? joinId(p.base, tag, p.grow) : null;
 }
 
+/** Every level still ahead of a deck id, Power path then Flow path: [deck id, label]. A Lv III card only has its own path's Lv IV. */
+export function levelsAhead(id: string): [string, string][] {
+  const p = splitId(id);
+  const base = CARD_BY_ID[p.base];
+  if (!base || !stepsFor(base, ALL_HOUSE_STARTERS)) return [];
+  const all: [string, string][] = [
+    ['2', 'Lv II'],
+    ['3a', 'Lv III Power'],
+    ['4a', 'Lv IV Power'],
+    ['3b', 'Lv III Flow'],
+    ['4b', 'Lv IV Flow'],
+  ];
+  const stage = Number(p.tag[0] ?? 1);
+  return all.filter(([t]) => Number(t[0]) > stage && (stage < 3 || t[1] === p.tag[1])).map(([t, label]) => [joinId(p.base, t, p.grow), label]);
+}
+
 export function canUpgrade(id: string): boolean {
   return !id.endsWith('+') && !!CARD_BY_ID[id]?.upgrade && isSupported(cardDef(`${id}+`));
 }

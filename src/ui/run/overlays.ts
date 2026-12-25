@@ -16,7 +16,10 @@ import { C, bodyText, headText } from '../theme';
 import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from './kit';
 import { onBack } from '../back';
 
-function layerFor(s: RunScreen, alpha = 0.95): Container {
+/** What a close-up needs from the screen it opens over (run screens and the battle). */
+type CardHost = Pick<RunScreen, 'W' | 'H' | 'top' | 'ext' | 'overlay'>;
+
+function layerFor(s: CardHost, alpha = 0.95): Container {
   const layer = new Container();
   layer.eventMode = 'static';
   const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x07050a, alpha });
@@ -55,7 +58,7 @@ function title(layer: Container, s: RunScreen, text: string, sub?: string): numb
  * it (tap an icon on the card to bring its explanation forward). Tap anywhere
  * else to close.
  */
-export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container, bottom: number) => void): Container {
+export function inspectCard(s: CardHost, id: string, extra?: (layer: Container, bottom: number) => void, mastery?: number): Container {
   const layer = layerFor(s, 0.86);
   const def = cardDef(id);
   const panels: Record<string, Container> = {};
@@ -69,12 +72,12 @@ export function inspectCard(s: RunScreen, id: string, extra?: (layer: Container,
     y += p.height + 6;
   }
   // Spell Mastery: the current level's passive, under the card (nothing at M0)
-  const mb = extra ? null : masteryBox(def, masteryLevel(def.id), s.W - 60);
+  const mb = extra ? null : masteryBox(def, mastery ?? masteryLevel(def.id), s.W - 60);
   // room below the card: Mastery box (its real height) + the close hint
   const hintH = 30;
   const bottom = extra ? s.H * 0.8 : s.H - hintH - 12 - (mb ? mb.height + 18 : 0);
   const scale = Math.min((s.W - 60) / CARD_SIZE.w, (bottom - y - 10) / CARD_SIZE.h, (s.H * 0.62) / CARD_SIZE.h);
-  const v = new CardView({ uid: -1, def }, false);
+  const v = new CardView({ uid: -1, def }, false, undefined, mastery);
   v.scale.set(scale);
   v.position.set(s.W / 2, Math.max(y + 10 + (CARD_SIZE.h * scale) / 2, Math.min(s.H * 0.44, bottom - (CARD_SIZE.h * scale) / 2)));
   layer.addChild(v);
