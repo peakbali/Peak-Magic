@@ -24,7 +24,7 @@
   "name": "Cursed",
   "kind": "debuff",
   "color": "#7b2fbf",
-  "text": "Lose 2 max HP per stack. Max HP comes back after the fight.",
+  "text": "Enemies lose 2 HP and 2 max HP per stack. You lose 2 max HP per stack until the fight ends.",
   "houses": "Slytherwyn"
  },
  "weak": {

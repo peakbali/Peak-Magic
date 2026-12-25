@@ -303,6 +303,30 @@ describe('spells in battle', () => {
     expect(c.enemy.hp).toBe(before - 4);
   });
 
+  it('Cursed takes 2 HP and 2 max HP per stack off an enemy right away: 8/10 becomes 4/6', () => {
+    const c = fight(['sp_withering_curse', '002', '002'], 'sour_lemon_tart');
+    Object.assign(c.enemy, { hp: 8, maxHp: 10, block: 5, armor: 5 });
+    play(c, 'sp_withering_curse');
+    expect(c.enemy).toMatchObject({ hp: 4, maxHp: 6, block: 5, armor: 5 });
+    expect(c.logTotals().toEnemy.cursed).toEqual({ dmg: 4, blocked: 0 });
+  });
+
+  it('Cursed can finish off an enemy', () => {
+    const c = fight(['sp_withering_curse', '002', '002'], 'sour_lemon_tart');
+    Object.assign(c.enemy, { hp: 3, maxHp: 10 });
+    play(c, 'sp_withering_curse');
+    expect(c.enemy.hp).toBe(0);
+    expect([c.over, c.won]).toEqual([true, true]);
+  });
+
+  it('Cursed on you only lowers max HP', () => {
+    const c = fight(['002', '002', '002'], 'sour_lemon_tart');
+    Object.assign(c.player, { hp: 5, maxHp: 10 });
+    // @ts-expect-error private, used to apply a status the way moves do
+    c.applyStatus(c.player, 'cursed', 2);
+    expect(c.player).toMatchObject({ hp: 5, maxHp: 6 });
+  });
+
   it('Ritual spells cost HP, not mana', () => {
     const c = fight(['sp_blood_flame', '002', '002']);
     const m = c.mana;
