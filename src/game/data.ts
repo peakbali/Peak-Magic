@@ -13,6 +13,7 @@ import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
 import originCardsJson from '../../data/origin_cards.json';
 import cardNumbersJson from '../../data/card_numbers.json';
+import familiarNumbersJson from '../../data/familiar_numbers.json';
 import { HOUSE_CARDS, type OriginUnlock } from './meta';
 import { evolveCard, growCard, joinId, nextTag, splitId, stepsFor } from './evolve';
 import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
@@ -32,6 +33,13 @@ export function familiarAt(id: string, stage: FamiliarStage = 0): FamiliarDef | 
   if (stage >= 1 && f.pro) d = { ...d, ...f.pro, stage: 1 };
   if (stage >= 2 && f.max) d = { ...d, ...f.max, stage: 2 };
   return d;
+}
+
+const FAMILIAR_NO: Record<string, number> = Object.fromEntries(familiarNumbersJson.forms.map((f) => [`${f.id}:${f.stage}`, f.no]));
+/** The serial number of a familiar's form ("F001"), each form has its own; empty if it has none yet. */
+export function familiarSerial(id: string, stage: number = 0): string {
+  const no = FAMILIAR_NO[`${id}:${stage}`];
+  return no ? `F${String(no).padStart(3, '0')}` : '';
 }
 
 export const CARDS: CardDef[] = cardsJson as unknown as CardDef[];
