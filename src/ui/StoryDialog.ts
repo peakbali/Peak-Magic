@@ -68,18 +68,18 @@ function portrait(b: StoryBox): Container {
 }
 
 /**
- * Where the camera looks on each story picture (0..1 of its width / height):
- * one x per line, so every tap glides to the next stop, round and round.
+ * Where the camera looks on each story picture (0..1 of its width / height). It
+ * travels one way, left to right, an even step per line (Khen 2026-12-26: never back).
  */
-const VIEWS: Record<string, { x: number[]; y: number }> = {
-  portal_door_shut: { x: [0.54, 0.44, 0.6], y: 0.5 },
-  portal_door_eye: { x: [0.54, 0.44, 0.6], y: 0.5 },
-  portal_oneiros: { x: [0.38, 0.46, 0.31], y: 0.3 },
-  portal_oneiros_tall: { x: [0.42, 0.56, 0.32], y: 0.25 },
-  portal_cleverdore_dream: { x: [0.48, 0.6, 0.38], y: 0.25 },
-  portal_dawn: { x: [0.48, 0.66, 0.3], y: 0.5 },
+const VIEWS: Record<string, { from: number; to: number; y: number }> = {
+  portal_door_shut: { from: 0.54, to: 0.54, y: 0.5 },
+  portal_door_eye: { from: 0.54, to: 0.6, y: 0.5 },
+  portal_oneiros: { from: 0.3, to: 0.48, y: 0.3 },
+  portal_oneiros_tall: { from: 0.32, to: 0.56, y: 0.25 },
+  portal_cleverdore_dream: { from: 0.38, to: 0.6, y: 0.25 },
+  portal_dawn: { from: 0.3, to: 0.66, y: 0.5 },
 };
-const VIEW = { x: [0.5, 0.62, 0.38], y: 0.5 };
+const VIEW = { from: 0.38, to: 0.62, y: 0.5 };
 /** A little bigger than the screen, so there is always room to glide. */
 const ZOOM = 1.1;
 const GLIDE_S = 1.1;
@@ -90,21 +90,21 @@ const GLIDE_S = 1.1;
  */
 const EYE = { l: [0.385, 0.535], r: [0.7, 0.495], midX: 0.55, shut: 0.558, top: 0.4, bottom: 0.572 };
 
-/** A story picture filling `w` x `h`, no frame. glide() moves the camera to its next stop. */
+/** A story picture filling `w` x `h`, no frame. `lines` is how many lines it stays up for; glide() moves on one line. */
 class StageArt extends Container {
   private art: Sprite;
   private stop = 0;
   private lid = { p: 0 };
   private eyeTl?: gsap.core.Timeline;
 
-  constructor(public picture: string, private w: number, h: number) {
+  constructor(public picture: string, private w: number, h: number, private lines: number) {
     super();
     const tex = T(picture);
     this.art = new Sprite(tex);
     const k = Math.max(w / (tex.width || 1), h / (tex.height || 1)) * ZOOM;
     this.art.scale.set(k);
     const view = VIEWS[picture] ?? VIEW;
-    this.art.position.set(this.lookAt(view.x[0]), Math.min(0, Math.max(h - tex.height * k, h / 2 - tex.height * k * view.y)));
+    this.art.position.set(this.lookAt(lines > 1 ? view.from : (view.from + view.to) / 2), Math.min(0, Math.max(h - tex.height * k, h / 2 - tex.height * k * view.y)));
     const mask = new Graphics().rect(0, 0, w, h).fill(0xffffff);
     this.art.mask = mask;
     this.addChild(this.art, mask);
@@ -115,9 +115,11 @@ class StageArt extends Container {
   }
 
   glide(): void {
-    const stops = (VIEWS[this.picture] ?? VIEW).x;
-    this.stop = (this.stop + 1) % stops.length;
-    gsap.to(this.art, { x: this.lookAt(stops[this.stop]), duration: GLIDE_S, ease: 'sine.inOut', overwrite: true });
+    const view = VIEWS[this.picture] ?? VIEW;
+    if (this.stop >= this.lines - 1) return;
+    this.stop++;
+    const to = view.from + ((view.to - view.from) * this.stop) / (this.lines - 1);
+    gsap.to(this.art, { x: this.lookAt(to), duration: GLIDE_S, ease: 'sine.inOut', overwrite: true });
   }
 
   /** The eye flutters, then opens: the lids part along the shut line, and the open painting takes over. */
@@ -203,12 +205,17 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     layer.addChildAt(stage, 1);
     const stageW = W + ext * 2 + 4;
     let current: StageArt | null = null;
+    /** How many lines, from this one on, keep showing `name`. */
+    const linesLeft = (name: string): number => {
+      const end = boxes.findIndex((b, k) => k > i && !!b.img && b.img !== name);
+      return (end < 0 ? boxes.length : end) - i;
+    };
     /** Same picture: the camera glides on. New picture: it slides in and pushes the old one out. */
     const showPicture = (name?: string): void => {
       if (!name || name === current?.picture || !has(name)) return current?.glide();
       if (name === 'portal_door_eye' && current?.picture === 'portal_door_shut') return current.openEye();
       const old = current;
-      const art = new StageArt(name, stageW, H);
+      const art = new StageArt(name, stageW, H, linesLeft(name));
       current = art;
       stage.addChild(art);
       if (!old) return;
