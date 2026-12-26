@@ -11,8 +11,9 @@ import '@fontsource/great-vibes/latin-400.css';
 // failed download then stopped the game. Imported here they are in the main file.
 // (Its WebGL renderer is in the main file because crash.ts uses it.)
 import 'pixi.js/browser';
-import { Application, Container, Graphics, Text, Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Ticker } from 'pixi.js';
 import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, startFailed, started, toast } from './crash';
+import { hideLoading, loadingProgress } from './loading';
 import gsap from 'gsap';
 import { Combat, rng } from './game/engine';
 import { CONFIG, ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from './game/data';
@@ -119,11 +120,6 @@ async function main(): Promise<void> {
   const glossLayer = new Container();
   app.stage.addChild(glossLayer);
 
-  // loading text while fonts and art load
-  const loading = new Text({ text: 'Loading…', style: { fill: 0xe0b25a, fontSize: 20, fontFamily: 'sans-serif' } });
-  loading.anchor.set(0.5);
-  loading.position.set(window.innerWidth / 2, window.innerHeight / 2);
-  app.stage.addChild(loading);
   // a font that fails to load falls back to a system font rather than stopping the game
   const font = (f: string): Promise<unknown> => document.fonts.load(f).catch((err) => logError('font failed', err));
   await Promise.all([
@@ -132,7 +128,7 @@ async function main(): Promise<void> {
     font(`600 20px "${FONT_BODY}"`),
     font(`italic 600 20px "${FONT_STORY}"`),
     font(`400 20px "${FONT_SIGN}"`),
-    loadArt((p) => (loading.text = `Loading… ${Math.round(p * 100)}%`)),
+    loadArt(loadingProgress),
     loadRunArt(),
     loadCraftArt(RUNES.map((r) => r.id), [...MATERIALS.map((m) => m.id), ...Object.keys(HOUSES).map((h) => `house_thread_${h}`)], Object.keys(SPOTS)),
     // only the title and the map stay loaded; every other painting is loaded
@@ -141,7 +137,6 @@ async function main(): Promise<void> {
     // the title's Portal button (256 px copies, kept loaded)
     loadBackgrounds(['sealed', 'cracked', 'nearly', 'open'].map((d) => `portal_door_${d}_s`)),
   ]);
-  loading.destroy();
 
   let dims = { W: DESIGN_W, H: 844 };
   const fit = (): void => {
@@ -245,6 +240,7 @@ async function main(): Promise<void> {
       };
       const done = (): void => {
         switching = false;
+        hideLoading();
         resolve(true);
         if (!opened) {
           // never leave a black stage: with no screen at all, go back to the title
@@ -298,6 +294,7 @@ async function main(): Promise<void> {
     const g = new GalleryScene(dims.W, dims.H, safeTop() / root.scale.x, root.position.x / root.scale.x, start);
     root.addChild(g);
     await g.show(start);
+    hideLoading();
     (window as unknown as { __gallery: GalleryScene }).__gallery = g;
     return;
   }

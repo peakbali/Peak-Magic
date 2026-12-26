@@ -12,14 +12,47 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Peak Magic" />
+    <link rel="preload" as="image" href="./art/loading_sky.webp" fetchpriority="high" />
     <style>
       html, body { margin: 0; height: 100%; background: #0b0806; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
       #app { position: fixed; inset: 0; }
       #app canvas { display: block; width: 100%; height: 100%; }
+      /* loading screen (see src/loading.ts): only opacity and transform move, so it stays smooth while the game's code runs */
+      #loading { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #070b14; transition: opacity .5s; }
+      #loading.done { opacity: 0; pointer-events: none; }
+      /* the 9:16 picture covers a phone screen; the gradient shows until it is there */
+      #loading .sky { position: absolute; left: 50%; bottom: 0; width: max(100vw, 56.25vh); height: max(100vh, 177.78vw); transform: translateX(-50%); background: url(./art/loading_sky.webp) center / 100% 100%, linear-gradient(#07101e, #152034 30%, #27293f 55%, #2d2635 72%, #0f121a 82%, #020407); }
+      #loading i { position: absolute; margin: -13px; width: 26px; height: 26px; opacity: 0; animation: twinkle 4s ease-in-out infinite; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff6dc' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23cfdcff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='6' fill='url(%23g)'/%3E%3Cpath d='M0-11L.45-.45 11 0 .45.45 0 11-.45.45-11 0-.45-.45Z' fill='%23fffaf0' fill-opacity='.8'/%3E%3Ccircle r='1.7' fill='%23fffaf0'/%3E%3C/svg%3E") center / contain; }
+      #loading .mist { position: absolute; left: -30%; width: 160%; height: 16%; bottom: 14%; opacity: .9; background: radial-gradient(closest-side, rgba(120,138,165,.34), transparent) 0 0 / 55% 100% no-repeat, radial-gradient(closest-side, rgba(120,138,165,.26), transparent) 90% 60% / 60% 80% no-repeat; animation: drift 19s ease-in-out infinite alternate; }
+      #loading .mist + .mist { bottom: 7%; animation-duration: 27s; animation-direction: alternate-reverse; }
+      #loading .bar { position: absolute; left: 50%; bottom: calc(7vh + env(safe-area-inset-bottom)); width: min(56vw, 260px); height: 4px; margin-left: calc(min(56vw, 260px) / -2); border-radius: 2px; overflow: hidden; background: rgba(224,178,90,.2); }
+      #loadbar { height: 100%; border-radius: 2px; background: #e0b25a; transform: scaleX(.1); transform-origin: 0 50%; transition: transform .3s; }
+      @keyframes twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(var(--s)) } 35% { opacity: var(--o); transform: scale(calc(var(--s) * 1.35)) } }
+      @keyframes drift { from { transform: translateX(-12%) } to { transform: translateX(12%) } }
+      /* wide screens: the whole picture in the middle, its sides fading out */
+      @media (min-aspect-ratio: 3/4) {
+        #loading .sky { width: 56.25vh; height: 100vh; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="loading"><div class="sky"><div class="mist"></div><div class="mist"></div></div><div class="bar"><div id="loadbar"></div></div></div>
+    <script>
+      // where the stars shine, in % of the picture (from tools/art/import_loading_art.py)
+      (function () {
+        var STARS = [[0.3,6.6],[79.9,8.0],[58.2,6.6],[89.2,7.7],[47.6,8.4],[58.9,8.4],[20.0,11.6],[94.3,13.2],[30.4,14.0],[54.7,17.7],[96.4,20.1],[3.1,19.7],[75.0,2.0],[99.6,23.0],[73.9,4.3],[61.9,11.7],[21.0,17.7],[85.3,8.8],[75.0,21.5],[51.8,24.2],[99.3,27.5],[53.9,35.7],[33.1,24.1],[39.0,12.0],[96.5,37.3],[66.5,24.1],[64.7,31.3],[61.0,0.7],[11.9,29.1],[85.0,33.9],[83.3,43.8],[3.1,51.8],[1.8,53.7],[17.5,35.5],[94.9,6.5],[82.1,35.9],[51.9,13.7],[96.1,9.2],[89.3,13.2],[57.6,47.4],[1.5,59.2],[78.6,44.8],[90.1,31.6],[72.8,25.6],[13.9,38.9],[85.6,61.1],[16.8,66.6],[76.2,9.1],[3.8,40.8],[3.6,63.7],[79.9,66.2],[97.5,70.6],[86.1,64.4],[88.9,70.3],[66.7,42.0],[57.4,38.4],[25.3,57.7],[12.9,19.8],[16.7,60.7],[75.7,23.6],[27.8,18.1],[50.0,31.6],[20.8,46.0],[58.5,10.3],[10.6,58.0],[79.6,53.8],[78.8,24.5],[9.7,42.8],[18.5,6.2],[95.1,25.8]];
+        var sky = document.querySelector('#loading .sky');
+        STARS.forEach(function (at, n) {
+          var star = document.createElement('i');
+          var big = n % 6 === 0;
+          var secs = 3.5 + Math.random() * 4;
+          star.style.cssText = 'left:' + at[0] + '%;top:' + at[1] + '%;--s:' + (big ? 0.6 : 0.2 + Math.random() * 0.2) + ';--o:' + (big ? 1 : 0.55 + Math.random() * 0.4) +
+            ';animation-duration:' + secs + 's;animation-delay:-' + Math.random() * secs + 's';
+          sky.appendChild(star);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
