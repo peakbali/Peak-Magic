@@ -33,6 +33,16 @@ const LORE = bestiaryJson as unknown as Record<string, { lore: string; tip: stri
 const ACTS = (configJson as unknown as { acts: { act: number; name: string; location: string }[] }).acts;
 const TIER: Record<string, string> = { normal: 'Monster', elite: 'Elite', boss: 'Boss' };
 
+/** The landing page's last pictures, so each visit shows different ones. */
+let lastFoe: string | undefined;
+let lastPal: string | undefined;
+
+/** A random id from the list, not the last one shown when there is another. */
+function pickOther(ids: string[], last?: string): string | undefined {
+  const pool = ids.length > 1 ? ids.filter((id) => id !== last) : ids;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 type View = 'home' | 'enemies' | 'familiars';
 
 export class BestiaryScene extends PageScreen {
@@ -73,12 +83,12 @@ export class BestiaryScene extends PageScreen {
     const gap = 16;
     const w = Math.min(this.W - 40, 420);
     const h = Math.min(260, (this.H - ly - 24 - gap) / 2);
-    // the enemy shown: the first foe met that has a painting, else the first foe with one
+    // the enemy shown: a random foe met that has a painting, else the first foe with one
     const seen = new Set(m.seen);
     const withArt = ENEMY_ORDER.filter((id) => has(`enemy_${id}`));
-    const foe = withArt.find((id) => seen.has(id)) ?? withArt[0];
-    // the landing panel only shows a familiar you have picked; '?' until then
-    const pal = FAMILIARS.find((f) => familiarKnown(f.id, m))?.id;
+    const foe = (lastFoe = pickOther(withArt.filter((id) => seen.has(id)), lastFoe)) ?? withArt[0];
+    // a random familiar you have picked, in the highest form unlocked; '?' until then
+    const pal = (lastPal = pickOther(FAMILIARS.map((f) => f.id).filter((id) => familiarKnown(id, m)), lastPal));
     const entries: { label: string; sub: string; art: (size: number) => Container; go: View }[] = [
       {
         label: 'Enemies',
@@ -89,13 +99,13 @@ export class BestiaryScene extends PageScreen {
       {
         label: 'Familiars',
         sub: `${FAMILIARS.filter((f) => familiarKnown(f.id, m)).length} / ${FAMILIARS.length} taken`,
-        art: (size) => (pal ? familiarBadge(pal, size) : headText('?', size * 0.6)),
+        art: (size) => (pal ? familiarBadge(pal, size, familiarUnlocked(pal, m)) : headText('?', size * 0.6)),
         go: 'familiars',
       },
     ];
     entries.forEach((e, i) => {
       const t = new Container();
-      t.addChild(paintedPanel(w, h, 'dark', 18) ?? new Graphics().roundRect(0, 0, w, h, 10).fill(0x1a1410).stroke({ width: 2, color: C.gold }));
+      t.addChild(paintedPanel(w, h, 'open', 18) ?? new Graphics().roundRect(0, 0, w, h, 10).fill({ color: 0x0a070c, alpha: 0.6 }).stroke({ width: 2, color: C.gold }));
       const size = Math.min(h - 70, w * 0.6);
       const art = e.art(size);
       art.eventMode = 'none';

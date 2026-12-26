@@ -18,6 +18,7 @@ const SLICE: Record<string, [number, number, number, number]> = {
   bar_frame: [100, 0, 100, 0],
   title_banner: [236, 0, 236, 0],
   panel_dark: [110, 110, 110, 110],
+  panel_open: [110, 110, 110, 110],
   panel_highlight: [110, 110, 110, 110],
   panel_parchment: [90, 90, 90, 90],
   panel_choice: [40, 40, 40, 40],
@@ -83,9 +84,10 @@ export function hslice(name: string, w: number, h: number): Container | null {
 
 /**
  * Framed panel: the dark painted panel (corners about `corner` units), or the
- * slim choice row for short panels. Origin top-left.
+ * slim choice row for short panels. 'open' is the dark one with a see-through
+ * fill. Origin top-left.
  */
-export function paintedPanel(w: number, h: number, kind: 'dark' | 'highlight' | 'parchment' = 'dark', corner = 30): Container | null {
+export function paintedPanel(w: number, h: number, kind: 'dark' | 'open' | 'highlight' | 'parchment' = 'dark', corner = 30): Container | null {
   if (h < 84 && kind === 'dark') {
     // slim row: the choice-row frame, scaled to the row's height
     return slice('panel_choice', w, h, Math.min(h, 64) / 192);
