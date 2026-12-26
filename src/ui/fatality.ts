@@ -20,12 +20,24 @@ const IMPACT = 0.2;
 const SPLIT = 1.0;
 const CLEAR = 2.15;
 
+/** How much of the white wash lies over the black and white battle screen. */
+const WASH = 0.66;
+
+/** Where the enemy stands on the battle screen: the middle of its picture, and its scale. */
+export interface Spot {
+  x: number;
+  y: number;
+  scale: number;
+}
+
 /**
- * The screen turns into an ink painting of the enemy, a blade passes, and after
- * a held breath the two halves slide apart. A tap hurries it along.
- * `covered` runs once the page hides the fight. Resolves when the page is gone.
+ * The battle screen (UI too) goes black and white under a pale wash, and the
+ * enemy turns to ink where it stands (Khen 2026-12-27). A blade passes, and
+ * after a held breath the two halves slide apart. A tap hurries it along.
+ * `scene` is the whole battle, `parent` its top layer. `inked` runs once the
+ * ink enemy is up, to hide the real one. Resolves when the colours are back.
  */
-export function playFatality(parent: Container, enemyId: string, W: number, H: number, ext: number, covered: () => void): Promise<void> {
+export function playFatality(scene: Container, parent: Container, enemyId: string, spot: Spot, W: number, H: number, ext: number, inked: () => void): Promise<void> {
   return new Promise((resolve) => {
     const fullW = W + ext * 2;
     const layer = new Container();
@@ -36,11 +48,12 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
     paper.anchor.set(0.5);
     paper.position.set(W / 2, H / 2);
     paper.setSize(fullW + 60, H + 260);
+    paper.alpha = WASH;
     layer.addChild(paper);
 
     // everything painted sits around the middle of the cut
     const art = new Container();
-    art.position.set(W / 2, H * 0.45);
+    art.position.set(spot.x, spot.y);
     layer.addChild(art);
     const back = new Container();
     const body = new Container();
@@ -62,25 +75,28 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
       return { s, k };
     };
 
+    const tex = T(`ink_${enemyId}`);
+    /** Everything is sized by the enemy's own width and height on screen. */
+    const w = tex.width * spot.scale;
+    const h = tex.height * spot.scale;
+
     // behind: one wide sweep of the brush, and blots
-    const sweep = ink(back, 'ink_stroke', -W * 0.66, -10, W * 1.5, ANGLE, 0);
-    const blots = [ink(back, 'ink_splat_1', W * 0.42, -H * 0.13, W * 1.05, 0.4), ink(back, 'ink_splat_2', -W * 0.36, H * 0.2, W * 0.8, 2.1)];
+    const sweep = ink(back, 'ink_stroke', -w * 0.62, -6, w * 1.4, ANGLE, 0);
+    const blots = [ink(back, 'ink_splat_1', w * 0.36, -h * 0.3, w * 0.8, 0.4), ink(back, 'ink_splat_2', -w * 0.3, h * 0.42, w * 0.55, 2.1)];
 
     // the ink that leaves the wound: thrown out behind the body, so the cut stays easy to read
     const sprays = [
-      ink(back, 'ink_spray', W * 0.12, 0, W * 1.1, ANGLE - 0.12, 0.2),
-      ink(back, 'ink_spray', -W * 0.1, 0, W * 1.0, ANGLE + Math.PI - 0.14, 0.2),
-      ink(back, 'ink_splat_2', W * 0.02, -H * 0.02, W * 1.15, 1),
+      ink(back, 'ink_spray', w * 0.12, 0, w, ANGLE - 0.12, 0.2),
+      ink(back, 'ink_spray', -w * 0.1, 0, w * 0.9, ANGLE + Math.PI - 0.14, 0.2),
+      ink(back, 'ink_splat_2', 0, -h * 0.04, w * 0.95, 1),
     ];
 
     // the enemy, twice: each copy shows only its side of the cut
-    const tex = T(`ink_${enemyId}`);
-    const fit = Math.min((W * 1.04) / tex.width, (H * 0.56) / tex.height);
     const halves = [-1, 1].map((side) => {
       const half = new Container();
       const s = new Sprite(tex);
       s.anchor.set(0.5);
-      s.scale.set(fit);
+      s.scale.set(spot.scale);
       const mask = new Graphics().rect(-1000, side < 0 ? -1000 : 0, 2000, 1000).fill(0xffffff);
       mask.rotation = ANGLE;
       half.addChild(s, mask);
@@ -90,19 +106,19 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
     });
 
     // in front: the blade's own mark, and ink running down from the cut
-    const cut = ink(front, 'ink_cut', -W * 0.85, 0, W * 1.7, ANGLE, 0);
+    const cut = ink(front, 'ink_cut', -w * 0.85, 0, w * 1.7, ANGLE, 0);
     const runs = [-0.27, -0.16, -0.03, 0.07, 0.19, 0.3].map((at, i) => {
-      const w = 1.4 + ((i * 7) % 4) * 0.6;
+      const t = 1.4 + ((i * 7) % 4) * 0.6;
       const len = 60 + ((i * 53) % 90);
       const g = new Graphics()
-        .moveTo(-w * 2.6, -3)
-        .quadraticCurveTo(-w, 4, -w, 16)
-        .lineTo(-w * 0.8, len)
-        .quadraticCurveTo(0, len + w * 3, w * 0.8, len)
-        .lineTo(w, 16)
-        .quadraticCurveTo(w, 4, w * 2.6, -3)
+        .moveTo(-t * 2.6, -3)
+        .quadraticCurveTo(-t, 4, -t, 16)
+        .lineTo(-t * 0.8, len)
+        .quadraticCurveTo(0, len + t * 3, t * 0.8, len)
+        .lineTo(t, 16)
+        .quadraticCurveTo(t, 4, t * 2.6, -3)
         .fill(0x000000);
-      g.position.set(at * W * cos, at * W * sin);
+      g.position.set(at * w * cos, at * w * sin);
       g.scale.y = 0;
       halves[1].addChild(g);
       return g;
@@ -111,13 +127,15 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
     for (const p of [...blots, ...sprays]) p.s.visible = false;
     sweep.s.scale.x = 0;
 
-    // the first instant is the same picture in reverse: white on black
-    const reverse = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
-    reverse.negative(false);
-    layer.filters = [reverse];
+    // the whole battle loses its colour; the first instant is reversed, white on black
+    const mono = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
+    mono.desaturate();
+    mono.brightness(1.08, true);
+    mono.negative(true);
+    scene.filters = [mono];
 
     parent.addChild(layer);
-    covered();
+    inked();
     sfx('inkCut');
 
     const pop = (tl: gsap.core.Timeline, p: { s: Sprite; k: number }, at: number, dur = 0.16): void => {
@@ -126,13 +144,22 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
 
     const tl = gsap.timeline({
       onComplete: () => {
+        scene.filters = [];
         layer.destroy({ children: true });
         resolve();
       },
     });
-    tl.fromTo(art.scale, { x: 1.35, y: 1.35 }, { x: 1, y: 1, duration: IMPACT, ease: 'power3.out' }, 0)
+    tl.fromTo(art.scale, { x: 1.15, y: 1.15 }, { x: 1, y: 1, duration: IMPACT, ease: 'power3.out' }, 0)
       .fromTo(cut.s.scale, { x: 0 }, { x: cut.k, duration: 0.1, ease: 'power2.in' }, 0)
-      .call(() => (layer.filters = []), undefined, IMPACT)
+      .call(
+        () => {
+          mono.reset();
+          mono.desaturate();
+          mono.brightness(1.08, true);
+        },
+        undefined,
+        IMPACT,
+      )
       // the blade's mark thins away while the brush sweeps in behind
       .to(cut.s.scale, { y: 0, duration: 0.3, ease: 'power2.in' }, IMPACT + 0.06)
       .to(sweep.s.scale, { x: sweep.k, duration: 0.24, ease: 'power3.out' }, IMPACT);
@@ -150,7 +177,7 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
       SPLIT,
     );
     for (const [i, side] of [-1, 1].entries()) {
-      const slide = -side * W * 0.075;
+      const slide = -side * w * 0.075;
       const gap = side * 13;
       // a sharp slip along the cut, then each half sinks away on its own
       tl.to(halves[i], { x: slide * cos - gap * sin, y: slide * sin + gap * cos, duration: 0.22, ease: 'power4.out' }, SPLIT)
@@ -163,7 +190,7 @@ export function playFatality(parent: Container, enemyId: string, W: number, H: n
       const k = i === 6 ? 0 : jolt * (1 - i / 6);
       tl.to(layer, { x: (i % 2 ? 1 : -1) * k, y: (i % 3 ? 0.6 : -0.6) * k, duration: 0.035, ease: 'none' }, SPLIT + i * 0.035);
     }
-    tl.to(layer, { alpha: 0, duration: 0.4, ease: 'power1.in' }, CLEAR);
+    tl.to(layer, { alpha: 0, duration: 0.4, ease: 'power1.in' }, CLEAR).to(mono, { alpha: 0, duration: 0.4, ease: 'power1.in' }, CLEAR);
 
     layer.on('pointertap', (e) => {
       e.stopPropagation();

@@ -1464,7 +1464,7 @@ export class CombatScene extends Container {
     this.intent.visible = false;
     if (win && hasFatality(this.setup.enemyId) && inkReady(this.setup.enemyId)) {
       await wait(0.2);
-      await playFatality(this.overlay, this.setup.enemyId, this.W, this.H, this.ext, () => (this.enemy.visible = false));
+      await playFatality(this, this.overlay, this.setup.enemyId, this.enemy.spot(this), this.W, this.H, this.ext, () => (this.enemy.visible = false));
     } else if (win) {
       await wait(0.2);
       sfx('boom', 0.5, 0.7);
