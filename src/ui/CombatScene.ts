@@ -10,7 +10,8 @@ import { RUNE_BY_ID } from '../game/craft';
 import { CARD_H, CARD_W, CardView } from './CardView';
 import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
-import { hasFatality, playFatality } from './fatality';
+import { playFatality } from './fatality';
+import { enemyFaces } from './storyArt';
 import { enemyTraits } from '../game/traits';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
@@ -220,7 +221,6 @@ export class CombatScene extends Container {
     this.onDone = onDone;
     this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff, gold: setup.gold, opening: setup.tutorial ? TUTORIAL_HAND : undefined });
     if (setup.foeHp) this.combat.enemy.hp = Math.min(setup.foeHp, this.combat.enemy.hp);
-    if (hasFatality(setup.enemyId)) void loadInkArt(setup.enemyId);
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     if (setup.tutorial) {
@@ -296,6 +296,7 @@ export class CombatScene extends Container {
     const size = Math.min(330, Math.max(240, this.footY - this.top - 150));
     this.enemyTough = this.combat.enemy.hp + this.combat.enemy.armor;
     this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.enemyArt());
+    if (this.fatal) void loadInkArt([this.enemy.painting, ...enemyFaces(this.enemy.painting)]);
     this.enemy.position.set(W / 2, this.footY);
     this.enemy.eventMode = 'static';
     this.enemy.cursor = 'pointer';
@@ -1462,9 +1463,9 @@ export class CombatScene extends Container {
     this.busy = true;
     this.endCoach();
     this.intent.visible = false;
-    if (win && hasFatality(this.setup.enemyId) && inkReady(this.setup.enemyId)) {
+    if (win && this.fatal && inkReady(this.enemy.painting)) {
       await wait(0.2);
-      await playFatality(this, this.overlay, this.setup.enemyId, this.enemy.spot(this), this.W, this.H, this.ext, () => (this.enemy.visible = false));
+      await playFatality(this, this.overlay, this.enemy.painting, this.enemy.spot(this), this.W, this.H, this.ext, () => (this.enemy.visible = false));
     } else if (win) {
       await wait(0.2);
       sfx('boom', 0.5, 0.7);
@@ -2150,6 +2151,11 @@ export class CombatScene extends Container {
   }
 
   /** The enemy's painting: the run's storyline version, its own, or the house crest in a Duel. */
+  /** Elites and bosses fall with the ink fatality (Khen 2026-12-27), normal enemies and Duel masters do not. */
+  private get fatal(): boolean {
+    return !this.setup.duel && ['elite', 'boss'].includes(this.combat.enemyDef.tier);
+  }
+
   private enemyArt(): string {
     const own = `enemy_${this.setup.enemyArt ?? this.setup.enemyId}`;
     if (artHas(own)) return own;

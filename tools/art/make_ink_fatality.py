@@ -2,7 +2,10 @@
 """Black and white brush-ink art for the enemy fatality (src/ui/fatality.ts).
 
   python3 tools/art/make_ink_fatality.py            # brush stroke, splatters, paper
-  python3 tools/art/make_ink_fatality.py <enemy_id> # that enemy, redrawn in ink
+  python3 tools/art/make_ink_fatality.py <painting>... # enemies redrawn in ink
+
+A painting is a file of public/art/enemies without enemy_ and .webp: an elite or
+boss id, a storyline's version (bobby_star) or an angry face (bobby_star_angry).
 
 Everything goes to public/art/ink/. An enemy's ink picture is made from its own
 painting (public/art/enemies); a hand-painted one can replace the file, as long
@@ -88,8 +91,10 @@ def enemy(eid):
     dist = nd.distance_transform_edt(~inside)
     width = 5 + noise(rng, (h, w), 26) * 5
     rim = 1 - step(dist, width, width + 2)
-    alpha = np.maximum(body, rim)
-    ink = np.where(inside, ink * body, 0)
+    # a sliver of bare paper around it, so dark bodies stand clear of the black brush sweep
+    bare = 1 - step(dist, width + 7, width + 9)
+    alpha = np.maximum(body, bare)
+    ink = np.where(inside, ink * body, 1 - rim)
 
     # ink flicked off the brush around it
     for _ in range(46):

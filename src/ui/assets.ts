@@ -134,10 +134,20 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
 /** Shared brush-ink pieces of the black and white fatality (tools/art/make_ink_fatality.py). */
 const INK = ['ink_paper', 'ink_stroke', 'ink_cut', 'ink_splat_1', 'ink_splat_2', 'ink_spray'];
 
-/** Loads an enemy's fatality pictures. The fight never waits for them (inkReady). */
-export async function loadInkArt(enemyId: string): Promise<void> {
+/**
+ * Loads the fatality pictures of these enemy paintings (one fight's worth: the
+ * enemy and its angry faces) and lets go of the last fight's. The fight never
+ * waits for them (inkReady).
+ */
+export async function loadInkArt(paintings: string[]): Promise<void> {
+  const want = [...INK, ...paintings.map((p) => `ink_${p}`)];
+  for (const n of Object.keys(tex)) {
+    if (!n.startsWith('ink_') || want.includes(n)) continue;
+    delete tex[n];
+    void Assets.unload(n);
+  }
   await Promise.all(
-    [...INK, `ink_${enemyId}`]
+    want
       .filter((n) => !tex[n])
       .map(async (n) => {
         try {
@@ -149,7 +159,7 @@ export async function loadInkArt(enemyId: string): Promise<void> {
   );
 }
 
-export const inkReady = (enemyId: string): boolean => [...INK, `ink_${enemyId}`].every((n) => !!tex[n]);
+export const inkReady = (painting: string): boolean => [...INK, `ink_${painting}`].every((n) => !!tex[n]);
 
 let placeholderTex: Texture | undefined;
 /**
