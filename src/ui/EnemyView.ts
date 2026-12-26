@@ -72,6 +72,8 @@ export class EnemyView extends Container {
   private mood = 0;
   /** Painting name without its mood ending, e.g. enemy_bobby_star. */
   private art: string;
+  /** The painting showing now, without enemy_ (its angry face once it has one). */
+  painting: string;
   readonly anim: string;
   readonly size: number;
   readonly look: Look;
@@ -90,6 +92,7 @@ export class EnemyView extends Container {
     this.hover = this.look.hover ?? 0;
 
     this.art = art ?? `enemy_${id}`;
+    this.painting = this.art.replace(/^enemy_/, '');
     this.sprite = new Sprite(T(this.art));
     this.sprite.anchor.set(0.5, 1);
     const tex = this.sprite.texture;
@@ -155,6 +158,7 @@ export class EnemyView extends Container {
     const s = (this.sprite.texture.height * this.sprite.scale.y) / t.height;
     this.flash('red');
     this.sprite.texture = t;
+    this.painting = name.replace(/^enemy_/, '');
     this.sprite.scale.set(s);
     gsap.fromTo(this.body.scale, { x: 1.15, y: 0.85 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
   }

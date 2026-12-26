@@ -4,15 +4,6 @@ import { sfx } from '../audio/audio';
 import { buzz } from '../haptics';
 import { T } from './assets';
 
-/**
- * Enemies that fall with the black and white ink fatality (Khen 2026-12-26: a
- * trial on one enemy). To add one: run tools/art/make_ink_fatality.py <id>,
- * then put its id here.
- */
-const FATALITY = new Set(['moonhowl_wolf']);
-
-export const hasFatality = (enemyId: string): boolean => FATALITY.has(enemyId);
-
 /** The blade's path: rising to the right. */
 const ANGLE = -0.42;
 /** Seconds: the reversed impact frame ends, the body comes apart, the page clears. */
@@ -31,13 +22,14 @@ export interface Spot {
 }
 
 /**
- * The battle screen (UI too) goes black and white under a pale wash, and the
+ * How elites and bosses fall. The battle screen (UI too) goes black and white under a pale wash, and the
  * enemy turns to ink where it stands (Khen 2026-12-27). A blade passes, and
  * after a held breath the two halves slide apart. A tap hurries it along.
- * `scene` is the whole battle, `parent` its top layer. `inked` runs once the
+ * `painting` is the enemy picture showing (public/art/ink/ink_<painting>.webp,
+ * made by tools/art/make_ink_fatality.py), `scene` the whole battle, `parent` its top layer. `inked` runs once the
  * ink enemy is up, to hide the real one. Resolves when the colours are back.
  */
-export function playFatality(scene: Container, parent: Container, enemyId: string, spot: Spot, W: number, H: number, ext: number, inked: () => void): Promise<void> {
+export function playFatality(scene: Container, parent: Container, painting: string, spot: Spot, W: number, H: number, ext: number, inked: () => void): Promise<void> {
   return new Promise((resolve) => {
     const fullW = W + ext * 2;
     const layer = new Container();
@@ -75,20 +67,21 @@ export function playFatality(scene: Container, parent: Container, enemyId: strin
       return { s, k };
     };
 
-    const tex = T(`ink_${enemyId}`);
-    /** Everything is sized by the enemy's own width and height on screen. */
+    const tex = T(`ink_${painting}`);
+    /** Everything is sized by the enemy on screen; `u` keeps the brush wide behind tall, narrow ones. */
     const w = tex.width * spot.scale;
     const h = tex.height * spot.scale;
+    const u = Math.max(w, h * 0.85);
 
     // behind: one wide sweep of the brush, and blots
-    const sweep = ink(back, 'ink_stroke', -w * 0.62, -6, w * 1.4, ANGLE, 0);
-    const blots = [ink(back, 'ink_splat_1', w * 0.36, -h * 0.3, w * 0.8, 0.4), ink(back, 'ink_splat_2', -w * 0.3, h * 0.42, w * 0.55, 2.1)];
+    const sweep = ink(back, 'ink_stroke', -u * 0.62, -6, u * 1.4, ANGLE, 0);
+    const blots = [ink(back, 'ink_splat_1', u * 0.36, -h * 0.3, u * 0.8, 0.4), ink(back, 'ink_splat_2', -u * 0.3, h * 0.42, u * 0.55, 2.1)];
 
     // the ink that leaves the wound: thrown out behind the body, so the cut stays easy to read
     const sprays = [
-      ink(back, 'ink_spray', w * 0.12, 0, w, ANGLE - 0.12, 0.2),
-      ink(back, 'ink_spray', -w * 0.1, 0, w * 0.9, ANGLE + Math.PI - 0.14, 0.2),
-      ink(back, 'ink_splat_2', 0, -h * 0.04, w * 0.95, 1),
+      ink(back, 'ink_spray', u * 0.12, 0, u, ANGLE - 0.12, 0.2),
+      ink(back, 'ink_spray', -u * 0.1, 0, u * 0.9, ANGLE + Math.PI - 0.14, 0.2),
+      ink(back, 'ink_splat_2', 0, -h * 0.04, u * 0.95, 1),
     ];
 
     // the enemy, twice: each copy shows only its side of the cut
@@ -106,7 +99,12 @@ export function playFatality(scene: Container, parent: Container, enemyId: strin
     });
 
     // in front: the blade's own mark, and ink running down from the cut
-    const cut = ink(front, 'ink_cut', -w * 0.85, 0, w * 1.7, ANGLE, 0);
+    const cut = ink(front, 'ink_cut', -u * 0.85, 0, u * 1.7, ANGLE, 0);
+    // light left in the gap, so the cut shows on dark bodies too
+    const gleam = new Graphics().moveTo(-u * 0.62, 0).quadraticCurveTo(0, -3.2, u * 0.66, 0).quadraticCurveTo(0, 3.2, -u * 0.62, 0).fill(0xffffff);
+    gleam.rotation = ANGLE;
+    gleam.visible = false;
+    front.addChild(gleam);
     const runs = [-0.27, -0.16, -0.03, 0.07, 0.19, 0.3].map((at, i) => {
       const t = 1.4 + ((i * 7) % 4) * 0.6;
       const len = 60 + ((i * 53) % 90);
@@ -118,7 +116,7 @@ export function playFatality(scene: Container, parent: Container, enemyId: strin
         .lineTo(t, 16)
         .quadraticCurveTo(t, 4, t * 2.6, -3)
         .fill(0x000000);
-      g.position.set(at * w * cos, at * w * sin);
+      g.position.set(at * w * 0.9 * cos, at * w * 0.9 * sin);
       g.scale.y = 0;
       halves[1].addChild(g);
       return g;
@@ -177,12 +175,15 @@ export function playFatality(scene: Container, parent: Container, enemyId: strin
       SPLIT,
     );
     for (const [i, side] of [-1, 1].entries()) {
-      const slide = -side * w * 0.075;
+      const slide = -side * u * 0.075;
       const gap = side * 13;
       // a sharp slip along the cut, then each half sinks away on its own
       tl.to(halves[i], { x: slide * cos - gap * sin, y: slide * sin + gap * cos, duration: 0.22, ease: 'power4.out' }, SPLIT)
         .to(halves[i], { x: `+=${slide * 1.5}`, y: `+=${side < 0 ? 10 : 70}`, rotation: -side * 0.07, duration: CLEAR - SPLIT - 0.1, ease: 'power2.in' }, SPLIT + 0.22);
     }
+    tl.set(gleam, { visible: true }, SPLIT)
+      .fromTo(gleam.scale, { x: 0.2 }, { x: 1, duration: 0.14, ease: 'power3.out' }, SPLIT)
+      .to(gleam.scale, { y: 0.25, duration: 0.8, ease: 'power1.in' }, SPLIT + 0.25);
     sprays.forEach((p, i) => pop(tl, p, SPLIT + i * 0.03, 0.2));
     runs.forEach((g, i) => tl.to(g.scale, { y: 1, duration: 0.8, ease: 'power1.out' }, SPLIT + 0.1 + i * 0.04));
     const jolt = 9;
