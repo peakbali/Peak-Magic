@@ -12,7 +12,7 @@ import { enemyTraits } from '../../game/traits';
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
 import { familiarBadge, everyText, serialText, stageSymbol } from '../familiarArt';
-import { buyFamiliarEvo, familiarEvoState, familiarForm, familiarKnown, setFamiliarForm, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
+import { buyFamiliarEvo, familiarEvoState, familiarForm, familiarKnown, setFamiliarForm, setShowcase, showcase, familiarUnlocked, familiarXp, meta } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageColor } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
@@ -226,7 +226,6 @@ export class BestiaryScene extends PageScreen {
       const had = familiarKnown(f.id, m);
       const evo = familiarUnlocked(f.id, m);
       const ready = had && familiarEvoState(f.id, m) === 'buy';
-      const picks = timesPicked(f.id, m);
       box.addLazy(0, top + i * (th + gap), th, () => {
         const row = new Container();
         for (const st of [0, 1, 2] as const) {
@@ -234,7 +233,6 @@ export class BestiaryScene extends PageScreen {
             open: had && st <= evo,
             ready: ready && st === evo + 1,
             home: home.some((x) => x.id === f.id && x.stage === st),
-            tag: st > 0 || !had ? '' : picks ? `PICKED x${picks}` : 'TAKEN',
           });
           t.x = st * (tw + gap);
           t.on('pointertap', () => {
@@ -256,52 +254,45 @@ export class BestiaryScene extends PageScreen {
    * with a small '?'. `ready`: it can be bought now (gold chevron). `home`: it
    * stands on the home screen (gold star).
    */
-  private formTile(id: string, st: FamiliarStage, tw: number, th: number, o: { open: boolean; ready: boolean; home: boolean; tag: string }): Container {
+  private formTile(id: string, st: FamiliarStage, tw: number, th: number, o: { open: boolean; ready: boolean; home: boolean }): Container {
     const t = new Container();
     t.label = `form-${id}-${st}`;
     t.eventMode = 'static';
     t.cursor = 'pointer';
     t.addChild(paintedPanel(tw, th, o.open ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-    const pic = familiarBadge(id, 70, st);
-    pic.position.set(tw / 2, 48);
+    const pic = familiarBadge(id, 84, st);
+    pic.position.set(tw / 2, 62);
     if (!o.open) pic.tint = 0x000000;
     t.addChild(pic);
     if (o.open) {
-      const sym = stageSymbol(st, 30);
+      const sym = stageSymbol(st, 28);
       sym.position.set(20, 20);
       t.addChild(sym);
     } else {
       const q = headText('?', 26, { fill: 0xb8a890 });
-      q.position.set(tw / 2, 50);
+      q.position.set(tw / 2, 64);
       t.addChild(q);
     }
-    // never both: only a locked form can be bought, only an unlocked one is on the home screen
-    if (o.ready) {
-      const a = upgradeArrow(30);
-      a.position.set(tw - 15, 15);
-      t.addChild(a);
-    } else if (o.home) {
-      const star = bodyText('★', 18, C.gold, { fontWeight: '700' });
-      star.anchor.set(0.5);
-      star.position.set(tw - 17, 18);
-      t.addChild(star);
-    }
-    const name = bodyText(o.open ? familiarAt(id, st)!.name : '???', 14, o.open ? stageColor(st) : 0x8a7a68, { fontWeight: '700' });
-    name.anchor.set(0.5, 0);
-    name.position.set(tw / 2, 88);
-    if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
-    t.addChild(name);
     const no = serialText(id, st);
     no.anchor.set(1, 0);
-    no.position.set(tw - 15, th - 26);
+    no.position.set(tw - 13, 10);
     t.addChild(no);
-    if (o.tag) {
-      const tag = bodyText(o.tag, 11, 0x9ae07a, { fontWeight: '600', letterSpacing: 1 });
-      const room = tw - 30 - no.width - 4;
-      if (tag.width > room) tag.scale.set(room / tag.width);
-      tag.position.set(15, th - 26);
-      t.addChild(tag);
+    // on the left, clear of the faces: the chevron where an unlocked form has its emblem, the star under it
+    if (o.ready) {
+      const a = upgradeArrow(26);
+      a.position.set(20, 21);
+      t.addChild(a);
+    } else if (o.home) {
+      const star = bodyText('★', 16, C.gold, { fontWeight: '700' });
+      star.anchor.set(0.5);
+      star.position.set(20, 43);
+      t.addChild(star);
     }
+    const name = bodyText(o.open ? familiarAt(id, st)!.name : '???', 15, o.open ? stageColor(st) : 0x8a7a68, { fontWeight: '700' });
+    name.anchor.set(0.5);
+    name.position.set(tw / 2, th - 21);
+    if (name.width > tw - 24) name.scale.set((tw - 24) / name.width);
+    t.addChild(name);
     return t;
   }
 
@@ -346,7 +337,7 @@ export class BestiaryScene extends PageScreen {
         let y = 160;
         y += 22;
         const when = had ? everyText(f.every) : '';
-        const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${timesPicked(id) ? ` · picked x${timesPicked(id)}` : had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
+        const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
         sub.anchor.set(0.5, 0);
         sub.position.set(w / 2, y);
         box.addChild(sub);
