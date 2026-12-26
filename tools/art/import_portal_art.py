@@ -8,6 +8,9 @@ game loads and frees them like the other paintings:
 
   portal_door_<state>.webp     1400 px square, the Hollow Door (story scenes fill the screen with it)
   portal_door_<state>_s.webp   256 px copy for the title-screen Portal button
+  portal_door_eye.webp         the broken Door with the eye open, tall (the Door's breaking story)
+  portal_door_shut.webp        the same painting with the eye still shut (the shut eye of door_open laid
+                               over it, lined up by hand-checked numbers), so it can open in place
   portal_oneiros.webp          the Oneiroi, wide (story picture)
   portal_oneiros_tall.webp     the Oneiroi, tall (story picture, phone-filling)
   portal_oneiros_face.webp     its head, for the round chat portrait
@@ -21,7 +24,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'backgrounds')
 Q = 80
@@ -34,6 +37,7 @@ FILES = {
     'Gemini_Generated_Image_z5ogniz5ogniz5og(3).jpeg': 'door_open',     # wheel broken away, the vortex open
     'Gemini_Generated_Image_7hp34v7hp34v7hp3(1).jpeg': 'bg_corrupted',  # tall: Everpeak courtyard in the nightmare
     'Gemini_Generated_Image_7hp34v7hp34v7hp3(2).jpeg': 'cleverdore_dream',
+    'portal_door_eye.jpg': 'eye',                                       # tall: the broken Door, the eye awake (Khen 2026-12-26)
     # The Oneiroi (Khen 2026-12-14), replacing the first starry-sleeper stand-in:
     # a faceless winged dream god in a poppy field among ruins
     'Gemini_Generated_Image_40ubqs40ubqs40ub.jpeg': 'oneiros',          # wide
@@ -53,6 +57,18 @@ def save(im: Image.Image, name: str) -> None:
 
 def fit(im: Image.Image, w: int) -> Image.Image:
     return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+
+
+def shut_eye(eye: Image.Image, src: str) -> Image.Image:
+    """The open-eye Door with door_open's shut eye blended in (soft oval round the socket)."""
+    name = next(f for f, what in FILES.items() if what == 'door_open')
+    old = Image.open(os.path.join(src, name)).convert('RGB')
+    # door_open -> eye painting: x' = 1.497 x - 776.5, y' = 1.4428 y - 129.5 (feature matching)
+    sx, sy, dx, dy = 1.49705, 1.44278, -776.5, -129.5
+    old = old.transform(eye.size, Image.AFFINE, (1 / sx, 0, -dx / sx, 0, 1 / sy, -dy / sy), Image.BICUBIC)
+    mask = Image.new('L', eye.size, 0)
+    ImageDraw.Draw(mask).ellipse((470, 1070, 1200, 1610), fill=255)
+    return Image.composite(old, eye, mask.filter(ImageFilter.GaussianBlur(45)))
 
 
 def main(src: str) -> None:
@@ -80,6 +96,9 @@ def main(src: str) -> None:
             cx, cy, half = 0.47 * s, 0.25 * s, 0.15 * s
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_cleverdore_dream_face')
+        elif what == 'eye':
+            save(fit(im, 1440), 'portal_door_eye')
+            save(fit(shut_eye(im, src), 1440), 'portal_door_shut')
         elif what == 'oneiros_tall':
             save(fit(im, 1400), 'portal_oneiros_tall')
             cx, cy, half = 0.415 * im.width, 0.185 * im.height, 0.13 * im.width

@@ -182,7 +182,7 @@ describe('Hollow Door story', () => {
     }
     const door = portalBoxes('door_break', normal, p);
     expect(door.some((b) => b.kind === 'oneiros')).toBe(true);
-    expect(door.some((b) => b.img === 'portal_door_open')).toBe(true);
+    expect(door.some((b) => b.img === 'portal_door_eye')).toBe(true);
   });
 
   it('Corrupted runs follow their own story, cast and monologues', () => {

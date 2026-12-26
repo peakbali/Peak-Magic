@@ -1168,12 +1168,12 @@
    {
     "who": "narrator",
     "text": "Cleverdore falls, and the whole tower answers with one enormous CRACK.",
-    "img": "portal_door_open"
+    "img": "portal_door_shut"
    },
    {
     "who": "narrator",
     "text": "Far below, the Hollow Door splits from top to bottom. Purple light pours up the stairs, with the sound of someone yawning.",
-    "img": "portal_door_open"
+    "img": "portal_door_eye"
    },
    {
     "who": "oneiros",
