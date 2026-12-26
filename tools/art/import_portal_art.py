@@ -13,6 +13,7 @@ game loads and frees them like the other paintings:
                                over it, lined up by hand-checked numbers), so it can open in place
   portal_oneiros.webp          the Oneiroi, wide (story picture)
   portal_oneiros_tall.webp     the Oneiroi, tall (story picture, phone-filling)
+  portal_oneiros_sq.webp       the top of the tall one, 1:1 (the Door panel once the Door is broken)
   portal_petals.webp           8 petals cut from both, drawn drifting over them (see oneiros_petals.py)
   portal_oneiros_face.webp     its head, for the round chat portrait
   portal_dawn.webp             Everpeak at dawn (story picture, the ending)
@@ -107,6 +108,7 @@ def main(src: str) -> None:
             clean, cuts = lift(im, what)
             petals += cuts
             save(fit(clean, 1400), 'portal_oneiros_tall')
+            save(im.crop((0, 0, im.width, im.width)).resize((1080, 1080), Image.LANCZOS), 'portal_oneiros_sq')
             cx, cy, half = 0.415 * im.width, 0.185 * im.height, 0.13 * im.width
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_oneiros_face')

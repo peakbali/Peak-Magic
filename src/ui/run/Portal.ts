@@ -116,7 +116,7 @@ function portalText(): string {
   return `The Hollow Door is broken, and Everpeak is dreaming.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
 }
 
-/** The Portal panel: big Door picture (the 768 px one once loaded), HP bar and text. Tap Close or Back. */
+/** The Portal panel: big Door picture (the 768 px one once loaded; the Oneiroi once the Door is broken, Khen 2026-12-26), HP bar and text. Tap Close or Back. */
 export function openPortal(s: RunScreen): void {
   const hp = meta().portal.hp;
   // the Hollow Door's own tune while the panel is open
@@ -143,7 +143,9 @@ export function openPortal(s: RunScreen): void {
   const frame = new Container();
   frame.position.set(pw / 2, 60 + pic / 2);
   const small = `portal_door_${doorArt(hp)}_s`;
-  const big = `portal_door_${doorArt(hp)}`;
+  const big = hp > 0 ? `portal_door_${doorArt(hp)}` : 'portal_oneiros_sq';
+  const back = (): Graphics => new Graphics().roundRect(-pic / 2 - 4, -pic / 2 - 4, pic + 8, pic + 8, 14).fill(0x050302).stroke({ width: 2, color: PURPLE });
+  frame.addChild(back());
   const put = (name: string): void => {
     if (!has(name) || frame.destroyed) return;
     for (const ch of frame.removeChildren()) ch.destroy();
@@ -152,10 +154,11 @@ export function openPortal(s: RunScreen): void {
     sp.scale.set(pic / (sp.texture.width || 1));
     const mask = new Graphics().roundRect(-pic / 2, -pic / 2, pic, pic, 12).fill(0xffffff);
     sp.mask = mask;
-    frame.addChild(new Graphics().roundRect(-pic / 2 - 4, -pic / 2 - 4, pic + 8, pic + 8, 14).fill(0x050302).stroke({ width: 2, color: PURPLE }), sp, mask);
+    frame.addChild(back(), sp, mask);
   };
-  put(small);
-  void loadBackgrounds([big]).then(() => put(big));
+  if (hp > 0) put(small);
+  // the small Door stands in for the Oneiroi only if that painting can't be loaded
+  void loadBackgrounds([big]).then(() => put(has(big) ? big : small));
   box.addChild(frame);
   let y = 60 + pic + 22;
   // a broken Door has no HP left to show
