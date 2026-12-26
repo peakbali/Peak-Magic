@@ -117,6 +117,12 @@ export class EnemyView extends Container {
     return { x: this.x, y: this.y - this.hover - this.artH * 0.5 };
   }
 
+  /** The middle of the picture right now, seen from `from`, and its scale. */
+  spot(from: Container): { x: number; y: number; scale: number } {
+    const p = from.toLocal({ x: 0, y: -this.sprite.texture.height / 2 }, this.sprite);
+    return { x: p.x, y: p.y, scale: this.sprite.scale.y };
+  }
+
   /** Top of the art above the floor, in px. */
   get topOffset(): number {
     return this.hover + this.artH;
