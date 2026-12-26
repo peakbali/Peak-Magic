@@ -7,9 +7,10 @@ hand about 300 px), so the game loads these 320 px copies there instead:
 a quarter of the memory each and far quicker to decode (src/ui/assets.ts,
 artSprite picks the copy by the size the sprite is drawn at).
 
-The card frames in src/art/frames (952 px) get a 432 px copy the same way.
+The card frames in src/art/frames (952 px) get a 432 px copy the same way, and
+the familiars in src/art/familiars (512 px) one 256 px on the longest side.
 
-Run after adding or changing any spell or card painting, or card frame:
+Run after adding or changing any spell, card or familiar painting, or card frame:
     python3 tools/art/make_art_thumbs.py
 Writes src/art/thumbs/<same name>.webp. Pass --recompress to also re-save the
 big paintings at QUALITY (done once, 2026-12-08; don't repeat it on the same
@@ -24,6 +25,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'art')
 THUMB_W = 320
 FRAME_THUMB_W = 432
+FAMILIAR_THUMB = 256  # longest side
 THUMB_Q = 82
 QUALITY = 80
 
@@ -32,19 +34,22 @@ def main() -> None:
     os.makedirs(out_dir, exist_ok=True)
     recompress = '--recompress' in sys.argv
     n = 0
-    for folder in ('spells', 'cards', 'frames'):
+    for folder in ('spells', 'cards', 'frames', 'familiars'):
         frames = folder == 'frames'
+        familiars = folder == 'familiars'
         for f in sorted(glob.glob(os.path.join(ROOT, folder, '*'))):
             if not f.lower().endswith(('.webp', '.png', '.jpg', '.jpeg')):
                 continue
-            im = Image.open(f).convert('RGBA' if frames else 'RGB')
+            im = Image.open(f).convert('RGBA' if frames or familiars else 'RGB')
             name = os.path.splitext(os.path.basename(f))[0]
-            if recompress and not frames:
+            if recompress and not frames and not familiars:
                 dst = os.path.join(ROOT, folder, f'{name}.webp')
                 im.save(dst, 'WEBP', quality=QUALITY, method=6)
                 if dst != f:
                     os.remove(f)
             width = FRAME_THUMB_W if frames else THUMB_W
+            if familiars:
+                width = max(1, round(im.width * min(1, FAMILIAR_THUMB / max(im.size))))
             h = round(im.height * width / im.width)
             im.resize((width, h), Image.LANCZOS).save(os.path.join(out_dir, f'{name}.webp'), 'WEBP', quality=THUMB_Q, method=6)
             n += 1

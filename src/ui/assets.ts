@@ -246,9 +246,9 @@ export function combatBg(act: number, tier: string): Texture {
 // Runes, materials and spells. Real art in src/art/<folder>/<name>.png wins;
 // otherwise the drawn placeholder in public/art/<folder>/<name>.svg is used
 // (spells without art get a picture built from their two runes, see CardView).
-// (src/art/thumbs holds small copies of the spell and card paintings: see THUMB below)
+// (src/art/thumbs holds small copies of the spell, card and familiar paintings: see THUMB below)
 const REAL = import.meta.glob(['../art/**/*.{png,jpg,jpeg,webp}', '!../art/thumbs/**'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-/** Small copies of the spell and starter-card paintings and the card frames (tools/art/make_art_thumbs.py), by name. */
+/** Small copies of the spell, starter-card and familiar paintings and the card frames (tools/art/make_art_thumbs.py), by name. */
 const THUMB: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob('../art/thumbs/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([path, url]) => [
     path.split('/').pop()!.replace(/\.\w+$/, ''),
@@ -283,11 +283,20 @@ export function familiarHasStageArt(id: string, stage: number): boolean {
   return stage > 0 && familiarArtName(id, stage) === `familiar_${id}_${stage >= 2 ? 'max' : 'pro'}`;
 }
 
-/** A familiar's painting at a stage (src/art/familiars/familiar_<id>[_pro|_max].webp, a cut-out), or null until one exists. Loaded on first use. */
-export async function loadFamiliarArt(id: string, stage = 0): Promise<Texture | null> {
-  const n = familiarArtName(id, stage);
+/** Longest side of a familiar painting's small copy in src/art/thumbs (tools/art/make_art_thumbs.py). */
+const FAMILIAR_THUMB = 256;
+
+/**
+ * A familiar's painting at a stage (src/art/familiars/familiar_<id>[_pro|_max].webp, a cut-out), or null until one exists.
+ * Loaded on first use. Shown at `size` game units it is the small copy when that has enough pixels:
+ * the Bestiary lists all 108 forms, ~95 MB at full size.
+ */
+export async function loadFamiliarArt(id: string, stage = 0, size = Infinity): Promise<Texture | null> {
+  const art = familiarArtName(id, stage);
+  const small = size * RENDER_RES <= FAMILIAR_THUMB && !!THUMB[art];
+  const n = small ? art + SMALL : art;
   if (tex[n]) return tex[n];
-  const url = REAL_BY_NAME[n];
+  const url = small ? THUMB[art] : REAL_BY_NAME[art];
   if (!url) return null;
   try {
     tex[n] = await Assets.load<Texture>({ alias: n, src: url, data: SMOOTH });

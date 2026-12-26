@@ -5,7 +5,7 @@ import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { richBody } from '../richText';
 import gsap from 'gsap';
 import { ENEMIES, FAMILIAR_BY_ID, HOUSES, ORIGINS, RELIC_BY_ID, cardDef } from '../../game/data';
-import { familiarBadge, ownedDot } from '../familiarArt';
+import { familiarBadge, ownedDot, serialText } from '../familiarArt';
 import { MAT_BY_ID, RUNE_BY_ID, THREAD, canCraftAnything, houseRune, isBorrowed, runRunes, runeCost } from '../../game/craft';
 import { MODE_NAME, TIERS, TIER_ORDER, addRunBonusCoin, dailyState, familiarKnown, meta } from '../../game/meta';
 import { liveStreak } from '../../game/daily';
@@ -568,6 +568,9 @@ export class ShopScene extends NodeScreen {
         const dot = ownedDot(familiarKnown(fam.id));
         dot.position.set(cw - 11, 11);
         c.addChild(dot);
+        const no = serialText(fam.id);
+        no.position.set(12, 10);
+        c.addChild(no);
       }
       const name = bodyText(fam ? fam.name : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });
       name.anchor.set(0.5, 0);

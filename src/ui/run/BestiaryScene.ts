@@ -11,7 +11,7 @@ import { ENEMIES, FAMILIARS, FAMILIAR_BY_ID, STATUSES, familiarAt } from '../../
 import { enemyTraits } from '../../game/traits';
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
-import { familiarBadge, everyText, stageSymbol } from '../familiarArt';
+import { familiarBadge, everyText, serialText, stageSymbol } from '../familiarArt';
 import { buyFamiliarEvo, familiarEvoState, familiarForm, familiarKnown, setFamiliarForm, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageColor } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
@@ -219,63 +219,94 @@ export class BestiaryScene extends PageScreen {
     const w = this.W - 24;
     const tw = (w - gap * (cols - 1)) / cols;
     const th = 138;
-    const cy = 4;
-    const shown = new Set(showcase(m).map((x) => x.id));
+    const top = 4;
+    const home = showcase(m);
+    // one evolution line per row (Khen 2026-12-26): first, second and third form
     FAMILIARS.forEach((f, i) => {
-      const t = new Container();
-      // never picked: hidden like an unmet enemy ('?' and '???')
       const had = familiarKnown(f.id, m);
-      t.addChild(paintedPanel(tw, th, had ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-      const form = familiarForm(f.id, m);
-      const b = had ? familiarBadge(f.id, 70, form) : headText('?', 54, { fill: 0x5a4a3a });
-      b.position.set(tw / 2, 48);
-      t.addChild(b);
-      // gold chevron on the top right corner: the next stage can be bought now
+      const evo = familiarUnlocked(f.id, m);
       const ready = had && familiarEvoState(f.id, m) === 'buy';
-      if (ready) {
-        const a = upgradeArrow(30);
-        a.position.set(tw - 15, 15);
-        t.addChild(a);
-      }
-      // the form shown (chosen on its page): its emblem, and the name's colour (yellow / blue / red)
-      if (had) {
-        const sym = stageSymbol(form, 30);
-        sym.position.set(20, 20);
-        t.addChild(sym);
-      }
-      const name = bodyText(had ? familiarAt(f.id, form)!.name : '???', 14, had ? stageColor(form) : 0x8a7a68, { fontWeight: '700' });
-      name.anchor.set(0.5, 0);
-      name.position.set(tw / 2, 92);
-      if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
-      t.addChild(name);
       const picks = timesPicked(f.id, m);
-      const tag = bodyText(picks ? `PICKED x${picks}` : had ? 'TAKEN' : 'FAMILIAR', 11, had ? 0x9ae07a : 0x6a5a4a, { fontWeight: '600', letterSpacing: 1 });
-      tag.anchor.set(0.5, 0);
-      tag.position.set(tw / 2, th - 21);
-      t.addChild(tag);
-      // a gold star: it stands on the home screen (Showcase)
-      if (had && shown.has(f.id)) {
-        const star = bodyText('★', 18, C.gold, { fontWeight: '700' });
-        star.anchor.set(0.5);
-        star.position.set(16, th - 14);
-        t.addChild(star);
-      }
-      t.position.set((i % cols) * (tw + gap), cy + Math.floor(i / cols) * (th + gap));
-      t.eventMode = 'static';
-      t.cursor = 'pointer';
-      t.on('pointertap', () => {
-        if (box.dragged()) return;
-        this.scroll.familiars = -box.inner.y;
-        this.familiar(f.id, had);
+      box.addLazy(0, top + i * (th + gap), th, () => {
+        const row = new Container();
+        for (const st of [0, 1, 2] as const) {
+          const t = this.formTile(f.id, st, tw, th, {
+            open: had && st <= evo,
+            ready: ready && st === evo + 1,
+            home: home.some((x) => x.id === f.id && x.stage === st),
+            tag: st > 0 || !had ? '' : picks ? `PICKED x${picks}` : 'TAKEN',
+          });
+          t.x = st * (tw + gap);
+          t.on('pointertap', () => {
+            if (box.dragged()) return;
+            this.scroll.familiars = -box.inner.y;
+            this.familiar(f.id, had, !had || st <= evo ? st : undefined);
+          });
+          row.addChild(t);
+        }
+        return row;
       });
-      box.inner.addChild(t);
     });
-    box.setContentHeight(cy + Math.ceil(FAMILIARS.length / cols) * (th + gap) + 6);
+    box.setContentHeight(top + FAMILIARS.length * (th + gap) + 6);
     box.scrollTo(this.scroll.familiars);
   }
 
-  /** A familiar's page: what it does at each evolution stage, its XP bar and Evolve button, and where to find one. */
-  private familiar(id: string, had: boolean): void {
+  /**
+   * One form in the Familiars list. `open`: unlocked; else its black silhouette
+   * with a small '?'. `ready`: it can be bought now (gold chevron). `home`: it
+   * stands on the home screen (gold star).
+   */
+  private formTile(id: string, st: FamiliarStage, tw: number, th: number, o: { open: boolean; ready: boolean; home: boolean; tag: string }): Container {
+    const t = new Container();
+    t.label = `form-${id}-${st}`;
+    t.eventMode = 'static';
+    t.cursor = 'pointer';
+    t.addChild(paintedPanel(tw, th, o.open ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
+    const pic = familiarBadge(id, 70, st);
+    pic.position.set(tw / 2, 48);
+    if (!o.open) pic.tint = 0x000000;
+    t.addChild(pic);
+    if (o.open) {
+      const sym = stageSymbol(st, 30);
+      sym.position.set(20, 20);
+      t.addChild(sym);
+    } else {
+      const q = headText('?', 26, { fill: 0xb8a890 });
+      q.position.set(tw / 2, 50);
+      t.addChild(q);
+    }
+    // never both: only a locked form can be bought, only an unlocked one is on the home screen
+    if (o.ready) {
+      const a = upgradeArrow(30);
+      a.position.set(tw - 15, 15);
+      t.addChild(a);
+    } else if (o.home) {
+      const star = bodyText('★', 18, C.gold, { fontWeight: '700' });
+      star.anchor.set(0.5);
+      star.position.set(tw - 17, 18);
+      t.addChild(star);
+    }
+    const name = bodyText(o.open ? familiarAt(id, st)!.name : '???', 14, o.open ? stageColor(st) : 0x8a7a68, { fontWeight: '700' });
+    name.anchor.set(0.5, 0);
+    name.position.set(tw / 2, 88);
+    if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
+    t.addChild(name);
+    const no = serialText(id, st);
+    no.anchor.set(1, 0);
+    no.position.set(tw - 15, th - 26);
+    t.addChild(no);
+    if (o.tag) {
+      const tag = bodyText(o.tag, 11, 0x9ae07a, { fontWeight: '600', letterSpacing: 1 });
+      const room = tw - 30 - no.width - 4;
+      if (tag.width > room) tag.scale.set(room / tag.width);
+      tag.position.set(15, th - 26);
+      t.addChild(tag);
+    }
+    return t;
+  }
+
+  /** A familiar's page: what it does at each evolution stage, its XP bar and Evolve button, and where to find one. `look`: the form pictured at first (default: the chosen one). */
+  private familiar(id: string, had: boolean, look: FamiliarStage = familiarForm(id)): void {
     const f = FAMILIAR_BY_ID[id];
     const evo = familiarUnlocked(id);
     popup(
@@ -287,10 +318,17 @@ export class BestiaryScene extends PageScreen {
         box.addChild(top);
         const drawTop = (): void => {
           for (const c of top.removeChildren()) c.destroy({ children: true });
-          const form = familiarForm(id);
-          const b = had ? familiarBadge(id, 140, form) : headText('?', 90, { fill: 0x5a4a3a });
-          b.position.set(w / 2, had ? 72 : 75);
+          const form = look;
+          const b = familiarBadge(id, 140, form);
+          b.position.set(w / 2, 72);
           top.addChild(b);
+          if (!had) {
+            // never picked: a black silhouette with a '?', as in the list
+            b.tint = 0x000000;
+            const q = headText('?', 48, { fill: 0xb8a890 });
+            q.position.set(w / 2, 76);
+            top.addChild(q);
+          }
           const n = headText(had ? familiarAt(id, form)!.name : 'Unknown familiar', 30, had ? { fill: stageColor(form) } : {});
           n.position.set(w / 2, 160);
           const symW = had ? 40 : 0;
@@ -349,6 +387,10 @@ export class BestiaryScene extends PageScreen {
           const head = bodyText(`${d.name.toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
           head.position.set(tx, y);
           box.addChild(head);
+          const no = serialText(id, st);
+          no.anchor.set(1, 0);
+          no.position.set(w, y);
+          box.addChild(no);
           y += 16;
           // short line with tappable status/keyword icons (Khen 2026-12-16): "Apply 2 [Cursed]";
           // the cadence is in the subtitle, so it is only written when a stage acts on another one
@@ -366,7 +408,10 @@ export class BestiaryScene extends PageScreen {
           y += bar.height + 12;
         }
         // Showcase toggle, and the form it is shown in
-        const sc = this.showcaseRow(id, evo, w, drawTop);
+        const sc = this.showcaseRow(id, evo, w, () => {
+          look = familiarForm(id);
+          drawTop();
+        });
         sc.position.set(0, y);
         box.addChild(sc);
         return y + sc.height;

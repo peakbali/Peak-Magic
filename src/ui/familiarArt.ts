@@ -3,19 +3,19 @@
 // its colour with the icon of the status or keyword it gives
 // (data/familiars.json "glyph"), plus a little paw so it reads as a creature.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
-import { FAMILIAR_BY_ID } from '../game/data';
+import { Container, Graphics, Sprite, type Text } from 'pixi.js';
+import { FAMILIAR_BY_ID, familiarSerial } from '../game/data';
 import gsap from 'gsap';
 import { stageColor } from '../game/familiarEvo';
 import { T, familiarHasArt, has, loadFamiliarArt } from './assets';
-import { hex } from './theme';
+import { bodyText, hex } from './theme';
 
 /** A familiar picture fitting `size` px, centred on 0,0: its painting (at `stage`, Base art until that stage's exists) when it has one, else a badge. */
 export function familiarBadge(id: string, size: number, stage = 0): Container {
   const f = FAMILIAR_BY_ID[id];
   const c = new Container();
   if (familiarHasArt(id, stage)) {
-    void loadFamiliarArt(id, stage).then((t) => {
+    void loadFamiliarArt(id, stage, size).then((t) => {
       if (!t || c.destroyed) return;
       const s = new Sprite(t);
       s.anchor.set(0.5);
@@ -63,6 +63,13 @@ export function stageSymbol(stage: number, size: number): Container {
     c.addChild(new Graphics().circle(0, 0, size * 0.35).fill(stageColor(stage)).stroke({ width: 2, color: 0x120c08 }));
   }
   return c;
+}
+
+/** A form's serial number ("F001"), small and grey like the one on a card. Never takes taps. */
+export function serialText(id: string, stage = 0): Text {
+  const t = bodyText(familiarSerial(id, stage), 11, 0xb8ae9e, { fontWeight: '600', letterSpacing: 1 });
+  t.eventMode = 'none';
+  return t;
 }
 
 /**
