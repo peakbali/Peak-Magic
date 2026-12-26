@@ -12,6 +12,7 @@ import grandJson from '../../data/grand_spells.json';
 import originsJson from '../../data/origins.json';
 import familiarsJson from '../../data/familiars.json';
 import originCardsJson from '../../data/origin_cards.json';
+import cardNumbersJson from '../../data/card_numbers.json';
 import { HOUSE_CARDS, type OriginUnlock } from './meta';
 import { evolveCard, growCard, joinId, nextTag, splitId, stepsFor } from './evolve';
 import type { CardDef, EnemyDef, EventDef, FamiliarDef, FamiliarStage, GameConfig, KeywordDef, Op, RelicDef, StatusDef } from './types';
@@ -55,6 +56,13 @@ export function originStartCards(origin: string | undefined, face: string | unde
   return own && ids.includes(own) ? [...ids, ...Array(SIGNATURE_EXTRA).fill(own)] : ids;
 }
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries([...CARDS, ...SPELLS, ...GRAND_SPELLS, ...HOUSE_CARDS, ...ORIGIN_CARDS].map((c) => [c.id, c]));
+
+const CARD_NO: Record<string, number> = Object.fromEntries(cardNumbersJson.cards.map((c) => [c.id, c.no]));
+/** A card's serial number ("#001"), the same at every level; empty for cards that are not in the game yet. */
+export function cardSerial(id: string): string {
+  const no = CARD_NO[id.split(/[@~+]/)[0]];
+  return no ? `#${String(no).padStart(3, '0')}` : '';
+}
 
 /** Every house starter card: the four defaults and the Store's extras (they evolve like starters). */
 export const ALL_HOUSE_STARTERS: string[] = [...Object.values((configJson as unknown as GameConfig).house_starters), ...HOUSE_CARDS.map((c) => c.id)];

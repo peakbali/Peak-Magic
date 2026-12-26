@@ -2,6 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text, type DestroyOptions } 
 import gsap from 'gsap';
 import type { CardInst } from '../game/engine';
 import { RUNE_BY_ID } from '../game/craft';
+import { cardSerial } from '../game/data';
 import { trailRune } from '../game/trail';
 import type { CardDef } from '../game/types';
 import { T, artSprite, cardArtName, has } from './assets';
@@ -137,6 +138,8 @@ const LAYOUT = {
   box: { x: 48, y: 406, w: 344, h: 166 },
   /** The type plate at the bottom. */
   plate: { y: 593, w: 128 },
+  /** The serial number, by its right end, in the bottom right corner. */
+  serial: { x: 410, y: 614 },
 };
 
 /**
@@ -298,6 +301,20 @@ export class CardView extends Container {
     type.position.set(CARD_W / 2, LAYOUT.plate.y);
     type.scale.set(Math.min(1, LAYOUT.plate.w / type.width));
     this.addChild(type);
+
+    // serial number, small in the bottom right corner (Khen 2026-12-26)
+    const serialText = cardSerial(d.id);
+    if (serialText) {
+      const serial = new Text({
+        text: serialText,
+        style: { fontFamily: FONT_HEAD, fontSize: 18, fill: 0xd8d0c4, stroke: { color: 0x120a06, width: 4, join: 'round' }, letterSpacing: 1 },
+        resolution: textRes,
+      });
+      serial.anchor.set(1, 0.5);
+      serial.position.set(LAYOUT.serial.x, LAYOUT.serial.y);
+      serial.eventMode = 'none';
+      this.addChild(serial);
+    }
 
     // Spell Mastery level (Khen 2026-12-17): "M3" centred under the card text, above
     // the type label, in the type label's font and size (dark ink on the parchment)
