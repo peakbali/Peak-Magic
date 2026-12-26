@@ -3,6 +3,7 @@ import { glossOpen, hideGloss, initGloss } from './ui/gloss';
 import { closeTopOverlay } from './ui/back';
 import { installBackKey } from './backKey';
 import '@fontsource/bebas-neue/400.css';
+import '@fontsource/barlow-condensed/300.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
@@ -124,6 +125,7 @@ async function main(): Promise<void> {
   const font = (f: string): Promise<unknown> => document.fonts.load(f).catch((err) => logError('font failed', err));
   await Promise.all([
     font(`40px "${FONT_HEAD}"`),
+    font(`300 20px "${FONT_BODY}"`),
     font(`500 20px "${FONT_BODY}"`),
     font(`600 20px "${FONT_BODY}"`),
     font(`italic 600 20px "${FONT_STORY}"`),

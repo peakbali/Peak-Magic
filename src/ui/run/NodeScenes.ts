@@ -569,7 +569,8 @@ export class ShopScene extends NodeScreen {
         dot.position.set(cw - 11, 11);
         c.addChild(dot);
         const no = serialText(fam.id);
-        no.position.set(12, 10);
+        no.anchor.set(1, 0);
+        no.position.set(cw - 27, 6);
         c.addChild(no);
       }
       const name = bodyText(fam ? fam.name : isPotion ? POTION_BY_ID[item.id].name : isRune ? `${RUNE_BY_ID[item.id].name} rune` : matName(item.id), 16, C.text, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: cw - 10 });

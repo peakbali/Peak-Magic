@@ -65,9 +65,9 @@ export function stageSymbol(stage: number, size: number): Container {
   return c;
 }
 
-/** A form's serial number ("F001"), small and grey like the one on a card. Never takes taps. */
+/** A form's serial number ("F001"), small, thin and light grey (Khen 2026-12-26). Never takes taps. */
 export function serialText(id: string, stage = 0): Text {
-  const t = bodyText(familiarSerial(id, stage), 11, 0xb8ae9e, { fontWeight: '600', letterSpacing: 1 });
+  const t = bodyText(familiarSerial(id, stage), 10, 0xd6d6d6, { fontWeight: '300', letterSpacing: 0.5 });
   t.eventMode = 'none';
   return t;
 }
