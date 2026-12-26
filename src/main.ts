@@ -61,6 +61,7 @@ import { setupAds } from './ads';
 import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
+import { PETAL_ART } from './ui/petals';
 import { pickChoice, playStory } from './ui/StoryDialog';
 import { doorArt, markCorruptedIntro, setEnding, strikePortal } from './game/portal';
 import { PortalStrikeScene, portalStrikeArt } from './ui/run/PortalStrike';
@@ -638,6 +639,7 @@ async function main(): Promise<void> {
       const pics = boxImages(boxes);
       if (boxes.some((b) => b.dream)) pics.push('portal_cleverdore_dream_face');
       if (boxes.some((b) => b.kind === 'oneiros')) pics.push('portal_oneiros_face');
+      if (pics.some((p) => p.startsWith('portal_oneiros'))) pics.push(PETAL_ART);
       await Promise.all([foes.length ? loadEnemyArt(foes) : undefined, pics.length ? loadBackgrounds(pics) : undefined]);
     } catch (err) {
       logError('story art failed', err);

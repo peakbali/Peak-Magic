@@ -13,6 +13,7 @@ game loads and frees them like the other paintings:
                                over it, lined up by hand-checked numbers), so it can open in place
   portal_oneiros.webp          the Oneiroi, wide (story picture)
   portal_oneiros_tall.webp     the Oneiroi, tall (story picture, phone-filling)
+  portal_petals.webp           8 petals cut from both, drawn drifting over them (see oneiros_petals.py)
   portal_oneiros_face.webp     its head, for the round chat portrait
   portal_dawn.webp             Everpeak at dawn (story picture, the ending)
   portal_cleverdore_dream.webp Dreaming Cleverdore (story picture)
@@ -25,6 +26,8 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+from oneiros_petals import lift, strip
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'art', 'backgrounds')
 Q = 80
@@ -73,6 +76,7 @@ def shut_eye(eye: Image.Image, src: str) -> Image.Image:
 
 def main(src: str) -> None:
     os.makedirs(OUT, exist_ok=True)
+    petals: list[np.ndarray] = []
     for f, what in FILES.items():
         path = os.path.join(src, f)
         if not os.path.exists(path):
@@ -100,12 +104,20 @@ def main(src: str) -> None:
             save(fit(im, 1440), 'portal_door_eye')
             save(fit(shut_eye(im, src), 1440), 'portal_door_shut')
         elif what == 'oneiros_tall':
-            save(fit(im, 1400), 'portal_oneiros_tall')
+            clean, cuts = lift(im, what)
+            petals += cuts
+            save(fit(clean, 1400), 'portal_oneiros_tall')
             cx, cy, half = 0.415 * im.width, 0.185 * im.height, 0.13 * im.width
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_oneiros_face')
+        elif what == 'oneiros':
+            clean, cuts = lift(im, what)
+            petals += cuts
+            save(fit(clean, 2400), 'portal_oneiros')
         else:
             save(fit(im, 2400), f'portal_{what}')
+
+    save(strip(sorted(petals, key=lambda c: -c.size)), 'portal_petals')
 
 
 if __name__ == '__main__':
