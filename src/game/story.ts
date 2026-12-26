@@ -96,7 +96,7 @@ export interface StoryBox {
   enemy?: string;
   /** Dreaming Cleverdore: his dream portrait with a purple glow. */
   dream?: boolean;
-  /** A picture shown above the chat box from this box on. */
+  /** A picture filling the screen behind the chat box from this box on. */
   img?: string;
   text: string;
 }

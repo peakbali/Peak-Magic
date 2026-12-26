@@ -1083,7 +1083,7 @@
   ]
  },
  "hollow_door": {
-  "_notes": "The Hollow Door (design/peak-magic-story-hollow-door-v1.docx). hints and door_break play after a normal run's Graduation scene when the Portal passes a milestone. corrupted.* is the Corrupted mode story. Speakers: narrator, player, cleverdore, cleverdore_dream (Dreaming Cleverdore), oneiros (voice from the Door), and the Corrupted cast slots friend / seer / ghostwise. Optional img: a picture shown above the chat box from that line on (public/art/backgrounds/<img>.webp).",
+  "_notes": "The Hollow Door (design/peak-magic-story-hollow-door-v1.docx). hints and door_break play after a normal run's Graduation scene when the Portal passes a milestone. corrupted.* is the Corrupted mode story. Speakers: narrator, player, cleverdore, cleverdore_dream (Dreaming Cleverdore), oneiros (voice from the Door), and the Corrupted cast slots friend / seer / ghostwise. Optional img: a picture filling the screen behind the chat box from that line on (public/art/backgrounds/<img>.webp).",
   "hints": {
    "first": [
     {
