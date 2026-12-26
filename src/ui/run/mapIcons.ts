@@ -203,8 +203,8 @@ export function drawRng(seed: number): () => number {
   };
 }
 
-/** How strongly a storyline's map painting covers the paper (the rest is a light wash, so paths and icons stay clear). */
-const MAP_WASH = 0.22;
+/** How strongly the paper-toned wash fades a storyline's map painting, so paths and icons stand out (Khen 2026-12-26: was 0.22). */
+const MAP_WASH = 0.4;
 
 /** Cover-fits a painting on the sheet, from the top, then lightens it a little. */
 function drawPaint(x: CanvasRenderingContext2D, paint: Texture, cw: number, ch: number): void {

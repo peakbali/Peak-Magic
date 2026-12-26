@@ -138,7 +138,7 @@ export class MapScene extends RunScreen {
       ghost.scale.set(k);
       ghost.anchor.set(0.5, 0);
       ghost.position.set(this.W / 2, 0);
-      ghost.alpha = 0.16;
+      ghost.alpha = 0.11;
       ghost.blendMode = 'multiply';
       const m = new Graphics().rect(12, 0, this.W - 24, this.sheetH).fill(0xffffff);
       ghost.mask = m;
