@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { migrateMeta, noteFamiliar, resetMeta, setShowcase, showcase, updateMeta } from '../src/game/meta';
+import { familiarForm, migrateMeta, noteFamiliar, resetMeta, setFamiliarForm, setShowcase, showcase, updateMeta } from '../src/game/meta';
 
 beforeEach(() => resetMeta());
 
@@ -46,5 +46,29 @@ describe('title screen familiar showcase', () => {
     expect(migrateMeta({ coin: 0 } as never).showcase).toBe(null);
     const m = migrateMeta({ coin: 0, showcase: [{ id: 'a', stage: 9 }, { id: 'a', stage: 0 }, { x: 1 }, { id: 'b' }] } as never);
     expect(m.showcase).toEqual([{ id: 'a', stage: 2 }, { id: 'b', stage: 0 }]);
+  });
+
+  it('the form picked in the Bestiary is kept, on and off the title screen', () => {
+    pick('griffin_chick', 2);
+    pick('mist_toad');
+    updateMeta((m) => ({ ...m, familiarEvo: { griffin_chick: 1 } }));
+    expect(familiarForm('griffin_chick')).toBe(1); // highest unlocked until one is picked
+    setFamiliarForm('griffin_chick', 0);
+    expect(familiarForm('griffin_chick')).toBe(0);
+    expect(showcase()[0]).toEqual({ id: 'griffin_chick', stage: 0 });
+    setShowcase('griffin_chick', null);
+    expect(familiarForm('griffin_chick')).toBe(0);
+    setFamiliarForm('griffin_chick', 2); // not unlocked: stops at the highest that is
+    expect(familiarForm('griffin_chick')).toBe(1);
+    expect(showcase().map((s) => s.id)).toEqual(['mist_toad']); // picking a form does not add it
+    setShowcase('griffin_chick', 0);
+    setFamiliarForm('griffin_chick', 1);
+    expect(showcase()).toContainEqual({ id: 'griffin_chick', stage: 1 });
+  });
+
+  it('an older save shows the form its Showcase slot already had', () => {
+    const m = migrateMeta({ coin: 0, familiarEvo: { lion_cub: 1 }, showcase: [{ id: 'lion_cub', stage: 0 }] } as never);
+    expect(familiarForm('lion_cub', m)).toBe(0);
+    expect(migrateMeta({ ...m, familiarForm: { lion_cub: 1, x: 'bad' } } as never).familiarForm).toEqual({ lion_cub: 1 });
   });
 });

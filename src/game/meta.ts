@@ -224,6 +224,8 @@ export interface Meta {
   masteryXp: Record<string, number>;
   /** Familiar evolution unlocked in the Bestiary, by familiar id: 1 PRO, 2 MAX (missing = Base only). Final. */
   familiarEvo: Record<string, number>;
+  /** The form (0-2) each familiar is shown in outside a run, once picked on its Bestiary page. */
+  familiarForm: Record<string, number>;
   /** Familiar XP by id, earned by the familiar you hold for each fight won and for a won run. */
   familiarXp: Record<string, number>;
   /** XP number scale of masteryXp/familiarXp: missing = the old small numbers (before 2026-12-21), XP_SCALE = current. */
@@ -392,6 +394,7 @@ const fresh = (): Meta => ({
   mastery: {},
   masteryXp: {},
   familiarEvo: {},
+  familiarForm: {},
   familiarXp: {},
   xpScale: XP_SCALE,
   seen: [],
@@ -468,6 +471,7 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     mastery: cleanMastery(m.mastery),
     masteryXp: cleanXp(m.masteryXp, m.xpScale === XP_SCALE ? 1 : OLD_XP_MULT.mastery),
     familiarEvo: cleanFamiliarEvo(m.familiarEvo),
+    familiarForm: cleanFamiliarForm(m.familiarForm),
     familiarXp: cleanXp(m.familiarXp, m.xpScale === XP_SCALE ? 1 : OLD_XP_MULT.familiar),
     xpScale: XP_SCALE,
     seen,
@@ -1153,6 +1157,23 @@ export function familiarUnlocked(id: string, m: Meta = meta()): FamiliarStage {
   return Math.min(FAMILIAR_MAX_STAGE, m.familiarEvo?.[id] ?? 0) as FamiliarStage;
 }
 
+/**
+ * The form a familiar is shown in on the Bestiary and the title screen: the one
+ * picked on its page (or its saved Showcase stage), else the highest unlocked.
+ * Looks only; a run still starts at Base.
+ */
+export function familiarForm(id: string, m: Meta = meta()): FamiliarStage {
+  const top = familiarUnlocked(id, m);
+  return Math.min(top, m.familiarForm?.[id] ?? m.showcase?.find((s) => s.id === id)?.stage ?? top) as FamiliarStage;
+}
+
+/** Picks the form a familiar is shown in (only unlocked ones); its title screen slot, if any, follows. */
+export function setFamiliarForm(id: string, stage: FamiliarStage): void {
+  const m = meta();
+  const st = Math.min(stage, familiarUnlocked(id, m)) as FamiliarStage;
+  saveMeta({ ...m, familiarForm: { ...m.familiarForm, [id]: st }, showcase: m.showcase?.map((s) => (s.id === id ? { id, stage: st } : s)) ?? null });
+}
+
 /** A familiar's XP (won runs while holding it). */
 export function familiarXp(id: string, m: Meta = meta()): number {
   return m.familiarXp?.[id] ?? 0;
@@ -1172,6 +1193,8 @@ export function buyFamiliarEvo(id: string): boolean {
   if (familiarEvoState(id, m) !== 'buy') return false;
   const l = familiarUnlocked(id, m);
   saveMeta({ ...m, coin: m.coin - familiarEvoCost(l), familiarEvo: { ...m.familiarEvo, [id]: l + 1 } });
+  // the new form is shown at once
+  setFamiliarForm(id, (l + 1) as FamiliarStage);
   return true;
 }
 
@@ -1257,6 +1280,14 @@ export interface ShowcaseSlot {
 /** Most familiars the title screen shows. */
 export const SHOWCASE_MAX = 3;
 
+/** Saved familiar forms, stages 0-2 only. */
+function cleanFamiliarForm(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [id, n] of Object.entries(v)) if (typeof n === 'number' && n >= 0) out[id] = Math.min(FAMILIAR_MAX_STAGE, Math.floor(n));
+  return out;
+}
+
 function cleanShowcase(v: unknown): ShowcaseSlot[] | null {
   if (!Array.isArray(v)) return null;
   const out: ShowcaseSlot[] = [];
@@ -1272,10 +1303,10 @@ function cleanShowcase(v: unknown): ShowcaseSlot[] | null {
 /**
  * The familiars on the title screen: the ones chosen with Showcase in the
  * Bestiary (each at its chosen stage, never above what is unlocked), or until
- * then the 3 most picked at Base.
+ * then the 3 most picked, each in the form its Bestiary page shows.
  */
 export function showcase(m: Meta = meta()): ShowcaseSlot[] {
-  if (!m.showcase) return topFamiliars(SHOWCASE_MAX, m).map((id) => ({ id, stage: 0 as FamiliarStage }));
+  if (!m.showcase) return topFamiliars(SHOWCASE_MAX, m).map((id) => ({ id, stage: familiarForm(id, m) }));
   return m.showcase.filter((s) => familiarKnown(s.id, m)).map((s) => ({ id: s.id, stage: Math.min(s.stage, familiarUnlocked(s.id, m)) as FamiliarStage }));
 }
 
@@ -1298,7 +1329,9 @@ export function setShowcase(id: string, stage: FamiliarStage | null): void {
     if (at >= 0) list = list.map((s, i) => (i === at ? { id, stage: st } : s));
     else list = [...list, { id, stage: st }].slice(-SHOWCASE_MAX);
   }
-  saveMeta({ ...m, showcase: list });
+  // off the title screen, it keeps its form in the Bestiary
+  const form = stage === null ? familiarForm(id, m) : Math.min(stage, familiarUnlocked(id, m));
+  saveMeta({ ...m, showcase: list, familiarForm: { ...m.familiarForm, [id]: form } });
 }
 
 /** Marks a familiar as taken in a run and counts one more pick (Bestiary). */

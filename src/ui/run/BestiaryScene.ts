@@ -12,7 +12,7 @@ import { enemyTraits } from '../../game/traits';
 import type { FamiliarStage } from '../../game/types';
 import { chip } from './LibraryScene';
 import { familiarBadge, everyText, stageSymbol } from '../familiarArt';
-import { buyFamiliarEvo, familiarEvoState, familiarKnown, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
+import { buyFamiliarEvo, familiarEvoState, familiarForm, familiarKnown, setFamiliarForm, setShowcase, showcase, familiarUnlocked, familiarXp, meta, timesPicked } from '../../game/meta';
 import { FAMILIAR_MAX_STAGE, STAGE_COLOR, familiarEvoCost, stageColor } from '../../game/familiarEvo';
 import { familiarXpBarView } from '../masteryBox';
 import { sfx } from '../../audio/audio';
@@ -87,7 +87,7 @@ export class BestiaryScene extends PageScreen {
     const seen = new Set(m.seen);
     const withArt = ENEMY_ORDER.filter((id) => has(`enemy_${id}`));
     const foe = (lastFoe = pickOther(withArt.filter((id) => seen.has(id)), lastFoe)) ?? withArt[0];
-    // a random familiar you have picked, in the highest form unlocked; '?' until then
+    // a random familiar you have picked, in the form chosen on its page; '?' until then
     const pal = (lastPal = pickOther(FAMILIARS.map((f) => f.id).filter((id) => familiarKnown(id, m)), lastPal));
     const entries: { label: string; sub: string; art: (size: number) => Container; go: View }[] = [
       {
@@ -99,7 +99,7 @@ export class BestiaryScene extends PageScreen {
       {
         label: 'Familiars',
         sub: `${FAMILIARS.filter((f) => familiarKnown(f.id, m)).length} / ${FAMILIARS.length} taken`,
-        art: (size) => (pal ? familiarBadge(pal, size, familiarUnlocked(pal, m)) : headText('?', size * 0.6)),
+        art: (size) => (pal ? familiarBadge(pal, size, familiarForm(pal, m)) : headText('?', size * 0.6)),
         go: 'familiars',
       },
     ];
@@ -226,8 +226,8 @@ export class BestiaryScene extends PageScreen {
       // never picked: hidden like an unmet enemy ('?' and '???')
       const had = familiarKnown(f.id, m);
       t.addChild(paintedPanel(tw, th, had ? 'highlight' : 'dark', 16) ?? new Graphics().roundRect(0, 0, tw, th, 8).fill(0x1a1410).stroke({ width: 1.5, color: C.gold }));
-      const evo = familiarUnlocked(f.id, m);
-      const b = had ? familiarBadge(f.id, 70, evo) : headText('?', 54, { fill: 0x5a4a3a });
+      const form = familiarForm(f.id, m);
+      const b = had ? familiarBadge(f.id, 70, form) : headText('?', 54, { fill: 0x5a4a3a });
       b.position.set(tw / 2, 48);
       t.addChild(b);
       // gold chevron on the top right corner: the next stage can be bought now
@@ -237,13 +237,13 @@ export class BestiaryScene extends PageScreen {
         a.position.set(tw - 15, 15);
         t.addChild(a);
       }
-      // the highest form unlocked: its emblem, and the name's colour (yellow / blue / red)
+      // the form shown (chosen on its page): its emblem, and the name's colour (yellow / blue / red)
       if (had) {
-        const sym = stageSymbol(evo, 30);
+        const sym = stageSymbol(form, 30);
         sym.position.set(20, 20);
         t.addChild(sym);
       }
-      const name = bodyText(had ? familiarAt(f.id, evo)!.name : '???', 14, had ? stageColor(evo) : 0x8a7a68, { fontWeight: '700' });
+      const name = bodyText(had ? familiarAt(f.id, form)!.name : '???', 14, had ? stageColor(form) : 0x8a7a68, { fontWeight: '700' });
       name.anchor.set(0.5, 0);
       name.position.set(tw / 2, 92);
       if (name.width > tw - 20) name.scale.set((tw - 20) / name.width);
@@ -281,22 +281,31 @@ export class BestiaryScene extends PageScreen {
     popup(
       this,
       (box, w) => {
-        const b = had ? familiarBadge(id, 140, evo) : headText('?', 90, { fill: 0x5a4a3a });
-        b.position.set(w / 2, had ? 72 : 75);
-        box.addChild(b);
+        // the picture, emblem and name of the form shown; redrawn when another is tapped below
+        const top = new Container();
+        top.eventMode = 'none';
+        box.addChild(top);
+        const drawTop = (): void => {
+          for (const c of top.removeChildren()) c.destroy({ children: true });
+          const form = familiarForm(id);
+          const b = had ? familiarBadge(id, 140, form) : headText('?', 90, { fill: 0x5a4a3a });
+          b.position.set(w / 2, had ? 72 : 75);
+          top.addChild(b);
+          const n = headText(had ? familiarAt(id, form)!.name : 'Unknown familiar', 30, had ? { fill: stageColor(form) } : {});
+          n.position.set(w / 2, 160);
+          const symW = had ? 40 : 0;
+          if (n.width > w - symW) n.scale.set((w - symW) / n.width);
+          top.addChild(n);
+          if (had) {
+            // the form's emblem, then its name, centred together
+            n.x += symW / 2;
+            const sym = stageSymbol(form, 36);
+            sym.position.set(n.x - n.width / 2 - 22, 160);
+            top.addChild(sym);
+          }
+        };
+        drawTop();
         let y = 160;
-        const n = headText(had ? familiarAt(id, evo)!.name : 'Unknown familiar', 30, had ? { fill: stageColor(evo) } : {});
-        n.position.set(w / 2, y);
-        const symW = had ? 40 : 0;
-        if (n.width > w - symW) n.scale.set((w - symW) / n.width);
-        box.addChild(n);
-        if (had) {
-          // the form's emblem, then its name, centred together
-          n.x += symW / 2;
-          const sym = stageSymbol(evo, 36);
-          sym.position.set(n.x - n.width / 2 - 22, y);
-          box.addChild(sym);
-        }
         y += 22;
         const when = had ? everyText(f.every) : '';
         const sub = bodyText(`Familiar${when ? ` · acts ${when}` : ''}${timesPicked(id) ? ` · picked x${timesPicked(id)}` : had ? ' · taken' : ''}`, 14, C.gold, { fontWeight: '600', letterSpacing: 1 });
@@ -326,16 +335,16 @@ export class BestiaryScene extends PageScreen {
           const d = familiarAt(id, st)!;
           const open = st <= evo;
           const col = open ? STAGE_COLOR[st] : 0x7a6a58;
-          const top = y;
+          const rowY = y;
           const pic = familiarBadge(id, TH, st);
           pic.eventMode = 'none';
           // tint multiplies colour, so black keeps only the outline (alpha); Pixi 8 passes it to the async sprite
           if (!open) pic.tint = 0x000000;
-          pic.position.set(TH / 2, top + TH / 2);
+          pic.position.set(TH / 2, rowY + TH / 2);
           box.addChild(pic);
           const sym = stageSymbol(st, 24);
           sym.alpha = open ? 1 : 0.5;
-          sym.position.set(TH - 8, top + TH - 9);
+          sym.position.set(TH - 8, rowY + TH - 9);
           box.addChild(sym);
           const head = bodyText(`${d.name.toUpperCase()}${open ? '' : st === evo + 1 ? ' · NEXT' : ' · LOCKED'}`, 12, col, { fontWeight: '700', letterSpacing: 1 });
           head.position.set(tx, y);
@@ -347,7 +356,7 @@ export class BestiaryScene extends PageScreen {
           if (!open) for (const ic of line.icons) ic.sprite.alpha = 0.6;
           line.position.set(tx, y);
           box.addChild(line);
-          y = Math.max(y + line.height, top + TH) + 8;
+          y = Math.max(y + line.height, rowY + TH) + 8;
         }
         // XP bar toward the next stage
         if (evo < FAMILIAR_MAX_STAGE) {
@@ -356,14 +365,14 @@ export class BestiaryScene extends PageScreen {
           box.addChild(bar);
           y += bar.height + 12;
         }
-        // Showcase: stand it on the title screen, at any stage unlocked
-        const sc = this.showcaseRow(id, evo, w);
+        // Showcase toggle, and the form it is shown in
+        const sc = this.showcaseRow(id, evo, w, drawTop);
         sc.position.set(0, y);
         box.addChild(sc);
         return y + sc.height;
       },
       this.evolveButtons(id, had),
-      // the list's Showcase stars follow what was chosen on the page
+      // the list's forms and Showcase stars follow what was chosen on the page
       () => {
         if (this.view === 'familiars' && !this.destroyed) this.build();
       },
@@ -372,10 +381,11 @@ export class BestiaryScene extends PageScreen {
 
   /**
    * The Showcase row on a familiar's page: an on/off toggle for the title
-   * screen and, beside it, which stage stands there (only stages unlocked).
+   * screen and, beside it, which form the familiar is shown in, here, in the
+   * list and on the title screen (only forms unlocked; `onForm` after a pick).
    * Redraws itself in place on every tap.
    */
-  private showcaseRow(id: string, evo: number, w: number): Container {
+  private showcaseRow(id: string, evo: number, w: number, onForm: () => void): Container {
     const row = new Container();
     row.eventMode = 'passive';
     const H = 38;
@@ -397,7 +407,7 @@ export class BestiaryScene extends PageScreen {
       toggle.label = 'showcase-toggle';
       toggle.on('pointertap', () => {
         sfx('tap');
-        setShowcase(id, slot ? null : (evo as FamiliarStage));
+        setShowcase(id, slot ? null : familiarForm(id));
         draw();
       });
       strip.addChild(toggle);
@@ -405,7 +415,7 @@ export class BestiaryScene extends PageScreen {
         const open = st <= evo;
         const sym = stageSymbol(st, 30);
         sym.position.set(cw / 2, H / 2);
-        const c = chip(cw, H, slot?.stage === st, undefined, sym);
+        const c = chip(cw, H, familiarForm(id) === st, undefined, sym);
         c.label = `showcase-stage-${st}`;
         c.x = sw + gap + st * (cw + gap);
         if (!open) {
@@ -414,8 +424,9 @@ export class BestiaryScene extends PageScreen {
         } else {
           c.on('pointertap', () => {
             sfx('tap');
-            setShowcase(id, st);
+            setFamiliarForm(id, st);
             draw();
+            onForm();
           });
         }
         strip.addChild(c);
