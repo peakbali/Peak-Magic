@@ -265,8 +265,9 @@ export class BestiaryScene extends PageScreen {
     if (!o.open) pic.tint = 0x000000;
     t.addChild(pic);
     if (o.open) {
-      const sym = stageSymbol(st, 28);
-      sym.position.set(20, 20);
+      // small enough to sit inside the frame's inner line
+      const sym = stageSymbol(st, 20);
+      sym.position.set(23, 23);
       t.addChild(sym);
     } else {
       const q = headText('?', 26, { fill: 0xb8a890 });
@@ -279,13 +280,13 @@ export class BestiaryScene extends PageScreen {
     t.addChild(no);
     // on the left, clear of the faces: the chevron where an unlocked form has its emblem, the star under it
     if (o.ready) {
-      const a = upgradeArrow(26);
-      a.position.set(20, 21);
+      const a = upgradeArrow(20);
+      a.position.set(23, 23);
       t.addChild(a);
     } else if (o.home) {
       const star = bodyText('★', 16, C.gold, { fontWeight: '700' });
       star.anchor.set(0.5);
-      star.position.set(20, 43);
+      star.position.set(23, 42);
       t.addChild(star);
     }
     const name = bodyText(o.open ? familiarAt(id, st)!.name : '???', 15, o.open ? stageColor(st) : 0x8a7a68, { fontWeight: '700' });
@@ -449,7 +450,7 @@ export class BestiaryScene extends PageScreen {
       strip.addChild(toggle);
       for (const st of [0, 1, 2] as const) {
         const open = st <= evo;
-        const sym = stageSymbol(st, 30);
+        const sym = stageSymbol(st, 26);
         sym.position.set(cw / 2, H / 2);
         const c = chip(cw, H, familiarForm(id) === st, undefined, sym);
         c.label = `showcase-stage-${st}`;
