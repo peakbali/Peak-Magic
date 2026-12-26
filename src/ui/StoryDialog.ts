@@ -9,6 +9,7 @@ import { HOUSES } from '../game/data';
 import type { StoryBox } from '../game/story';
 import { T, faceTex, has } from './assets';
 import { onBack } from './back';
+import { Petals, hasPetals } from './petals';
 import { C, FONT_STORY, bodyText, headText, hex } from './theme';
 import { logError } from '../crash';
 
@@ -74,8 +75,9 @@ function portrait(b: StoryBox): Container {
 const VIEWS: Record<string, { from: number; to: number; y: number }> = {
   portal_door_shut: { from: 0.54, to: 0.54, y: 0.5 },
   portal_door_eye: { from: 0.54, to: 0.6, y: 0.5 },
-  portal_oneiros: { from: 0.3, to: 0.48, y: 0.3 },
-  portal_oneiros_tall: { from: 0.32, to: 0.56, y: 0.25 },
+  // the Oneiroi stands still in the middle: its petals move instead (petals.ts)
+  portal_oneiros: { from: 0.4, to: 0.4, y: 0.3 },
+  portal_oneiros_tall: { from: 0.48, to: 0.48, y: 0.25 },
   portal_cleverdore_dream: { from: 0.38, to: 0.6, y: 0.25 },
   portal_dawn: { from: 0.3, to: 0.66, y: 0.5 },
 };
@@ -107,6 +109,7 @@ class StageArt extends Container {
     this.art.position.set(this.lookAt(lines > 1 ? view.from : (view.from + view.to) / 2), Math.min(0, Math.max(h - tex.height * k, h / 2 - tex.height * k * view.y)));
     const mask = new Graphics().rect(0, 0, w, h).fill(0xffffff);
     this.art.mask = mask;
+    if (hasPetals(picture)) this.art.addChild(new Petals(picture, tex.width, tex.height));
     this.addChild(this.art, mask);
   }
 
@@ -148,11 +151,11 @@ class StageArt extends Container {
       .to(full, { alpha: 1, duration: 0.6 }, '-=0.5');
   }
 
-  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+  override destroy(): void {
     this.eyeTl?.kill();
     gsap.killTweensOf(this);
     gsap.killTweensOf(this.art);
-    super.destroy(options);
+    super.destroy({ children: true });
   }
 }
 
@@ -221,7 +224,7 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       if (!old) return;
       art.x = stageW;
       gsap.to(art, { x: 0, duration: 0.8, ease: 'power2.inOut' });
-      gsap.to(old, { x: -stageW, duration: 0.8, ease: 'power2.inOut', overwrite: true, onComplete: () => old.destroy({ children: true }) });
+      gsap.to(old, { x: -stageW, duration: 0.8, ease: 'power2.inOut', overwrite: true, onComplete: () => old.destroy() });
     };
 
     // name plate and portrait sit on the box's top edge
