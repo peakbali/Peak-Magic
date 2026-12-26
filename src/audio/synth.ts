@@ -293,6 +293,30 @@ export const SOUNDS: Record<string, { label: string; group: string; play: Recipe
       noise(v, { dur: 0.45, vol: 0.22, filter: 'lowpass', f: 700, f2: 90 });
     },
   },
+  inkCut: {
+    label: 'Fatality: the blade passes',
+    group: 'Battle',
+    play: (v) => {
+      // a fast swish, then thin steel ringing on
+      noise(v, { dur: 0.16, vol: 0.34, filter: 'bandpass', f: 1200, f2: 7000, q: 0.8, attack: 0.02 });
+      for (const [f, vol] of [[2350, 0.05], [3520, 0.035], [5270, 0.02]]) tone(v, { f, f2: f * 0.985, at: 0.07, dur: 0.95, vol });
+      tone(v, { f: 70, f2: 32, dur: 0.4, vol: 0.4 });
+    },
+  },
+  inkSplit: {
+    label: 'Fatality: it falls apart',
+    group: 'Battle',
+    play: (v) => {
+      // a taiko-like thump with wet ink thrown over it
+      tone(v, { f: 120, f2: 42, dur: 0.75, vol: 0.55 });
+      noise(v, { dur: 0.09, vol: 0.3, filter: 'lowpass', f: 1400, f2: 300 });
+      noise(v, { at: 0.03, dur: 0.4, vol: 0.2, filter: 'bandpass', f: 2200, f2: 350, q: 0.7, attack: 0.03 });
+      for (let i = 0; i < 6; i++) {
+        const f = 380 + Math.random() * 500;
+        tone(v, { f, f2: f * 0.5, at: 0.14 + i * 0.06 + Math.random() * 0.03, dur: 0.06, vol: 0.05 });
+      }
+    },
+  },
   // ---------------------------------------------------------------- portal
   thunder: {
     label: 'Lightning strikes the Portal',

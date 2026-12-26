@@ -131,6 +131,26 @@ export async function loadEnemyArt(ids: string[]): Promise<void> {
   );
 }
 
+/** Shared brush-ink pieces of the black and white fatality (tools/art/make_ink_fatality.py). */
+const INK = ['ink_paper', 'ink_stroke', 'ink_cut', 'ink_splat_1', 'ink_splat_2', 'ink_spray'];
+
+/** Loads an enemy's fatality pictures. The fight never waits for them (inkReady). */
+export async function loadInkArt(enemyId: string): Promise<void> {
+  await Promise.all(
+    [...INK, `ink_${enemyId}`]
+      .filter((n) => !tex[n])
+      .map(async (n) => {
+        try {
+          tex[n] = await Assets.load<Texture>({ alias: n, src: `${BASE}ink/${n}.webp`, data: SMOOTH });
+        } catch {
+          // no picture: the enemy falls the usual way
+        }
+      }),
+  );
+}
+
+export const inkReady = (enemyId: string): boolean => [...INK, `ink_${enemyId}`].every((n) => !!tex[n]);
+
 let placeholderTex: Texture | undefined;
 /**
  * Stand-in for an enemy whose painting is not in public/art/enemies yet: a dark

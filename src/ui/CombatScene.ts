@@ -5,11 +5,12 @@ import { Combat, type CardInst, type FightStats, type FxEvent, type Side } from 
 import { meta, type Tier } from '../game/meta';
 import { masteryBox } from './masteryBox';
 import { ORIGINS, RELIC_BY_ID, STATUSES, cardDef, familiarAt, levelsAhead } from '../game/data';
-import { combatBg, faceTex, iconFor, painted, T } from './assets';
+import { combatBg, faceTex, iconFor, inkReady, loadInkArt, painted, T } from './assets';
 import { RUNE_BY_ID } from '../game/craft';
 import { CARD_H, CARD_W, CardView } from './CardView';
 import { cardKeys, glossary, richBody } from './richText';
 import { EnemyView } from './EnemyView';
+import { hasFatality, playFatality } from './fatality';
 import { enemyTraits } from '../game/traits';
 import { burst, flashAt, floatText, lightning, projectile, shake, slash, wait } from './fx';
 import { Button, IconChip, IntentView, PileTile, StatusRow, Tooltip, TopBar, intentDescription, panel, roundButton, turnBanner } from './hud';
@@ -71,6 +72,8 @@ export interface FightSetup {
   deathSave?: number;
   /** The title you hold (milestone reward) and its passive. */
   title?: string;
+  /** Quick fights only: the enemy starts at this HP. */
+  foeHp?: number;
   /** Your familiar (data/familiars.json). */
   familiar?: string;
   /** Its evolution stage this run (0 Base, 1 PRO, 2 MAX). */
@@ -216,6 +219,8 @@ export class CombatScene extends Container {
     this.setup = setup;
     this.onDone = onDone;
     this.combat = new Combat(setup.enemyId, { deck: setup.deck, playerHp: setup.hp, playerMaxHp: setup.maxHp, seed: setup.seed, relics: setup.relics, tier: setup.tier, origin: setup.origin, mods: setup.mods, house: setup.house, deathSave: setup.deathSave, title: setup.title, familiar: setup.familiar, familiarStage: setup.familiarStage, corrupted: setup.corrupted, corruptedLevel: setup.corruptedLevel, mastery: setup.mastery ?? meta().mastery, duel: setup.duel, buff: setup.buff, gold: setup.gold, opening: setup.tutorial ? TUTORIAL_HAND : undefined });
+    if (setup.foeHp) this.combat.enemy.hp = Math.min(setup.foeHp, this.combat.enemy.hp);
+    if (hasFatality(setup.enemyId)) void loadInkArt(setup.enemyId);
     this.addChild(this.bg, this.world, this.hud, this.handLayer, this.dash, this.dragLayer, this.frontFx, this.overlay, this.tipLayer);
     this.world.addChild(this.fxLayer);
     if (setup.tutorial) {
@@ -1457,7 +1462,10 @@ export class CombatScene extends Container {
     this.busy = true;
     this.endCoach();
     this.intent.visible = false;
-    if (win) {
+    if (win && hasFatality(this.setup.enemyId) && inkReady(this.setup.enemyId)) {
+      await wait(0.2);
+      await playFatality(this.overlay, this.setup.enemyId, this.W, this.H, this.ext, () => (this.enemy.visible = false));
+    } else if (win) {
       await wait(0.2);
       sfx('boom', 0.5, 0.7);
       burst(this.fxLayer, this.enemy.chest.x, this.enemy.chest.y, 0xffd090, 40, 220, 0.32);

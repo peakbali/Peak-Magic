@@ -348,6 +348,8 @@ async function main(): Promise<void> {
           face: params.get('face') ?? (quickOrigin ? ORIGINS[quickOrigin].faces[0] : undefined),
           // ?gold=20 tests Midas Hex and Fool's Gold
           gold: Number(params.get('gold')) || 0,
+          // ?foehp=1 starts the enemy nearly beaten (tests how it falls)
+          foeHp: Number(params.get('foehp')) || undefined,
           // ?title=archmage tests a milestone title's passive
           title: params.get('title') ?? undefined,
           // ?familiar=teacup_dragon tests a familiar
