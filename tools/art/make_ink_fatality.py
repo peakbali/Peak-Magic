@@ -143,7 +143,8 @@ def splat(name, s, seed, spread):
         f += size ** 2 / ((u / rng.uniform(1, 4.5)) ** 2 + v ** 2 + 1e-7) * (np.hypot(u, v) < size * 9)
     # one crisp pixel of edge, however slowly the ink thins out there
     gy, gx = np.gradient(f)
-    save(name, np.zeros((s, s)), (f - 1) / (np.hypot(gx, gy) * 1.4 + 1e-6) + 0.5, 80)
+    edge = (f - 1) / (np.hypot(gx, gy) * 1.4 + 1e-6) + 0.5
+    save(name, np.zeros((s, s)), np.where(f > 1.5, 1, edge), 80)
 
 
 def paper():
