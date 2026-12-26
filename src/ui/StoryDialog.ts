@@ -72,6 +72,8 @@ function portrait(b: StoryBox): Container {
  * one x per line, so every tap glides to the next stop, round and round.
  */
 const VIEWS: Record<string, { x: number[]; y: number }> = {
+  portal_door_shut: { x: [0.54, 0.44, 0.6], y: 0.5 },
+  portal_door_eye: { x: [0.54, 0.44, 0.6], y: 0.5 },
   portal_oneiros: { x: [0.38, 0.46, 0.31], y: 0.3 },
   portal_oneiros_tall: { x: [0.42, 0.56, 0.32], y: 0.25 },
   portal_cleverdore_dream: { x: [0.48, 0.6, 0.38], y: 0.25 },
@@ -81,13 +83,21 @@ const VIEW = { x: [0.5, 0.62, 0.38], y: 0.5 };
 /** A little bigger than the screen, so there is always room to glide. */
 const ZOOM = 1.1;
 const GLIDE_S = 1.1;
+/**
+ * The eye in the Door: portal_door_shut and portal_door_eye are the same painting
+ * but for the eye, so going from one to the other opens it in place. Its corners and
+ * the middle (curve control) heights of the shut lid line and the open lids, 0..1.
+ */
+const EYE = { l: [0.385, 0.535], r: [0.7, 0.495], midX: 0.55, shut: 0.558, top: 0.4, bottom: 0.572 };
 
 /** A story picture filling `w` x `h`, no frame. glide() moves the camera to its next stop. */
 class StageArt extends Container {
   private art: Sprite;
   private stop = 0;
+  private lid = { p: 0 };
+  private eyeTl?: gsap.core.Timeline;
 
-  constructor(readonly picture: string, private w: number, h: number) {
+  constructor(public picture: string, private w: number, h: number) {
     super();
     const tex = T(picture);
     this.art = new Sprite(tex);
@@ -110,7 +120,34 @@ class StageArt extends Container {
     gsap.to(this.art, { x: this.lookAt(stops[this.stop]), duration: GLIDE_S, ease: 'sine.inOut', overwrite: true });
   }
 
+  /** The eye flutters, then opens: the lids part along the shut line, and the open painting takes over. */
+  openEye(): void {
+    this.picture = 'portal_door_eye';
+    const tex = T(this.picture);
+    const { width: w, height: h } = this.art.texture;
+    const full = new Sprite(tex);
+    const slit = new Sprite(tex);
+    for (const s of [full, slit]) s.setSize(w, h);
+    full.alpha = 0;
+    const lids = new Graphics();
+    slit.mask = lids;
+    this.art.addChild(full, slit, lids);
+    const e = EYE;
+    const draw = (): void => {
+      const top = e.shut + (e.top - e.shut) * this.lid.p;
+      const bottom = e.shut + (e.bottom - e.shut) * this.lid.p;
+      lids.clear().moveTo(e.l[0] * w, e.l[1] * h).quadraticCurveTo(e.midX * w, top * h, e.r[0] * w, e.r[1] * h).quadraticCurveTo(e.midX * w, bottom * h, e.l[0] * w, e.l[1] * h).fill(0xffffff);
+    };
+    draw();
+    this.eyeTl = gsap.timeline({ onUpdate: draw })
+      .to(this.lid, { p: 0.22, duration: 0.3, ease: 'sine.out' }, 0.3)
+      .to(this.lid, { p: 0.06, duration: 0.2, ease: 'sine.in' })
+      .to(this.lid, { p: 1, duration: 0.8, ease: 'power2.inOut' }, '+=0.15')
+      .to(full, { alpha: 1, duration: 0.6 }, '-=0.5');
+  }
+
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    this.eyeTl?.kill();
     gsap.killTweensOf(this);
     gsap.killTweensOf(this.art);
     super.destroy(options);
@@ -169,6 +206,7 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     /** Same picture: the camera glides on. New picture: it slides in and pushes the old one out. */
     const showPicture = (name?: string): void => {
       if (!name || name === current?.picture || !has(name)) return current?.glide();
+      if (name === 'portal_door_eye' && current?.picture === 'portal_door_shut') return current.openEye();
       const old = current;
       const art = new StageArt(name, stageW, H);
       current = art;
