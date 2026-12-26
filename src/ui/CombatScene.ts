@@ -43,7 +43,7 @@ import { BattleCoach, type CoachStep, type Spot } from './BattleCoach';
 
 export interface FightSetup {
   enemyId: string;
-  /** Corrupted mode: dream-twisted foes (stronger, purple), Dreaming Cleverdore. */
+  /** Corrupted mode: dream-twisted foes (stronger), Dreaming Cleverdore. */
   corrupted?: boolean;
   /** Corrupted level (1-3). */
   corruptedLevel?: number;
@@ -271,8 +271,8 @@ export class CombatScene extends Container {
     // background, cover-fit and extended for wide screens
     const bg = new Sprite(this.setup.bgName && artHas(this.setup.bgName) ? T(this.setup.bgName) : combatBg(this.combat.enemyDef.act, this.combat.enemyDef.tier));
     bg.anchor.set(0.5, 0.62);
-    // dim the painting a touch so the enemy pops (Corrupted: darker and purple)
-    bg.tint = this.setup.corrupted ? 0x8a74b0 : 0xc4c4c4;
+    // dim the painting a touch so the enemy pops
+    bg.tint = 0xc4c4c4;
     const s = Math.max((W + this.ext * 2) / bg.texture.width, H / bg.texture.height) * 1.04;
     bg.scale.set(s);
     bg.position.set(W / 2, this.footY);
@@ -292,8 +292,6 @@ export class CombatScene extends Container {
     this.enemyTough = this.combat.enemy.hp + this.combat.enemy.armor;
     this.enemy = new EnemyView(this.setup.enemyId, def.anim, size, W - 20, this.enemyArt());
     this.enemy.position.set(W / 2, this.footY);
-    // Corrupted: every foe is dream-twisted (purple), Cleverdore most of all
-    if (this.setup.corrupted) this.enemy.tint = this.setup.enemyId === 'cleverdore' ? 0xb88cff : 0xd8c4ff;
     this.enemy.eventMode = 'static';
     this.enemy.cursor = 'pointer';
     this.enemy.on('pointertap', (e) => {

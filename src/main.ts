@@ -12,7 +12,7 @@ import '@fontsource/great-vibes/latin-400.css';
 // failed download then stopped the game. Imported here they are in the main file.
 // (Its WebGL renderer is in the main file because crash.ts uses it.)
 import 'pixi.js/browser';
-import { Application, Container, Graphics, Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture, Ticker } from 'pixi.js';
 import { fatal, guardContext, guardGsap, guardTicker, installErrorLog, logError, noteScreen, startFailed, started, toast } from './crash';
 import { hideLoading, loadingProgress } from './loading';
 import gsap from 'gsap';
@@ -112,8 +112,8 @@ async function main(): Promise<void> {
   const root = new Container();
   app.stage.addChild(root);
   // status and keyword explanations float above every screen (see gloss.ts)
-  // Corrupted runs: the whole game looks darker and dream-purple (a multiply
-  // tint and a vignette over every screen; nothing here takes taps)
+  // Corrupted runs: a soft dark vignette round the edges of every screen, no tint
+  // over the middle (Khen 2026-12-26); nothing here takes taps
   const dreamLayer = new Container();
   dreamLayer.eventMode = 'none';
   dreamLayer.visible = false;
@@ -152,23 +152,31 @@ async function main(): Promise<void> {
     glossLayer.position.copyFrom(root.position);
     if (dreamLayer.visible) drawDream();
   };
-  /** Draws the Corrupted tint for the window's size. */
+  /** The vignette: clear in the middle, dark violet toward the corners. Small, stretched over the window; made once. */
+  let vignetteTex: Texture | null = null;
+  const vignetteTexture = (): Texture => {
+    if (vignetteTex) return vignetteTex;
+    const size = 256;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const g2 = cv.getContext('2d')!;
+    const grad = g2.createRadialGradient(size / 2, size / 2, size * 0.34, size / 2, size / 2, size * 0.71);
+    grad.addColorStop(0, 'rgba(12,4,24,0)');
+    grad.addColorStop(0.5, 'rgba(12,4,24,0.16)');
+    grad.addColorStop(1, 'rgba(12,4,24,0.6)');
+    g2.fillStyle = grad;
+    g2.fillRect(0, 0, size, size);
+    return (vignetteTex = Texture.from(cv));
+  };
+  /** Draws the Corrupted vignette for the window's size. */
   const drawDream = (): void => {
     for (const ch of dreamLayer.removeChildren()) ch.destroy();
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const tint = new Graphics().rect(0, 0, w, h).fill(0x9884c4);
-    tint.blendMode = 'multiply';
-    const edge = new Graphics();
-    // vignette: dark rings closing in from the edges
-    for (let i = 0; i < 14; i++) {
-      const k = i / 14;
-      edge.rect(-2, -2, w + 4, h * 0.05 * (1 - k) + 2).fill({ color: 0x0a0414, alpha: 0.05 });
-      edge.rect(-2, h - h * 0.07 * (1 - k), w + 4, h * 0.07 * (1 - k) + 2).fill({ color: 0x0a0414, alpha: 0.06 });
-      edge.rect(-2, -2, w * 0.06 * (1 - k) + 2, h + 4).fill({ color: 0x0a0414, alpha: 0.05 });
-      edge.rect(w - w * 0.06 * (1 - k), -2, w * 0.06 * (1 - k) + 2, h + 4).fill({ color: 0x0a0414, alpha: 0.05 });
-    }
-    dreamLayer.addChild(tint, edge);
+    const edge = new Sprite(vignetteTexture());
+    edge.width = w;
+    edge.height = h;
+    dreamLayer.addChild(edge);
   };
   /** Turns the Corrupted look on or off. */
   const setDream = (on: boolean): void => {
@@ -741,7 +749,7 @@ async function main(): Promise<void> {
     // a new version was installed: pick it up on the map (the run is saved there)
     if (s.kind === 'map' && updateReady()) return reloadNow();
     runScreen = s.kind !== 'won' && s.kind !== 'lost';
-    // Corrupted runs look dark and dream-purple (the won screen is the dawn after it)
+    // Corrupted runs have a dark vignette (the won screen is the dawn after it)
     setDream(!!r.corrupted && s.kind !== 'won');
     if (runScreen && !clockRunning() && !document.hidden) clockResume();
     const act = actOf(r);
