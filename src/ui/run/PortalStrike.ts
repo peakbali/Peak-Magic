@@ -386,6 +386,24 @@ export class PortalStrikeScene extends RunScreen {
     this.on('pointertap', () => this.finishAll());
   }
 
+  /** Fades everything but the backdrop away, so the Door's story plays on an empty stage. */
+  clearStage(): Promise<void> {
+    return new Promise((resolve) => {
+      this.overlay.visible = false;
+      this.content.eventMode = 'none';
+      gsap.to(this.content, {
+        alpha: 0,
+        duration: 0.3,
+        onComplete: () => {
+          this.content.visible = false;
+          resolve();
+        },
+      });
+      // never wait on a stuck animation
+      setTimeout(resolve, 600);
+    });
+  }
+
   private leave(): void {
     if (this.left) return;
     this.left = true;

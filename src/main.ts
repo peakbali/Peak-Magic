@@ -62,7 +62,7 @@ import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, 
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
 import { pickChoice, playStory } from './ui/StoryDialog';
-import { markCorruptedIntro, setEnding, strikePortal } from './game/portal';
+import { doorArt, markCorruptedIntro, setEnding, strikePortal } from './game/portal';
 import { PortalStrikeScene, portalStrikeArt } from './ui/run/PortalStrike';
 import { STORY_TESTS, StoryTestScene } from './ui/run/StoryTest';
 
@@ -998,11 +998,20 @@ async function main(): Promise<void> {
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {
       try {
-        if (s.scene && sc && !sc.destroyed) await playBoxes(sc, portalBoxes(s.scene, ensureStory(r), r));
+        if (s.scene && sc && !sc.destroyed) {
+          const boxes = portalBoxes(s.scene, ensureStory(r), r);
+          // the Door as the blow left it stays in view until the scene shows its own picture
+          if (boxes[0] && !boxes[0].img) boxes[0].img = `portal_door_${doorArt(s.after)}`;
+          await sc.clearStage();
+          await playBoxes(sc, boxes);
+        }
       } catch (err) {
         logError('portal scene failed', err);
       }
-      afterRun(r.house, openedBy(r));
+      const on = (): void => afterRun(r.house, openedBy(r));
+      // the Door breaking opens Corrupted mode at once
+      if (s.scene === 'door_break') void showWithBg(['bg_corrupted', 'bg_title'], () => new UnlockScene(ctx(), { kind: 'corrupted' }, on));
+      else on();
     };
     const doors = portalStrikeArt(s);
     void showWithBg(['bg_title'], () => (sc = new PortalStrikeScene(ctx(), s, () => void next())), loadBackgrounds(doors).catch(() => undefined), doors);

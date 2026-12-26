@@ -38,7 +38,7 @@ export interface TitleNav {
   settings: () => void;
   /** The (?) How to play page. */
   help: () => void;
-  /** Start a Corrupted run at a level (1-3) (shown once the Hollow Door is broken and every Achievements cell is cleared). */
+  /** Start a Corrupted run at a level (1-3) (shown once the Hollow Door is broken). */
   corrupted: (level: number) => void;
   /** Start today's Daily Challenge (the run save, if any, is already confirmed away). */
   daily: () => void;

@@ -1,6 +1,7 @@
 // "New ... unlocked" (Khen, 2026-12-24): at the end of the run that opened it,
 // after the report and the milestones, each new mode (Draft, Duel, the Hollow Door), origin
 // (the Nightmare ones) and title gets a screen: its picture, name and one line.
+// Corrupted gets one too, right after the Door's breaking story.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
@@ -23,7 +24,7 @@ import { crest } from './QuizScene';
 import { wandIcon } from './WandShop';
 
 /** Something a run opened. */
-export type Unlock = { kind: 'mode'; id: Mode } | { kind: 'origin' | 'title'; id: string };
+export type Unlock = { kind: 'mode'; id: Mode } | { kind: 'corrupted' } | { kind: 'origin' | 'title'; id: string };
 
 /** The Diamond hue: titles come from Diamond milestones. */
 const ICE = TIER_HUE[3];
@@ -46,7 +47,7 @@ export class UnlockScene extends RunScreen {
     this.onNext = onNext;
     const { W, H } = this;
     const { tag: over, name: called, line: about, glow, picture: pic } = look(what);
-    this.paintBg(bgTexture(['bg_victory', 'bg_title']), 0.62);
+    this.paintBg(bgTexture([what.kind === 'corrupted' ? 'bg_corrupted' : 'bg_victory', 'bg_title']), 0.62);
     this.vignette(220, 260);
     const fx = new Container();
     fx.eventMode = 'none';
@@ -163,6 +164,7 @@ function titlePicture(t: TitleDef): Container {
 /** What the screen shows for one unlock. */
 function look(u: Unlock): { tag: string; name: string; line: string; glow: number; picture: Container } {
   if (u.kind === 'mode') return { tag: u.id === 'wands' ? 'NEW STORE PAGE UNLOCKED' : 'NEW MODE UNLOCKED', name: MODE_NAME[u.id], line: MODE_LINE[u.id], glow: MODE_GLOW[u.id], picture: modePicture(u.id) };
+  if (u.kind === 'corrupted') return { tag: 'NEW MODE UNLOCKED', name: 'Corrupted', line: 'The dream has gone sour.', glow: 0xa070ff, picture: doorDisc(240, 0) };
   if (u.kind === 'origin') {
     const o = ORIGINS[u.id];
     return { tag: 'NEW ORIGIN UNLOCKED', name: o.name, line: o.concept, glow: 0xffd070, picture: facePortrait(o.faces?.[0] ?? `${u.id}_1`, 122, 5) };

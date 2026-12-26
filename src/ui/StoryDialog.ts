@@ -97,7 +97,8 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     layer.label = 'storyDialog';
     layer.eventMode = 'static';
     layer.cursor = 'pointer';
-    const dim = new Graphics().rect(-ext - 10, -100, W + ext * 2 + 20, H + 200).fill({ color: 0x000000, alpha: 0.55 });
+    // a scene with pictures gets a nearly black stage, so nothing behind competes with them
+    const dim = new Graphics().rect(-ext - 10, -100, W + ext * 2 + 20, H + 200).fill({ color: 0x07030f, alpha: boxes.some((b) => b.img) ? 0.92 : 0.55 });
     layer.addChild(dim);
     layer.hitArea = { contains: () => true };
 
