@@ -6,7 +6,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import gsap from 'gsap';
 import { meta } from '../../game/meta';
-import { PORTAL, cellsCleared, cellsTotal, corruptedOpen, doorArt } from '../../game/portal';
+import { PORTAL, doorArt } from '../../game/portal';
 import { T, has, loadBackgrounds } from '../assets';
 import { onBack } from '../back';
 import { DOOR_TRACK, playMusic, sfx, wantedTrack } from '../../audio/audio';
@@ -112,11 +112,8 @@ function portalText(): string {
     if (p.hp >= PORTAL.hp) return "Something sleeps under Everpeak's oldest tower, behind a sealed door.";
     return 'Far below the oldest tower, the Hollow Door is cracking.';
   }
-  const cells = cellsCleared(m);
-  const total = cellsTotal();
-  if (!corruptedOpen(m)) return `The Hollow Door is broken, and Everpeak is starting to dream.\n\nCorrupted mode opens once every Achievements cell is cleared: ${cells} / ${total}.`;
   const end = p.ending === 'seal' ? ' Last time, you sealed the Door.' : p.ending === 'wake' ? ' Last time, you let him wake.' : '';
-  return `The Hollow Door is broken. Corrupted mode is open: tap Corrupted left of the Play button.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
+  return `The Hollow Door is broken, and Everpeak is dreaming.${end}${p.corruptedWins ? `\nCorrupted wins: ${p.corruptedWins}.` : ''}`;
 }
 
 /** The Portal panel: big Door picture (the 768 px one once loaded), HP bar and text. Tap Close or Back. */
@@ -135,7 +132,7 @@ export function openPortal(s: RunScreen): void {
   const body = bodyText(portalText(), 17, C.text, { align: 'center', wordWrap: true, wordWrapWidth: pw - 40, lineHeight: 22 });
   body.anchor.set(0.5, 0);
   const pic = Math.min(pw - 40, s.H - 330 - body.height);
-  const ph = 60 + pic + 64 + body.height + 90;
+  const ph = 60 + pic + (hp > 0 ? 64 : 18) + body.height + 90;
   const box = new Container();
   box.position.set(16, Math.max(s.top + 10, (s.H - ph) / 2));
   box.addChild(panel(pw, ph, 14, 0.97));
@@ -161,14 +158,16 @@ export function openPortal(s: RunScreen): void {
   void loadBackgrounds([big]).then(() => put(big));
   box.addChild(frame);
   let y = 60 + pic + 22;
-  const bar = portalBar(pw - 60, 16, hp);
-  bar.position.set(pw / 2, y);
-  box.addChild(bar);
-  const hpT = bodyText(hp > 0 ? `${n(hp)} / ${n(PORTAL.hp)} HP` : `0 / ${n(PORTAL.hp)} HP · BROKEN`, 17, 0xe2c8ff, { fontWeight: '600' });
-  hpT.anchor.set(0.5, 0);
-  hpT.position.set(pw / 2, y + 14);
-  box.addChild(hpT);
-  y += 46;
+  // a broken Door has no HP left to show
+  if (hp > 0) {
+    const bar = portalBar(pw - 60, 16, hp);
+    bar.position.set(pw / 2, y);
+    const hpT = bodyText(`${n(hp)} / ${n(PORTAL.hp)} HP`, 17, 0xe2c8ff, { fontWeight: '600' });
+    hpT.anchor.set(0.5, 0);
+    hpT.position.set(pw / 2, y + 14);
+    box.addChild(bar, hpT);
+    y += 46;
+  }
   body.position.set(pw / 2, y);
   box.addChild(body);
   const closeIt = (): void => {

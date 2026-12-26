@@ -327,7 +327,7 @@ function pages(): Page[] {
         label('The Portal'),
         tip(RTpic(has('portal_door_sealed_s') ? 'portal_door_sealed_s' : 'icon_debuff'), 'Crack the Door', `${modeLockText('door')}. Something sleeps behind a Door with ${PORTAL.hp.toLocaleString('en-US')} HP. Each win then hits it: your biggest hit x difficulty.`),
         tip(status('power'), 'Harder hits harder', `Easy x${PORTAL.tier.easy} to Nightmare x${PORTAL.tier.nightmare}. Draft counts.`),
-        tip(status('cursed'), 'Corrupted', `Break the Door and clear every Achievement. Far nastier foes, COIN x${CORRUPTED.coin}, then ${CORRUPTED_LEVELS > 2 ? 'II and III' : 'II'}.`),
+        tip(status('cursed'), 'Corrupted', `Break the Door to open it. Far nastier foes, COIN x${CORRUPTED.coin}, then ${CORRUPTED_LEVELS > 2 ? 'II and III' : 'II'}.`),
         label('Main menu'),
         {
           kind: 'grid',

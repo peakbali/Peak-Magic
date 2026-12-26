@@ -89,7 +89,7 @@
   "hints": [75, 50, 25, 10]
  },
  "corrupted": {
-  "_notes": "Corrupted mode, open once the Portal is at 0 and all 128 Achievement cells are cleared. Foes get Nightmare stats times these (boss_* for Cleverdore). Khen asked for 2x Nightmare (Cleverdore 4x); attack damage is capped lower because player HP stays around 10-30, so 4x Nightmare hits (Cleverdore's opener 64) would one-shot through any Block. Statuses (Poison, Bleed, Power...) never scale with difficulty. coin: COIN multiplier for the run (Nightmare is 2). levels (Khen 2026-12-17): Corrupted, Corrupted II, Corrupted III; each level multiplies every boost above (HP, Armor, attacks, boss too) and the COIN rate. II and III are offered once a Corrupted run has been won.",
+  "_notes": "Corrupted mode, open as soon as the Portal is at 0. Foes get Nightmare stats times these (boss_* for Cleverdore). Khen asked for 2x Nightmare (Cleverdore 4x); attack damage is capped lower because player HP stays around 10-30, so 4x Nightmare hits (Cleverdore's opener 64) would one-shot through any Block. Statuses (Poison, Bleed, Power...) never scale with difficulty. coin: COIN multiplier for the run (Nightmare is 2). levels (Khen 2026-12-17): Corrupted, Corrupted II, Corrupted III; each level multiplies every boost above (HP, Armor, attacks, boss too) and the COIN rate. II and III are offered once a Corrupted run has been won.",
   "hp": 2,
   "armor": 2,
   "dmg": 1.5,

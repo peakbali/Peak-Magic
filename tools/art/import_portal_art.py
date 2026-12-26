@@ -6,7 +6,7 @@ The uploads are unnamed Gemini files; FILES maps each one to what it shows
 (checked by eye, 2026-12-14). Outputs go to public/art/backgrounds/ so the
 game loads and frees them like the other paintings:
 
-  portal_door_<state>.webp     768 px square, the Hollow Door for story scenes
+  portal_door_<state>.webp     1400 px square, the Hollow Door (story scenes fill the screen with it)
   portal_door_<state>_s.webp   256 px copy for the title-screen Portal button
   portal_oneiros.webp          the Oneiroi, wide (story picture)
   portal_oneiros_tall.webp     the Oneiroi, tall (story picture, phone-filling)
@@ -64,7 +64,7 @@ def main(src: str) -> None:
             continue
         im = Image.open(path).convert('RGB')
         if what.startswith('door_'):
-            save(im.resize((768, 768), Image.LANCZOS), f'portal_{what}')
+            save(im.resize((1400, 1400), Image.LANCZOS), f'portal_{what}')
             save(im.resize((256, 256), Image.LANCZOS), f'portal_{what}_s')
         elif what == 'bg_corrupted':
             im = fit(im, 1536)
@@ -75,18 +75,18 @@ def main(src: str) -> None:
             a = a * (1 - k) + FADE_COLOR * k
             save(Image.fromarray(a.clip(0, 255).astype(np.uint8)), 'bg_corrupted')
         elif what == 'cleverdore_dream':
-            save(im.resize((900, 900), Image.LANCZOS), 'portal_cleverdore_dream')
+            save(im.resize((1400, 1400), Image.LANCZOS), 'portal_cleverdore_dream')
             s = im.width
             cx, cy, half = 0.47 * s, 0.25 * s, 0.15 * s
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_cleverdore_dream_face')
         elif what == 'oneiros_tall':
-            save(fit(im, 800), 'portal_oneiros_tall')
+            save(fit(im, 1400), 'portal_oneiros_tall')
             cx, cy, half = 0.415 * im.width, 0.185 * im.height, 0.13 * im.width
             face = im.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half)))
             save(face.resize((256, 256), Image.LANCZOS), 'portal_oneiros_face')
         else:
-            save(fit(im, 1024), f'portal_{what}')
+            save(fit(im, 2400), f'portal_{what}')
 
 
 if __name__ == '__main__':

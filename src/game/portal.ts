@@ -2,11 +2,10 @@
 // design/peak-magic-story-hollow-door-v1.docx). One per device, 500 HP (config portal.hp).
 // Locked until a Nightmare win (Khen 2026-12-25): the wins after that one hit it.
 // Every such winning run (Cleverdore beaten, Draft too, as Normal) cracks it by its biggest hit x
-// difficulty. At 0 it breaks, and once every Achievements cell is
-// cleared too, Corrupted mode opens. Logic only, no drawing.
+// difficulty. At 0 it breaks and Corrupted mode opens at once (Khen 2026-12-26: the
+// Achievements no longer matter). Logic only, no drawing.
 
-import { HOUSES, ORIGINS } from './data';
-import { TIER_ORDER, meta, modeOpen, updateMeta, type Meta, type PortalState, type Tier } from './meta';
+import { meta, modeOpen, updateMeta, type Meta, type PortalState, type Tier } from './meta';
 import { PORTAL, portalDamage, type PortalStrike } from './portalMath';
 
 export { PORTAL, CORRUPTED, CORRUPTED_LEVELS, corruptedLevel, corruptedMult, corruptedName, portalDamage, tierMult, type PortalStrike } from './portalMath';
@@ -62,26 +61,14 @@ export function strikePortal(run: PortalRun): PortalStrike | undefined {
   return run.portal;
 }
 
-/** Achievements cells: every origin x house x difficulty (8 x 4 x 4 = 128). */
-export function cellsTotal(): number {
-  return Object.keys(ORIGINS).length * Object.keys(HOUSES).length * TIER_ORDER.length;
-}
-
-/** Achievements cells cleared (a win with that origin, house and difficulty). */
-export function cellsCleared(m: Meta = meta()): number {
-  let n = 0;
-  for (const o of Object.keys(ORIGINS)) for (const h of Object.keys(HOUSES)) n += (m.wins[`${o}:${h}`] ?? []).filter((t) => TIER_ORDER.includes(t)).length;
-  return n;
-}
-
 /** Portal at 0 HP. */
 export function portalBroken(m: Meta = meta()): boolean {
   return m.portal.hp <= 0;
 }
 
-/** Corrupted mode is open: the Door is broken and every Achievements cell is cleared. */
+/** Corrupted mode is open as soon as the Door is broken. */
 export function corruptedOpen(m: Meta = meta()): boolean {
-  return portalBroken(m) && cellsCleared(m) >= cellsTotal();
+  return portalBroken(m);
 }
 
 /** Which Door painting fits the Portal's HP. */

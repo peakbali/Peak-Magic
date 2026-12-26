@@ -1,6 +1,7 @@
 // Story chat boxes (data/story.json via game/story.ts): a dimmed screen, a box
 // at the bottom with the speaker's round portrait, tap to continue, and a
-// small Skip button. Nothing here touches the run: it only shows text.
+// small Skip button. A scene's pictures fill the whole screen behind the box and
+// glide a little on every line (Khen 2026-12-26). Nothing here touches the run: it only shows text.
 
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import gsap from 'gsap';
@@ -66,22 +67,54 @@ function portrait(b: StoryBox): Container {
   return c;
 }
 
-/** The picture a scene shows above the chat box (Door, Oneiros, dawn...), framed. */
-function picture(name: string, maxW: number, maxH: number): Container {
-  const c = new Container();
-  c.eventMode = 'none';
-  const tex = T(name);
-  const k = Math.min(maxW / (tex.width || 1), maxH / (tex.height || 1));
-  const w = (tex.width || 1) * k;
-  const h = (tex.height || 1) * k;
-  c.addChild(new Graphics().roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 12).fill({ color: 0x050302 }).stroke({ width: 2, color: 0x8a64c8, alpha: 0.9 }));
-  const s = new Sprite(tex);
-  s.anchor.set(0.5);
-  s.scale.set(k);
-  const mask = new Graphics().roundRect(-w / 2, -h / 2, w, h, 8).fill(0xffffff);
-  s.mask = mask;
-  c.addChild(s, mask);
-  return c;
+/**
+ * Where the camera looks on each story picture (0..1 of its width / height):
+ * one x per line, so every tap glides to the next stop, round and round.
+ */
+const VIEWS: Record<string, { x: number[]; y: number }> = {
+  portal_oneiros: { x: [0.38, 0.46, 0.31], y: 0.3 },
+  portal_oneiros_tall: { x: [0.42, 0.56, 0.32], y: 0.25 },
+  portal_cleverdore_dream: { x: [0.48, 0.6, 0.38], y: 0.25 },
+  portal_dawn: { x: [0.48, 0.66, 0.3], y: 0.5 },
+};
+const VIEW = { x: [0.5, 0.62, 0.38], y: 0.5 };
+/** A little bigger than the screen, so there is always room to glide. */
+const ZOOM = 1.1;
+const GLIDE_S = 1.1;
+
+/** A story picture filling `w` x `h`, no frame. glide() moves the camera to its next stop. */
+class StageArt extends Container {
+  private art: Sprite;
+  private stop = 0;
+
+  constructor(readonly picture: string, private w: number, h: number) {
+    super();
+    const tex = T(picture);
+    this.art = new Sprite(tex);
+    const k = Math.max(w / (tex.width || 1), h / (tex.height || 1)) * ZOOM;
+    this.art.scale.set(k);
+    const view = VIEWS[picture] ?? VIEW;
+    this.art.position.set(this.lookAt(view.x[0]), Math.min(0, Math.max(h - tex.height * k, h / 2 - tex.height * k * view.y)));
+    const mask = new Graphics().rect(0, 0, w, h).fill(0xffffff);
+    this.art.mask = mask;
+    this.addChild(this.art, mask);
+  }
+
+  private lookAt(fx: number): number {
+    return Math.min(0, Math.max(this.w - this.art.width, this.w / 2 - this.art.width * fx));
+  }
+
+  glide(): void {
+    const stops = (VIEWS[this.picture] ?? VIEW).x;
+    this.stop = (this.stop + 1) % stops.length;
+    gsap.to(this.art, { x: this.lookAt(stops[this.stop]), duration: GLIDE_S, ease: 'sine.inOut', overwrite: true });
+  }
+
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    gsap.killTweensOf(this);
+    gsap.killTweensOf(this.art);
+    super.destroy(options);
+  }
 }
 
 /**
@@ -97,7 +130,8 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     layer.label = 'storyDialog';
     layer.eventMode = 'static';
     layer.cursor = 'pointer';
-    const dim = new Graphics().rect(-ext - 10, -100, W + ext * 2 + 20, H + 200).fill({ color: 0x000000, alpha: 0.55 });
+    // a scene with pictures gets a nearly black stage, until the first one fills it
+    const dim = new Graphics().rect(-ext - 10, -100, W + ext * 2 + 20, H + 200).fill({ color: 0x07030f, alpha: boxes.some((b) => b.img) ? 0.92 : 0.55 });
     layer.addChild(dim);
     layer.hitArea = { contains: () => true };
 
@@ -125,23 +159,24 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
     frame.addChild(count);
     layer.addChild(frame);
 
-    // the scene's picture (if any) sits above the box, centred in the space left
-    const pic = new Container();
-    pic.eventMode = 'none';
-    layer.addChildAt(pic, 1);
-    let picName = '';
+    // the scene's picture (if any) fills the screen behind the box
+    const stage = new Container();
+    stage.eventMode = 'none';
+    stage.position.set(-ext - 2, 0);
+    layer.addChildAt(stage, 1);
+    const stageW = W + ext * 2 + 4;
+    let current: StageArt | null = null;
+    /** Same picture: the camera glides on. New picture: it slides in and pushes the old one out. */
     const showPicture = (name?: string): void => {
-      if (!name || name === picName || !has(name)) return;
-      picName = name;
-      const old = pic.children.slice();
-      const top = (d.top ?? 0) + 16;
-      const room = boxY - 80 - top;
-      const p = picture(name, W - 36, Math.max(120, room));
-      p.position.set(W / 2, top + room / 2);
-      pic.addChild(p);
-      p.alpha = 0;
-      gsap.to(p, { alpha: 1, duration: 0.5 });
-      for (const o of old) gsap.to(o, { alpha: 0, duration: 0.4, onComplete: () => o.destroy({ children: true }) });
+      if (!name || name === current?.picture || !has(name)) return current?.glide();
+      const old = current;
+      const art = new StageArt(name, stageW, H);
+      current = art;
+      stage.addChild(art);
+      if (!old) return;
+      art.x = stageW;
+      gsap.to(art, { x: 0, duration: 0.8, ease: 'power2.inOut' });
+      gsap.to(old, { x: -stageW, duration: 0.8, ease: 'power2.inOut', overwrite: true, onComplete: () => old.destroy({ children: true }) });
     };
 
     // name plate and portrait sit on the box's top edge

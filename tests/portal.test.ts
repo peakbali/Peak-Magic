@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ENEMIES, HOUSES, ORIGINS } from '../src/game/data';
+import { ENEMIES } from '../src/game/data';
 import { Combat } from '../src/game/engine';
-import { TIER_ORDER, endRun, meta, migrateMeta, resetMeta, updateMeta, type RunRecord } from '../src/game/meta';
-import { CORRUPTED, CORRUPTED_LEVELS, PORTAL, corruptedMult, corruptedName, cellsCleared, cellsTotal, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal } from '../src/game/portal';
+import { endRun, meta, migrateMeta, resetMeta, updateMeta, type RunRecord } from '../src/game/meta';
+import { CORRUPTED, CORRUPTED_LEVELS, PORTAL, corruptedMult, corruptedName, corruptedOpen, doorArt, dueScene, portalDamage, strikePortal } from '../src/game/portal';
 import { HOUSE_IDS, afterFight, corruptedBoxes, ensureStory, portalBoxes, sceneBoxes, type SceneKey } from '../src/game/story';
 
 const MIN = 60000;
@@ -111,17 +111,12 @@ describe('Portal strikes and hints', () => {
     expect(dueScene({ hp: 200, hints: [], broken: false, intro: false, corruptedWins: 0 }).scene).toBe('50');
   });
 
-  it('Corrupted runs leave the Portal alone; Corrupted needs the Door broken and all 128 cells', () => {
+  it('Corrupted runs leave the Portal alone; Corrupted opens as soon as the Door is broken', () => {
     expect(strikePortal({ maxHit: 999, corrupted: true })).toBeUndefined();
-    expect(cellsTotal()).toBe(128);
     expect(corruptedOpen()).toBe(false);
-    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 0 } }));
+    updateMeta((m) => ({ ...m, portal: { ...m.portal, hp: 1 } }));
     expect(corruptedOpen()).toBe(false);
-    const wins = Object.fromEntries(Object.keys(ORIGINS).flatMap((o) => Object.keys(HOUSES).map((h) => [`${o}:${h}`, [...TIER_ORDER]])));
-    updateMeta((m) => ({ ...m, wins: { ...wins, 'muggle:griffindale': ['easy'] } }));
-    expect(cellsCleared()).toBe(125);
-    expect(corruptedOpen()).toBe(false);
-    updateMeta((m) => ({ ...m, wins }));
+    strikePortal({ maxHit: 5, tier: 'normal' });
     expect(corruptedOpen()).toBe(true);
   });
 
