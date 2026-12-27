@@ -55,6 +55,8 @@ export interface CloudBackend {
   signIn(): Promise<CloudStatus>;
   /** For the problem log: what Google checks the app by (its signing keys) and what is installed. */
   about(): Promise<{ text: string }>;
+  /** What Google's own code wrote to the phone's log about it: the only place the real reason shows. */
+  trail(): Promise<{ text: string }>;
   /** `mine`: revs this phone wrote. On a conflict Google holds two copies: the one that isn't ours is returned. */
   load(o: { mine: string[] }): Promise<{ data?: string | null; conflict?: boolean }>;
   save(o: { data: string; about: string }): Promise<void>;
@@ -244,6 +246,9 @@ async function report(what: string, e: unknown): Promise<void> {
   logged.add(key);
   const about = await backend?.about().then((a) => a.text).catch(() => '');
   logError(`${what}${about ? ` (${about})` : ''}`, e instanceof Error ? e.message : e);
+  const trail = (await backend?.trail().then((t) => t.text).catch((x) => `not readable: ${x}`)) ?? '';
+  // a log entry holds 600 characters
+  for (let i = 0; i < trail.length; i += 540) logError(`cloud save, Google's log ${i / 540 + 1}`, trail.slice(i, i + 540));
 }
 
 const newRev = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -391,6 +396,7 @@ export function setupCloud(native: boolean): void {
     status: async () => (await plugin).p.status(),
     signIn: async () => (await plugin).p.signIn(),
     about: async () => (await plugin).p.about(),
+    trail: async () => (await plugin).p.trail(),
     load: async (o) => (await plugin).p.load(o),
     save: async (o) => (await plugin).p.save(o),
   });
@@ -403,6 +409,7 @@ function mockBackend(signedIn: boolean): CloudBackend {
     status: async () => st(),
     signIn: async () => ((signedIn = true), st()),
     about: async () => ({ text: 'mock' }),
+    trail: async () => ({ text: '' }),
     load: async () => ({ data: localStorage.getItem('mock-cloud') }),
     save: async (o) => localStorage.setItem('mock-cloud', o.data),
   };

@@ -26,6 +26,7 @@ const backend: CloudBackend = {
   status: async () => account,
   signIn: async () => ((account.signedIn = true), account),
   about: async () => ({ text: 'SHA-1 AA:BB' }),
+  trail: async () => ({ text: `${'x'.repeat(700)} ApiException: 10` }),
   load: async () => {
     if (offline) throw new Error('offline');
     const r = { ...cloud };
@@ -253,6 +254,8 @@ describe('cloud save', () => {
     expect(await signInCloud()).toBe(false);
     await settle();
     expect(logText()).toContain('cloud save sign-in failed (SHA-1 AA:BB)');
+    // Google's own lines too, to the last character
+    expect(logText()).toContain('ApiException: 10');
   });
 
   it('logs being offline once, not on every try', async () => {
