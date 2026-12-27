@@ -12,6 +12,7 @@ import { onBack } from './back';
 import { confirmBox } from './confirm';
 import { logText, readLog } from '../crash';
 import { ads } from '../ads';
+import { cloudState, signInCloud } from '../cloud';
 import { PRIVACY_URL, openExternal } from '../pwa';
 
 export interface SettingsBox {
@@ -117,7 +118,8 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
 
   const pw = W - 40;
   // the switch rows push the buttons down
-  const rows = 104;
+  const cloud = cloudState();
+  const rows = cloud ? 156 : 104;
   const ph = (abandon ? 470 : 410) + rows;
   const card = new Container();
   card.position.set(20, (H - ph) / 2);
@@ -204,6 +206,28 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   warn.label = 'settingsWarnings';
   warn.x = pw - 56;
   switchRow(318, 'Warnings', warn);
+
+  // Android app: is the progress kept in the player's Google Play Games account?
+  if (cloud === 'out') {
+    let trying = false;
+    const btn = new Btn('Sign in', 104, 40, () => {
+      if (trying) return;
+      trying = true;
+      void signInCloud().then((ok) => {
+        trying = false;
+        if (!btn.destroyed) btn.setLabel(ok ? 'On' : 'Try later');
+      });
+    }, 'dark');
+    btn.label = 'settingsCloudSignIn';
+    btn.x = pw - 71;
+    switchRow(370, 'Cloud save', btn);
+  } else if (cloud) {
+    const note = bodyText(cloud === 'on' ? 'On' : 'Update the game', 16, C.textDim);
+    note.label = 'settingsCloud';
+    note.anchor.set(1, 0.5);
+    note.x = pw - 26;
+    switchRow(370, 'Cloud save', note);
+  }
 
   // testers send this to the developer when the screen went black or froze
   const n = readLog().length;

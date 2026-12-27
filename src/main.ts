@@ -61,6 +61,7 @@ import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { askForReview, setupReview } from './review';
+import { bootCloud, cloudAtTitle, keepSynced, setupCloud, type Summary } from './cloud';
 import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
@@ -79,6 +80,8 @@ setupPwa();
 setupAds({ native: isNativeApp(), search: location.search });
 // Google's rating card after a won run, in the Android app only
 setupReview(isNativeApp());
+// progress kept in the player's Google Play Games account, in the Android app only
+setupCloud(isNativeApp());
 guardGsap();
 
 /** Set before a reload the game does itself, so the run opens again right away. */
@@ -379,6 +382,22 @@ async function main(): Promise<void> {
   }
 
   // ---------------------------------------------------------------- the run
+  // a fresh install first gets the player's progress back from the cloud
+  const says = (s: Summary): string => `${s.wins} wins · ${s.runs} runs · ${s.coin} COIN · ${s.spells} spells`;
+  const restored = await bootCloud({
+    atTitle: () => scene instanceof TitleScene && !scene.destroyed && !switching && !document.hidden,
+    ask: async (phone, cloud) => {
+      const pick = await (scene as TitleScene).modal('Which progress?', `This phone\n${says(phone)}\n\nCloud save\n${says(cloud)}\n\nThe other one will be erased.`, [
+        { label: 'Keep this phone' },
+        { label: 'Keep cloud save' },
+        { label: 'Decide later' },
+      ]);
+      return pick === 0 ? 'phone' : pick === 1 ? 'cloud' : 'later';
+    },
+    // not reloadNow: that would save the old run over the one just brought in
+    reload: () => location.reload(),
+  });
+  keepSynced();
   let run: RunState | null = load();
   // the end-of-run celebration counts from the first start with it
   try {
@@ -487,7 +506,7 @@ async function main(): Promise<void> {
       houseCup: () => houseCupPage(),
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
       help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)),
-    }, history === true));
+    }, history === true)).then((opened) => opened && cloudAtTitle());
   };
 
   // opened from the title or the nav bar, the Store has the nav bar; from the origin or wand pick it doesn't
@@ -1286,6 +1305,7 @@ async function main(): Promise<void> {
   }
   if ((params.has('continue') || resume) && run) route();
   else title();
+  if (restored) toast('Progress restored');
 }
 
 main().then(started, startFailed);
