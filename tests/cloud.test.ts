@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootCloud, cloudAtTitle, cloudState, hasProgress, setCloudBackend, signInCloud, syncCloud, type CloudBackend, type CloudHost, type Pick } from '../src/cloud';
+import { logText } from '../src/crash';
 import { freshStats, meta, resetMeta, updateMeta } from '../src/game/meta';
 
 const META = 'peak-magic-meta-v1';
@@ -24,6 +25,7 @@ const save = vi.fn(async (o: { data: string }) => {
 const backend: CloudBackend = {
   status: async () => account,
   signIn: async () => ((account.signedIn = true), account),
+  about: async () => ({ text: 'SHA-1 AA:BB' }),
   load: async () => {
     if (offline) throw new Error('offline');
     const r = { ...cloud };
@@ -60,7 +62,7 @@ beforeEach(() => {
   ask.mockClear();
   reload.mockClear();
   save.mockClear();
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => phone.get(k) ?? null,
     setItem: (k: string, v: string) => void phone.set(k, v),
@@ -243,6 +245,23 @@ describe('cloud save', () => {
     expect(await signInCloud()).toBe(true);
     await settle();
     expect(cloudCoin()).toBe(300);
+  });
+
+  it('writes a refused sign-in to the problem log, with the signing key', async () => {
+    account.signedIn = false;
+    setCloudBackend({ ...backend, signIn: async () => account });
+    expect(await signInCloud()).toBe(false);
+    await settle();
+    expect(logText()).toContain('cloud save sign-in failed (SHA-1 AA:BB)');
+  });
+
+  it('logs being offline once, not on every try', async () => {
+    offline = true;
+    await start(new Map([[META, coins(300)]]));
+    await syncCloud();
+    await syncCloud();
+    await settle();
+    expect(logText().match(/not synced/g)).toHaveLength(1);
   });
 
   it('opens the game without the cloud when Google is slow', async () => {

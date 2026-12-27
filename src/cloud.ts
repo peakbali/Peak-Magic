@@ -9,6 +9,8 @@
 //  - only the cloud changed (another phone): bring it here;
 //  - both changed: the player picks, nothing is overwritten before that.
 
+import { logError } from './crash';
+
 /** The saves that make up a player's progress, copied as they are. */
 export const SAVE_KEYS = ['peak-magic-meta-v1', 'peak-magic-spellbook-v1', 'peak-magic-run-v2'] as const;
 const [META, BOOK, RUN] = SAVE_KEYS;
@@ -51,6 +53,8 @@ export interface CloudStatus {
 export interface CloudBackend {
   status(): Promise<CloudStatus>;
   signIn(): Promise<CloudStatus>;
+  /** For the problem log: what Google checks the app by (its signing keys) and what is installed. */
+  about(): Promise<{ text: string }>;
   /** `mine`: revs this phone wrote. On a conflict Google holds two copies: the one that isn't ours is returned. */
   load(o: { mine: string[] }): Promise<{ data?: string | null; conflict?: boolean }>;
   save(o: { data: string; about: string }): Promise<void>;
@@ -227,6 +231,19 @@ export function setCloudBackend(b: CloudBackend | null): void {
   status = { signedIn: false };
   newer = booting = again = asking = snoozed = leaving = false;
   busy = null;
+  logged = new Set();
+}
+
+/** Failures already in the problem log since the start: being offline for an hour is one line, not thirty. */
+let logged = new Set<string>();
+
+/** Puts a failure in the problem log (Settings), with what is needed to find its cause. */
+async function report(what: string, e: unknown): Promise<void> {
+  const key = `${what}|${e instanceof Error ? e.message : String(e)}`;
+  if (logged.has(key)) return;
+  logged.add(key);
+  const about = await backend?.about().then((a) => a.text).catch(() => '');
+  logError(`${what}${about ? ` (${about})` : ''}`, e instanceof Error ? e.message : e);
 }
 
 const newRev = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -292,7 +309,7 @@ async function once(): Promise<void> {
 async function locked(job: () => Promise<void>): Promise<void> {
   while (busy) await busy;
   busy = job()
-    .catch((e) => console.warn('[cloud] not synced', e))
+    .catch((e) => void report('cloud save not synced', e))
     .finally(() => (busy = null));
   await busy;
 }
@@ -323,10 +340,11 @@ export async function signInCloud(): Promise<boolean> {
   try {
     status = await backend.signIn();
   } catch (e) {
-    console.warn('[cloud] no sign-in', e);
+    void report('cloud save sign-in failed', e);
     return false;
   }
   if (status.signedIn) void syncCloud();
+  else void report('cloud save sign-in failed', 'Google Play Games said no, without a reason');
   return status.signedIn;
 }
 
@@ -372,6 +390,7 @@ export function setupCloud(native: boolean): void {
   setCloudBackend({
     status: async () => (await plugin).p.status(),
     signIn: async () => (await plugin).p.signIn(),
+    about: async () => (await plugin).p.about(),
     load: async (o) => (await plugin).p.load(o),
     save: async (o) => (await plugin).p.save(o),
   });
@@ -383,6 +402,7 @@ function mockBackend(signedIn: boolean): CloudBackend {
   return {
     status: async () => st(),
     signIn: async () => ((signedIn = true), st()),
+    about: async () => ({ text: 'mock' }),
     load: async () => ({ data: localStorage.getItem('mock-cloud') }),
     save: async (o) => localStorage.setItem('mock-cloud', o.data),
   };
