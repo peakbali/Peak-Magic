@@ -19,17 +19,22 @@ import com.google.android.gms.games.snapshot.Snapshot;
 import com.google.android.gms.games.snapshot.SnapshotMetadataChange;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import org.json.JSONObject;
@@ -43,6 +48,9 @@ public class CloudSavePlugin extends Plugin {
 
     private static final String NAME = "progress";
     private static final int MAX_CONFLICTS = 10;
+    private static final int MAX_LINES = 14;
+    private static final Pattern GAMES_LINE = Pattern.compile("games|ApiException|GoogleApiManager|sign.?in|authenticat", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
 
     /** Everything waits for Google here, off the main thread, one call at a time. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -89,6 +97,43 @@ public class CloudSavePlugin extends Plugin {
             out.put("text", "Android " + Build.VERSION.SDK_INT + ", SHA-1 " + fingerprints()
                 + ", Play services " + version("com.google.android.gms") + ", Play Games " + version("com.google.android.play.games"));
             return out;
+        });
+    }
+
+    /**
+     * The sign-in only answers yes or no; Google's code writes the reason to the phone's
+     * log. An app may read its own lines there (not other apps'), so the last ones about
+     * Play Games go to the problem log. E-mail addresses are taken out.
+     */
+    @PluginMethod
+    public void trail(PluginCall call) {
+        run(call, () -> {
+            StringBuilder out = new StringBuilder("player: ");
+            try {
+                Tasks.await(PlayGames.getPlayersClient(getActivity()).getCurrentPlayerId(), 10, TimeUnit.SECONDS);
+                out.append("found");
+            } catch (Exception e) {
+                out.append(e.getCause() == null ? e : e.getCause());
+            }
+            ArrayDeque<String> lines = new ArrayDeque<>();
+            Process log = new ProcessBuilder("logcat", "-d", "-v", "brief").redirectErrorStream(true).start();
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(log.getInputStream(), StandardCharsets.UTF_8))) {
+                for (String line = in.readLine(); line != null; line = in.readLine()) {
+                    // our own web console lines repeat what the problem log already has
+                    if (!GAMES_LINE.matcher(line).find() || line.contains("Capacitor") || line.contains("chromium")) continue;
+                    String text = EMAIL.matcher(line).replaceAll("(e-mail)");
+                    if (text.length() > 260) text = text.substring(0, 260);
+                    lines.remove(text);
+                    lines.add(text);
+                    if (lines.size() > MAX_LINES) lines.poll();
+                }
+            } finally {
+                log.destroy();
+            }
+            for (String line : lines) out.append('\n').append(line);
+            JSObject res = new JSObject();
+            res.put("text", out.toString());
+            return res;
         });
     }
 
