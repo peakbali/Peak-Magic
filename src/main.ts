@@ -60,6 +60,7 @@ import { XpReportScene, xpRows } from './ui/run/XpReport';
 import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
+import { askForReview, setupReview } from './review';
 import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
 import { afterFight, boxImages, corruptedBoxes, endingChoice, ensureStory, pickStory, portalBoxes, sceneBoxes, yearScene, type SceneKey, type StoryBox } from './game/story';
@@ -76,6 +77,8 @@ installErrorLog();
 setupPwa();
 // rewarded ads: AdMob in the Android app only (?mockads=1 fakes them for tests and screenshots)
 setupAds({ native: isNativeApp(), search: location.search });
+// Google's rating card after a won run, in the Android app only
+setupReview(isNativeApp());
 guardGsap();
 
 /** Set before a reload the game does itself, so the run opens again right away. */
@@ -1005,7 +1008,7 @@ async function main(): Promise<void> {
   const afterEnd = (r: RunState): void => {
     const s = r.portal;
     if (r.screen.kind === 'won' && s) playMusic(DOOR_TRACK);
-    if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house, openedBy(r));
+    if (r.screen.kind !== 'won' || r.corrupted || !s || s.before <= 0) return afterRun(r.house, openedBy(r), r.screen.kind === 'won');
     let sc: PortalStrikeScene | null = null;
     const next = async (): Promise<void> => {
       try {
@@ -1019,7 +1022,7 @@ async function main(): Promise<void> {
       } catch (err) {
         logError('portal scene failed', err);
       }
-      const on = (): void => afterRun(r.house, openedBy(r));
+      const on = (): void => afterRun(r.house, openedBy(r), r.screen.kind === 'won');
       // the Door breaking opens Corrupted mode at once
       if (s.scene === 'door_break') void showWithBg(['bg_corrupted', 'bg_title'], () => new UnlockScene(ctx(), { kind: 'corrupted' }, on));
       else on();
@@ -1030,12 +1033,17 @@ async function main(): Promise<void> {
 
   /**
    * After the end report: the milestones reached (if any), a screen for each
-   * thing the run opened (modes, Nightmare origins, titles), then the House Cup.
+   * thing the run opened (modes, Nightmare origins, titles), then the House Cup,
+   * where a win may bring up Google's rating card (review.ts).
    */
-  const afterRun = (house?: string, opened: Unlock[] = []): void => {
+  const afterRun = (house?: string, opened: Unlock[] = [], won = false): void => {
     playMusic('menu');
-    const cup = (): void =>
-      void showWithBg(['bg_lesson_neutral', 'bg_title'], () => new HouseCupScene(ctx(), title, { house, onNew: () => startRun(false), onTitle: title }));
+    const cup = (): void => {
+      let page: HouseCupScene | null = null;
+      void showWithBg(['bg_lesson_neutral', 'bg_title'], () => (page = new HouseCupScene(ctx(), title, { house, onNew: () => startRun(false), onTitle: title }))).then((opened) => {
+        if (won && opened) void askForReview(() => scene === page && !switching);
+      });
+    };
     const announce = (list: Unlock[]): void => {
       const [u, ...rest] = list;
       if (!u) return cup();
