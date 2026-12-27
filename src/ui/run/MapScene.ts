@@ -122,9 +122,10 @@ export class MapScene extends RunScreen {
     const tint = painted ? null : mapTint(storyIdOf(run));
     if (tint && tint.bgStrength > 0) backdrop.tint = spriteTint(tint.color, tint.bgStrength);
     this.viewTop = this.top + BAR_H + RunBar.relicRow(run);
-    this.viewH = this.H - this.viewTop;
+    // the parchment runs on behind the phone's bottom bar; its first step stays above it
+    this.viewH = this.H + this.foot - this.viewTop;
     // Graduation's short map still fills the screen
-    this.sheetH = Math.max(HEAD_H + BOSS_H + (this.rows - 2) * ROW_H + FOOT_H, this.viewH);
+    this.sheetH = Math.max(HEAD_H + BOSS_H + (this.rows - 2) * ROW_H + FOOT_H + this.foot, this.viewH);
     this.sheet.y = this.viewTop;
     this.content.addChild(this.sheet);
 
@@ -216,7 +217,7 @@ export class MapScene extends RunScreen {
   // ---------------------------------------------------------------- layout
 
   private rowY(row: number): number {
-    return this.sheetH - FOOT_H - row * ROW_H;
+    return this.sheetH - this.foot - FOOT_H - row * ROW_H;
   }
 
   private get bossY(): number {

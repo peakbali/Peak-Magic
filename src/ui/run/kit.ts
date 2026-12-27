@@ -316,6 +316,8 @@ export interface Ctx {
   H: number;
   top: number;
   ext: number;
+  /** The strip below H, behind the phone's back / home buttons: backgrounds fill it, nothing tappable goes there. */
+  foot: number;
 }
 
 /** Base for every run screen: background, content and overlay layers. */
@@ -324,6 +326,7 @@ export class RunScreen extends Container {
   readonly H: number;
   readonly top: number;
   readonly ext: number;
+  readonly foot: number;
   readonly bg = new Container();
   readonly content = new Container();
   readonly overlay = new Container();
@@ -333,6 +336,7 @@ export class RunScreen extends Container {
     this.H = ctx.H;
     this.top = ctx.top;
     this.ext = Math.max(0, ctx.ext);
+    this.foot = ctx.foot;
     this.addChild(this.bg, this.content, this.overlay);
     this.eventMode = 'static';
     this.hitArea = { contains: () => true };
@@ -353,12 +357,13 @@ export class RunScreen extends Container {
   paintBg(t: Texture, dim = 0.35, align: 'top' | 'center' | 'bottom' = 'center'): Sprite {
     const s = new Sprite(t);
     const fullW = this.W + this.ext * 2;
-    const k = Math.max(fullW / t.width, this.H / t.height);
+    const fullH = this.H + this.foot;
+    const k = Math.max(fullW / t.width, fullH / t.height);
     s.scale.set(k);
     s.x = this.W / 2 - (t.width * k) / 2;
-    s.y = align === 'top' ? 0 : align === 'bottom' ? this.H - t.height * k : (this.H - t.height * k) / 2;
+    s.y = align === 'top' ? 0 : align === 'bottom' ? fullH - t.height * k : (fullH - t.height * k) / 2;
     this.bg.addChild(s);
-    if (dim > 0) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, fullW + 4, this.H).fill({ color: 0x000000, alpha: dim }));
+    if (dim > 0) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, fullW + 4, fullH).fill({ color: 0x000000, alpha: dim }));
     return s;
   }
 
@@ -368,6 +373,7 @@ export class RunScreen extends Container {
     const g = new Graphics();
     g.rect(-this.ext - 2, 0, fullW, topH).fill({ fill: vGrad([[0, '#0b0806f0'], [1, '#0b080600']]) });
     g.rect(-this.ext - 2, this.H - bottomH, fullW, bottomH).fill({ fill: vGrad([[0, '#0b080600'], [0.6, '#0b0806d0'], [1, '#0b0806f8']]) });
+    if (this.foot) g.rect(-this.ext - 2, this.H, fullW, this.foot).fill({ color: 0x0b0806, alpha: 0.97 });
     this.bg.addChild(g);
   }
 
@@ -380,7 +386,7 @@ export class RunScreen extends Container {
     return new Promise((resolve) => {
       const layer = new Container();
       layer.eventMode = 'static';
-      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x000000, alpha: 0.7 });
+      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H + this.foot).fill({ color: 0x000000, alpha: 0.7 });
       dim.eventMode = 'static';
       layer.addChild(dim);
       const pw = this.W - 40;

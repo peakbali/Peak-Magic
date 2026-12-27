@@ -84,10 +84,16 @@ guardGsap();
 /** Set before a reload the game does itself, so the run opens again right away. */
 const RESUME_KEY = 'peakMagic.resume';
 
-/** Reads the phone's notch / status-bar inset (Capacitor and mobile browsers). */
-function safeTop(): number {
+/**
+ * Reads the room the phone's own bars take (Capacitor and mobile browsers):
+ * the notch / status bar at the top, the back / home buttons or swipe bar at
+ * the bottom. ?foot=48 fakes a bottom bar on the dev server, for screenshots.
+ */
+function safeInset(side: 'top' | 'bottom'): number {
+  const fake = import.meta.env.DEV && side === 'bottom' && Number(new URLSearchParams(location.search).get('foot'));
+  if (fake) return fake;
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';
+  probe.style.cssText = `position:fixed;top:0;height:0;padding-top:env(safe-area-inset-${side});visibility:hidden`;
   document.body.appendChild(probe);
   const v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
   probe.remove();
@@ -143,12 +149,14 @@ async function main(): Promise<void> {
     loadBackgrounds(['sealed', 'cracked', 'nearly', 'open'].map((d) => `portal_door_${d}_s`)),
   ]);
 
-  let dims = { W: DESIGN_W, H: 844 };
+  // H stops above the phone's bottom bar; `foot` is the strip behind that bar
+  let dims = { W: DESIGN_W, H: 844, foot: 0 };
   const fit = (): void => {
     const w = window.innerWidth;
-    const h = window.innerHeight;
+    const foot = safeInset('bottom');
+    const h = window.innerHeight - foot;
     const scale = Math.min(w / DESIGN_W, h / MIN_H);
-    dims = { W: DESIGN_W, H: h / scale };
+    dims = { W: DESIGN_W, H: h / scale, foot: foot / scale };
     root.scale.set(scale);
     root.position.set((w - DESIGN_W * scale) / 2, 0);
     glossLayer.scale.set(scale);
@@ -188,10 +196,10 @@ async function main(): Promise<void> {
     if (on) drawDream();
     else for (const ch of dreamLayer.removeChildren()) ch.destroy();
   };
-  initGloss(glossLayer, () => ({ W: dims.W, H: dims.H, top: safeTop() / root.scale.x }));
+  initGloss(glossLayer, () => ({ W: dims.W, H: dims.H, top: safeInset('top') / root.scale.x }));
   const ctx = (): Ctx => {
     fit();
-    return { W: dims.W, H: dims.H, top: safeTop() / root.scale.x, ext: root.position.x / root.scale.x };
+    return { W: dims.W, H: dims.H, top: safeInset('top') / root.scale.x, ext: root.position.x / root.scale.x, foot: dims.foot };
   };
 
   let resizeTimer = 0;
@@ -304,7 +312,7 @@ async function main(): Promise<void> {
   if (params.has('gallery')) {
     fit();
     const start = Math.max(0, ENEMY_ORDER.indexOf(params.get('gallery') ?? ''));
-    const g = new GalleryScene(dims.W, dims.H, safeTop() / root.scale.x, root.position.x / root.scale.x, start);
+    const g = new GalleryScene(dims.W, dims.H, safeInset('top') / root.scale.x, root.position.x / root.scale.x, start);
     root.addChild(g);
     await g.show(start);
     hideLoading();
@@ -327,7 +335,7 @@ async function main(): Promise<void> {
     const fightOnce = (): void =>
       void show(() => {
         const c = ctx();
-        const s = new CombatScene(c.W, c.H, c.top, c.ext, {
+        const s = new CombatScene(c.W, c.H, c.top, c.ext, c.foot, {
           enemyId: only,
           enemyArt: onlyArt,
           bgName: onlyBg,
@@ -450,11 +458,11 @@ async function main(): Promise<void> {
     bestiary: () => void bestiary(),
     history: () => title(true),
   };
-  /** A page with the nav bar under it: it lays out in H - NAV and the bar fills the rest. */
+  /** A page with the nav bar under it: it lays out in H - NAV and the bar fills the rest, down past the phone's bottom bar. */
   const withNav = <S extends RunScreen>(make: (c: Ctx) => S, key: NavKey) => (): S => {
     const full = ctx();
-    const page = make({ ...full, H: full.H - NAV });
-    const bar = navBar(page.W, page.ext, key, navGo);
+    const page = make({ ...full, H: full.H - NAV, foot: 0 });
+    const bar = navBar(page.W, page.ext, full.foot, key, navGo);
     bar.y = page.H;
     page.addChildAt(bar, page.getChildIndex(page.overlay));
     return page;
@@ -529,7 +537,7 @@ async function main(): Promise<void> {
       const [bg] = await Promise.all([loadFirstBackground([`bg_lesson_${house}`, 'bg_lesson_neutral']), loadEnemyArt([`rival_${house}`])]);
       used = bg ? [bg] : [];
       const c = ctx();
-      const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
+      const scene = new CombatScene(c.W, c.H, c.top, c.ext, c.foot, {
         enemyId: `rival_${house}`,
         // the character picked at Start new: its portrait only (no origin passive)
         face: rs.face,
@@ -843,7 +851,7 @@ async function main(): Promise<void> {
           const [, bg] = await Promise.all([loadEnemyArt([art]), loadFirstBackground(r.corrupted && n.kind !== 'boss' ? ['bg_corrupted', ...chain] : chain)]);
           used = bg ? [bg] : [];
           const c = ctx();
-          const scene = new CombatScene(c.W, c.H, c.top, c.ext, {
+          const scene = new CombatScene(c.W, c.H, c.top, c.ext, c.foot, {
             enemyId: id,
             corrupted: r.corrupted,
             corruptedLevel: r.corruptedLevel,

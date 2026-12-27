@@ -31,16 +31,16 @@ const ICON_EDGE = { width: 7, color: 0x120a07, cap: 'round', join: 'round' } as 
 
 /**
  * The nav bar, its top edge at y = 0, `W` wide plus `ext` either side (the
- * phone's spare width). Tapping the current tab does nothing. History shows
+ * phone's spare width) and `foot` further down, behind the phone's bottom bar. Tapping the current tab does nothing. History shows
  * the count of milestone tiers waiting to be claimed.
  */
-export function navBar(W: number, ext: number, active: NavKey, go: NavGo): Container {
+export function navBar(W: number, ext: number, foot: number, active: NavKey, go: NavGo): Container {
   const row = new Container();
   row.label = 'navBar';
   const x0 = -ext - 2;
   const w = W + ext * 2 + 4;
   const bg = deco(new Graphics());
-  bg.rect(x0, 0, w, NAV + 60).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
+  bg.rect(x0, 0, w, NAV + 60 + foot).fill({ fill: vGrad([[0, '#20160f'], [1, '#0a0705']]) });
   bg.rect(x0, -10, w, 10).fill({ fill: vGrad([[0, '#00000000'], [1, '#00000099']]) });
   const art = painted();
   // Khen's gold rail with the diamond boss along the top edge, else the drawn gold rule

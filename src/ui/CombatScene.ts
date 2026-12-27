@@ -210,10 +210,13 @@ export class CombatScene extends Container {
 
   /** Extra logical width visible on each side (wide screens), so backgrounds can bleed into it. */
   readonly ext: number;
+  /** The strip below H, behind the phone's back / home buttons (see Ctx.foot). */
+  readonly foot: number;
 
-  constructor(W: number, H: number, safeTop: number, ext: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void) {
+  constructor(W: number, H: number, safeTop: number, ext: number, foot: number, setup: FightSetup, onDone: (win: boolean, hp: number, plays: Record<number, number>, deathSaved: boolean, stats: FightStats) => void) {
     super();
     this.ext = Math.max(0, ext);
+    this.foot = foot;
     this.W = W;
     this.H = H;
     this.top = safeTop;
@@ -373,6 +376,8 @@ export class CombatScene extends Container {
       sides.rect(x, dashTop + 22, this.ext + 10, 100).fill(0x1a100a);
       sides.rect(x, dashTop + 22, this.ext + 10, 3).fill(0x6a4c32);
     }
+    // plain dark wood on down behind the phone's back / home buttons
+    if (this.foot) sides.rect(-this.ext - 10, H - 4, W + this.ext * 2 + 20, this.foot + 14).fill(0x1a100a);
     const board = new Sprite(T('dashboard'));
     // the painted dashboard's slot is 38% to 71% down the art: lowered 18 units,
     // its middle lands on H - 32, the line the mana gem and piles sit on

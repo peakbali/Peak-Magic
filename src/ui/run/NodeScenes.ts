@@ -345,7 +345,7 @@ export class RestScene extends NodeScreen {
     super(ctx, run, save, SCREEN_BG.rest, 0.3);
     this.onDone = onDone;
     // warm firelight from below
-    const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2030']]) });
+    const glow = new Graphics().rect(-this.ext - 2, this.H * 0.45, this.W + this.ext * 2 + 4, this.H * 0.55 + this.foot).fill({ fill: vGrad([[0, '#ff7a2000'], [1, '#ff7a2030']]) });
     this.bg.addChild(glow);
     const kinds = heldRuneKinds(run);
     if (kinds.length === RELIC_RUNES) kinds.forEach((k) => this.picked.add(k));
@@ -871,7 +871,7 @@ export class EndScene extends RunScreen {
     const won = run.screen.kind === 'won';
     this.paintBg(bgTexture(runBg(won ? SCREEN_BG.won : SCREEN_BG.lost, run)), 0.3);
     this.vignette(200, 300);
-    if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x3a0000, alpha: 0.25 }));
+    if (!won) this.bg.addChild(new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H + this.foot).fill({ color: 0x3a0000, alpha: 0.25 }));
     // the heading, story and stats sit in a block above the two buttons; on a
     // short screen the block scrolls rather than slide under them
     const block = new Container();

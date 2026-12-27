@@ -562,7 +562,7 @@ export function popup(
 ): () => void {
   const layer = new Container();
   layer.eventMode = 'static';
-  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x05030a, alpha: 0.8 });
+  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H + s.foot).fill({ color: 0x05030a, alpha: 0.8 });
   dim.eventMode = 'static';
   layer.addChild(dim);
   const pw = s.W - 32;

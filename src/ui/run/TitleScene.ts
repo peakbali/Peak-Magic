@@ -523,7 +523,7 @@ export class TitleScene extends RunScreen {
       const layer = new Container();
       layer.label = 'dailyPanel';
       layer.eventMode = 'static';
-      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill({ color: 0x000000, alpha: 0.7 });
+      const dim = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H + this.foot).fill({ color: 0x000000, alpha: 0.7 });
       dim.eventMode = 'static';
       layer.addChild(dim);
       const pw = this.W - 40;
@@ -574,7 +574,7 @@ export class TitleScene extends RunScreen {
   /** Bottom nav (shared with the Store, Library and Bestiary pages); Home is lit here. */
   private drawNav(active: NavKey = 'home'): void {
     for (const ch of this.navRow.removeChildren()) ch.destroy({ children: true });
-    const bar = navBar(this.W, this.ext, active, {
+    const bar = navBar(this.W, this.ext, this.foot, active, {
       store: this.nav.store,
       library: this.nav.library,
       home: () => this.closeHistory?.(),

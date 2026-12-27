@@ -115,7 +115,7 @@ export class Spellbook extends Container {
     this.tab = tab;
     this.eventMode = 'static';
     const { W, H, ext } = s;
-    const bg = new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ fill: vGrad([[0, '#140d0a'], [0.5, '#0d0907'], [1, '#07050a']]) });
+    const bg = new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H + s.foot).fill({ fill: vGrad([[0, '#140d0a'], [0.5, '#0d0907'], [1, '#07050a']]) });
     bg.eventMode = 'static';
     this.addChild(bg);
     // faint arcane rings behind everything
@@ -769,7 +769,7 @@ export class Spellbook extends Container {
     // the two runes spin together and flash in both colours
     const layer = new Container();
     layer.eventMode = 'static';
-    const dim = new Graphics().rect(-this.s.ext - 2, 0, W + this.s.ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.88 });
+    const dim = new Graphics().rect(-this.s.ext - 2, 0, W + this.s.ext * 2 + 4, H + this.s.foot).fill({ color: 0x05030a, alpha: 0.88 });
     layer.addChild(dim);
     this.addChild(layer);
     gsap.from(dim, { alpha: 0, duration: 0.3 });

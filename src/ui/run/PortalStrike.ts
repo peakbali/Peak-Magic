@@ -267,7 +267,7 @@ export class PortalStrikeScene extends RunScreen {
     }
 
     // full-screen flash and the bolts sit over everything
-    const sky = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H).fill(0xf2e8ff);
+    const sky = new Graphics().rect(-this.ext - 2, 0, this.W + this.ext * 2 + 4, this.H + this.foot).fill(0xf2e8ff);
     sky.alpha = 0;
     sky.eventMode = 'none';
     const bolts = new Container();
