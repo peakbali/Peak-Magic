@@ -10,6 +10,8 @@
 // was built with VITE_ADMOB_REAL=1 (the Play Store release build). Real ads
 // only start serving once the app is live on Google Play and linked in AdMob.
 
+import { logError } from './crash';
+
 export type Placement = 'double_coin' | 'revive';
 
 export interface AdProvider {
@@ -21,6 +23,10 @@ export interface AdProvider {
   show(p: Placement): Promise<boolean>;
   /** Called whenever an ad becomes ready or is used up. Returns an unsubscribe function. */
   onChange(fn: () => void): () => void;
+  /** True where the law (EU, UK, Switzerland) lets this player change their ad consent later: Settings shows "Ad privacy". */
+  privacyRequired(): boolean;
+  /** Opens Google's ad privacy form and applies the new choice. Resolves false if it could not open; never rejects. */
+  showPrivacy(): Promise<boolean>;
 }
 
 /** AdMob ids from Khen's AdMob account (public, not secret). */
@@ -59,6 +65,12 @@ abstract class BaseAds implements AdProvider {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
+  privacyRequired(): boolean {
+    return false;
+  }
+  async showPrivacy(): Promise<boolean> {
+    return false;
+  }
   protected changed(): void {
     for (const f of [...this.listeners]) {
       try {
@@ -87,12 +99,22 @@ export class NoAds extends BaseAds {
 export class MockAds extends BaseAds {
   result: 'reward' | 'skip' | 'fail' = 'reward';
   shown: Placement[] = [];
+  /** `?mockads=1&adprivacy` plays a European player: Settings shows the "Ad privacy" button. */
+  privacy = false;
+  privacyShown = 0;
   constructor(readyNow = true) {
     super();
     if (readyNow) {
       this.loaded.add('double_coin');
       this.loaded.add('revive');
     }
+  }
+  privacyRequired(): boolean {
+    return this.privacy;
+  }
+  async showPrivacy(): Promise<boolean> {
+    this.privacyShown++;
+    return true;
   }
   preload(p: Placement): void {
     if (this.loaded.has(p)) return;
@@ -108,12 +130,42 @@ export class MockAds extends BaseAds {
   }
 }
 
+/** Time zones outside Europe/ where the EU, UK or Swiss consent rules still apply. */
+const EU_ZONES = new Set([
+  'Arctic/Longyearbyen', 'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Faroe', 'Atlantic/Faeroe', 'Atlantic/Madeira', 'Atlantic/Reykjavik', 'Iceland',
+  'Asia/Nicosia', 'Asia/Famagusta', 'Africa/Ceuta', 'America/Cayenne', 'America/Guadeloupe', 'America/Martinique', 'America/Marigot', 'Indian/Reunion', 'Indian/Mayotte',
+]);
+
+/** Could this phone be under the EU, UK or Swiss consent rules? Goes by its time zone; an unclear zone counts as yes. */
+export function maybeInEurope(zone = phoneZone()): boolean {
+  return !/^(Africa|America|Antarctica|Asia|Atlantic|Australia|Indian|Pacific)\//.test(zone) || EU_ZONES.has(zone);
+}
+
+function phoneZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    return '';
+  }
+}
+
+const noted = new Set<string>();
+/** Writes an ad problem to the Settings problem log, each one once per start. */
+function adProblem(what: string, e: unknown): void {
+  const msg = `[ads] ${what}: ${e instanceof Error ? e.message : String((e as { message?: unknown } | null)?.message ?? e)}`;
+  if (noted.has(msg)) return;
+  noted.add(msg);
+  logError(msg);
+}
+
 type AdMobModule = typeof import('@capacitor-community/admob');
+type AdmobConsentInfo = import('@capacitor-community/admob').AdmobConsentInfo;
 
 /** The Android app: Google AdMob through @capacitor-community/admob, with the EU consent (UMP) form first. */
 export class AdMobAds extends BaseAds {
   private mod: AdMobModule | null = null;
   private canRequest = false;
+  private privacyNeeded = false;
   private showing = false;
   private retries: Partial<Record<Placement, number>> = {};
   private want = new Set<Placement>();
@@ -122,21 +174,57 @@ export class AdMobAds extends BaseAds {
     super();
   }
 
-  /** Loads the SDK, asks for consent where the law needs it, then loads any ads asked for. Never throws. */
+  /**
+   * Loads the SDK, asks for consent where the law needs it, then loads any ads asked for. Never throws.
+   * The consent check itself fails for every player, everywhere, while AdMob has no published consent
+   * message for the app (or the phone is offline). That must not switch ads off outside Europe.
+   */
   async init(): Promise<void> {
     try {
       const mod = await import('@capacitor-community/admob');
       const { AdMob, AdmobConsentStatus } = mod;
       await AdMob.initialize({ initializeForTesting: !this.real });
-      // UMP: EU/UK players see Google's consent form once; elsewhere it is skipped
-      let info = await AdMob.requestConsentInfo();
-      if (info.status === AdmobConsentStatus.REQUIRED && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
-      this.canRequest = info.canRequestAds !== false;
       this.mod = mod;
+      try {
+        // UMP: EU/UK players see Google's consent form once; elsewhere it is skipped
+        let info = await AdMob.requestConsentInfo();
+        this.applyConsent(info);
+        if (info.status === AdmobConsentStatus.REQUIRED && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
+        this.applyConsent(info);
+      } catch (e) {
+        adProblem('consent check failed', e);
+        // no answer about consent: ads only where no consent is needed
+        if (!this.privacyNeeded && !maybeInEurope()) this.canRequest = true;
+      }
       for (const p of this.want) this.preload(p);
     } catch (e) {
-      console.warn('[ads] AdMob init failed, ads stay off', e);
+      adProblem('AdMob did not start', e);
     }
+  }
+
+  private applyConsent(info: AdmobConsentInfo): void {
+    this.canRequest = info.canRequestAds !== false;
+    this.privacyNeeded = info.privacyOptionsRequirementStatus === 'REQUIRED';
+  }
+
+  privacyRequired(): boolean {
+    return this.privacyNeeded;
+  }
+
+  async showPrivacy(): Promise<boolean> {
+    if (!this.mod || !this.privacyNeeded) return false;
+    try {
+      await this.mod.AdMob.showPrivacyOptionsForm();
+      this.applyConsent(await this.mod.AdMob.requestConsentInfo());
+    } catch (e) {
+      adProblem('privacy form failed', e);
+      return false;
+    }
+    // ads loaded under the old choice are dropped; new ones follow the new choice
+    this.loaded.clear();
+    this.changed();
+    for (const p of this.want) this.preload(p);
+    return true;
   }
 
   preload(p: Placement): void {
@@ -150,7 +238,7 @@ export class AdMobAds extends BaseAds {
         this.changed();
       })
       .catch((e: unknown) => {
-        console.warn('[ads] load failed', p, e);
+        adProblem(`${p} did not load`, e);
         // try again later (30s, 60s, 120s ... capped), never in a tight loop
         const n = (this.retries[p] = (this.retries[p] ?? 0) + 1);
         if (n <= 5) setTimeout(() => this.preload(p), Math.min(240, 15 * 2 ** n) * 1000);
@@ -201,6 +289,7 @@ export function setupAds(opts: { native: boolean; search: string }): void {
     const m = new MockAds();
     const r = q.get('mockads');
     if (r === 'skip' || r === 'fail') m.result = r;
+    m.privacy = q.has('adprivacy');
     setAdProvider(m);
     return;
   }
