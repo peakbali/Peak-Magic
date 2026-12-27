@@ -1,6 +1,10 @@
 package com.peakbali.peakmagic;
 
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
+import android.os.Build;
 import androidx.core.content.pm.PackageInfoCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -20,7 +24,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,6 +75,49 @@ public class CloudSavePlugin extends Plugin {
     @PluginMethod
     public void signIn(PluginCall call) {
         run(call, () -> describe(PlayGames.getGamesSignInClient(getActivity()).signIn()));
+    }
+
+    /**
+     * Google refuses a sign-in without telling the app why. The usual cause is a signing
+     * key with no credential in Play Console, so the problem log names the keys of the
+     * app as it is installed (public fingerprints, the same ones Play Console shows).
+     */
+    @PluginMethod
+    public void about(PluginCall call) {
+        run(call, () -> {
+            JSObject out = new JSObject();
+            out.put("text", "Android " + Build.VERSION.SDK_INT + ", SHA-1 " + fingerprints()
+                + ", Play services " + version("com.google.android.gms") + ", Play Games " + version("com.google.android.play.games"));
+            return out;
+        });
+    }
+
+    private String fingerprints() throws Exception {
+        PackageManager pm = getContext().getPackageManager();
+        String name = getContext().getPackageName();
+        Signature[] certs;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            SigningInfo info = pm.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
+            // after a key change this lists the old key first, then the one in use
+            certs = info.hasMultipleSigners() ? info.getApkContentsSigners() : info.getSigningCertificateHistory();
+        } else {
+            certs = pm.getPackageInfo(name, PackageManager.GET_SIGNATURES).signatures;
+        }
+        StringBuilder all = new StringBuilder();
+        for (Signature cert : certs) {
+            if (all.length() > 0) all.append(" then ");
+            byte[] sha = MessageDigest.getInstance("SHA-1").digest(cert.toByteArray());
+            for (int i = 0; i < sha.length; i++) all.append(i == 0 ? "" : ":").append(String.format(Locale.ROOT, "%02X", sha[i]));
+        }
+        return all.toString();
+    }
+
+    private String version(String app) {
+        try {
+            return getContext().getPackageManager().getPackageInfo(app, 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "not installed";
+        }
     }
 
     private JSObject describe(Task<AuthenticationResult> task) throws Exception {

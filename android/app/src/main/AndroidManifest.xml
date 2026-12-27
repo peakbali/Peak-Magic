@@ -47,6 +47,11 @@
             android:value="@string/game_services_project_id" />
     </application>
 
+    <!-- The problem log names the installed Play Games version (CloudSavePlugin) -->
+    <queries>
+        <package android:name="com.google.android.play.games" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
