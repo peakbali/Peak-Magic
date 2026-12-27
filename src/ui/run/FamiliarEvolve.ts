@@ -45,7 +45,7 @@ export async function showFamiliarEvolve(s: RunScreen, id: string, stage: Famili
   const hue = stageColor(stage);
   const layer = new Container();
   layer.eventMode = 'static';
-  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x07050f }));
+  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H + s.foot).fill({ color: 0x07050f }));
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.25 });
 

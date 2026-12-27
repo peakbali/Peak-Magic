@@ -18,6 +18,7 @@ export interface DialogDims {
   H: number;
   top?: number;
   ext?: number;
+  foot?: number;
 }
 
 const PR = 46; // portrait radius
@@ -218,7 +219,7 @@ export function playStory(host: Container, d: DialogDims, boxes: StoryBox[]): Pr
       if (!name || name === current?.picture || !has(name)) return current?.glide();
       if (name === 'portal_door_eye' && current?.picture === 'portal_door_shut') return current.openEye();
       const old = current;
-      const art = new StageArt(name, stageW, H, linesLeft(name));
+      const art = new StageArt(name, stageW, H + (d.foot ?? 0), linesLeft(name));
       current = art;
       stage.addChild(art);
       if (!old) return;

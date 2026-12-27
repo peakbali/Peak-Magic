@@ -61,7 +61,7 @@ export function openTitlePicker(s: RunScreen, onDone: () => void): void {
   const { W, H, ext, top } = s;
   const layer = new Container();
   layer.eventMode = 'static';
-  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H).fill({ color: 0x05030a, alpha: 0.97 }));
+  layer.addChild(new Graphics().rect(-ext - 2, 0, W + ext * 2 + 4, H + s.foot).fill({ color: 0x05030a, alpha: 0.97 }));
   s.overlay.addChild(layer);
   gsap.from(layer, { alpha: 0, duration: 0.2 });
   const close = (): void => {

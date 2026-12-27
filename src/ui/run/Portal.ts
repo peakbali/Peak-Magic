@@ -125,7 +125,7 @@ export function openPortal(s: RunScreen): void {
   const layer = new Container();
   layer.label = 'portalPanel';
   layer.eventMode = 'static';
-  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x07030f, alpha: 0.82 });
+  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H + s.foot).fill({ color: 0x07030f, alpha: 0.82 });
   dim.eventMode = 'static';
   layer.addChild(dim);
   const pw = s.W - 32;

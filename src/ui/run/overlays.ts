@@ -18,12 +18,12 @@ import { Btn, CARD_SIZE, CardGrid, RunScreen, cardSprite, divider, kill } from '
 import { onBack } from '../back';
 
 /** What a close-up needs from the screen it opens over (run screens and the battle). */
-type CardHost = Pick<RunScreen, 'W' | 'H' | 'top' | 'ext' | 'overlay'>;
+type CardHost = Pick<RunScreen, 'W' | 'H' | 'top' | 'ext' | 'foot' | 'overlay'>;
 
 function layerFor(s: CardHost, alpha = 0.95): Container {
   const layer = new Container();
   layer.eventMode = 'static';
-  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H).fill({ color: 0x07050a, alpha });
+  const dim = new Graphics().rect(-s.ext - 2, 0, s.W + s.ext * 2 + 4, s.H + s.foot).fill({ color: 0x07050a, alpha });
   dim.eventMode = 'static';
   layer.addChild(dim);
   s.overlay.addChild(layer);
