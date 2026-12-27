@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { REVIEW_GAP_DAYS, askForReview, reviewDue, setReviewAsker, setupReview } from '../src/review';
+import { askForReview, reviewDue, setReviewAsker, setupReview } from '../src/review';
 
 const DAY = 86_400_000;
 const store = new Map<string, string>();
@@ -29,13 +29,13 @@ afterEach(() => {
 });
 
 describe('Google rating card', () => {
-  it('is asked for after a win, then not again until the gap has passed', async () => {
+  it('is asked for after the first win, then never again', async () => {
     await win();
     await win();
     expect(ask).toHaveBeenCalledTimes(1);
-    vi.setSystemTime(Date.now() + REVIEW_GAP_DAYS * DAY);
+    vi.setSystemTime(Date.now() + 400 * DAY);
     await win();
-    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
   it('stays away when the player already left the screen, and the next win still asks', async () => {

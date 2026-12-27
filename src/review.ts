@@ -1,17 +1,15 @@
-// Google Play's own rating card, asked for after a won run (Android app only).
+// Google Play's own rating card, asked for once, after the player's first won
+// run (Android app only; Khen 2026-12-27: once, then never again).
 //
 // Google's rules (developer.android.com/guide/playcore/in-app-review):
 //  - nothing may be asked before the card ("Do you like the game?"), and no
 //    button may open it: the game just asks Google, on its own, at a good moment;
 //  - nothing may cover the card, and rating is never rewarded;
-//  - Google decides whether the card really shows (it limits how often, and
-//    skips players who already rated) and never tells the app.
+//  - Google decides whether the card really shows, and never tells the app
+//    whether it did or whether the player rated.
 // So nothing in the game may depend on it, and the game never mentions it.
 
 const KEY = 'peak-magic-review-asked';
-
-/** Google limits the card to about once a month, so asking more often is pointless. */
-export const REVIEW_GAP_DAYS = 30;
 
 /** Time for the House Cup to settle before the card slides up. */
 const DELAY_MS = 1500;
@@ -35,19 +33,14 @@ export function setupReview(native: boolean): void {
   });
 }
 
-function askedAt(): number {
+/** True until the card has been asked for once on this device. */
+export function reviewDue(): boolean {
   try {
-    return Number(localStorage.getItem(KEY)) || 0;
+    return localStorage.getItem(KEY) === null;
   } catch {
-    return 0;
+    // nothing can be remembered here, so never ask rather than ask every time
+    return false;
   }
-}
-
-/** True when this device was not asked in the last REVIEW_GAP_DAYS days. */
-export function reviewDue(now = Date.now()): boolean {
-  const at = askedAt();
-  // a date in the future means the phone's clock was changed: ask again
-  return at > now || now - at >= REVIEW_GAP_DAYS * 86_400_000;
 }
 
 /**
