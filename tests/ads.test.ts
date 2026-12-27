@@ -1,7 +1,96 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { ADMOB, AdMobAds, MockAds, NoAds, adUnit, ads, adsEnabled, setAdProvider, setupAds } from '../src/ads';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMOB, AdMobAds, MockAds, NoAds, adUnit, ads, adsEnabled, maybeInEurope, setAdProvider, setupAds } from '../src/ads';
 import { Combat } from '../src/game/engine';
 import { addRunBonusCoin, endRun, meta, resetMeta } from '../src/game/meta';
+
+const admob = vi.hoisted(() => ({
+  initialize: vi.fn(async () => undefined),
+  requestConsentInfo: vi.fn(),
+  showConsentForm: vi.fn(),
+  showPrivacyOptionsForm: vi.fn(async () => undefined),
+  prepareRewardVideoAd: vi.fn(async () => undefined),
+}));
+vi.mock('@capacitor-community/admob', () => ({ AdMob: admob, AdmobConsentStatus: { REQUIRED: 'REQUIRED' } }));
+
+describe('ad privacy choice', () => {
+  const info = (privacy: string, canRequestAds = true) => ({ status: 'OBTAINED', isConsentFormAvailable: true, canRequestAds, privacyOptionsRequirementStatus: privacy });
+  beforeEach(() => vi.clearAllMocks());
+
+  it('is offered only where Google says it is required', async () => {
+    admob.requestConsentInfo.mockResolvedValue(info('NOT_REQUIRED'));
+    const a = new AdMobAds(false);
+    await a.init();
+    expect(a.privacyRequired()).toBe(false);
+    expect(await a.showPrivacy()).toBe(false);
+    expect(admob.showPrivacyOptionsForm).not.toHaveBeenCalled();
+    expect(new NoAds().privacyRequired()).toBe(false);
+  });
+
+  it('opens the form and reloads ads under the new choice', async () => {
+    admob.requestConsentInfo.mockResolvedValue(info('REQUIRED'));
+    const a = new AdMobAds(false);
+    a.preload('revive');
+    await a.init();
+    await vi.waitFor(() => expect(a.ready('revive')).toBe(true));
+    await new Promise((r) => setTimeout(r));
+    expect(a.privacyRequired()).toBe(true);
+    expect(await a.showPrivacy()).toBe(true);
+    expect(admob.showPrivacyOptionsForm).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(admob.prepareRewardVideoAd).toHaveBeenCalledTimes(2));
+  });
+
+  it('stops ads when the new choice does not allow them', async () => {
+    admob.requestConsentInfo.mockResolvedValueOnce(info('REQUIRED')).mockResolvedValueOnce(info('REQUIRED', false));
+    const a = new AdMobAds(false);
+    a.preload('revive');
+    await a.init();
+    await vi.waitFor(() => expect(a.ready('revive')).toBe(true));
+    await a.showPrivacy();
+    expect(a.ready('revive')).toBe(false);
+    expect(admob.prepareRewardVideoAd).toHaveBeenCalledTimes(1);
+  });
+
+  it('still offers the button when the first consent form fails, and survives a failing form', async () => {
+    admob.requestConsentInfo.mockResolvedValue({ ...info('REQUIRED', false), status: 'REQUIRED' });
+    admob.showConsentForm.mockRejectedValueOnce(new Error('no net'));
+    const a = new AdMobAds(false);
+    await a.init();
+    expect(a.privacyRequired()).toBe(true);
+    admob.showPrivacyOptionsForm.mockRejectedValueOnce(new Error('no net'));
+    expect(await a.showPrivacy()).toBe(false);
+  });
+});
+
+describe('ads when the consent check fails', () => {
+  const noForm = new Error('Publisher misconfiguration: no form(s) configured for the input app ID.');
+  const start = async (zone: string): Promise<AdMobAds> => {
+    vi.clearAllMocks();
+    admob.requestConsentInfo.mockRejectedValue(noForm);
+    const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function () {
+      return { resolvedOptions: () => ({ timeZone: zone }) } as Intl.DateTimeFormat;
+    } as never);
+    const a = new AdMobAds(false);
+    a.preload('revive');
+    await a.init();
+    spy.mockRestore();
+    return a;
+  };
+
+  it('still loads ads outside Europe', async () => {
+    const a = await start('Asia/Manila');
+    await vi.waitFor(() => expect(a.ready('revive')).toBe(true));
+  });
+
+  it('keeps ads off in Europe', async () => {
+    await start('Europe/Paris');
+    expect(admob.prepareRewardVideoAd).not.toHaveBeenCalled();
+  });
+
+  it('knows the zones; an unclear one counts as Europe', () => {
+    for (const z of ['Europe/London', 'Atlantic/Canary', 'Asia/Nicosia', 'UTC', 'Etc/GMT-1', '']) expect(maybeInEurope(z), z).toBe(true);
+    for (const z of ['Asia/Makassar', 'America/New_York', 'Australia/Sydney', 'Africa/Lagos']) expect(maybeInEurope(z), z).toBe(false);
+  });
+});
 
 describe('ad provider', () => {
   beforeEach(() => setAdProvider(new NoAds()));

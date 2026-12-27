@@ -11,6 +11,7 @@ import { Btn, kill, panel } from './run/kit';
 import { onBack } from './back';
 import { confirmBox } from './confirm';
 import { logText, readLog } from '../crash';
+import { ads } from '../ads';
 import { PRIVACY_URL, openExternal } from '../pwa';
 
 export interface SettingsBox {
@@ -214,9 +215,28 @@ export function openSettings(host: Container, box: SettingsBox, onClose?: () => 
   card.addChild(logBtn);
 
   // Google Play requires the privacy policy to be reachable from inside the app
-  const privacy = new Btn('Privacy policy', pw - 60, 40, () => void openExternal(PRIVACY_URL), 'dark');
-  privacy.position.set(pw / 2, 310 + rows);
+  // European players also get "Ad privacy" beside it, to change their ad consent (Google's rule)
+  const both = ads().privacyRequired();
+  const privW = both ? (pw - 70) / 2 : pw - 60;
+  const privacy = new Btn('Privacy policy', privW, 40, () => void openExternal(PRIVACY_URL), 'dark');
+  privacy.position.set(both ? 30 + privW / 2 : pw / 2, 310 + rows);
   card.addChild(privacy);
+  if (both) {
+    let open = false;
+    const adPriv = new Btn('Ad privacy', privW, 40, () => {
+      if (open) return;
+      open = true;
+      void ads()
+        .showPrivacy()
+        .then((ok) => {
+          open = false;
+          if (!ok && !adPriv.destroyed) adPriv.setLabel('Try again later');
+        });
+    }, 'dark');
+    adPriv.label = 'settingsAdPrivacy';
+    adPriv.position.set(pw - 30 - privW / 2, 310 + rows);
+    card.addChild(adPriv);
+  }
 
   if (abandon) {
     const ab = new Btn(abandon.label, pw - 60, 48, () => confirmAbandon(), 'red');
