@@ -35,6 +35,8 @@ export interface TitleNav {
   /** The Bestiary; with a familiar id it opens straight on that familiar's page. */
   bestiary: (familiar?: string) => void;
   houseCup: () => void;
+  /** Google's COIN ranking (Android app only). */
+  leaderboard?: () => void;
   settings: () => void;
   /** The (?) How to play page. */
   help: () => void;
@@ -394,7 +396,7 @@ export class TitleScene extends RunScreen {
     }
   }
 
-  /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */
+  /** Top bar row beside the gear: (?) How to play, the leaderboard (Android app), then Install and APK on the web. */
   private drawBarIcons(): void {
     for (const ch of this.barIcons.removeChildren()) ch.destroy({ children: true });
     const cy = this.top + BAR / 2 - 1;
@@ -410,6 +412,13 @@ export class TitleScene extends RunScreen {
     help.label = 'help';
     help.position.set(x, cy);
     this.barIcons.addChild(help);
+    if (this.nav.leaderboard) {
+      x += BAR_STEP;
+      const ranks = barButton(deco(ranksIcon(BAR_R)), this.nav.leaderboard);
+      ranks.label = 'leaderboard';
+      ranks.position.set(x, cy);
+      this.barIcons.addChild(ranks);
+    }
     if (isInstalled() || isNativeApp()) return;
     x += BAR_STEP;
     const install = barButton(deco(artOr('side_install', has('side_install') ? BAR_R * 2.1 : BAR_R * 1.45, () => installIcon(BAR_R))), () => void this.install(), !has('side_install'));
@@ -660,6 +669,22 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Leaderboard button face: a coin on the winner's step of a podium. */
+function ranksIcon(r: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const w = r * 0.42;
+  const foot = r * 0.62;
+  const steps: [number, number, number][] = [[-1, 0.42, 0xb8c6d4], [0, 0.68, 0xf0c23e], [1, 0.28, 0xc8783f]];
+  for (const [i, h, color] of steps) g.rect(i * w - w / 2, foot - r * h, w, r * h).fill(color).stroke({ width: 2, color: 0x120a07 });
+  const coin = new Sprite(T('hud_coin'));
+  coin.anchor.set(0.5);
+  coin.width = coin.height = r * 0.72;
+  coin.position.set(0, foot - r * 0.68 - r * 0.34);
+  c.addChild(g, coin);
   return c;
 }
 

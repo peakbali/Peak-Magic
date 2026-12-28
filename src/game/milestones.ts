@@ -334,7 +334,7 @@ export function claim(id: string): number {
   const p = progressOf(d);
   if (p.claimed >= p.reached) return 0;
   const coin = TIER_COIN[p.claimed];
-  updateMeta((m) => ({ ...m, coin: m.coin + coin, claimed: { ...m.claimed, [id]: p.claimed + 1 } }));
+  updateMeta((m) => ({ ...m, coin: m.coin + coin, stats: { ...m.stats, coinRank: m.stats.coinRank + coin }, claimed: { ...m.claimed, [id]: p.claimed + 1 } }));
   return coin;
 }
 
