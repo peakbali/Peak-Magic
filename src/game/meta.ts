@@ -314,7 +314,7 @@ export interface Stats {
   flawless: number;
   /** COIN earned from runs (milestone claims not included). */
   coinEarned: number;
-  /** All COIN ever earned, from anywhere (runs, Draft, Duel, milestones, ads): the leaderboard score and the player level. Spending never lowers it. */
+  /** All COIN ever earned, from anywhere (runs, Draft, Duel, milestones, ads): the leaderboard score. Spending never lowers it. */
   coinTotal: number;
   /** Runes crafted, and every kind ever crafted. */
   runes: number;
@@ -959,7 +959,7 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
 /**
  * Rewarded ad on the end report: the run's COIN is paid a second time.
  * Updates the wallet, the newest history record and the lifetime COIN counts
- * (level and leaderboard too, Khen 2026-12-28).
+ * (the leaderboard's too, Khen 2026-12-28).
  * Returns the COIN added.
  */
 export function addRunBonusCoin(extra: number): number {
@@ -971,14 +971,6 @@ export function addRunBonusCoin(extra: number): number {
   const houseCoin = last?.house ? { ...m.stats.houseCoin, [last.house]: (m.stats.houseCoin[last.house] ?? 0) + add } : m.stats.houseCoin;
   saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add, coinTotal: m.stats.coinTotal + add, houseCoin } });
   return add;
-}
-
-/** COIN per player level. */
-const LEVEL_COIN = 1000;
-
-/** Player level (Khen 2026-12-28): 1, and one more per 1000 COIN ever earned, ads included. Spending never lowers it. */
-export function playerLevel(m: Meta = meta()): number {
-  return 1 + Math.floor(m.stats.coinTotal / LEVEL_COIN);
 }
 
 /** Lifetime counters after a finished run. */

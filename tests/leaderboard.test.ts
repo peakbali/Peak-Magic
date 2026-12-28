@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setCloudBackend, type CloudBackend } from '../src/cloud';
-import { WAND_BY_ID, addRunBonusCoin, endRival, endRun, meta, migrateMeta, playerLevel, resetMeta, rivalStart, updateMeta, type Meta, type RunResult } from '../src/game/meta';
+import { WAND_BY_ID, addRunBonusCoin, endRival, endRun, meta, migrateMeta, resetMeta, rivalStart, updateMeta, type Meta, type RunResult } from '../src/game/meta';
 import { boardOpen, openBoard, sendScore, setBoardBackend } from '../src/leaderboard';
 
 const LONG: RunResult = { floors: 41, fights: 19, elites: 3, recipes: 2, won: true, tier: 'normal' };
@@ -31,14 +31,6 @@ describe('leaderboard score', () => {
     expect(m.stats.coinTotal).toBe(700 + WAND_BY_ID.ash.price);
     // and it stays put when read again after spending
     expect(migrateMeta({ ...m, coin: 0 }).stats.coinTotal).toBe(700 + WAND_BY_ID.ash.price);
-  });
-});
-
-describe('player level', () => {
-  it('starts at 1 and grows every 1000 COIN earned, ads included, whatever is spent', () => {
-    const at = (coinTotal: number): number => (updateMeta((m) => ({ ...m, coin: 0, stats: { ...m.stats, coinTotal } })), playerLevel());
-    expect(playerLevel()).toBe(1);
-    expect([at(999), at(1000), at(11_999), at(123_000)]).toEqual([1, 2, 12, 124]);
   });
 });
 
