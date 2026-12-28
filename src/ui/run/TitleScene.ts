@@ -6,7 +6,7 @@ import { APK_URL, canPromptInstall, isAndroid, isIOS, isInstalled, isNativeApp, 
 import { C, bodyText, headText, numText } from '../theme';
 import { Btn, Ctx, RunScreen, SCREEN_BG, bgTexture, panel, vGrad, type Tone } from './kit';
 import { onBack } from '../back';
-import { dailyState, duelDays, meta, modeOpen, showcase } from '../../game/meta';
+import { dailyState, duelDays, meta, modeOpen, playerLevel, showcase } from '../../game/meta';
 import { FAMILIAR_BY_ID } from '../../game/data';
 import { dayKey, liveStreak, monthGrid, wonOn } from '../../game/daily';
 import { dayHouse, rivalDay } from '../../game/rival';
@@ -63,6 +63,9 @@ const SIDE_R = 27;
 /** Round icon buttons in the top bar row beside the gear: radius and spacing. */
 const BAR_R = 19;
 const BAR_STEP = 46;
+/** The player level's two lines, from the bar's centre line. */
+const LV_Y = -13;
+const LV_NUM_Y = 8;
 /** Room the held-title row takes above Play. */
 const TITLE_ROW = 62;
 /** Room the most-picked familiars take under the logo; size of the top one and of #2 / #3. */
@@ -92,6 +95,9 @@ export class TitleScene extends RunScreen {
   private titleRow = new Container();
   private navRow = new Container();
   private barIcons = new Container();
+  /** Player level in the middle of the top bar, and where the COIN counter beside it starts. */
+  private level = deco(levelMark(playerLevel()));
+  private coinLeft = 0;
   /** The showcased familiars (chosen in the Bestiary, else the 3 most picked), the middle one first. */
   private topFams = showcase().filter((s) => FAMILIAR_BY_ID[s.id]);
   private onContinue: () => void;
@@ -364,6 +370,8 @@ export class TitleScene extends RunScreen {
     const coin = coinPill(meta().coin, this.nav.store);
     coin.position.set(this.W - 12, cy);
     this.content.addChild(coin);
+    this.coinLeft = coin.x - coin.width;
+    this.content.addChild(this.level);
   }
 
   /**
@@ -396,6 +404,14 @@ export class TitleScene extends RunScreen {
     }
   }
 
+  /** Middle of the top bar, or of the room left between the buttons (`left`: where they end) and the COIN counter. */
+  private placeLevel(left: number): void {
+    const half = this.level.width / 2 + 6;
+    const lo = left + half;
+    const hi = this.coinLeft - half;
+    this.level.position.set(lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, this.W / 2)), this.top + BAR / 2 - 1);
+  }
+
   /** Top bar row beside the gear: (?) How to play, the leaderboard (Android app), then Install and APK on the web. */
   private drawBarIcons(): void {
     for (const ch of this.barIcons.removeChildren()) ch.destroy({ children: true });
@@ -414,11 +430,12 @@ export class TitleScene extends RunScreen {
     this.barIcons.addChild(help);
     if (this.nav.leaderboard) {
       x += BAR_STEP;
-      const ranks = barButton(deco(ranksIcon(BAR_R)), this.nav.leaderboard);
+      const ranks = barButton(deco(hudIcon('side_leaderboard', BAR_R * 2.1)), this.nav.leaderboard, false);
       ranks.label = 'leaderboard';
       ranks.position.set(x, cy);
       this.barIcons.addChild(ranks);
     }
+    this.placeLevel(x + BAR_R);
     if (isInstalled() || isNativeApp()) return;
     x += BAR_STEP;
     const install = barButton(deco(artOr('side_install', has('side_install') ? BAR_R * 2.1 : BAR_R * 1.45, () => installIcon(BAR_R))), () => void this.install(), !has('side_install'));
@@ -433,6 +450,7 @@ export class TitleScene extends RunScreen {
       apk.eventMode = 'none';
     }
     this.barIcons.addChild(install, apk);
+    this.placeLevel(x + BAR_R);
   }
 
   /** The held title (milestone reward) above Play: tap to read it or pick another. */
@@ -672,19 +690,19 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
   return c;
 }
 
-/** Leaderboard button face: a coin on the winner's step of a podium. */
-function ranksIcon(r: number): Container {
+/**
+ * Player level for the top bar, centred on (0, 0): a small thin "Lv." over a
+ * thick gold number, together exactly as tall as the round buttons beside it.
+ */
+function levelMark(level: number): Container {
   const c = new Container();
-  const g = new Graphics();
-  const w = r * 0.42;
-  const foot = r * 0.62;
-  const steps: [number, number, number][] = [[-1, 0.42, 0xb8c6d4], [0, 0.68, 0xf0c23e], [1, 0.28, 0xc8783f]];
-  for (const [i, h, color] of steps) g.rect(i * w - w / 2, foot - r * h, w, r * h).fill(color).stroke({ width: 2, color: 0x120a07 });
-  const coin = new Sprite(T('hud_coin'));
-  coin.anchor.set(0.5);
-  coin.width = coin.height = r * 0.72;
-  coin.position.set(0, foot - r * 0.68 - r * 0.34);
-  c.addChild(g, coin);
+  const lv = bodyText('Lv.', 17, 0xffe066, { fontWeight: '300' });
+  const n = headText(String(level), 31, { letterSpacing: 0 });
+  lv.anchor.set(0.5);
+  n.anchor.set(0.5);
+  lv.y = LV_Y;
+  n.y = LV_NUM_Y;
+  c.addChild(lv, n);
   return c;
 }
 

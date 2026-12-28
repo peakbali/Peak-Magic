@@ -314,8 +314,8 @@ export interface Stats {
   flawless: number;
   /** COIN earned from runs (milestone claims not included). */
   coinEarned: number;
-  /** Leaderboard score: all COIN ever earned by playing (runs, Draft, Duel, milestones). Never goes down; ad COIN is left out. */
-  coinRank: number;
+  /** All COIN ever earned, from anywhere (runs, Draft, Duel, milestones, ads): the leaderboard score and the player level. Spending never lowers it. */
+  coinTotal: number;
   /** Runes crafted, and every kind ever crafted. */
   runes: number;
   runeKinds: string[];
@@ -335,7 +335,7 @@ export interface Stats {
 
 export const freshStats = (): Stats => ({
   runs: 0, wins: 0, tierWins: {}, originWins: {}, houseWins: {}, houseWinsNormal: {}, streak: 0, bestStreak: 0, bestTime: 0, bosses: 0, elites: 0, flawless: 0,
-  coinEarned: 0, coinRank: 0, runes: 0, runeKinds: [], perfect: 0, bestBond: 0, bestCombo: 0, bestEvos: 0, bestCrafts: 0,
+  coinEarned: 0, coinTotal: 0, runes: 0, runeKinds: [], perfect: 0, bestBond: 0, bestCombo: 0, bestEvos: 0, bestCrafts: 0,
   houseTierWins: {}, houseCoin: {}, houseBestTime: {},
 });
 
@@ -493,10 +493,9 @@ export function migrateMeta(m: Partial<Meta>): Meta {
     const h = statsFromHistory({ ...base, stats: freshStats(), claimed });
     stats = { ...stats, houseTierWins: h.houseTierWins, houseCoin: h.houseCoin, houseBestTime: h.houseBestTime };
   }
-  // saves from before the leaderboard: what is held plus what was spent, without the ads' part
-  if (m.stats && (m.stats as Partial<Stats>).coinRank === undefined) {
-    const all = statsFromHistory({ ...base, stats: freshStats(), claimed }).coinEarned;
-    stats = { ...stats, coinRank: Math.max(0, Math.max(all, stats.coinEarned) - pastAdCoin(history)) };
+  // saves from before the leaderboard: what is held plus what was spent
+  if (m.stats && (m.stats as Partial<Stats>).coinTotal === undefined) {
+    stats = { ...stats, coinTotal: Math.max(statsFromHistory({ ...base, stats: freshStats(), claimed }).coinTotal, stats.coinEarned) };
   }
   const celebrated = m.celebrated && typeof m.celebrated === 'object' ? { celebrated: nums(m.celebrated) } : {};
   return { ...base, stats, claimed, ...celebrated, ...(typeof m.title === 'string' ? { title: m.title } : {}), ...(m.tutorialDone ? { tutorialDone: true } : {}), ...(m.craftGuideDone ? { craftGuideDone: true } : {}), ...(m.daily && typeof m.daily === 'object' ? { daily: cleanDaily(m.daily) } : {}), ...(cleanRival(m.rival) ? { rival: cleanRival(m.rival) } : {}), ...(m.duelDays && typeof m.duelDays === 'object' ? { duelDays: cleanDaily(m.duelDays) } : {}) };
@@ -643,22 +642,6 @@ function cleanStats(s: Partial<Stats>): Stats {
 }
 
 /**
- * COIN that rewarded ads added to past runs. Records never kept it apart, but
- * a run's COIN follows from its floors, fights, recipes and up to 6 elites (the
- * one number missing from the record): a total no such run could pay, whose
- * half fits, was doubled. A short run that fits both ways counts as played.
- */
-export function pastAdCoin(history: RunRecord[]): number {
-  const fits = (r: RunRecord, coin: number): boolean => {
-    const run = { floors: r.floors, fights: r.fights, recipes: r.recipes, won: r.won, tier: r.tier, corrupted: r.corrupted, daily: r.daily };
-    for (const corruptedLevel of r.corrupted ? CORRUPTED.levels.map((_, i) => i + 1) : [1])
-      for (let elites = 0; elites <= Math.min(6, r.fights); elites++) if (coinFor({ ...run, elites, corruptedLevel }, r.streak) === coin) return true;
-    return false;
-  };
-  return history.reduce((n, r) => n + (r.coin > 0 && r.coin % 2 === 0 && !fits(r, r.coin) && fits(r, r.coin / 2) ? r.coin / 2 : 0), 0);
-}
-
-/**
  * Stats for a save from before milestones: what the run history (saves from
  * before 2026-12-14 kept only their last 30 runs), the Achievements grid and the Store purchases can tell.
  */
@@ -714,7 +697,7 @@ export function statsFromHistory(m: Meta): Stats {
     Object.entries(m.mastery ?? {}).reduce((n, [id, l]) => n + masterySpent(id, l), 0) +
     Object.values(m.familiarEvo ?? {}).reduce((n, l) => n + FAMILIAR_EVO.cost.slice(0, l).reduce((a, b) => a + b, 0), 0);
   s.coinEarned = Math.max(s.coinEarned, m.coin + spent);
-  s.coinRank = Math.max(0, s.coinEarned - pastAdCoin(m.history));
+  s.coinTotal = s.coinEarned;
   // runes held in any run (the Library) stand in for runes crafted
   s.runeKinds = [...m.found.runes];
   return s;
@@ -857,7 +840,7 @@ function endDaily(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'recipe
     ? [{ ...rec, won: r.won, floors: r.floors, fights: r.fights, recipes: r.recipes, coin, tier: 'normal' as Tier, act: r.act ?? rec.act, daily: day, ...(r.won ? { streak: daily.streak } : {}) }, ...m.history]
     : m.history;
   const houseCoin = rec?.house ? { ...m.stats.houseCoin, [rec.house]: (m.stats.houseCoin[rec.house] ?? 0) + coin } : m.stats.houseCoin;
-  saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, coinRank: m.stats.coinRank + coin, houseCoin }, ...withXp(m, winXp(r)) });
+  saveMeta({ ...m, coin: m.coin + coin, history, daily, stats: { ...m.stats, coinEarned: m.stats.coinEarned + coin, coinTotal: m.stats.coinTotal + coin, houseCoin }, ...withXp(m, winXp(r)) });
   return coin;
 }
 
@@ -942,7 +925,7 @@ export function endRival(tier: number, won: boolean, day: string = rivalDay()): 
   const { rival: _old, ...rest } = m;
   // any Duel win (any tier, replays too) marks the day for the calendar and streak (Claude's rule, 2026-12-19)
   const days = won ? { duelDays: afterDaily(duelDays(m), day, true) } : {};
-  const paid = { ...days, coin: m.coin + r.coin, stats: { ...m.stats, coinRank: m.stats.coinRank + r.coin } };
+  const paid = { ...days, coin: m.coin + r.coin, stats: { ...m.stats, coinTotal: m.stats.coinTotal + r.coin } };
   saveMeta(r.done ? { ...rest, ...paid } : { ...m, ...paid, rival: r.state });
   return { coin: r.coin, spirit: r.spirit, done: r.done };
 }
@@ -975,8 +958,8 @@ export function endRun(r: RunResult, rec?: Omit<RunRecord, 'won' | 'floors' | 'r
 
 /**
  * Rewarded ad on the end report: the run's COIN is paid a second time.
- * Updates the wallet, the newest history record and the lifetime COIN count,
- * but not the leaderboard score (Khen 2026-12-28: ads never raise a rank).
+ * Updates the wallet, the newest history record and the lifetime COIN counts
+ * (level and leaderboard too, Khen 2026-12-28).
  * Returns the COIN added.
  */
 export function addRunBonusCoin(extra: number): number {
@@ -986,8 +969,16 @@ export function addRunBonusCoin(extra: number): number {
   const [last, ...rest] = m.history;
   const history = last ? [{ ...last, coin: (last.coin ?? 0) + add }, ...rest] : m.history;
   const houseCoin = last?.house ? { ...m.stats.houseCoin, [last.house]: (m.stats.houseCoin[last.house] ?? 0) + add } : m.stats.houseCoin;
-  saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add, houseCoin } });
+  saveMeta({ ...m, coin: m.coin + add, history, stats: { ...m.stats, coinEarned: m.stats.coinEarned + add, coinTotal: m.stats.coinTotal + add, houseCoin } });
   return add;
+}
+
+/** COIN per player level. */
+const LEVEL_COIN = 1000;
+
+/** Player level (Khen 2026-12-28): 1, and one more per 1000 COIN ever earned, ads included. Spending never lowers it. */
+export function playerLevel(m: Meta = meta()): number {
+  return 1 + Math.floor(m.stats.coinTotal / LEVEL_COIN);
 }
 
 /** Lifetime counters after a finished run. */
@@ -1005,7 +996,7 @@ function runStats(old: Stats, r: RunResult, coin: number, rec?: { origin?: strin
   const tier = r.tier ?? 'normal';
   s.runs++;
   s.coinEarned += coin;
-  s.coinRank += coin;
+  s.coinTotal += coin;
   if (rec?.house) s.houseCoin[rec.house] = (s.houseCoin[rec.house] ?? 0) + coin;
   if (tier !== 'easy') {
     s.streak = r.won ? s.streak + 1 : 0;
