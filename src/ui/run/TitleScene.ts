@@ -35,6 +35,8 @@ export interface TitleNav {
   /** The Bestiary; with a familiar id it opens straight on that familiar's page. */
   bestiary: (familiar?: string) => void;
   houseCup: () => void;
+  /** Google's COIN ranking (Android app only). */
+  leaderboard?: () => void;
   settings: () => void;
   /** The (?) How to play page. */
   help: () => void;
@@ -378,13 +380,17 @@ export class TitleScene extends RunScreen {
       b.label = label;
       b.position.set(x, y);
       this.content.addChild(b);
-      gsap.from(b, { alpha: 0, x: x === left ? '-=20' : '+=20', duration: 0.4, delay: y === y0 ? 0.3 : 0.38 });
+      gsap.from(b, { alpha: 0, x: x === left ? '-=20' : '+=20', duration: 0.4, delay: 0.3 + ((y - y0) / (y1 - y0)) * 0.08 });
     };
     put(sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup')), 'houseCup', left, y0);
     // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
     if (modeOpen('draft')) {
       const face = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
       put(sideButton(deco(face), 'Draft', () => void this.openDaily(), !has('side_daily')), 'daily', left, y1);
+    }
+    // the COIN leaderboard: next free place under the Cup
+    if (this.nav.leaderboard) {
+      put(sideButton(deco(ranksIcon(SIDE_R)), 'Ranks', this.nav.leaderboard), 'leaderboard', left, modeOpen('draft') ? y1 + (y1 - y0) : y1);
     }
     const door = modeOpen('door');
     if (door) put(portalButton(SIDE_R * 2 - 2, () => openPortal(this)), 'portal', right, y0);
@@ -660,6 +666,22 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
+  return c;
+}
+
+/** Leaderboard button face: a coin on the winner's step of a podium. */
+function ranksIcon(r: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const w = r * 0.42;
+  const foot = r * 0.62;
+  const steps: [number, number, number][] = [[-1, 0.42, 0xb8c6d4], [0, 0.68, 0xf0c23e], [1, 0.28, 0xc8783f]];
+  for (const [i, h, color] of steps) g.rect(i * w - w / 2, foot - r * h, w, r * h).fill(color).stroke({ width: 2, color: 0x120a07 });
+  const coin = new Sprite(T('hud_coin'));
+  coin.anchor.set(0.5);
+  coin.width = coin.height = r * 0.72;
+  coin.position.set(0, foot - r * 0.68 - r * 0.34);
+  c.addChild(g, coin);
   return c;
 }
 

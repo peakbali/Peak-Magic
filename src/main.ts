@@ -61,6 +61,7 @@ import { HouseCupScene } from './ui/run/HouseCup';
 import { isNativeApp, setupPwa, updateReady } from './pwa';
 import { setupAds } from './ads';
 import { askForReview, setupReview } from './review';
+import { openBoard, boardOpen, sendScore, setupBoard } from './leaderboard';
 import { bootCloud, cloudAtTitle, keepSynced, setupCloud, type Summary } from './cloud';
 import { DOOR_TRACK, DUEL_TRACKS, duelTrack, initAudio, playMusic, wantedTrack, yearTrack } from './audio/audio';
 import { openSettings } from './ui/SettingsPanel';
@@ -82,6 +83,8 @@ setupAds({ native: isNativeApp(), search: location.search });
 setupReview(isNativeApp());
 // progress kept in the player's Google Play Games account, in the Android app only
 setupCloud(isNativeApp());
+// the COIN leaderboard uses the same Play Games sign-in
+setupBoard(isNativeApp());
 guardGsap();
 
 /** Set before a reload the game does itself, so the run opens again right away. */
@@ -504,9 +507,14 @@ async function main(): Promise<void> {
       library: () => library(),
       bestiary: (familiar?: string) => void bestiary(familiar),
       houseCup: () => houseCupPage(),
+      leaderboard: boardOpen() ? () => void openBoard().then((ok) => ok || toast('Try later')) : undefined,
       settings: () => openSettings((scene as TitleScene).overlay, ctx()),
       help: () => showWithBg(SCREEN_BG.help, () => new HowToPlayScene(ctx(), title)),
-    }, history === true)).then((opened) => opened && cloudAtTitle());
+    }, history === true)).then((opened) => {
+      if (!opened) return;
+      cloudAtTitle();
+      void sendScore();
+    });
   };
 
   // opened from the title or the nav bar, the Store has the nav bar; from the origin or wand pick it doesn't
