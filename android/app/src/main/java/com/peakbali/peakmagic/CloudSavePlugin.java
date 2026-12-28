@@ -119,8 +119,10 @@ public class CloudSavePlugin extends Plugin {
             Process log = new ProcessBuilder("logcat", "-d", "-v", "brief").redirectErrorStream(true).start();
             try (BufferedReader in = new BufferedReader(new InputStreamReader(log.getInputStream(), StandardCharsets.UTF_8))) {
                 for (String line = in.readLine(); line != null; line = in.readLine()) {
+                    // debug lines are the phone drawing Google's window: they pushed the real ones out
+                    if (!line.matches("^[IWEF]/.*") || !GAMES_LINE.matcher(line).find()) continue;
                     // our own web console lines repeat what the problem log already has
-                    if (!GAMES_LINE.matcher(line).find() || line.contains("Capacitor") || line.contains("chromium")) continue;
+                    if (line.contains("Capacitor") || line.contains("chromium")) continue;
                     String text = EMAIL.matcher(line).replaceAll("(e-mail)");
                     if (text.length() > 260) text = text.substring(0, 260);
                     lines.remove(text);
