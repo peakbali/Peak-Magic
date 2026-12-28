@@ -7,8 +7,8 @@ import { signInCloud } from './cloud';
 import { logError } from './crash';
 import { meta } from './game/meta';
 
-/** The leaderboard's ID in Play Console. Empty = not created yet: no button, nothing is sent. */
-export const LEADERBOARD_ID = '';
+/** The leaderboard's ID in Play Console. Empty = no button, nothing is sent. */
+export const LEADERBOARD_ID = 'CgkIi_mf9OESEAIQAw';
 
 /** The Android side (LeaderboardPlugin.java), or a fake in tests. */
 export interface BoardBackend {

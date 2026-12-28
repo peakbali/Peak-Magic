@@ -380,17 +380,13 @@ export class TitleScene extends RunScreen {
       b.label = label;
       b.position.set(x, y);
       this.content.addChild(b);
-      gsap.from(b, { alpha: 0, x: x === left ? '-=20' : '+=20', duration: 0.4, delay: 0.3 + ((y - y0) / (y1 - y0)) * 0.08 });
+      gsap.from(b, { alpha: 0, x: x === left ? '-=20' : '+=20', duration: 0.4, delay: y === y0 ? 0.3 : 0.38 });
     };
     put(sideButton(deco(artOr('side_cup', has('side_cup') ? SIDE_R * 2.1 : SIDE_R * 1.45, () => trophy(SIDE_R * 1.25))), '', this.nav.houseCup, !has('side_cup')), 'houseCup', left, y0);
     // Draft (the daily challenge) under the Cup: Khen's calendar, the streak on a flame, "Draft" under it like Duel
     if (modeOpen('draft')) {
       const face = dailyIcon(SIDE_R, wonOn(dailyState(), dayKey()), liveStreak(dailyState(), dayKey()));
       put(sideButton(deco(face), 'Draft', () => void this.openDaily(), !has('side_daily')), 'daily', left, y1);
-    }
-    // the COIN leaderboard: next free place under the Cup
-    if (this.nav.leaderboard) {
-      put(sideButton(deco(ranksIcon(SIDE_R)), 'Ranks', this.nav.leaderboard), 'leaderboard', left, modeOpen('draft') ? y1 + (y1 - y0) : y1);
     }
     const door = modeOpen('door');
     if (door) put(portalButton(SIDE_R * 2 - 2, () => openPortal(this)), 'portal', right, y0);
@@ -400,7 +396,7 @@ export class TitleScene extends RunScreen {
     }
   }
 
-  /** Top bar row beside the gear: (?) How to play, then Install and APK on the web. */
+  /** Top bar row beside the gear: (?) How to play, the leaderboard (Android app), then Install and APK on the web. */
   private drawBarIcons(): void {
     for (const ch of this.barIcons.removeChildren()) ch.destroy({ children: true });
     const cy = this.top + BAR / 2 - 1;
@@ -416,6 +412,13 @@ export class TitleScene extends RunScreen {
     help.label = 'help';
     help.position.set(x, cy);
     this.barIcons.addChild(help);
+    if (this.nav.leaderboard) {
+      x += BAR_STEP;
+      const ranks = barButton(deco(ranksIcon(BAR_R)), this.nav.leaderboard);
+      ranks.label = 'leaderboard';
+      ranks.position.set(x, cy);
+      this.barIcons.addChild(ranks);
+    }
     if (isInstalled() || isNativeApp()) return;
     x += BAR_STEP;
     const install = barButton(deco(artOr('side_install', has('side_install') ? BAR_R * 2.1 : BAR_R * 1.45, () => installIcon(BAR_R))), () => void this.install(), !has('side_install'));
