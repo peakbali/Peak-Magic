@@ -414,7 +414,7 @@ export class TitleScene extends RunScreen {
     this.barIcons.addChild(help);
     if (this.nav.leaderboard) {
       x += BAR_STEP;
-      const ranks = barButton(deco(ranksIcon(BAR_R)), this.nav.leaderboard);
+      const ranks = barButton(deco(hudIcon('side_leaderboard', BAR_R * 2.1)), this.nav.leaderboard, false);
       ranks.label = 'leaderboard';
       ranks.position.set(x, cy);
       this.barIcons.addChild(ranks);
@@ -669,22 +669,6 @@ function sideButton(icon: Container, label: string, onTap: () => void, ring = tr
     sfx('tap');
     onTap();
   });
-  return c;
-}
-
-/** Leaderboard button face: a coin on the winner's step of a podium. */
-function ranksIcon(r: number): Container {
-  const c = new Container();
-  const g = new Graphics();
-  const w = r * 0.42;
-  const foot = r * 0.62;
-  const steps: [number, number, number][] = [[-1, 0.42, 0xb8c6d4], [0, 0.68, 0xf0c23e], [1, 0.28, 0xc8783f]];
-  for (const [i, h, color] of steps) g.rect(i * w - w / 2, foot - r * h, w, r * h).fill(color).stroke({ width: 2, color: 0x120a07 });
-  const coin = new Sprite(T('hud_coin'));
-  coin.anchor.set(0.5);
-  coin.width = coin.height = r * 0.72;
-  coin.position.set(0, foot - r * 0.68 - r * 0.34);
-  c.addChild(g, coin);
   return c;
 }
 

@@ -1,6 +1,5 @@
 // COIN leaderboard (Khen 2026-12-28): players ranked by all the COIN they ever
-// earned by playing (stats.coinRank: spending never lowers it, ad COIN never
-// raises it). Google Play Games keeps the scores and draws the ranking page.
+// earned, ads included (stats.coinTotal: spending never lowers it). Google Play Games keeps the scores and draws the ranking page.
 // Play Store app only; the web build has no backend and no button.
 
 import { signInCloud } from './cloud';
@@ -38,7 +37,7 @@ export function boardOpen(): boolean {
 /** Sends the player's COIN if it grew. Google keeps the best one, so sending again is harmless. Never rejects. */
 export async function sendScore(): Promise<void> {
   if (!backend || !board) return;
-  const score = Math.floor(meta().stats.coinRank);
+  const score = Math.floor(meta().stats.coinTotal);
   if (score <= sent) return;
   try {
     if ((await backend.submit({ id: board, score })).ok) sent = Math.max(sent, score);
