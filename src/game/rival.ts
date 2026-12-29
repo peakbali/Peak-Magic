@@ -81,6 +81,8 @@ export interface RivalState {
   spirit: number;
   /** The deck: only what was bought. */
   owned: OwnedCard[];
+  /** The run's shop cards by slot, only ones the player had found (rivalDecks.ts fillShop). Missing on a run from before 2026-12-29. */
+  shop?: string[];
   /** Shop slots already bought (each of the day's cards sells once). */
   bought: number[];
   /** Shop boosts bought today (each once). */
@@ -247,5 +249,6 @@ export function cleanRival(v: unknown): RivalState | undefined {
   if (n(r.cleared) >= RIVAL.tiers.length) return undefined;
   const seed = typeof r.seed === 'number' && r.seed >= 0 ? Math.floor(r.seed) : daySeed(r.day, 'shop');
   const who = typeof r.origin === 'string' && typeof r.face === 'string' ? { origin: r.origin, face: r.face } : {};
-  return { ...who, day: r.day, seed, spirit: n(r.spirit), owned, bought, boosts, cleared: n(r.cleared), wins: n(r.wins), losses: n(r.losses) };
+  const shop = Array.isArray(r.shop) ? { shop: r.shop.filter((x): x is string => typeof x === 'string') } : {};
+  return { ...who, ...shop, day: r.day, seed, spirit: n(r.spirit), owned, bought, boosts, cleared: n(r.cleared), wins: n(r.wins), losses: n(r.losses) };
 }

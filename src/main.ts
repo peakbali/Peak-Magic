@@ -22,7 +22,7 @@ import { BASE_RUNES, MATERIALS, RUNES, SPOTS, addMaterials, materialsOf, practic
 import { abandonDaily, dropOldDuel, endRival, endRun, meta, modeOpen, openModes, openOrigins, noteEnemy, noteFound, noteRun, rivalStart, rivalState, tallyOf, updateMeta, winXp } from './game/meta';
 import { wandBuffOps } from './game/wandSkill';
 import { RIVAL, boostMods, deckOf, dayHouse, rivalDay } from './game/rival';
-import { masterDeck, masterName } from './game/rivalDecks';
+import { duelCards, masterDeck, masterName } from './game/rivalDecks';
 import { RivalScene, type RivalTab } from './ui/run/RivalScene';
 import { dayKey, staleDraft } from './game/daily';
 import { DraftScene } from './ui/run/DraftScene';
@@ -568,7 +568,7 @@ async function main(): Promise<void> {
         enemyId: `rival_${house}`,
         // the character picked at Start new: its portrait only (no origin passive)
         face: rs.face,
-        duel: { house, name, deck: masterDeck(day, tier), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
+        duel: { house, name, deck: masterDeck(day, tier, duelCards()), intro: `${HOUSES[house]?.name ?? 'My house'} plays to win. Show me your ${t.name} best.` },
         bgName: bg,
         deck,
         hp: RIVAL.hp,
