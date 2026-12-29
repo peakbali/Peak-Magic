@@ -9,7 +9,7 @@ import { T, has } from '../assets';
 import gsap from 'gsap';
 import { HOUSES, cardDef } from '../../game/data';
 import { RIVAL, BASICS, BOOSTS, deckOf, levelId, priceOf, tierOpen, upgradeCost, dayHouse, rivalDay, type BoostId, type RivalState } from '../../game/rival';
-import { masterName, runShop } from '../../game/rivalDecks';
+import { masterName, shopState } from '../../game/rivalDecks';
 import { duelDays, rivalActive, rivalBoost, rivalBuy, rivalRemove, rivalState, rivalUpgrade } from '../../game/meta';
 import { sfx } from '../../audio/audio';
 import { C, bodyText, headText, numText } from '../theme';
@@ -279,8 +279,8 @@ export class RivalScene extends PageScreen {
   /** The day's cards in a scrolling grid: the 3 boosts on the very top (Khen), the 3 basics (always for sale), then the day's random cards. */
   private shopTab(p: Container): void {
     const { W, H } = this;
-    const s = this.state;
-    const shop = runShop(s.seed, s.wins);
+    const s = shopState(this.day);
+    const shop = s.shop ?? [];
     const top = this.y0 - 6;
     const box = new ScrollBox(W - 24, H - top - 10);
     box.position.set(12, top);

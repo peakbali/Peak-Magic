@@ -1,15 +1,18 @@
 // Rival Duel (Khen 2026-12-18): daily master, Spirit shop, tiers, rewards and the master's turn in battle.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RIVAL, afterDuel, boostMods, buyBoost, cleanRival, houseRank, buyCard, deckOf, freshRival, removeCard, kindOf, levelId, liveRival, priceOf, tierOpen, upgradeCard, upgradeCost, dayHouse, rivalDay , type RivalState, type OwnedCard } from '../src/game/rival';
-import { collection, houseCardsOf, masterDeck, masterName, dayShop, runShop } from '../src/game/rivalDecks';
+import { collection, duelCards, fillShop, shopState, houseCardsOf, masterDeck, masterName, dayShop, runShop } from '../src/game/rivalDecks';
 import { cardDef } from '../src/game/data';
-import { houseRune } from '../src/game/craft';
+import { discover, houseRune, resetSpellbook } from '../src/game/craft';
 import { Combat } from '../src/game/engine';
-import { duelDays, endRival, meta, resetMeta, rivalActive, rivalBuy, rivalStart, rivalState, rivalUpgrade } from '../src/game/meta';
+import { duelDays, endRival, meta, resetMeta, rivalActive, rivalBuy, rivalStart, rivalState, rivalUpgrade, updateMeta } from '../src/game/meta';
 
 const DAY = '2026-12-14';
 
-beforeEach(() => resetMeta());
+beforeEach(() => {
+  resetMeta();
+  resetSpellbook();
+});
 
 describe('days and rotation', () => {
   it('the Rival day is the local date', () => {
@@ -109,6 +112,51 @@ describe('shop', () => {
   });
   it('every card in the collection has all four levels', () => {
     for (const id of collection()) for (let lv = 1; lv <= 4; lv++) expect(cardDef(levelId(id, lv))).toBeTruthy();
+  });
+});
+
+describe('only unlocked cards (Khen 2026-12-29)', () => {
+  it('the shop sells only what the player has, and fills up as spells are found', () => {
+    rivalStart(DAY, 42);
+    const first = shopState(DAY).shop!;
+    expect([...first].sort()).toEqual(['101', '201', '301', '401']);
+    updateMeta((m) => ({ ...m, houseCards: ['151'] }));
+    discover('sp_inferno');
+    discover('gs_haste');
+    const more = shopState(DAY).shop!;
+    expect(more.slice(0, 4)).toEqual(first);
+    expect(more.slice(4).sort()).toEqual(['151', 'gs_haste', 'sp_inferno']);
+    expect(rivalState(DAY).shop).toEqual(more);
+  });
+  it('with everything known: 22 cards, 5 more per win, earlier slots stay', () => {
+    const all = new Set(collection());
+    const a = fillShop(freshRival(DAY, 9), all);
+    expect(new Set(a.shop).size).toBe(22);
+    expect(fillShop(a, all)).toBe(a);
+    const b = fillShop({ ...a, wins: 1 }, all);
+    expect(b.shop!.slice(0, 22)).toEqual(a.shop);
+    expect(new Set(b.shop).size).toBe(27);
+    expect(cleanRival(JSON.parse(JSON.stringify(b)))!.shop).toEqual(b.shop);
+  });
+  it('a run saved before this keeps its known cards and what was sold', () => {
+    const old = { ...freshRival(DAY, 42), bought: [1, 3] };
+    const was = runShop(42);
+    const known = new Set([was[0], was[3], was[5]]);
+    const s = fillShop(old, known);
+    expect(s.shop).toEqual([was[0], was[3], was[5]]);
+    expect(s.bought).toEqual([1]);
+  });
+  it('the master never plays a spell the player has not found; still 7 cards', () => {
+    for (const day of ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'])
+      for (let t = 0; t < 4; t++) {
+        const none = masterDeck(day, t, duelCards());
+        expect(none.length).toBe(7);
+        expect(none.some((id) => ['grand', 'spell'].includes(kindOf(id)))).toBe(false);
+        const full = masterDeck(day, t);
+        expect(masterDeck(day, t, new Set(collection()))).toEqual(full);
+        const spell = full.find((id) => kindOf(id) === 'spell')!;
+        expect(masterDeck(day, t, new Set([spell.split('@')[0]]))).toContain(spell);
+      }
   });
 });
 
