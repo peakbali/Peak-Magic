@@ -1,20 +1,36 @@
 // Daily Challenge (Khen 2026-12-18): shared seed, draft, short map, streak and COIN.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAILY, afterDaily, dailyCoinMult, dailySeed, dayBefore, dayKey, liveStreak, monthGrid, streakBonusPct, wonOn, NO_DAILY } from '../src/game/daily';
-import { dailyCharacter, dailyMapProblems, dailyOffers, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
+import { dailyCharacter, dailyMapProblems, draftRound, fightOver, generateMap, newDailyRun, nextAct, pickDraft, runResult, type RunState } from '../src/game/run';
 import { GRAND_SPELLS, ORIGINS, ORIGIN_ORDER, SPELLS, originCards } from '../src/game/data';
+import { discover, resetSpellbook } from '../src/game/craft';
 import { coinFor, dailyState, endRun, meta, resetMeta } from '../src/game/meta';
 
 const DAY = '2026-12-18';
 
-beforeEach(() => resetMeta());
+beforeEach(() => {
+  resetMeta();
+  resetSpellbook();
+});
+
+const ALL = [...SPELLS, ...GRAND_SPELLS].map((c) => c.id);
+/** The whole draft for a player who knows `known` and always takes the first offer. */
+const draft = (day: string, known: string[]): string[][] => {
+  const all: string[][] = [];
+  const taken: string[] = [];
+  for (let i = 0; i < DAILY.draft.length; i++) {
+    all.push(draftRound(day, i, known, taken, all.flat()));
+    taken.push(all[i][0]);
+  }
+  return all;
+};
 
 describe('daily dates and seed', () => {
   it('same date, same seed and offers; a new date changes them', () => {
     expect(dailySeed(DAY)).toBe(dailySeed(DAY));
     expect(dailySeed(DAY)).not.toBe(dailySeed('2026-12-19'));
-    expect(dailyOffers(DAY)).toEqual(dailyOffers(DAY));
-    expect(dailyOffers(DAY)).not.toEqual(dailyOffers('2026-12-19'));
+    expect(draft(DAY, ALL)).toEqual(draft(DAY, ALL));
+    expect(draft(DAY, ALL)).not.toEqual(draft('2026-12-19', ALL));
   });
   it('dayBefore crosses months and years', () => {
     expect(dayBefore('2026-12-18')).toBe('2026-12-17');
@@ -25,7 +41,7 @@ describe('daily dates and seed', () => {
 
 describe('draft', () => {
   it('3 spell rounds then 2 Grand Spell rounds, 3 offers each, never a repeat', () => {
-    const o = dailyOffers(DAY);
+    const o = draft(DAY, ALL);
     expect(o.length).toBe(5);
     const spells = new Set(SPELLS.map((c) => c.id));
     const grands = new Set(GRAND_SPELLS.map((c) => c.id));
@@ -34,6 +50,38 @@ describe('draft', () => {
       for (const id of round) expect((DAILY.draft[i] === 'grand' ? grands : spells).has(id)).toBe(true);
     });
     expect(new Set(o.flat()).size).toBe(15);
+  });
+  it('only offers spells the player knows (Khen 2026-12-29)', () => {
+    const known = [...SPELLS.slice(0, 12), ...GRAND_SPELLS.slice(0, 7)].map((c) => c.id);
+    for (const day of ['2026-12-18', '2026-12-30', '2027-01-05']) {
+      const o = draft(day, known);
+      expect(o.flat().every((id) => known.includes(id))).toBe(true);
+      expect(new Set(o.flat()).size).toBe(15);
+      o.forEach((round, i) => expect(round.every((id) => id.startsWith('gs_') === (DAILY.draft[i] === 'grand'))).toBe(true));
+    }
+  });
+  it('few known: skipped spells come back, Grand rounds fall back to spells, then basics; always 3 different offers', () => {
+    const few = [...SPELLS.slice(0, 6).map((c) => c.id), GRAND_SPELLS[0].id];
+    const o = draft(DAY, few);
+    for (const round of o) {
+      expect(round.length).toBe(3);
+      expect(new Set(round).size).toBe(3);
+      for (const id of round) expect(few).toContain(id);
+    }
+    expect(o[3][0]).toBe(GRAND_SPELLS[0].id);
+    expect(new Set(o.map((r) => r[0])).size).toBe(5); // a drafted spell never comes back
+    for (const round of draft(DAY, [])) expect([...round].sort()).toEqual(['000', '001', '002']);
+  });
+  it('a real run drafts from the spellbook', () => {
+    const known = [...SPELLS.slice(0, 9), ...GRAND_SPELLS.slice(0, 6)].map((c) => c.id);
+    for (const id of known) discover(id);
+    const run = newDailyRun(DAY);
+    while (run.screen.kind === 'draft') {
+      expect(run.screen.offers.every((id) => known.includes(id))).toBe(true);
+      pickDraft(run, run.screen.offers[2]);
+    }
+    expect(run.offered?.length).toBe(15);
+    expect(run.deck.length).toBe(8);
   });
   it('a daily run starts on the draft with a random origin and its 3 cards, then opens the map with 8', () => {
     const run = newDailyRun(DAY);

@@ -317,8 +317,8 @@ function pages(): Page[] {
       blocks: [
         { kind: 'banner', pics: [RTpic('side_daily'), RTpic('icon_spirit'), RTpic('side_cup'), RTpic('nav_library')], tag: 'More ways to play.' },
         label('Draft'),
-        tip(RTpic('side_daily'), 'One a day', `${modeLockText('draft')}. Same run for everyone: Normal, a random origin and house. Start with the origin's 3 cards.`),
-        tip(card(steam), 'Draft your deck', `Pick ${DAILY.draft.length} spells, 1 of ${DAILY.offers} each (the last ${DAILY.draft.filter((k) => k === 'grand').length} are Grand). Short maps, no gathering or events.`),
+        tip(RTpic('side_daily'), 'One a day', `${modeLockText('draft')}. Same map for everyone: Normal, a random origin and house. Start with the origin's 3 cards.`),
+        tip(card(steam), 'Draft your deck', `Pick ${DAILY.draft.length} spells you know, 1 of ${DAILY.offers} each (the last ${DAILY.draft.filter((k) => k === 'grand').length} are Grand). Short maps, no gathering or events.`),
         tip(status('burn'), 'Streak', `A win pays ${DAILY.coin_mult}x COIN, +${DAILY.streak_pct}% per day in a row (max +${DAILY.streak_max_pct}%). Lost? Try again.`),
         label('Duel'),
         tip(RTpic('icon_spirit'), 'Card duel', `${modeLockText('duel')}. A house master waits, a new one each day. Pick a character and start with that origin's 3 cards.`),

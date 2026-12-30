@@ -17,7 +17,7 @@ import { rng } from './engine';
 import { DAILY, dailySeed } from './daily';
 import { canHaveMastery, masteryId } from './mastery';
 import {
-  BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, materialPool, pickWeighted,
+  BASE_RUNES, GATHER, RUNES, MOONSILVER, RARE_MAIN, SPOTS, THREAD, rollRare, addMaterials, gatherYield, giveClue, giveMaterials, houseRune, knownSpells, materialPool, pickWeighted,
   rollMaterials, rollSeason, spellTraits, type ClueLevel, type Season,
 } from './craft';
 import type { EventChoice, EventDef, FamiliarStage, SpellFit } from './types';
@@ -428,6 +428,8 @@ export interface RunState {
   daily?: string;
   /** Daily: the spells drafted, in order. */
   drafted?: string[];
+  /** Daily: every spell offered so far in the draft. */
+  offered?: string[];
 }
 
 export function actOf(run: RunState): number {
@@ -873,21 +875,39 @@ export function dailyHouse(day: string): string {
   return houses[Math.floor(rng(hash(dailySeed(day), 61))() * houses.length)];
 }
 
-/**
- * The spell offers of every draft round for a date: rounds 1-3 from the
- * 2-rune spells, 4-5 from the Grand Spells (config daily.draft), never one
- * spell twice in the whole draft. The same for everyone that day.
- */
-export function dailyOffers(day: string): string[][] {
+/** The day's order of all spells and Grand Spells, the same for everyone; each player is offered the first ones they know. */
+function draftOrder(day: string): Record<'normal' | 'grand', string[]> {
   const r = rng(hash(dailySeed(day), 53));
-  const used = new Set<string>();
-  return DAILY.draft.map((kind) => {
-    const pool = (kind === 'grand' ? GRAND_SPELLS : SPELLS).map((c) => c.id).filter((id) => !used.has(id));
+  const mix = (list: { id: string }[]): string[] => {
+    const pool = list.map((c) => c.id);
     const out: string[] = [];
-    while (out.length < DAILY.offers && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
-    for (const id of out) used.add(id);
+    while (pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return out;
-  });
+  };
+  return { normal: mix(SPELLS), grand: mix(GRAND_SPELLS) };
+}
+
+/**
+ * One draft round's offers (config daily.draft: a spell or a Grand Spell round),
+ * only from spells the player knows (Khen 2026-12-29: unknown ones gave their
+ * recipes away). `seen` = offered in an earlier round, `drafted` = taken. When
+ * new ones run out: seen but not taken ones come back, a Grand Spell round
+ * falls back to spells, and last to the basic cards, so there are always enough.
+ */
+export function draftRound(day: string, round: number, known: string[], drafted: string[] = [], seen: string[] = []): string[] {
+  const order = draftOrder(day);
+  const knows = new Set(known);
+  const out: string[] = [];
+  const add = (ids: string[]): void => {
+    for (const id of ids) if (out.length < DAILY.offers && !out.includes(id)) out.push(id);
+  };
+  for (const kind of DAILY.draft[round] === 'grand' ? (['grand', 'normal'] as const) : (['normal'] as const)) {
+    const mine = order[kind].filter((id) => knows.has(id) && !drafted.includes(id));
+    add(mine.filter((id) => !seen.includes(id)));
+    add(mine);
+  }
+  add([...new Set(CONFIG.starting_deck)]);
+  return out;
 }
 
 /**
@@ -919,7 +939,9 @@ export function newDailyRun(day: string): RunState {
   if (rune) run.runes[rune.id] = (run.runes[rune.id] ?? 0) + 1;
   run.map = generateMap(seed, 1, true);
   run.drafted = [];
-  run.screen = { kind: 'draft', round: 0, offers: dailyOffers(day)[0] };
+  const offers = draftRound(day, 0, knownSpells());
+  run.offered = [...offers];
+  run.screen = { kind: 'draft', round: 0, offers };
   return run;
 }
 
@@ -930,8 +952,12 @@ export function pickDraft(run: RunState, id: string): boolean {
   run.deck.push(id);
   (run.drafted ??= []).push(id);
   const next = s.round + 1;
-  const all = dailyOffers(run.daily);
-  run.screen = next < all.length ? { kind: 'draft', round: next, offers: all[next] } : { kind: 'map' };
+  if (next < DAILY.draft.length) {
+    const seen = run.offered ?? [...run.drafted, ...s.offers];
+    const offers = draftRound(run.daily, next, knownSpells(), run.drafted, seen);
+    run.offered = [...new Set([...seen, ...offers])];
+    run.screen = { kind: 'draft', round: next, offers };
+  } else run.screen = { kind: 'map' };
   return true;
 }
 

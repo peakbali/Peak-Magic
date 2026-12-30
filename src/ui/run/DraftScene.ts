@@ -1,6 +1,6 @@
 // Daily Challenge draft (Khen 2026-12-18): before the map, 5 rounds of
 // "pick 1 of 3 spells" (rounds 1-3 spells, 4-5 Grand Spells). The offers come
-// from the date, so every player sees the same ones that day. The day's random
+// from the date, only spells the player knows (Khen 2026-12-29). The day's random
 // character (origin + portrait) and its 3 starting cards sit on top.
 
 import { Container, Graphics } from 'pixi.js';
@@ -22,7 +22,6 @@ export class DraftScene extends RunScreen {
     this.vignette(220, 260);
     const { W, H } = this;
     const rounds = DAILY.draft.length;
-    const grand = DAILY.draft[s.round] === 'grand';
 
     const t = headText('Draft', 34);
     const y = this.top + 36;
@@ -142,7 +141,7 @@ export class DraftScene extends RunScreen {
       gsap.from(b.scale, { x: bigScale * 0.92, y: bigScale * 0.92, duration: 0.25, ease: 'back.out(2)' });
     };
     let done = false;
-    const take = new Btn(grand ? 'Take Grand Spell' : 'Take spell', 260, 56, () => {
+    const take = new Btn(ids[0]?.startsWith('gs_') ? 'Take Grand Spell' : 'Take spell', 260, 56, () => {
       if (done) return;
       done = true;
       onPick(ids[sel]);
