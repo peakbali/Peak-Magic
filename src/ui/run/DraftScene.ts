@@ -141,7 +141,7 @@ export class DraftScene extends RunScreen {
       gsap.from(b.scale, { x: bigScale * 0.92, y: bigScale * 0.92, duration: 0.25, ease: 'back.out(2)' });
     };
     let done = false;
-    const take = new Btn(ids[0]?.startsWith('gs_') ? 'Take Grand Spell' : 'Take spell', 260, 56, () => {
+    const take = new Btn(ids.every((id) => id.startsWith('gs_')) ? 'Take Grand Spell' : 'Take spell', 260, 56, () => {
       if (done) return;
       done = true;
       onPick(ids[sel]);
